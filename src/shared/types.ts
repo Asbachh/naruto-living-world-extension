@@ -1,7 +1,7 @@
 /**
  * State for the Naruto Living World card. The card's WORLD STATE header is the
  * authority for vitals, stats, wounds and Signature; the extension adds what
- * the header has no room for (needs, moods, the full jutsu library).
+ * the header has no room for (the full jutsu library, the ledger's records).
  */
 
 export const STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"] as const;
@@ -55,6 +55,7 @@ export interface Header {
   transit: string;
   phase: string;
   objective: string;
+  modes: string;
   chapter: string;
   identity: string;
   name: string;
@@ -99,7 +100,7 @@ export interface Jutsu {
   study: { done: number; need: number } | null;
   /** Chakra the technique itself needs, before waste. */
   base: number | null;
-  /** rank = midpoint guess, printed = worked back from the header, set = by hand or footer. */
+  /** rank = midpoint guess, printed = worked back from the header, set = by hand or from a save. */
   baseFrom: "rank" | "printed" | "set" | null;
   /** Chakra base for each extra clone. */
   perClone: number | null;
@@ -111,17 +112,39 @@ export interface Jutsu {
   touched: number;
 }
 
-export const MOODS = ["panic", "stress", "sad", "bored", "wet", "cold", "hot", "sick", "drunk", "winded"] as const;
-export type MoodKey = (typeof MOODS)[number];
-export interface Mood {
-  level: number;
-  why: string;
-  /** In-world minutes already spent at this level. */
-  age: number;
+export type RecordKind = "mission" | "undertaking" | "operation" | "knowledge" | "bond" | "person" | "contract" | "bloodline";
+/** Latest state of one tracked thing on the card's [LEDGER] lines. */
+export interface LedgerRecord {
+  key: string;
+  kind: RecordKind;
+  /** The card's ID, or a name for people, contracts and bonds (the one who feels it). */
+  id: string;
+  /** Knowledge: who holds it. Bonds: whom it is about. */
+  who: string;
+  state: string;
+  cause: string;
+  day: string;
+  turn: number;
+  open: boolean;
 }
 
-export const NEEDS = ["hunger", "thirst", "awake"] as const;
-export type NeedKey = (typeof NEEDS)[number];
+export interface Combatant {
+  name: string;
+  hp: { now: number; max: number } | null;
+  chakra: { now: number; max: number } | null;
+  /** Bands the card uses for everyone else. */
+  body: string;
+  reserve: string;
+  tags: string[];
+  notes: string[];
+}
+export interface CombatPanel {
+  exchange: number | null;
+  field: string;
+  exits: string;
+  stakes: string;
+  fighters: Combatant[];
+}
 
 export interface LogLine {
   day: string;
@@ -138,11 +161,13 @@ export interface TrackerState {
   /** Reply that printed `header`; lower than `turn` when the newest reply dropped it. */
   headerTurn: number;
   previous: { hp: number | null; chakra: number | null } | null;
-  /** In-world hours since the last meal, drink and sleep. */
-  needs: Record<NeedKey, number>;
-  moods: Partial<Record<MoodKey, Mood>>;
   jutsu: Jutsu[];
   log: LogLine[];
+  records: LedgerRecord[];
+  /** Titles seen on the Quests line, by code. */
+  questTitles: Record<string, string>;
+  /** The newest reply's combat panel, while a fight runs. */
+  combat: CombatPanel | null;
   /** Last full save the card printed in this chat. */
   cardSave: { text: string; turn: number } | null;
   /** Player edits to header values, waiting for the next header to adopt them. */
@@ -151,11 +176,6 @@ export interface TrackerState {
 }
 
 export type Op =
-  | { op: "need"; need: NeedKey; hours: number }
-  | { op: "eat"; full: boolean }
-  | { op: "drink" }
-  | { op: "sleep"; hours: number }
-  | { op: "mood"; mood: MoodKey; set?: number; add?: number; why: string }
   | { op: "jutsu"; name: string; patch: Partial<Omit<Jutsu, "key" | "name">>; studyAdd?: number }
   | { op: "jutsu.drop"; name: string }
   /** Hand edits only: the header owns these. */
@@ -166,18 +186,11 @@ export interface Settings {
   /** Give the model the tracked state each reply. */
   inject: boolean;
   injectDepth: number;
-  /** Tell the model how to write the footer. */
-  includeSyntax: boolean;
-  /** Hunger, thirst and tiredness. */
-  needs: boolean;
-  /** How fast needs build: 0.5 relaxed, 1 normal, 1.5 harsh. */
-  pace: number;
-  hideInChat: boolean;
   /** Save a checkpoint when a new in-world day starts. */
   autosave: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  inject: true, injectDepth: 1, includeSyntax: true, needs: true, pace: 1, hideInChat: true, autosave: true,
+  inject: true, injectDepth: 1, autosave: true,
 };
 
 export interface ManualEdit {

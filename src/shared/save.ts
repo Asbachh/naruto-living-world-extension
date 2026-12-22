@@ -3,7 +3,6 @@ import { stripFooters } from "./parse";
 import { costOf } from "./rules";
 
 export const RESUME = "Naruto_Start_Continuer\nResume";
-const one = (n: number) => String(Number(n.toFixed(1)));
 const safe = (s: string) => s.replace(/[|;\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 
 function jutsuLine(j: Jutsu): string {
@@ -12,14 +11,8 @@ function jutsuLine(j: Jutsu): string {
   return `JUTSU ${f.filter(Boolean).join(" | ")}`;
 }
 
-/** Footer lines that rebuild the extension's own state in another chat. */
-export function stateLines(s: TrackerState): string[] {
-  return [
-    `HUNGER ${one(s.needs.hunger)}`, `THIRST ${one(s.needs.thirst)}`, `AWAKE ${one(s.needs.awake)}`,
-    ...Object.entries(s.moods).map(([k, m]) => `COND ${k} ${m!.level}${m!.why ? ` | ${safe(m!.why)}` : ""}`),
-    ...s.jutsu.map(jutsuLine),
-  ];
-}
+/** Lines that keep base costs and stored jutsu exact when this extension reads the save back. */
+export const stateLines = (s: TrackerState) => s.jutsu.map(jutsuLine);
 
 /**
  * A save in the card's own format, so Naruto_Start_Continuer restores it. If

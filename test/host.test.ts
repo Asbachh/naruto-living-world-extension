@@ -35,12 +35,12 @@ beforeAll(async () => void (await import("../src/backend")));
 beforeEach(() => { storage.clear(); out.length = 0; });
 
 describe("backend", () => {
-  test("injects one tracker block and strips old footers", async () => {
-    setChat(START, reply({}, ["COND stress 2 | exams"]), "go");
+  test("injects one tracker block and strips its own block from saves", async () => {
+    setChat(START, reply({}, ["K-01 Sora: UNAWARE → TOLD (Iruka)"]) + "\n<shinobi>\nJUTSU Chidori | Stored\n</shinobi>", "go");
     const r = await interceptor(history(), ctx());
     const at = r.breakdown[0].messageIndex;
     expect(at).toBe(r.messages.length - 2);
-    expect(r.messages[at].content).toContain("Stressed 2/4 (exams)");
+    expect(r.messages[at].content).toContain("K-01 Sora: TOLD (Iruka)");
     expect(r.messages.filter((m: any) => m.__isChatHistory && m.content.includes("<shinobi>"))).toHaveLength(0);
   });
   test("leaves other chats untouched", async () => {
@@ -49,10 +49,10 @@ describe("backend", () => {
     expect(await interceptor(h, ctx())).toBe(h);
   });
   test("a reroll forgets the reply it replaces", async () => {
-    setChat(START, reply(), "go", reply({}, ["COND panic 4"]));
+    setChat(START, reply(), "go", reply({}, ["K-09 Sora: UNAWARE → WITNESSED (the seal)"]));
     const seen = async (x = {}) => { const r = await interceptor(history(), ctx(x)); return r.messages[r.breakdown[0].messageIndex].content; };
-    expect(await seen()).toContain("Terrified");
-    expect(await seen({ excludeMessageId: "m3" })).not.toContain("Terrified");
+    expect(await seen()).toContain("K-09");
+    expect(await seen({ excludeMessageId: "m3" })).not.toContain("K-09");
   });
   test("a reply without a header gets the last one back", async () => {
     setChat(START, reply(), "go", "Just prose.", "and?");
@@ -75,8 +75,8 @@ describe("backend", () => {
   });
   test("settings survive in storage", async () => {
     setChat(START, reply({ time: "09:00 Morning" }));
-    await front({ type: "nlw:settings", chatId: "c", patch: { inject: false, pace: 1.5 } }, "u");
-    expect(state().settings).toMatchObject({ inject: false, pace: 1.5, autosave: true });
+    await front({ type: "nlw:settings", chatId: "c", patch: { inject: false, autosave: false } }, "u");
+    expect(state().settings).toMatchObject({ inject: false, autosave: false });
     expect(Array.isArray(await interceptor(history(), ctx()))).toBe(true);
   });
   test("save, open, import and delete", async () => {
@@ -130,9 +130,9 @@ describe("window", () => {
     const pump = async () => { const q = sent; sent = []; for (const m of q) await flush(m); };
     const click = async (sel: string) => { root.querySelector(sel).dispatchEvent(new win.Event("click", { bubbles: true })); await pump(); };
 
-    setChat(START, reply({ hp: "60/100", tags: "[injury: <b>cut</b> on left leg — Raw]" }, ["JUTSU Rasengan | Studying 1/3"]));
+    setChat(START, reply({ hp: "60/100", tags: "[injury: <b>cut</b> on left leg — Raw]" }, ["Jutsu: Rasengan Studying 1/3 (Jiraiya)"]));
     await pump();
-    expect(root.textContent).toContain("Bleeding");
+    expect(root.textContent).toContain("A Raw wound stops HP");
     expect(root.innerHTML).toContain("&lt;b&gt;cut");
     await click('[data-tab="sheet"]');
     expect(root.textContent).toContain("Stats 17/40");
@@ -157,7 +157,7 @@ describe("window", () => {
     await click('[data-act="save.resume"]');
     expect(draft).toContain("HP 33/100");
     await click('[data-act="save.delete"]');
-    expect(root.textContent).toContain("DELETE FOR GOOD?");
+    expect(root.textContent).toContain("Delete for good?");
     await click('[data-act="save.delete"]');
     expect(root.textContent).toContain("No saves yet");
     expect(tags).toBe(1);

@@ -1,8 +1,9 @@
 import { lookup } from "./catalog";
-import { MOOD_FADE, conditionsOf, effectiveStats, type Condition } from "./conditions";
+import { conditionsOf, effectiveStats, recoveryOf, type Condition, type Recovery } from "./conditions";
 import { footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, saveJutsuOps } from "./parse";
+import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
-import { STATS, type Header, type Jutsu, type ManualEdit, type MoodKey, type Op, type SignatureItem, type Stat, type TrackerState } from "./types";
+import { STATS, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type SignatureItem, type Stat, type TrackerState } from "./types";
 
 export interface SourceMessage {
   id: string;
@@ -13,39 +14,16 @@ export interface SourceMessage {
 
 export function emptyState(): TrackerState {
   return {
-    turn: 0, active: false, header: null, headerTurn: 0, previous: null, needs: { hunger: 2, thirst: 2, awake: 2 }, moods: {},
-    jutsu: [], log: [], cardSave: null, corrections: [], warnings: [],
+    turn: 0, active: false, header: null, headerTurn: 0, previous: null,
+    jutsu: [], log: [], records: [], questTitles: {}, combat: null, cardSave: null, corrections: [], warnings: [],
   };
 }
 
-/** A gap this long is assumed to include meals and, overnight, sleep. */
-const SKIP_HOURS = 6;
-
-function advance(s: TrackerState, from: number, to: number, ops: Op[], pace: number): void {
-  const minutes = to - from;
-  if (minutes <= 0) return;
-  const h = minutes / 60;
-  const hot = (s.moods.hot?.level ?? 0) >= 2 ? 1.5 : 1;
-  s.needs.hunger += h * pace;
-  s.needs.thirst += h * pace * hot;
-  s.needs.awake += h * pace;
-  if (h >= SKIP_HOURS) {
-    const said = (need: string, ...kinds: string[]) => ops.some((o) => kinds.includes(o.op) || (o.op === "need" && o.need === need));
-    if (!said("hunger", "eat")) s.needs.hunger = Math.min(s.needs.hunger, 3);
-    if (!said("thirst", "eat", "drink")) s.needs.thirst = Math.min(s.needs.thirst, 2);
-    // Overnight = the gap contains 02:00.
-    const overnight = Math.floor((to - 120) / 1440) > Math.floor((from - 120) / 1440);
-    if (overnight && !said("awake", "sleep")) s.needs.awake = Math.min(s.needs.awake, 2);
-  }
-  for (const k of Object.keys(s.moods) as MoodKey[]) {
-    const m = s.moods[k]!;
-    m.age += minutes;
-    while (m.level > 0 && m.age >= MOOD_FADE[k]) {
-      m.age -= MOOD_FADE[k];
-      m.level--;
-    }
-    if (m.level <= 0) delete s.moods[k];
-  }
+function record(s: TrackerState, r: LedgerRecord, day: string): void {
+  const next = { ...r, day, turn: s.turn };
+  const at = s.records.findIndex((x) => x.key === r.key);
+  if (at >= 0) s.records.splice(at, 1);
+  s.records.push(next);
 }
 
 function findJutsu(s: TrackerState, name: string): Jutsu | undefined {
@@ -107,16 +85,20 @@ function learnSignature(s: TrackerState, item: SignatureItem): void {
   }
 }
 
-function takeHeader(s: TrackerState, h: Header, ops: Op[], pace: number, restored: boolean): void {
+function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   const old = s.header;
-  if (old?.clock != null && h.clock !== null && !restored) {
-    if (h.clock < old.clock) s.warnings.push(`#${s.turn}: the clock went back from "${old.dateText}" to "${h.dateText}"`);
-    advance(s, old.clock, h.clock, ops, pace);
+  if (old?.clock != null && h.clock !== null && !restored && h.clock < old.clock) {
+    s.warnings.push(`#${s.turn}: the clock went back from "${old.dateText}" to "${h.dateText}"`);
   }
   s.previous = old && !restored ? { hp: old.hp?.now ?? null, chakra: old.chakra?.now ?? null } : null;
   s.header = h;
   s.headerTurn = s.turn;
   s.corrections = [];
+  for (const q of h.quests) {
+    const code = q.match(/#[78]\d{6}/)?.[0];
+    const title = q.replace(/[|]?[ \t]*#[78]\d{6}.*$/, "").trim();
+    if (code && title) s.questTitles[code] = title;
+  }
   for (const item of h.signature) learnSignature(s, item);
 }
 
@@ -143,19 +125,6 @@ function correct(s: TrackerState, op: Extract<Op, { op: "vital" | "stat" }>): vo
 
 function apply(s: TrackerState, op: Op): void {
   switch (op.op) {
-    case "need": s.needs[op.need] = Math.max(0, op.hours); break;
-    case "eat":
-      s.needs.hunger = op.full ? 0 : Math.max(0, s.needs.hunger - 5);
-      s.needs.thirst = op.full ? 0 : s.needs.thirst;
-      break;
-    case "drink": s.needs.thirst = 0; break;
-    case "sleep": s.needs.awake *= Math.max(0, 1 - op.hours / 7); break;
-    case "mood": {
-      const level = Math.max(0, Math.min(4, op.set ?? (s.moods[op.mood]?.level ?? 0) + (op.add ?? 0)));
-      if (level === 0) delete s.moods[op.mood];
-      else s.moods[op.mood] = { level, why: op.why || s.moods[op.mood]?.why || "", age: 0 };
-      break;
-    }
     case "jutsu": upsert(s, op.name, op.patch, op.studyAdd); break;
     case "jutsu.drop": {
       const j = findJutsu(s, op.name);
@@ -167,7 +136,7 @@ function apply(s: TrackerState, op: Op): void {
   }
 }
 
-function takeMessage(s: TrackerState, m: SourceMessage, pace: number): void {
+function takeMessage(s: TrackerState, m: SourceMessage): void {
   if (isNarutoText(m.text)) s.active = true;
   const save = lastSave(m.text);
   // A player's message counts only when it pastes a save or a header to resume from.
@@ -177,22 +146,22 @@ function takeMessage(s: TrackerState, m: SourceMessage, pace: number): void {
   if (!s.active) return;
   if (!m.isUser && (header || s.header)) s.turn++;
 
-  const ops: Op[] = [];
-  for (const l of footerLines(m.text)) {
-    const got = parseLine(l);
-    if (got) ops.push(...got);
-    else s.warnings.push(`#${s.turn}: couldn't read "${l.slice(0, 80)}"`);
-  }
-  if (header) takeHeader(s, header, ops, pace, m.isUser && !!save);
+  if (!m.isUser) s.combat = parseCombat(m.text);
+  if (header) takeHeader(s, header, m.isUser && !!save);
   if (save) {
     for (const op of saveJutsuOps(save)) apply(s, op);
+    for (const r of saveRecords(save)) record(s, r, header?.day == null ? "" : `Day ${header.day}`);
+    for (const l of footerLines(save)) for (const op of parseLine(l) ?? []) apply(s, op);
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
     s.log.push({ ...l, turn: s.turn });
     for (const op of ledgerOps(l.text)) apply(s, op);
+    for (const item of splitLedger(l.text)) {
+      const r = parseRecord(item);
+      if (r) record(s, r, l.day);
+    }
   }
-  for (const op of ops) apply(s, op);
 }
 
 function applyEdit(s: TrackerState, e: ManualEdit, orphan: boolean): void {
@@ -215,7 +184,7 @@ export interface FoldResult {
  * Rebuild the state from the chat every time, so swipes, edits and deletes
  * undo themselves. `upTo` stops after that many replies.
  */
-export function fold(messages: SourceMessage[], edits: ManualEdit[] = [], pace = 1, upTo?: number): FoldResult {
+export function fold(messages: SourceMessage[], edits: ManualEdit[] = [], upTo?: number): FoldResult {
   const s = emptyState();
   const turnMessages: string[] = [];
   const ids = new Set(messages.map((m) => m.id));
@@ -232,9 +201,9 @@ export function fold(messages: SourceMessage[], edits: ManualEdit[] = [], pace =
     // An edit whose message was deleted lands where that message used to be.
     run((e) => !ids.has(e.after ?? "") && e.afterIndex < m.index, true);
     const before = s.turn;
-    takeMessage(s, m, pace);
+    takeMessage(s, m);
     if (s.turn > before) turnMessages.push(m.id);
-    if (upTo !== undefined && s.turn > upTo) return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e)), pace).state, turnMessages };
+    if (upTo !== undefined && s.turn > upTo) return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e))).state, turnMessages };
     run((e) => e.after === m.id, false);
   }
   run(() => true, true);
@@ -251,14 +220,15 @@ export interface JutsuView extends Jutsu {
 export interface TrackerView {
   state: TrackerState;
   conditions: Condition[];
-  /** Stats after conditions. */
+  recovery: { options: Recovery[]; rawWound: boolean };
+  /** Stats in effect. */
   effective: Partial<Record<Stat, number>>;
   jutsu: JutsuView[];
   checks: string[];
 }
 
-export function buildView(state: TrackerState, needsOn = true): TrackerView {
-  const conditions = conditionsOf(state, needsOn);
+export function buildView(state: TrackerState): TrackerView {
+  const conditions = conditionsOf(state.header);
   const h = state.header;
   const jutsu = state.jutsu.map((j) => ({ ...j, learned: isLearned(j.stage), cost: costOf(j, h) }))
     .sort((a, b) => "SABCDE".indexOf(a.rank ?? "E") - "SABCDE".indexOf(b.rank ?? "E") || a.name.localeCompare(b.name));
@@ -271,5 +241,5 @@ export function buildView(state: TrackerState, needsOn = true): TrackerView {
   }
   for (const j of jutsu) if (j.learned && j.cost.mismatch) checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn) checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(state, conditions), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
 }

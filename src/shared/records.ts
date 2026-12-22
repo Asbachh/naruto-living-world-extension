@@ -1,0 +1,97 @@
+import type { Combatant, CombatPanel, LedgerRecord, RecordKind } from "./types";
+
+const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+const bare = (s: string) => clean(s.replace(/[[\]]/g, ""));
+const DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
+
+/** "old → new (cause)" → the new state and its cause. */
+function change(text: string): { state: string; cause: string } {
+  const m = clean(text).match(/^(.*?)(?:[ \t]*\(([^()]*(?:\([^()]*\)[^()]*)*)\))?$/)!;
+  return { state: clean(m[1]!.split("→").at(-1)!), cause: clean(m[2] ?? "") };
+}
+
+const make = (kind: RecordKind, id: string, who: string, text: string): LedgerRecord | null => {
+  const c = change(text);
+  return c.state || c.cause ? { key: `${kind}:${id}:${who}`.toLowerCase(), kind, id, who, ...c, day: "", turn: 0, open: !DONE.test(c.state) } : null;
+};
+
+/** One change from a [LEDGER] line, in the campaign ledger's ID formats. Null when it isn't a tracked record. */
+export function parseRecord(item: string): LedgerRecord | null {
+  let m: RegExpMatchArray | null;
+  if ((m = item.match(/^(#[78]\d{6})\b[: ]*(.*)$/))) return make("mission", m[1]!, "", m[2]!);
+  if ((m = item.match(/^((?:Q|OP)-[A-Z][\w-]*?-\d+)\b[: ]*(.*)$/i))) return make(/^q/i.test(m[1]!) ? "undertaking" : "operation", m[1]!.toUpperCase(), "", m[2]!);
+  if ((m = item.match(/^(K-\d+)[ \t]*([^:→]*):[ \t]*(.+)$/i))) return make("knowledge", m[1]!.toUpperCase(), bare(m[2]!), m[3]!);
+  if ((m = item.match(/^R[ \t]+\[?([^→\]]+?)\]?[ \t]*→[ \t]*\[?([^:\]]+?)\]?:[ \t]*(.+)$/))) return make("bond", bare(m[1]!), bare(m[2]!), m[3]!);
+  if ((m = item.match(/^NPC[ \t]+\[?([^:\]]+)\]?:[ \t]*(.+)$/))) return make("person", bare(m[1]!), "", m[2]!);
+  if ((m = item.match(/^Contract:[ \t]*(.+?)[ \t]+((?:Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b.*)$/i))) return make("contract", bare(m[1]!), "", m[2]!);
+  if ((m = item.match(/^Bloodline:[ \t]*(\S+)[ \t]+(.+)$/i))) return make("bloodline", bare(m[1]!), "", m[2]!);
+  return null;
+}
+
+/** Changes on one ledger line. The separator is " · ". */
+export const splitLedger = (text: string) => text.split(/[ \t]+·[ \t]+/).map(clean).filter(Boolean);
+
+/** Records held in a full save's operational state. */
+export function saveRecords(save: string): LedgerRecord[] {
+  const body = save.slice(Math.max(0, save.search(/^\*\*\*/m)));
+  const out: LedgerRecord[] = [];
+  const add = (r: LedgerRecord | null) => { if (r) out.push(r); };
+  const field = (label: string) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean(x.replace(/^[\s\-•*[]+|\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
+  for (const x of field("Relationship overlay")) add(parseRecord(x));
+  for (const x of field("Undertakings")) {
+    const f = x.split("|").map(clean);
+    if (/^Q-/i.test(f[0]!) && f[2]) add({ ...make("undertaking", f[0]!.toUpperCase(), "", f[4] || f[2])!, cause: f[2] });
+  }
+  for (const x of field("Faction operations")) {
+    const f = x.split("|").map(clean);
+    if (/^OP-/i.test(f[0]!) && f[2]) add({ ...make("operation", f[0]!.toUpperCase(), "", f[3] || f[2])!, cause: f[2] });
+  }
+  for (const x of field("Knowledge items")) {
+    const f = x.split("|").map(clean);
+    if (/^K-\d+$/i.test(f[0]!) && f[1]) add({ ...make("knowledge", f[0]!.toUpperCase(), "", f[1])!, cause: f[2] ?? "" });
+  }
+  for (const x of field("NPC state")) {
+    const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
+    if (m) add(make("person", bare(m[1]!), "", m[2]!.split("|").map(clean).filter(Boolean).slice(0, 2).join(", ")));
+  }
+  return out;
+}
+
+/* ---------- combat panel ---------- */
+
+export const BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"] as const;
+export const CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"] as const;
+
+export function parseCombat(text: string): CombatPanel | null {
+  const body = text.match(/###[ \t]*⚔?\uFE0F?[ \t]*COMBAT[ \t]*###[ \t]*\r?\n([\s\S]*?)(?:\r?\n[ \t]*\*\*\*|$)/)?.[1];
+  if (!body || /\[Name\]:/.test(body)) return null;
+  const out: CombatPanel = { exchange: null, field: "", exits: "", stakes: "", fighters: [] };
+  for (const l of body.split(/\r?\n/).map(clean).filter(Boolean)) {
+    if (/^Exchange\b/i.test(l)) {
+      out.exchange = Number(l.match(/\d+/)?.[0] ?? 0) || null;
+      out.field = clean(l.match(/Field:[ \t]*(.*?)(?=[ \t]*·[ \t]*Exits:|$)/i)?.[1] ?? "");
+      out.exits = clean(l.match(/Exits:[ \t]*(.*)$/i)?.[1] ?? "");
+      continue;
+    }
+    if (/^Stakes:/i.test(l)) {
+      out.stakes = clean(l.replace(/^Stakes:/i, ""));
+      continue;
+    }
+    const m = l.match(/^([^:·[\]]{1,60}):[ \t]*(.+)$/);
+    if (!m) continue;
+    const f: Combatant = { name: clean(m[1]!), hp: null, chakra: null, body: "", reserve: "", tags: [], notes: [] };
+    const pool = (re: RegExp) => { const p = m[2]!.match(re); return p ? { now: Number(p[1]), max: Number(p[2]) } : null; };
+    f.hp = pool(/\bHP:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
+    f.chakra = pool(/\bChakra:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
+    f.tags = [...m[2]!.matchAll(/\[(?:injury|status):[ \t]*([^\]]+)\]/gi)].map((t) => clean(t[1]!));
+    for (const raw of m[2]!.replace(/\[(?:injury|status):[^\]]*\]/gi, "").split("·").map(clean).filter(Boolean)) {
+      const bit = raw.replace(/^(?:body|chakra):?[ \t]+(?=\D)/i, "").toLowerCase();
+      if (/^(?:HP|Chakra):?[ \t]*\d/i.test(raw)) continue;
+      if (!f.body && (BODY_BANDS as readonly string[]).includes(bit)) f.body = bit;
+      else if (!f.reserve && ((CHAKRA_BANDS as readonly string[]).includes(bit) || bit === "unknown")) f.reserve = bit;
+      else f.notes.push(raw);
+    }
+    out.fighters.push(f);
+  }
+  return out.fighters.length || out.exchange ? out : null;
+}

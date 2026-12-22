@@ -6,11 +6,11 @@ import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
 import { renderTracker } from "../src/shared/prompt";
 import { chakraMax, costOf } from "../src/shared/rules";
 import { buildSave, RESUME } from "../src/shared/save";
-import { DEFAULT_SETTINGS } from "../src/shared/types";
-import { header, msgs, reply, START } from "./fixtures";
+import { parseCombat, parseRecord } from "../src/shared/records";
+import { COMBAT, header, msgs, reply, START } from "./fixtures";
 
 const run = (...t: string[]) => fold(msgs(...t)).state;
-const names = (s: ReturnType<typeof run>) => conditionsOf(s).map((c) => `${c.key}${c.level}`);
+const names = (s: ReturnType<typeof run>) => conditionsOf(s.header).map((c) => c.name);
 const J = (s: ReturnType<typeof run>, n: string) => buildView(s).jutsu.find((j) => j.name.includes(n))!;
 
 describe("header", () => {
@@ -77,15 +77,15 @@ describe("jutsu library", () => {
   test("better control lowers the cost and flags an outdated header", () => {
     const s = run(START, reply(), "train", reply({ control: "Precise" }));
     expect(J(s, "Gale Palm").cost).toMatchObject({ standing: 23, mismatch: true });
-    expect(renderTracker(buildView(s), DEFAULT_SETTINGS)).toContain("header prints 30, correct it");
+    expect(renderTracker(buildView(s))).toContain("header prints 30, correct it");
   });
   test("stored, studied, then learned through the card's ledger line", () => {
-    const t = [START, reply({}, ["JUTSU Rasengan | Stored | from Jiraiya's notes"]), "study", reply({}, ["STUDY Rasengan +2"])];
+    const t = [START, reply({}, ["Jutsu: Rasengan Studying 1/3 (Jiraiya)"]), "study", reply({}, ["Jutsu: Rasengan Studying 1/3 → Studying 2/3 (Jiraiya)"])];
     let s = run(...t);
-    expect(J(s, "Rasengan")).toMatchObject({ learned: false, stage: "Studying", study: { done: 2, need: 3 }, rank: "A", from: "Jiraiya's notes" });
+    expect(J(s, "Rasengan")).toMatchObject({ learned: false, stage: "Studying", study: { done: 2, need: 3 }, rank: "A" });
     s = run(...t, "again", `${reply()}\n[LEDGER Day 9] Jutsu: Rasengan Studying 3/3 → Unstable (Jiraiya) · NPC Iruka: the Academy → home (night)`);
     expect(J(s, "Rasengan")).toMatchObject({ learned: true, stage: "Unstable", study: null });
-    expect(s.log).toHaveLength(1);
+    expect(s.log).toHaveLength(3);
   });
   test("a raw hand, sealed chakra or an empty pool blocks casting", () => {
     expect(J(run(START, reply({ tags: "[injury: broken right hand — Raw]" })), "Gale Palm").cost.blocks).toEqual(["raw arm or hand wound"]);
@@ -99,42 +99,70 @@ describe("jutsu library", () => {
   });
 });
 
-describe("conditions", () => {
-  test("hunger, thirst and tiredness follow the header clock; eating resets", () => {
-    const t = [START, reply({ time: "08:00 Morning", tags: "" }), "a", reply({ time: "12:00 Midday", tags: "" }), "b", reply({ time: "17:00 Evening", tags: "" })];
-    expect(names(run(...t))).toEqual(["hunger1", "thirst1"]);
-    expect(names(run(...t.slice(0, 5), reply({ time: "17:00 Evening", tags: "" }, ["ATE"])))).toEqual([]);
+describe("conditions are the card's own", () => {
+  test("an ordinary header adds nothing the card didn't print", () => {
+    expect(names(run(START, reply({ tags: "" })))).toEqual([]);
+    expect(names(run(START, reply({ tags: "[fatigue]" }), "wait", reply({ day: 6, tags: "[fatigue]" })))).toEqual(["Fatigue"]);
   });
-  test("a night skip assumes food and sleep unless the reply says otherwise", () => {
-    const night = (f: string[]) => run(START, reply({ day: 3, time: "21:00 Night", tags: "" }), "a", reply({ day: 4, time: "08:00 Morning", tags: "" }, f));
-    expect(names(night([]))).toEqual([]);
-    expect(names(night(["HUNGER 26", "AWAKE 25"]))).toEqual(["hunger3", "awake2"]);
+  test("thresholds, statuses, seal and sight", () => {
+    const s = run(START, reply({ hp: "20/100", ck: "10/120", tags: "[status: Genjutsu — Itachi, until released] [soaked]" }));
+    expect(names(s)).toEqual(["Body slowing", "Near collapse", "Genjutsu", "Soaked"]);
+    expect(buildView(s).effective).toMatchObject({ Tai: 2, Spd: 2, Nin: 2, Str: 2 });
+    const h = parseHeader(header({ hp: "0/100", ck: "130/120 · Sight 2/10 · Cursed Seal: Lv 1", tags: "" }));
+    expect(conditionsOf(h).map((c) => c.name).sort()).toEqual(["Cursed Seal Lv 1", "Down", "Failing sight", "Ration pill"]);
   });
-  test("moods stack, cap at 4 and fade with time", () => {
-    const t = [START, reply({ time: "08:00 Morning", tags: "" }, ["COND panic +3 | Zabuza's killing intent", "COND stress 4"])];
-    expect(names(run(...t))).toEqual(["stress4", "panic3"]);
-    expect(names(run(...t, "a", reply({ time: "10:00 Morning", tags: "" })))).toEqual(["stress4", "panic1"]);
+  test("a raw wound stops HP recovery; chakra comes back half a night", () => {
+    const rest = (tags: string) => buildView(run(START, reply({ hp: "50/100", ck: "20/120", tags }))).recovery;
+    expect(rest("").options.map((o) => [o.hp, o.chakra])).toEqual([[60, 80], [null, 120], [70, null]]);
+    expect(rest("[injury: cut thigh — Raw]")).toMatchObject({ rawWound: true, options: [{ hp: 50, chakra: 80 }, {}, { hp: 50 }] });
   });
-  test("wounds, chakra and flags come from the header and lower stats", () => {
-    const s = run(START, reply({ hp: "20/100", ck: "10/120", tags: "[injury: slashed thigh — Raw] [soaked]" }));
-    expect(names(s).sort()).toEqual(["bleeding1", "chakra3", "injured3", "pain2", "wet3"]);
-    expect(buildView(s).effective.Spd).toBe(1.5);
-  });
-  test("bad lines are refused; vitals are for hand edits only", () => {
-    expect(parseLine("COND sparkly 3")).toBeNull();
+  test("vitals are for hand edits only", () => {
     expect(parseLine("HP 50/100")).toBeNull();
     expect(parseLine("HP 50/100", true)).toHaveLength(1);
   });
 });
 
+describe("the card's ledger and combat panel", () => {
+  test("every ID format it documents", () => {
+    const r = (x: string) => { const p = parseRecord(x); return p && [p.kind, p.id, p.who, p.state, p.cause, p.open]; };
+    expect(r("#8000004 ACCEPTED (salt merchant, reach Wave)")).toEqual(["mission", "#8000004", "", "ACCEPTED", "salt merchant, reach Wave", true]);
+    expect(r("#8000004 COMPLETED (paid 30,000)")).toMatchObject({ 5: false });
+    expect(r("Q-SORA-01: open → CLOSED (promise kept)")).toEqual(["undertaking", "Q-SORA-01", "", "CLOSED", "promise kept", false]);
+    expect(r("OP-AKATSUKI-02: scouting → hunting (Pain)")).toMatchObject({ 0: "operation", 3: "hunting" });
+    expect(r("K-01 [Sora]: UNAWARE → TOLD (Iruka, Day 3)")).toEqual(["knowledge", "K-01", "Sora", "TOLD", "Iruka, Day 3", true]);
+    expect(r("R [Sakura]→[Sora]: wary → trusts them (the rescue, Day 3)")).toEqual(["bond", "Sakura", "Sora", "trusts them", "the rescue, Day 3", true]);
+    expect(r("NPC Iruka: the Academy → home (night)")).toEqual(["person", "Iruka", "", "home", "night", true]);
+    expect(r("Contract: Toads Tolerated → Recognised (fought beside Gamakichi)")).toMatchObject({ 0: "contract", 1: "Toads", 3: "Recognised" });
+    expect(r("Ryo: 1,200 → 900 (ramen)")).toBeNull();
+  });
+  test("a record keeps its latest state, reaches the AI, and undoes with its reply", () => {
+    const t = [START, reply({}, ["K-01 Sora: UNAWARE → RUMOR (tea house)"]), "a", reply({}, ["K-01 Sora: RUMOR → WITNESSED (saw it)", "#8000001 COMPLETED (paid)"])];
+    const s = run(...t);
+    expect(s.records.filter((r) => r.kind === "knowledge").map((r) => r.state)).toEqual(["WITNESSED"]);
+    expect(renderTracker(buildView(s))).toContain("K-01 Sora: WITNESSED (saw it)");
+    expect(renderTracker(buildView(s))).not.toContain("#8000001");
+    expect(run(...t.slice(0, 2)).records[0]!.state).toBe("RUMOR");
+  });
+  test("the combat panel is read, and gone when the fight ends", () => {
+    const c = parseCombat(COMBAT)!;
+    expect(c).toMatchObject({ exchange: 2, field: "shallow lake, mist", exits: "the treeline" });
+    expect(c.stakes).toContain("Tazuna");
+    expect(c.fighters[0]).toMatchObject({ hp: { now: 44, max: 100 }, chakra: { now: 27, max: 120 }, notes: ["forming Tiger", "hold the line"] });
+    expect(c.fighters[0]!.tags[0]).toContain("left forearm");
+    expect(c.fighters[1]).toMatchObject({ name: "Zabuza Momochi", hp: null, body: "hurt", reserve: "winded" });
+    const fight = `${header()}\n${COMBAT}\nSteel rings.`;
+    expect(run(START, fight).combat?.exchange).toBe(2);
+    expect(run(START, fight, "end", reply()).combat).toBeNull();
+  });
+});
+
 describe("saves", () => {
-  test("a save restores header, jutsu, needs and moods in a new chat", () => {
-    const a = run(START, reply({ hp: "71/100" }, ["COND stress 2 | exams", "JUTSU Rasengan | Studying 1/3 | from Jiraiya", "HUNGER 9"]) + "\n[LEDGER Day 3] K-01 Sora: UNAWARE → TOLD (Iruka)");
+  test("a save restores header, jutsu and ledger records in a new chat", () => {
+    const a = run(START, reply({ hp: "71/100" }, ["Jutsu: Rasengan Studying 1/3 (Jiraiya)", "K-01 Sora: UNAWARE → TOLD (Iruka)"]));
     const save = buildSave(a)!;
     const b = run(`${RESUME}\n\n${save}`);
     expect(b.header!.hp!.now).toBe(71);
-    expect(b.moods.stress).toMatchObject({ level: 2, why: "exams" });
-    expect(b.needs.hunger).toBe(9);
+    expect(b.records.map((r) => [r.key, r.state])).toEqual(a.records.map((r) => [r.key, r.state]));
     expect(b.log[0]!.text).toContain("K-01");
     const pick = (s: typeof a) => s.jutsu.map((j) => [j.key, j.stage, j.study, j.base, j.perClone]).sort();
     expect(pick(b)).toEqual(pick(a));

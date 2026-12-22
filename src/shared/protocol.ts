@@ -5,7 +5,7 @@ import type { ManualEdit, SaveMeta, Settings } from "./types";
 export type FrontendToBackend =
   | { type: "nlw:get"; chatId: string; turn?: number }
   | { type: "nlw:settings"; chatId: string | null; patch: Partial<Settings> }
-  /** Footer lines applied by hand after the latest message. */
+  /** Edits made by hand, applied after the latest message. */
   | { type: "nlw:edit"; chatId: string; lines: string[] }
   | { type: "nlw:undo"; chatId: string; id: string }
   | { type: "nlw:save"; chatId: string; label: string; turn?: number }

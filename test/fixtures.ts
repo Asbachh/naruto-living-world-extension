@@ -12,7 +12,13 @@ Sheet — Stats: Nin 2 · Tai 2.5 · Gen 1 · Int 2 · Str 2 · Spd 2.5 · Sta 3
 Threads — Current Scene: Kakashi Hatake, Sakura Haruno at the posts — Hooks: !--WI_EXCLUDE_START--! Iruka promised ramen !--WI_EXCLUDE_END--!
 LW_CURRENT: NS-ARC-01
 ***`;
-export const reply = (o: H = {}, footer: string[] = [], prose = "The bells chime.") =>
-  `${header(o)}\n${prose}${footer.length ? `\n<shinobi>\n${footer.join("\n")}\n</shinobi>` : ""}`;
+export const reply = (o: H = {}, ledger: string[] = [], prose = "The bells chime.") =>
+  `${header(o)}\n${prose}${ledger.length ? `\n[LEDGER Day ${o.day ?? 3}] ${ledger.join(" · ")}` : ""}`;
+export const COMBAT = `### ⚔ COMBAT ###
+Exchange 2 · Field: shallow lake, mist · Exits: the treeline
+Sora Takahashi: HP 44/100 · Chakra 27/120 · [injury: deep cut on left forearm — Raw] · forming Tiger · hold the line
+Zabuza Momochi: body hurt · chakra winded · raising the Executioner's Blade · finish the bridge builder
+Stakes: Tazuna's life; Kakashi is watching
+***`;
 export const START = "Naruto_Start_Handler\nStart at Prologue";
 export const msgs = (...texts: string[]) => texts.map((text, i) => ({ id: `m${i}`, index: i, isUser: i % 2 === 0, text }));

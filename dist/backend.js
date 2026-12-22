@@ -1786,10 +1786,6 @@ var STAGES = ["Stored", "Studying", "Unstable", "Usable", "Mastered"];
 var DEFAULT_SETTINGS = {
   inject: true,
   injectDepth: 1,
-  includeSyntax: true,
-  needs: true,
-  pace: 1,
-  hideInChat: true,
   autosave: true
 };
 
@@ -1952,6 +1948,7 @@ ${body.trimEnd()}
     transit: clean(transit),
     phase,
     objective: line(body, "Campaign Objective"),
+    modes: line(body, "Modes"),
     chapter: body.match(/Source Window:[ \t]*([^|\r\n]+)/i)?.[1].trim() ?? "",
     identity,
     name: clean(identity.split("|")[0] ?? ""),
@@ -1998,7 +1995,7 @@ function ledgerLines(text) {
 function ledgerOps(text) {
   const out = [];
   for (const item of text.split(/[ \t]+\u00B7[ \t]+/)) {
-    const j = item.match(/^Jutsu:[ \t]*(.+?)(?:[ \t]+(?:Studying|Unstable|Usable|Mastered)(?:[ \t]*\d+\/\d+)?)?[ \t]*\u2192[ \t]*(.+)$/i);
+    const j = item.match(/^Jutsu:[ \t]*(.+?)(?:[ \t]+(?:Stored|Studying|Unstable|Usable|Mastered)(?:[ \t]*\d+\/\d+)?)?[ \t]*\u2192[ \t]*(.+)$/i) ?? item.match(/^Jutsu:[ \t]*(.+?)[ \t]+((?:Stored|Studying|Unstable|Usable|Mastered)\b.*)$/i);
     const patch = j && stagePatch(j[2]);
     if (j && patch) {
       out.push({ op: "jutsu", name: clean(j[1]), patch });
@@ -2042,54 +2039,9 @@ function saveJutsuOps(save) {
   }
   return out;
 }
-var MOOD_ALIASES = {
-  panic: "panic",
-  panicked: "panic",
-  fear: "panic",
-  stress: "stress",
-  stressed: "stress",
-  anxious: "stress",
-  sad: "sad",
-  unhappy: "sad",
-  grief: "sad",
-  depressed: "sad",
-  bored: "bored",
-  boredom: "bored",
-  wet: "wet",
-  soaked: "wet",
-  cold: "cold",
-  hypothermia: "cold",
-  hot: "hot",
-  heat: "hot",
-  overheated: "hot",
-  sick: "sick",
-  ill: "sick",
-  fever: "sick",
-  drunk: "drunk",
-  winded: "winded",
-  exertion: "winded",
-  exerted: "winded"
-};
-var NEED_WORDS = { HUNGER: "hunger", THIRST: "thirst", AWAKE: "awake" };
 function parseLine(raw, manual = false) {
   const l = clean(raw);
   let m;
-  if (m = l.match(/^(?:ATE|EAT)\b[: ]*(.*)$/i))
-    return [{ op: "eat", full: !/\bsnack\b/i.test(m[1]) }];
-  if (/^(?:DRANK|DRINK)\b/i.test(l))
-    return [{ op: "drink" }];
-  if (m = l.match(/^(?:SLEPT|SLEEP)[: ]*(\d+(?:\.\d+)?)?/i))
-    return [{ op: "sleep", hours: Math.min(24, Number(m[1] ?? 8)) }];
-  if (m = l.match(/^(HUNGER|THIRST|AWAKE)[: ]+(\d+(?:\.\d+)?)/i))
-    return [{ op: "need", need: NEED_WORDS[m[1].toUpperCase()], hours: Number(m[2]) }];
-  if (m = l.match(/^COND(?:ITION)?[: ]+([A-Za-z]+)[: ]*([+\-\u2212]?)(\d+)(?:\/4)?[ \t]*(?:\|[ \t]*(.*))?$/i)) {
-    const mood = MOOD_ALIASES[m[1].toLowerCase()];
-    if (!mood)
-      return null;
-    const n = Math.min(4, Number(m[3]));
-    const why = clean(m[4] ?? "");
-    return [m[2] ? { op: "mood", mood, add: m[2] === "+" ? n : -n, why } : { op: "mood", mood, set: n, why }];
-  }
   if (m = l.match(/^-[ \t]*JUTSU[: ]+(.+)$/i))
     return [{ op: "jutsu.drop", name: clean(m[1]) }];
   if (m = l.match(/^STUDY[: ]+(.+?)[ \t]*\+[ \t]*(\d+)$/i))
@@ -2169,123 +2121,188 @@ function search(query, limit = 12) {
 }
 
 // src/shared/conditions.ts
-var ALL = (n) => Object.fromEntries(STATS.map((s) => [s, n]));
-var DEFS = {
-  hunger: { names: ["Peckish", "Hungry", "Famished", "Starving"], mods: [{}, { Str: -0.5 }, { Str: -1, Sta: -0.5 }, { Str: -1.5, Sta: -1, Spd: -0.5 }], notes: ["", "", "sleep restores half as much", "loses 5 HP a scene"] },
-  thirst: { names: ["Dry mouth", "Thirsty", "Parched", "Dehydrated"], mods: [{}, { Sta: -0.5 }, { Sta: -1, Int: -0.5 }, { Sta: -1.5, Int: -1, Spd: -0.5 }], notes: ["", "", "", "loses 5 HP a scene, may pass out"] },
-  awake: { names: ["Drowsy", "Tired", "Exhausted", "Ready to drop"], mods: [{}, { Int: -0.5 }, { Int: -0.5, Spd: -0.5, Gen: -0.5 }, ALL(-1)], notes: ["", "", "notices less", "falls asleep the moment they stop"] },
-  pain: { names: ["Aching", "In pain", "Severe pain", "Agony"], mods: [{}, {}, { Spd: -0.5, Seals: -0.5 }, { Spd: -1, Seals: -1, Int: -0.5 }] },
-  bleeding: { names: ["Bleeding", "Bleeding badly", "Losing blood fast", "Bleeding out"], mods: [{}, {}, { Sta: -0.5 }, { Sta: -1, Str: -0.5 }], notes: ["1\u20132 HP a scene until treated", "2\u20133 HP a scene until treated", "3\u20134 HP a scene until treated", "5 HP a scene until treated"] },
-  injured: { names: ["Hurt", "Wounded", "Badly wounded", "Down"], mods: [{}, {}, { Tai: -0.5, Spd: -0.5 }, ALL(-1.5)], notes: ["", "", "", "unconscious or dying"] },
-  chakra: { names: ["Chakra strained", "Chakra low", "Chakra critical", "Chakra exhaustion"], mods: [{}, {}, {}, {}], notes: ["", "tremors, seals one step slower, jutsu cost \xD71.25", "could collapse; jutsu cost \xD71.25", "collapsed; fatal unless stabilized"] },
-  load: { names: ["Loaded", "Overloaded", "Weighed down", "Crushing load"], mods: [{}, { Spd: -0.5 }, { Spd: -1 }, { Spd: -1.5, Sta: -0.5 }] },
-  panic: { names: ["Uneasy", "Nervous", "Panicked", "Terrified"], mods: [{}, { Seals: -0.5 }, { Seals: -0.5, Int: -0.5, Gen: -0.5 }, { Seals: -1, Int: -1, Gen: -1 }], notes: ["", "", "fumbles fine work", "freezes or runs"] },
-  stress: { names: ["Tense", "Stressed", "Fraying", "Breaking point"], mods: [{}, { Gen: -0.5 }, { Gen: -0.5, Int: -0.5 }, { Gen: -1, Int: -1 }], notes: ["", "", "sleeps badly", "snaps at people, sleeps badly"] },
-  sad: { names: ["Low", "Unhappy", "Grieving", "Despairing"], mods: [{}, {}, { Int: -0.5 }, { Int: -0.5, Sta: -0.5 }], notes: ["", "", "training gains nothing extra", "struggles to act for themselves"] },
-  bored: { names: ["Restless", "Bored", "Very bored", "Climbing the walls"], mods: [{}, {}, {}, { Int: -0.5 }] },
-  wet: { names: ["Damp", "Wet", "Soaked", "Drenched"], mods: [{}, {}, { Spd: -0.5 }, { Spd: -0.5 }], notes: ["", "chills faster", "chills faster; Lightning hits harder", "chills fast; Lightning hits harder"] },
-  cold: { names: ["Chilly", "Cold", "Freezing", "Hypothermic"], mods: [{}, { Seals: -0.5 }, { Seals: -1, Spd: -0.5 }, { Seals: -1.5, Spd: -1, Int: -1 }], notes: ["", "", "", "loses 5 HP a scene"] },
-  hot: { names: ["Warm", "Overheating", "Heat exhaustion", "Heatstroke"], mods: [{}, { Sta: -0.5 }, { Sta: -1 }, { Sta: -1.5, Int: -1 }], notes: ["", "thirst builds faster", "thirst builds faster", "loses 5 HP a scene"] },
-  sick: { names: ["Queasy", "Sick", "Feverish", "Gravely ill"], mods: [{}, { Sta: -0.5 }, { Sta: -1, Str: -0.5 }, { Sta: -1.5, Str: -1, Spd: -1 }], notes: ["", "", "needs rest and a medic", "loses 5 HP a scene"] },
-  drunk: { names: ["Tipsy", "Drunk", "Very drunk", "Blind drunk"], mods: [{}, { Seals: -0.5, Int: -0.5 }, { Seals: -1, Int: -1, Spd: -0.5 }, ALL(-1.5)] },
-  winded: { names: ["Winded", "Out of breath", "Spent", "Legs gone"], mods: [{}, { Spd: -0.5 }, { Spd: -0.5, Str: -0.5 }, { Spd: -1, Str: -1, Tai: -0.5 }] }
-};
-var NEED_STEPS = {
-  hunger: [6, 12, 24, 48],
-  thirst: [6, 12, 24, 40],
-  awake: [16, 20, 30, 48]
-};
-var MOOD_FADE = {
-  panic: 60,
-  stress: 480,
-  sad: 1440,
-  bored: 360,
-  wet: 120,
-  cold: 120,
-  hot: 120,
-  sick: 1440,
-  drunk: 150,
-  winded: 30
-};
-var CAPACITY = [[/kunai/i, 12], [/shuriken/i, 20], [/\btags?\b/i, 6]];
-var hours = (h) => h >= 48 ? `${Math.floor(h / 24)} days` : `${Math.round(h)}h`;
-var NEED_WHY = {
-  hunger: (h) => `${hours(h)} since a meal`,
-  thirst: (h) => `${hours(h)} since a drink`,
-  awake: (h) => `awake ${hours(h)}`
-};
-function conditionsOf(s, needsOn = true) {
+var STATUS_RULES = [
+  [/genjutsu/i, "Senses belong to someone else; actions go wrong or nowhere"],
+  [/poison/i, "\u22125 to \u221215 HP a scene, or a stat dulled by 0.5"],
+  [/paraly/i, "No speed and no hand seals"],
+  [/chakra.?seal/i, "Chakra can't be moulded, so every chakra technique fails"],
+  [/blind/i, "Can't aim, copy or read a foe without a sensory style"],
+  [/bound/i, "No hand seals and no movement"]
+];
+function conditionsOf(h) {
+  if (!h)
+    return [];
   const out = [];
-  const add = (key, level, why) => {
-    if (level < 1)
-      return;
-    const n = Math.min(4, Math.round(level)) - 1;
-    const d = DEFS[key];
-    out.push({ key, level: n + 1, name: d.names[n], effect: effectText(d.mods[n], d.notes?.[n] ?? ""), why, mods: d.mods[n] });
-  };
-  const h = s.header;
-  const flag = (re) => !!h?.flags.some((f) => re.test(f));
-  if (h) {
-    if (h.hp?.max) {
-      const p = h.hp.now / h.hp.max;
-      add("injured", h.hp.now <= 0 ? 4 : p < 0.25 ? 3 : p < 0.5 ? 2 : p < 0.75 ? 1 : 0, `HP ${h.hp.now}/${h.hp.max}`);
-    }
-    const raw = h.wounds.filter((w) => w.tag === "Raw");
-    const open = raw.filter((w) => !/\b(bruis\w*|burn\w*|sprain\w*|strain\w*|fractur\w*|broken|crack\w*|concuss\w*|dislocat\w*)\b/i.test(w.text) || /bleed/i.test(w.text));
-    add("bleeding", open.length, open.map((w) => w.text).join("; "));
-    const treated = h.wounds.filter((w) => w.tag === "Treated");
-    add("pain", raw.length * 2 + treated.length, [...raw, ...treated].map((w) => w.text).join("; "));
-    if (h.chakra?.max) {
-      const p = h.chakra.now / h.chakra.max;
-      const level = h.chakra.now <= 0 ? 4 : p < 0.1 ? 3 : p < 0.25 ? 2 : p < 0.5 ? 1 : 0;
-      add("chakra", Math.max(level, flag(/chakra exhaustion/i) ? 3 : 0), `Chakra ${h.chakra.now}/${h.chakra.max}`);
-    }
-    for (const st of h.statuses) {
-      out.push({ key: "status", level: 3, name: st.name, effect: st.detail, why: "status tag", mods: /poison/i.test(st.name) ? { Sta: -0.5 } : {} });
-    }
-    if (flag(/^poisoned$/i) && !h.statuses.some((x) => /poison/i.test(x.name)))
-      out.push({ key: "status", level: 3, name: "Poisoned", effect: "until an antidote or a medic", why: "flag", mods: { Sta: -0.5 } });
-    if (!/scroll|pack\b|backpack/i.test(h.gear)) {
-      let over = 0;
-      for (const [re, cap] of CAPACITY)
-        over = Math.max(over, h.tools.filter((t) => re.test(t.name)).reduce((n, t) => n + t.count, 0) / cap);
-      add("load", over > 3 ? 4 : over > 2 ? 3 : over > 1.5 ? 2 : over > 1 ? 1 : 0, "more tools than the pouch holds");
-    }
+  if (h.hp?.max) {
+    const at = `HP ${h.hp.now}/${h.hp.max}`;
+    if (h.hp.now <= 0)
+      out.push({ kind: "hp", name: "Down", effect: "Unconscious, or dying with a Raw serious wound", detail: at, grave: true });
+    else if (h.hp.now / h.hp.max < 0.25)
+      out.push({ kind: "hp", name: "Body slowing", effect: "Tai and Spd half a point lower", detail: at, grave: true });
   }
-  if (needsOn) {
-    for (const k of ["hunger", "thirst", "awake"]) {
-      const v = s.needs[k];
-      let level = NEED_STEPS[k].filter((step) => v >= step).length;
-      const tired = k === "awake" && flag(/fatigue|exhausted/i);
-      if (tired)
-        level = Math.max(level, 2);
-      add(k, level, tired && v < NEED_STEPS.awake[1] ? "fatigue flag" : NEED_WHY[k](v));
-    }
-  } else if (flag(/fatigue|exhausted/i))
-    add("awake", 2, "fatigue flag");
-  for (const k of Object.keys(MOOD_FADE)) {
-    const m = s.moods[k];
-    const byFlag = k === "wet" && flag(/soaked/i) ? 3 : k === "stress" && flag(/genjutsu-shaken/i) ? 2 : 0;
-    add(k, Math.max(m?.level ?? 0, byFlag), m && m.level >= byFlag ? m.why : byFlag ? "header flag" : "");
+  if (h.chakra?.max) {
+    const p = h.chakra.now / h.chakra.max;
+    const detail = `Chakra ${h.chakra.now}/${h.chakra.max}`;
+    if (h.chakra.now <= 0)
+      out.push({ kind: "chakra", name: "Chakra exhaustion", effect: "Fatal unless stabilized; working chakra again after a collapse kills", detail, grave: true });
+    else if (p < 0.1)
+      out.push({ kind: "chakra", name: "Near collapse", effect: "Could collapse; tremors, slow seals, jutsu cost \xD71.25", detail, grave: true });
+    else if (p < 0.25)
+      out.push({ kind: "chakra", name: "Chakra low", effect: "Tremors, slow seals, jutsu cost \xD71.25", detail, grave: false });
+    else if (p > 1)
+      out.push({ kind: "pill", name: "Ration pill", effect: "Chakra sits above its max, then the crash", detail: "A second pill within a day risks collapse", grave: false });
   }
-  return out.sort((a, b) => b.level - a.level);
-}
-function effectText(mods, note) {
-  const vals = Object.values(mods);
-  const all = vals.length === STATS.length && vals.every((v) => v === vals[0]);
-  const text = all ? `every stat \u2212${Math.abs(vals[0])}` : Object.entries(mods).map(([k, v]) => `${k} \u2212${Math.abs(v)}`).join(", ");
-  return [text, note].filter(Boolean).join("; ");
-}
-function effectiveStats(s, conditions) {
-  const out = {};
-  for (const stat of STATS) {
-    const base = s.header?.stats[stat];
-    if (base === undefined)
+  for (const s of h.statuses) {
+    out.push({ kind: "status", name: s.name, effect: STATUS_RULES.find(([re]) => re.test(s.name))?.[1] ?? "", detail: s.detail, grave: true });
+  }
+  if (h.cursedSeal) {
+    out.push({ kind: "seal", name: `Cursed Seal Lv ${h.cursedSeal}`, effect: `Jutsu cost \xD7${h.cursedSeal === 2 ? "0.1" : "0.5"}, 5 HP a scene, erodes the body`, detail: "While it stays active", grave: h.cursedSeal === 2 });
+  }
+  const sight = h.pools.find((p) => /^sight$/i.test(p.name));
+  if (sight && sight.now <= 3) {
+    out.push({ kind: "sight", name: sight.now <= 0 ? "Blind" : "Failing sight", effect: sight.now <= 0 ? "The Mangeky\u014D has taken their eyes" : "The world blurs; blind in poor light", detail: `Sight ${sight.now}/${sight.max}, only falls`, grave: true });
+  }
+  for (const f of h.flags) {
+    if (/poison/i.test(f) && h.statuses.some((s) => /poison/i.test(s.name)))
       continue;
-    const loss = Math.max(-1.5, conditions.reduce((n, c) => n + (c.mods[stat] ?? 0), 0));
-    out[stat] = Math.max(Math.min(0.5, base), base + loss);
+    if (/chakra exhaustion/i.test(f) && out.some((c) => c.name === "Chakra exhaustion"))
+      continue;
+    out.push({ kind: "flag", name: f.replace(/^./, (c) => c.toUpperCase()), effect: "", detail: "Clears only through recovery", grave: false });
+  }
+  return out.sort((a, b) => Number(b.grave) - Number(a.grave));
+}
+function effectiveStats(h) {
+  const slow = !!h?.hp?.max && h.hp.now / h.hp.max < 0.25;
+  return Object.fromEntries(STATS.filter((s) => h?.stats[s] !== undefined).map((s) => {
+    const v = h.stats[s];
+    return [s, slow && (s === "Tai" || s === "Spd") ? Math.max(0, v - 0.5) : v];
+  }));
+}
+function recoveryOf(h) {
+  if (!h?.hp)
+    return { options: [], rawWound: false };
+  const rawWound = h.wounds.some((w) => w.tag === "Raw");
+  const who = h.identity.split(/ \u2014 /)[0];
+  const blood = /uzumaki/i.test(who) ? 2 : /senju/i.test(who) ? 1.5 : 1;
+  const up = (p, share) => Math.max(p.now, Math.min(p.max, Math.round(p.now + p.max * share)));
+  const hp = (share) => rawWound ? h.hp.now : up(h.hp, share);
+  const ck = (share) => h.chakra ? up(h.chakra, share) : null;
+  return {
+    rawWound,
+    options: [
+      { label: "A night's sleep", hp: hp(0.1), chakra: ck(0.5 * blood) },
+      { label: "A full day's rest", hp: null, chakra: ck(1) },
+      { label: "A day in hospital", hp: hp(0.2), chakra: null }
+    ]
+  };
+}
+
+// src/shared/records.ts
+var clean2 = (s) => s.replace(/\s+/g, " ").trim();
+var bare = (s) => clean2(s.replace(/[[\]]/g, ""));
+var DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
+function change(text) {
+  const m = clean2(text).match(/^(.*?)(?:[ \t]*\(([^()]*(?:\([^()]*\)[^()]*)*)\))?$/);
+  return { state: clean2(m[1].split("\u2192").at(-1)), cause: clean2(m[2] ?? "") };
+}
+var make = (kind, id, who, text) => {
+  const c = change(text);
+  return c.state || c.cause ? { key: `${kind}:${id}:${who}`.toLowerCase(), kind, id, who, ...c, day: "", turn: 0, open: !DONE.test(c.state) } : null;
+};
+function parseRecord(item) {
+  let m;
+  if (m = item.match(/^(#[78]\d{6})\b[: ]*(.*)$/))
+    return make("mission", m[1], "", m[2]);
+  if (m = item.match(/^((?:Q|OP)-[A-Z][\w-]*?-\d+)\b[: ]*(.*)$/i))
+    return make(/^q/i.test(m[1]) ? "undertaking" : "operation", m[1].toUpperCase(), "", m[2]);
+  if (m = item.match(/^(K-\d+)[ \t]*([^:\u2192]*):[ \t]*(.+)$/i))
+    return make("knowledge", m[1].toUpperCase(), bare(m[2]), m[3]);
+  if (m = item.match(/^R[ \t]+\[?([^\u2192\]]+?)\]?[ \t]*\u2192[ \t]*\[?([^:\]]+?)\]?:[ \t]*(.+)$/))
+    return make("bond", bare(m[1]), bare(m[2]), m[3]);
+  if (m = item.match(/^NPC[ \t]+\[?([^:\]]+)\]?:[ \t]*(.+)$/))
+    return make("person", bare(m[1]), "", m[2]);
+  if (m = item.match(/^Contract:[ \t]*(.+?)[ \t]+((?:Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b.*)$/i))
+    return make("contract", bare(m[1]), "", m[2]);
+  if (m = item.match(/^Bloodline:[ \t]*(\S+)[ \t]+(.+)$/i))
+    return make("bloodline", bare(m[1]), "", m[2]);
+  return null;
+}
+var splitLedger = (text) => text.split(/[ \t]+\u00B7[ \t]+/).map(clean2).filter(Boolean);
+function saveRecords(save) {
+  const body = save.slice(Math.max(0, save.search(/^\*\*\*/m)));
+  const out = [];
+  const add = (r) => {
+    if (r)
+      out.push(r);
+  };
+  const field = (label) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean2(x.replace(/^[\s\-\u2022*[]+|\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
+  for (const x of field("Relationship overlay"))
+    add(parseRecord(x));
+  for (const x of field("Undertakings")) {
+    const f = x.split("|").map(clean2);
+    if (/^Q-/i.test(f[0]) && f[2])
+      add({ ...make("undertaking", f[0].toUpperCase(), "", f[4] || f[2]), cause: f[2] });
+  }
+  for (const x of field("Faction operations")) {
+    const f = x.split("|").map(clean2);
+    if (/^OP-/i.test(f[0]) && f[2])
+      add({ ...make("operation", f[0].toUpperCase(), "", f[3] || f[2]), cause: f[2] });
+  }
+  for (const x of field("Knowledge items")) {
+    const f = x.split("|").map(clean2);
+    if (/^K-\d+$/i.test(f[0]) && f[1])
+      add({ ...make("knowledge", f[0].toUpperCase(), "", f[1]), cause: f[2] ?? "" });
+  }
+  for (const x of field("NPC state")) {
+    const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
+    if (m)
+      add(make("person", bare(m[1]), "", m[2].split("|").map(clean2).filter(Boolean).slice(0, 2).join(", ")));
   }
   return out;
+}
+var BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"];
+var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
+function parseCombat(text) {
+  const body = text.match(/###[ \t]*\u2694?\uFE0F?[ \t]*COMBAT[ \t]*###[ \t]*\r?\n([\s\S]*?)(?:\r?\n[ \t]*\*\*\*|$)/)?.[1];
+  if (!body || /\[Name\]:/.test(body))
+    return null;
+  const out = { exchange: null, field: "", exits: "", stakes: "", fighters: [] };
+  for (const l of body.split(/\r?\n/).map(clean2).filter(Boolean)) {
+    if (/^Exchange\b/i.test(l)) {
+      out.exchange = Number(l.match(/\d+/)?.[0] ?? 0) || null;
+      out.field = clean2(l.match(/Field:[ \t]*(.*?)(?=[ \t]*\u00B7[ \t]*Exits:|$)/i)?.[1] ?? "");
+      out.exits = clean2(l.match(/Exits:[ \t]*(.*)$/i)?.[1] ?? "");
+      continue;
+    }
+    if (/^Stakes:/i.test(l)) {
+      out.stakes = clean2(l.replace(/^Stakes:/i, ""));
+      continue;
+    }
+    const m = l.match(/^([^:\u00B7[\]]{1,60}):[ \t]*(.+)$/);
+    if (!m)
+      continue;
+    const f = { name: clean2(m[1]), hp: null, chakra: null, body: "", reserve: "", tags: [], notes: [] };
+    const pool = (re) => {
+      const p = m[2].match(re);
+      return p ? { now: Number(p[1]), max: Number(p[2]) } : null;
+    };
+    f.hp = pool(/\bHP:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
+    f.chakra = pool(/\bChakra:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
+    f.tags = [...m[2].matchAll(/\[(?:injury|status):[ \t]*([^\]]+)\]/gi)].map((t) => clean2(t[1]));
+    for (const raw of m[2].replace(/\[(?:injury|status):[^\]]*\]/gi, "").split("\xB7").map(clean2).filter(Boolean)) {
+      const bit = raw.replace(/^(?:body|chakra):?[ \t]+(?=\D)/i, "").toLowerCase();
+      if (/^(?:HP|Chakra):?[ \t]*\d/i.test(raw))
+        continue;
+      if (!f.body && BODY_BANDS.includes(bit))
+        f.body = bit;
+      else if (!f.reserve && (CHAKRA_BANDS.includes(bit) || bit === "unknown"))
+        f.reserve = bit;
+      else
+        f.notes.push(raw);
+    }
+    out.fighters.push(f);
+  }
+  return out.fighters.length || out.exchange ? out : null;
 }
 
 // src/shared/rules.ts
@@ -2407,45 +2424,22 @@ function emptyState() {
     header: null,
     headerTurn: 0,
     previous: null,
-    needs: { hunger: 2, thirst: 2, awake: 2 },
-    moods: {},
     jutsu: [],
     log: [],
+    records: [],
+    questTitles: {},
+    combat: null,
     cardSave: null,
     corrections: [],
     warnings: []
   };
 }
-var SKIP_HOURS = 6;
-function advance(s, from, to, ops, pace) {
-  const minutes = to - from;
-  if (minutes <= 0)
-    return;
-  const h = minutes / 60;
-  const hot = (s.moods.hot?.level ?? 0) >= 2 ? 1.5 : 1;
-  s.needs.hunger += h * pace;
-  s.needs.thirst += h * pace * hot;
-  s.needs.awake += h * pace;
-  if (h >= SKIP_HOURS) {
-    const said = (need, ...kinds) => ops.some((o) => kinds.includes(o.op) || o.op === "need" && o.need === need);
-    if (!said("hunger", "eat"))
-      s.needs.hunger = Math.min(s.needs.hunger, 3);
-    if (!said("thirst", "eat", "drink"))
-      s.needs.thirst = Math.min(s.needs.thirst, 2);
-    const overnight = Math.floor((to - 120) / 1440) > Math.floor((from - 120) / 1440);
-    if (overnight && !said("awake", "sleep"))
-      s.needs.awake = Math.min(s.needs.awake, 2);
-  }
-  for (const k of Object.keys(s.moods)) {
-    const m = s.moods[k];
-    m.age += minutes;
-    while (m.level > 0 && m.age >= MOOD_FADE[k]) {
-      m.age -= MOOD_FADE[k];
-      m.level--;
-    }
-    if (m.level <= 0)
-      delete s.moods[k];
-  }
+function record(s, r, day) {
+  const next = { ...r, day, turn: s.turn };
+  const at = s.records.findIndex((x) => x.key === r.key);
+  if (at >= 0)
+    s.records.splice(at, 1);
+  s.records.push(next);
 }
 function findJutsu(s, name) {
   const key = jutsuKey(name);
@@ -2519,17 +2513,21 @@ function learnSignature(s, item) {
     j.perClone = Math.max(1, Math.round(Number(each[1]) / waste));
   }
 }
-function takeHeader(s, h, ops, pace, restored) {
+function takeHeader(s, h, restored) {
   const old = s.header;
-  if (old?.clock != null && h.clock !== null && !restored) {
-    if (h.clock < old.clock)
-      s.warnings.push(`#${s.turn}: the clock went back from "${old.dateText}" to "${h.dateText}"`);
-    advance(s, old.clock, h.clock, ops, pace);
+  if (old?.clock != null && h.clock !== null && !restored && h.clock < old.clock) {
+    s.warnings.push(`#${s.turn}: the clock went back from "${old.dateText}" to "${h.dateText}"`);
   }
   s.previous = old && !restored ? { hp: old.hp?.now ?? null, chakra: old.chakra?.now ?? null } : null;
   s.header = h;
   s.headerTurn = s.turn;
   s.corrections = [];
+  for (const q of h.quests) {
+    const code = q.match(/#[78]\d{6}/)?.[0];
+    const title = q.replace(/[|]?[ \t]*#[78]\d{6}.*$/, "").trim();
+    if (code && title)
+      s.questTitles[code] = title;
+  }
   for (const item of h.signature)
     learnSignature(s, item);
 }
@@ -2553,27 +2551,6 @@ function correct(s, op) {
 }
 function apply(s, op) {
   switch (op.op) {
-    case "need":
-      s.needs[op.need] = Math.max(0, op.hours);
-      break;
-    case "eat":
-      s.needs.hunger = op.full ? 0 : Math.max(0, s.needs.hunger - 5);
-      s.needs.thirst = op.full ? 0 : s.needs.thirst;
-      break;
-    case "drink":
-      s.needs.thirst = 0;
-      break;
-    case "sleep":
-      s.needs.awake *= Math.max(0, 1 - op.hours / 7);
-      break;
-    case "mood": {
-      const level = Math.max(0, Math.min(4, op.set ?? (s.moods[op.mood]?.level ?? 0) + (op.add ?? 0)));
-      if (level === 0)
-        delete s.moods[op.mood];
-      else
-        s.moods[op.mood] = { level, why: op.why || s.moods[op.mood]?.why || "", age: 0 };
-      break;
-    }
     case "jutsu":
       upsert(s, op.name, op.patch, op.studyAdd);
       break;
@@ -2589,7 +2566,7 @@ function apply(s, op) {
       break;
   }
 }
-function takeMessage(s, m, pace) {
+function takeMessage(s, m) {
   if (isNarutoText(m.text))
     s.active = true;
   const save = lastSave(m.text);
@@ -2602,28 +2579,30 @@ function takeMessage(s, m, pace) {
     return;
   if (!m.isUser && (header || s.header))
     s.turn++;
-  const ops = [];
-  for (const l of footerLines(m.text)) {
-    const got = parseLine(l);
-    if (got)
-      ops.push(...got);
-    else
-      s.warnings.push(`#${s.turn}: couldn't read "${l.slice(0, 80)}"`);
-  }
+  if (!m.isUser)
+    s.combat = parseCombat(m.text);
   if (header)
-    takeHeader(s, header, ops, pace, m.isUser && !!save);
+    takeHeader(s, header, m.isUser && !!save);
   if (save) {
     for (const op of saveJutsuOps(save))
       apply(s, op);
+    for (const r of saveRecords(save))
+      record(s, r, header?.day == null ? "" : `Day ${header.day}`);
+    for (const l of footerLines(save))
+      for (const op of parseLine(l) ?? [])
+        apply(s, op);
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
     s.log.push({ ...l, turn: s.turn });
     for (const op of ledgerOps(l.text))
       apply(s, op);
+    for (const item of splitLedger(l.text)) {
+      const r = parseRecord(item);
+      if (r)
+        record(s, r, l.day);
+    }
   }
-  for (const op of ops)
-    apply(s, op);
 }
 function applyEdit(s, e, orphan) {
   for (const l of e.lines) {
@@ -2634,7 +2613,7 @@ function applyEdit(s, e, orphan) {
     }
   }
 }
-function fold(messages, edits = [], pace = 1, upTo) {
+function fold(messages, edits = [], upTo) {
   const s = emptyState();
   const turnMessages = [];
   const ids = new Set(messages.map((m) => m.id));
@@ -2651,19 +2630,19 @@ function fold(messages, edits = [], pace = 1, upTo) {
   for (const m of messages) {
     run((e) => !ids.has(e.after ?? "") && e.afterIndex < m.index, true);
     const before = s.turn;
-    takeMessage(s, m, pace);
+    takeMessage(s, m);
     if (s.turn > before)
       turnMessages.push(m.id);
     if (upTo !== undefined && s.turn > upTo)
-      return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e)), pace).state, turnMessages };
+      return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e))).state, turnMessages };
     run((e) => e.after === m.id, false);
   }
   run(() => true, true);
   s.warnings = s.warnings.slice(-20);
   return { state: s, turnMessages };
 }
-function buildView(state, needsOn = true) {
-  const conditions = conditionsOf(state, needsOn);
+function buildView(state) {
+  const conditions = conditionsOf(state.header);
   const h = state.header;
   const jutsu = state.jutsu.map((j) => ({ ...j, learned: isLearned(j.stage), cost: costOf(j, h) })).sort((a, b) => "SABCDE".indexOf(a.rank ?? "E") - "SABCDE".indexOf(b.rank ?? "E") || a.name.localeCompare(b.name));
   const checks = [];
@@ -2680,21 +2659,26 @@ function buildView(state, needsOn = true) {
       checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn)
     checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(state, conditions), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
 }
 
 // src/shared/prompt.ts
 var TITLE = "[SHINOBI TRACKER \u2014 kept by an extension from this chat]";
-var SYNTAX = `FOOTER: after everything else in a gameplay reply, add one hidden block with only what changed this turn and the header can't hold. Skip the block when nothing did, and on SAVE, SHEET, SEALS or OOC replies. One change a line:
-<shinobi>
-ATE
-DRANK
-SLEPT 7h
-COND stress +1 | why
-JUTSU Name | rank | nature | stage | seals A \u2192 B | from whom
-</shinobi>
-ATE snack is a small bite. COND names: panic, stress, sad, bored, wet, cold, hot, sick, drunk, winded; follow with +N, -N or a level 0\u20134. A JUTSU stage is Stored (a scroll, or a technique only seen), Studying 1/3, Unstable, Usable or Mastered.
-A time skip of 6 hours or more counts as fed and, overnight, rested. If they went without, write HUNGER, THIRST or AWAKE with the hours. HP, chakra, wounds, stats and Signature stay on the header; never repeat them here.`;
+var KIND = {
+  mission: "Quests and missions",
+  undertaking: "Undertakings",
+  operation: "Operations",
+  bond: "Relationships",
+  knowledge: "Knowledge",
+  person: "People",
+  contract: "Summoning contracts",
+  bloodline: "Bloodline"
+};
+var MAX_RECORDS = 40;
+function recordLine(r, titles) {
+  const name = r.kind === "bond" ? `R ${r.id}\u2192${r.who}` : [r.id, r.kind === "mission" ? titles[r.id] : r.who].filter(Boolean).join(" ");
+  return `${name}: ${r.state}${r.cause ? ` (${r.cause})` : ""}`;
+}
 function jutsuLine(j) {
   const c = j.cost;
   const bits = [j.rank ?? "?", c.standing === null ? "cost unset" : `${c.standing}${c.perClone ? ` +${c.perClone} a clone` : ""}`];
@@ -2710,32 +2694,29 @@ function jutsuLine(j) {
     bits.push(c.risks.join(", "));
   return `- ${j.name} (${bits.join(" \xB7 ")})`;
 }
-function renderTracker(v, settings) {
+function renderTracker(v) {
   const { state } = v;
   const h = state.header;
-  const out = [TITLE];
-  if (h) {
-    if (state.corrections.length)
-      out.push(`PLAYER CORRECTION: the header is wrong; from the next header on, use ${state.corrections.join(", ")}.`);
-    if (v.conditions.length) {
-      out.push("CONDITIONS (house rules on top of the card; show them in the body and the prose, never as numbers):");
-      for (const c of v.conditions)
-        out.push(`- ${c.name} ${c.level}/4${c.why ? ` (${c.why})` : ""}${c.effect ? `: ${c.effect}` : ""}`);
-      const changed = STATS.filter((s) => v.effective[s] !== undefined && v.effective[s] !== h.stats[s]).map((s) => `${s} ${v.effective[s]}`);
-      if (changed.length)
-        out.push(`STATS IN EFFECT while these last: ${changed.join(", ")}. The Sheet line keeps the unmodified stats.`);
+  const out = [TITLE, "It adds no rules. It restates this campaign's committed state and the panel contract's arithmetic."];
+  if (state.corrections.length)
+    out.push(`PLAYER CORRECTION: the header is wrong; from the next header on, use ${state.corrections.join(", ")}.`);
+  const learned = v.jutsu.filter((j) => j.learned);
+  const stored = v.jutsu.filter((j) => !j.learned);
+  if (learned.length)
+    out.push("KNOWN JUTSU (standing cost):", ...learned.map(jutsuLine));
+  if (stored.length)
+    out.push(`NOT CASTABLE YET: ${stored.map((j) => `${j.name} (${[j.rank, j.study ? `Studying ${j.study.done}/${j.study.need}` : "scroll held or technique seen, not studied"].filter(Boolean).join(" \xB7 ")})`).join("; ")}. Record each stage or session on the ledger line: Jutsu: Name Studying 1/3 \u2192 Studying 2/3 (cause).`);
+  const open = state.records.filter((r) => r.open).slice(-MAX_RECORDS);
+  if (open.length) {
+    out.push("OPEN LEDGER STATE (latest entry for each ID):");
+    for (const kind of Object.keys(KIND)) {
+      const rows = open.filter((r) => r.kind === kind);
+      if (rows.length)
+        out.push(`${KIND[kind]}: ${rows.map((r) => recordLine(r, state.questTitles)).join("; ")}`);
     }
-    const learned = v.jutsu.filter((j) => j.learned);
-    const stored = v.jutsu.filter((j) => !j.learned);
-    if (learned.length)
-      out.push("LEARNED JUTSU (standing cost; the only techniques they can cast):", ...learned.map(jutsuLine));
-    if (stored.length)
-      out.push(`STORED, NOT CASTABLE: ${stored.map((j) => `${j.name} (${[j.rank, j.study ? `Studying ${j.study.done}/${j.study.need}` : "scroll or seen"].filter(Boolean).join(" \xB7 ")})`).join("; ")}`);
-    if (state.headerTurn < state.turn)
-      out.push("The last reply printed no header. Unless it was out of character, restore this one, updated:", h.raw);
   }
-  if (settings.includeSyntax)
-    out.push(SYNTAX);
+  if (h && state.headerTurn < state.turn)
+    out.push("The last reply printed no header. Unless it was out of character, restore this one, updated:", h.raw);
   return out.join(`
 `);
 }
@@ -2757,7 +2738,6 @@ function inject(messages, text, depth) {
 // src/shared/save.ts
 var RESUME = `Naruto_Start_Continuer
 Resume`;
-var one = (n) => String(Number(n.toFixed(1)));
 var safe = (s) => s.replace(/[|;\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 function jutsuLine2(j) {
   const f = [
@@ -2773,15 +2753,7 @@ function jutsuLine2(j) {
   ];
   return `JUTSU ${f.filter(Boolean).join(" | ")}`;
 }
-function stateLines(s) {
-  return [
-    `HUNGER ${one(s.needs.hunger)}`,
-    `THIRST ${one(s.needs.thirst)}`,
-    `AWAKE ${one(s.needs.awake)}`,
-    ...Object.entries(s.moods).map(([k, m]) => `COND ${k} ${m.level}${m.why ? ` | ${safe(m.why)}` : ""}`),
-    ...s.jutsu.map(jutsuLine2)
-  ];
-}
+var stateLines = (s) => s.jutsu.map(jutsuLine2);
 function buildSave(s) {
   if (!s.header)
     return null;
@@ -2836,10 +2808,6 @@ function sanitize(raw) {
   return {
     inject: !!s.inject,
     injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)),
-    includeSyntax: !!s.includeSyntax,
-    needs: !!s.needs,
-    pace: clamp(s.pace, 0.25, 3, 1),
-    hideInChat: !!s.hideInChat,
     autosave: !!s.autosave
   };
 }
@@ -2875,13 +2843,13 @@ async function load(chatId, userId, excludeMessageId) {
 }
 spindle.registerInterceptor(async (messages, ctx) => {
   const { settings, source, edits } = await load(ctx.chatId, ctx.userId, ctx.excludeMessageId);
-  const { state } = fold(source, edits, settings.pace);
+  const { state } = fold(source, edits);
   if (!state.active)
     return messages;
   const stripped = stripHistory(messages);
   if (!settings.inject)
     return stripped;
-  const done = inject(stripped, renderTracker(buildView(state, settings.needs), settings), settings.injectDepth);
+  const done = inject(stripped, renderTracker(buildView(state)), settings.injectDepth);
   return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World \xB7 Tracker" }] };
 }, { priority: 62 });
 async function store(text, header, chatId, label, auto, userId) {
@@ -2904,7 +2872,7 @@ async function autosave(chatId, userId) {
   const { settings, source, edits } = await load(chatId, userId);
   if (!settings.autosave)
     return;
-  const { state } = fold(source, edits, settings.pace);
+  const { state } = fold(source, edits);
   const day = state.header?.day;
   if (day == null || state.turn === 0)
     return;
@@ -2916,11 +2884,11 @@ async function autosave(chatId, userId) {
 var reply = (msg, userId) => spindle.sendToFrontend(msg, userId);
 async function sendState(chatId, wanted, userId) {
   const [{ settings, source, edits }, saves] = await Promise.all([load(chatId, userId), loadList(SAVE_INDEX, userId)]);
-  const full = fold(source, edits, settings.pace);
+  const full = fold(source, edits);
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
-  const state = turn === totalTurns ? full.state : fold(source, edits, settings.pace, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state, settings.needs), settings, edits, saves }, userId);
+  const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, saves }, userId);
 }
 function cleanLines(lines) {
   const out = (Array.isArray(lines) ? lines : []).map((l) => String(l).replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -2955,8 +2923,8 @@ async function handle(msg, userId) {
       return sendState(msg.chatId, undefined, userId);
     case "nlw:save":
       await exclusive(userId, async () => {
-        const { settings, source, edits } = await load(msg.chatId, userId);
-        await saveState(fold(source, edits, settings.pace, msg.turn).state, msg.chatId, msg.label, false, userId);
+        const { source, edits } = await load(msg.chatId, userId);
+        await saveState(fold(source, edits, msg.turn).state, msg.chatId, msg.label, false, userId);
       });
       reply({ type: "nlw:notice", message: "World State saved." }, userId);
       return sendState(msg.chatId, msg.turn, userId);

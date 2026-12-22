@@ -23,8 +23,7 @@ const clamp = (v: unknown, lo: number, hi: number, d: number) => (Number.isFinit
 function sanitize(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
   return {
-    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), includeSyntax: !!s.includeSyntax,
-    needs: !!s.needs, pace: clamp(s.pace, 0.25, 3, 1), hideInChat: !!s.hideInChat, autosave: !!s.autosave,
+    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), autosave: !!s.autosave,
   };
 }
 
@@ -69,12 +68,12 @@ async function load(chatId: string, userId?: string, excludeMessageId?: string) 
 spindle.registerInterceptor(
   async (messages, ctx) => {
     const { settings, source, edits } = await load(ctx.chatId, ctx.userId, ctx.excludeMessageId);
-    const { state } = fold(source, edits, settings.pace);
+    const { state } = fold(source, edits);
     // Chats that don't use the Naruto card are left alone.
     if (!state.active) return messages;
     const stripped = stripHistory(messages);
     if (!settings.inject) return stripped;
-    const done = inject(stripped, renderTracker(buildView(state, settings.needs), settings), settings.injectDepth);
+    const done = inject(stripped, renderTracker(buildView(state)), settings.injectDepth);
     return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
   },
   { priority: 62 },
@@ -102,7 +101,7 @@ async function saveState(state: TrackerState, chatId: string, label: string, aut
 async function autosave(chatId: string, userId?: string): Promise<void> {
   const { settings, source, edits } = await load(chatId, userId);
   if (!settings.autosave) return;
-  const { state } = fold(source, edits, settings.pace);
+  const { state } = fold(source, edits);
   const day = state.header?.day;
   if (day == null || state.turn === 0) return;
   const last = (await loadList<SaveMeta>(SAVE_INDEX, userId)).find((s) => s.auto && s.chatId === chatId);
@@ -116,11 +115,11 @@ const reply = (msg: BackendToFrontend, userId?: string) => spindle.sendToFronten
 
 async function sendState(chatId: string, wanted: number | undefined, userId?: string): Promise<void> {
   const [{ settings, source, edits }, saves] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId)]);
-  const full = fold(source, edits, settings.pace);
+  const full = fold(source, edits);
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
-  const state = turn === totalTurns ? full.state : fold(source, edits, settings.pace, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state, settings.needs), settings, edits, saves }, userId);
+  const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, saves }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {
@@ -152,8 +151,8 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
       return sendState(msg.chatId, undefined, userId);
     case "nlw:save":
       await exclusive(userId, async () => {
-        const { settings, source, edits } = await load(msg.chatId, userId);
-        await saveState(fold(source, edits, settings.pace, msg.turn).state, msg.chatId, msg.label, false, userId);
+        const { source, edits } = await load(msg.chatId, userId);
+        await saveState(fold(source, edits, msg.turn).state, msg.chatId, msg.label, false, userId);
       });
       reply({ type: "nlw:notice", message: "World State saved." }, userId);
       return sendState(msg.chatId, msg.turn, userId);

@@ -1,5 +1,5 @@
 import {
-  MOODS, RANKS, STAGES, STATS, STYLE_RANKS, WOUND_TAGS, type Header, type Jutsu, type MoodKey, type Op, type Rank,
+  RANKS, STAGES, STATS, STYLE_RANKS, WOUND_TAGS, type Header, type Jutsu, type Op, type Rank,
   type Region, type SignatureItem, type Stage, type Stat, type StyleRank, type Wound, type WoundTag,
 } from "./types";
 
@@ -144,7 +144,7 @@ export function parseHeader(text: string): Header | null {
     day, clock: day === null ? null : day * 1440 + hour * 60 + (hm ? Number(hm[2]) : 0),
     dateText: clean(dayLine?.[1] ?? ""),
     place: transit ? [] : placeLine.split("→").map(clean).filter(Boolean), transit: clean(transit),
-    phase, objective: line(body, "Campaign Objective"),
+    phase, objective: line(body, "Campaign Objective"), modes: line(body, "Modes"),
     chapter: body.match(/Source Window:[ \t]*([^|\r\n]+)/i)?.[1]!.trim() ?? "",
     identity, name: clean(identity.split("|")[0] ?? ""), allegiance: part(identity, "Allegiance", ["Chakra"]),
     tier: TIERS.find(([re]) => re.test(tierText))?.[1] ?? "",
@@ -185,7 +185,9 @@ export function ledgerLines(text: string): Array<{ day: string; text: string }> 
 export function ledgerOps(text: string): Op[] {
   const out: Op[] = [];
   for (const item of text.split(/[ \t]+·[ \t]+/)) {
-    const j = item.match(/^Jutsu:[ \t]*(.+?)(?:[ \t]+(?:Studying|Unstable|Usable|Mastered)(?:[ \t]*\d+\/\d+)?)?[ \t]*→[ \t]*(.+)$/i);
+    // The old stage is left out the first time a technique is recorded.
+    const j = item.match(/^Jutsu:[ \t]*(.+?)(?:[ \t]+(?:Stored|Studying|Unstable|Usable|Mastered)(?:[ \t]*\d+\/\d+)?)?[ \t]*→[ \t]*(.+)$/i)
+      ?? item.match(/^Jutsu:[ \t]*(.+?)[ \t]+((?:Stored|Studying|Unstable|Usable|Mastered)\b.*)$/i);
     const patch = j && stagePatch(j[2]!);
     if (j && patch) {
       out.push({ op: "jutsu", name: clean(j[1]!), patch });
@@ -225,30 +227,12 @@ export function saveJutsuOps(save: string): Op[] {
   return out;
 }
 
-/* ---------- footer ---------- */
+/* ---------- jutsu lines: hand edits, and the block this extension adds to its saves ---------- */
 
-const MOOD_ALIASES: Record<string, MoodKey> = {
-  panic: "panic", panicked: "panic", fear: "panic", stress: "stress", stressed: "stress", anxious: "stress", sad: "sad", unhappy: "sad", grief: "sad", depressed: "sad",
-  bored: "bored", boredom: "bored", wet: "wet", soaked: "wet", cold: "cold", hypothermia: "cold", hot: "hot", heat: "hot", overheated: "hot",
-  sick: "sick", ill: "sick", fever: "sick", drunk: "drunk", winded: "winded", exertion: "winded", exerted: "winded",
-};
-const NEED_WORDS: Record<string, "hunger" | "thirst" | "awake"> = { HUNGER: "hunger", THIRST: "thirst", AWAKE: "awake" };
-
-/** One footer line. `manual` also allows the values the header owns. Null = not understood. */
+/** One line. `manual` also allows the values the header owns. Null = not understood. */
 export function parseLine(raw: string, manual = false): Op[] | null {
   const l = clean(raw);
   let m: RegExpMatchArray | null;
-  if ((m = l.match(/^(?:ATE|EAT)\b[: ]*(.*)$/i))) return [{ op: "eat", full: !/\bsnack\b/i.test(m[1]!) }];
-  if (/^(?:DRANK|DRINK)\b/i.test(l)) return [{ op: "drink" }];
-  if ((m = l.match(/^(?:SLEPT|SLEEP)[: ]*(\d+(?:\.\d+)?)?/i))) return [{ op: "sleep", hours: Math.min(24, Number(m[1] ?? 8)) }];
-  if ((m = l.match(/^(HUNGER|THIRST|AWAKE)[: ]+(\d+(?:\.\d+)?)/i))) return [{ op: "need", need: NEED_WORDS[m[1]!.toUpperCase()]!, hours: Number(m[2]) }];
-  if ((m = l.match(/^COND(?:ITION)?[: ]+([A-Za-z]+)[: ]*([+\-−]?)(\d+)(?:\/4)?[ \t]*(?:\|[ \t]*(.*))?$/i))) {
-    const mood = MOOD_ALIASES[m[1]!.toLowerCase()];
-    if (!mood) return null;
-    const n = Math.min(4, Number(m[3]));
-    const why = clean(m[4] ?? "");
-    return [m[2] ? { op: "mood", mood, add: m[2] === "+" ? n : -n, why } : { op: "mood", mood, set: n, why }];
-  }
   if ((m = l.match(/^-[ \t]*JUTSU[: ]+(.+)$/i))) return [{ op: "jutsu.drop", name: clean(m[1]!) }];
   if ((m = l.match(/^STUDY[: ]+(.+?)[ \t]*\+[ \t]*(\d+)$/i))) return [{ op: "jutsu", name: clean(m[1]!), patch: {}, studyAdd: Number(m[2]) }];
   if ((m = l.match(/^JUTSU[: ]+(.+)$/i))) {
@@ -286,4 +270,3 @@ export function parseLine(raw: string, manual = false): Op[] | null {
   }
   return null;
 }
-export { MOODS };
