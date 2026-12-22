@@ -4,7 +4,7 @@ import type { LlmMessageDTO } from "lumiverse-spindle-types";
 import { reply, START } from "./fixtures";
 
 type Handler = (payload: any, userId?: string) => any;
-let chat: Array<{ id: string; index_in_chat: number; content: string; is_user: boolean }> = [];
+let chat: Array<{ id: string; index_in_chat: number; content: string; is_user: boolean; swipe_id?: number; swipe_dates?: number[] }> = [];
 const storage = new Map<string, any>();
 const events = new Map<string, Handler>();
 const out: any[] = [];
@@ -72,6 +72,32 @@ describe("backend", () => {
     expect(state().view.state.header.hp.now).toBe(100);
     await front({ type: "nlw:edit", chatId: "c", lines: ["gibberish"] }, "u");
     expect(out.at(-1).type).toBe("nlw:error");
+  });
+  test("HP edits stay with the version of the reply they were made on", async () => {
+    setChat(START, reply());
+    const swipe = (id: number, dates: number[], hp: string) => Object.assign(chat[1]!, { swipe_id: id, swipe_dates: dates, content: reply({ hp }) });
+    const seen = async () => { await front({ type: "nlw:get", chatId: "c" }, "u"); return state().view.state.header.hp.now; };
+    swipe(0, [100], "90/100");
+    await front({ type: "nlw:edit", chatId: "c", lines: ["HP 9999/9999", "JUTSU Chidori | Stored"] }, "u");
+    expect(await seen()).toBe(9999);
+    swipe(1, [100, 200], "80/100");
+    expect(await seen()).toBe(80);
+    expect(state().unused).toHaveLength(1);
+    expect(state().view.jutsu.some((j: any) => j.name === "Chidori")).toBe(true);
+    const r = await interceptor(history(), ctx());
+    expect(r.messages[r.breakdown[0].messageIndex].content).not.toContain("9999");
+    swipe(0, [100, 200], "90/100");
+    expect(await seen()).toBe(9999);
+    // Deleting another version moves positions, not dates.
+    swipe(0, [200], "80/100");
+    expect(await seen()).toBe(80);
+    // Imported versions can all share one date.
+    swipe(0, [5, 5], "60/100");
+    await front({ type: "nlw:edit", chatId: "c", lines: ["HP 8888/8888"] }, "u");
+    swipe(1, [5, 5], "50/100");
+    expect(await seen()).toBe(50);
+    chat.push({ id: "m2", index_in_chat: 2, content: "go", is_user: true }, { id: "m3", index_in_chat: 3, content: reply({ hp: "70/100" }), is_user: false });
+    expect(await seen()).toBe(70);
   });
   test("settings survive in storage", async () => {
     setChat(START, reply({ time: "09:00 Morning" }));

@@ -37,6 +37,8 @@ export const WOUND_RULES: Record<WoundTag, string> = {
 /** Stat numbers show only in Dice Mode, also called Stat Block Mode. */
 export const statsOn = (h: Header | null) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
 
+/** The flags the card says clear only through recovery. */
+const LASTING = /^(?:chakra exhaustion|fatigued?|poisoned|genjutsu-shaken|soaked)\b/i;
 const PILL = /\b(?:ration|soldier|food) pill|hy[oō]r[oō]gan/i;
 /** A pill adds up to 100% of max. Chakra over max means one only if the header says so; it can also be a typo or a hand edit. */
 export function onPill(h: Header): boolean {
@@ -75,7 +77,7 @@ export function conditionsOf(h: Header | null): Condition[] {
     if (/poison/i.test(f) && h.statuses.some((s) => /poison/i.test(s.name))) continue;
     if (PILL.test(f) && out.some((c) => c.kind === "pill")) continue;
     if (/chakra exhaustion/i.test(f) && out.some((c) => c.name === "Chakra exhaustion")) continue;
-    out.push({ kind: "flag", name: f.replace(/^./, (c) => c.toUpperCase()), effect: "", detail: "Clears only through recovery", grave: false });
+    out.push({ kind: "flag", name: f.replace(/^./, (c) => c.toUpperCase()), effect: "", detail: LASTING.test(f) ? "Clears only through recovery" : "", grave: false });
   }
   return out.sort((a, b) => Number(b.grave) - Number(a.grave));
 }

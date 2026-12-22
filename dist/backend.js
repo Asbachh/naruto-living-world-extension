@@ -2157,6 +2157,7 @@ var STATUS_RULES = [
   [/bound/i, "No hand seals and no movement"]
 ];
 var statsOn = (h) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
+var LASTING = /^(?:chakra exhaustion|fatigued?|poisoned|genjutsu-shaken|soaked)\b/i;
 var PILL = /\b(?:ration|soldier|food) pill|hy[o\u014D]r[o\u014D]gan/i;
 function onPill(h) {
   if (!h.chakra?.max || h.chakra.now <= h.chakra.max || h.chakra.now > h.chakra.max * 2)
@@ -2203,7 +2204,7 @@ function conditionsOf(h) {
       continue;
     if (/chakra exhaustion/i.test(f) && out.some((c) => c.name === "Chakra exhaustion"))
       continue;
-    out.push({ kind: "flag", name: f.replace(/^./, (c) => c.toUpperCase()), effect: "", detail: "Clears only through recovery", grave: false });
+    out.push({ kind: "flag", name: f.replace(/^./, (c) => c.toUpperCase()), effect: "", detail: LASTING.test(f) ? "Clears only through recovery" : "", grave: false });
   }
   return out.sort((a, b) => Number(b.grave) - Number(a.grave));
 }
@@ -2670,13 +2671,19 @@ function fold(messages, edits = [], upTo) {
   const s = emptyState();
   const turnMessages = [];
   const ids = new Set(messages.map((m) => m.id));
+  const swipes = new Map(messages.map((m) => [m.id, m.swipe ?? ""]));
+  const stale = (e) => !!e.on && swipes.get(e.on.id) !== e.on.swipe;
+  const unused = [];
   const done = new Set;
   const run = (test, orphan) => {
     for (const e of edits) {
       if (done.has(e) || !test(e))
         continue;
       done.add(e);
-      applyEdit(s, e, orphan);
+      const off = orphan || stale(e);
+      if (off && e.lines.some((l) => /^(?:HP|CHAKRA|STAT)\b/i.test(l)))
+        unused.push(e.id);
+      applyEdit(s, e, off);
     }
   };
   run((e) => e.after === null, false);
@@ -2687,12 +2694,12 @@ function fold(messages, edits = [], upTo) {
     if (s.turn > before)
       turnMessages.push(m.id);
     if (upTo !== undefined && s.turn > upTo)
-      return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e))).state, turnMessages };
+      return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e))).state, turnMessages, unused };
     run((e) => e.after === m.id, false);
   }
   run(() => true, true);
   s.warnings = s.warnings.slice(-20);
-  return { state: s, turnMessages };
+  return { state: s, turnMessages, unused };
 }
 function buildView(state) {
   const conditions = conditionsOf(state.header);
@@ -2889,12 +2896,17 @@ async function newId() {
     throw new Error("This needs a newer Lumiverse. Update it to save or edit.");
   return spindle.uuid.v7();
 }
+function swipeKey(m) {
+  const at = m.swipe_id ?? 0;
+  const date = m.swipe_dates?.[at];
+  return date !== undefined && m.swipe_dates.filter((d) => d === date).length === 1 ? String(date) : `${date ?? ""}#${at}`;
+}
 async function sourceMessages(chatId, excludeMessageId) {
   const lean = (spindle.host?.capabilities?.["chat-lean-messages-v1"] ?? 0) >= 1;
   const all = lean ? await spindle.chat.getMessages(chatId, { light: true, includeExtra: false }) : await spindle.chat.getMessages(chatId);
   const sorted = [...all].sort((a, b) => a.index_in_chat - b.index_in_chat);
   const cut = excludeMessageId ? sorted.findIndex((m) => m.id === excludeMessageId) : -1;
-  return (cut >= 0 ? sorted.slice(0, cut) : sorted).map((m) => ({ id: m.id, index: m.index_in_chat, isUser: !!m.is_user, text: typeof m.content === "string" ? m.content : "" }));
+  return (cut >= 0 ? sorted.slice(0, cut) : sorted).map((m) => ({ id: m.id, index: m.index_in_chat, isUser: !!m.is_user, text: typeof m.content === "string" ? m.content : "", swipe: swipeKey(m) }));
 }
 async function load(chatId, userId, excludeMessageId) {
   const [settings, source, edits] = await Promise.all([loadSettings(userId), sourceMessages(chatId, excludeMessageId), loadList(editsPath(chatId), userId)]);
@@ -2947,7 +2959,7 @@ async function sendState(chatId, wanted, userId) {
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, saves }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves }, userId);
 }
 function cleanLines(lines) {
   const out = (Array.isArray(lines) ? lines : []).map((l) => String(l).replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -2972,7 +2984,8 @@ async function handle(msg, userId) {
       await exclusive(userId, async () => {
         const [source, edits] = await Promise.all([sourceMessages(msg.chatId), loadList(editsPath(msg.chatId), userId)]);
         const last = source.at(-1);
-        edits.push({ id: await newId(), after: last?.id ?? null, afterIndex: last?.index ?? -1, lines, at: Date.now() });
+        const shown = source.filter((m) => !m.isUser).at(-1);
+        edits.push({ id: await newId(), after: last?.id ?? null, afterIndex: last?.index ?? -1, on: shown ? { id: shown.id, swipe: shown.swipe ?? "" } : null, lines, at: Date.now() });
         await write(editsPath(msg.chatId), edits.slice(-MAX_EDITS), userId);
       });
       return sendState(msg.chatId, undefined, userId);

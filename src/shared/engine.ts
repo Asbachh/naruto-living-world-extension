@@ -10,6 +10,8 @@ export interface SourceMessage {
   index: number;
   isUser: boolean;
   text: string;
+  /** Tells one version (swipe) of a reply from another; the id is the same for all. */
+  swipe?: string;
 }
 
 export function emptyState(): TrackerState {
@@ -180,7 +182,7 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
 function applyEdit(s: TrackerState, e: ManualEdit, orphan: boolean): void {
   for (const l of e.lines) {
     for (const op of parseLine(l, true) ?? []) {
-      // The reply this corrected is gone, so its HP and stats no longer apply.
+      // The reply this corrected is gone or shows another version, so its HP and stats no longer apply.
       if (orphan && (op.op === "vital" || op.op === "stat")) continue;
       apply(s, op);
     }
@@ -191,6 +193,8 @@ export interface FoldResult {
   state: TrackerState;
   /** Message id of each counted reply; index 0 is reply 1. */
   turnMessages: string[];
+  /** Edits to numbers of a reply that is gone or now shows another version. */
+  unused: string[];
 }
 
 /**
@@ -201,12 +205,17 @@ export function fold(messages: SourceMessage[], edits: ManualEdit[] = [], upTo?:
   const s = emptyState();
   const turnMessages: string[] = [];
   const ids = new Set(messages.map((m) => m.id));
+  const swipes = new Map(messages.map((m) => [m.id, m.swipe ?? ""]));
+  const stale = (e: ManualEdit) => !!e.on && swipes.get(e.on.id) !== e.on.swipe;
+  const unused: string[] = [];
   const done = new Set<ManualEdit>();
   const run = (test: (e: ManualEdit) => boolean, orphan: boolean) => {
     for (const e of edits) {
       if (done.has(e) || !test(e)) continue;
       done.add(e);
-      applyEdit(s, e, orphan);
+      const off = orphan || stale(e);
+      if (off && e.lines.some((l) => /^(?:HP|CHAKRA|STAT)\b/i.test(l))) unused.push(e.id);
+      applyEdit(s, e, off);
     }
   };
   run((e) => e.after === null, false);
@@ -216,12 +225,12 @@ export function fold(messages: SourceMessage[], edits: ManualEdit[] = [], upTo?:
     const before = s.turn;
     takeMessage(s, m);
     if (s.turn > before) turnMessages.push(m.id);
-    if (upTo !== undefined && s.turn > upTo) return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e))).state, turnMessages };
+    if (upTo !== undefined && s.turn > upTo) return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e))).state, turnMessages, unused };
     run((e) => e.after === m.id, false);
   }
   run(() => true, true);
   s.warnings = s.warnings.slice(-20);
-  return { state: s, turnMessages };
+  return { state: s, turnMessages, unused };
 }
 
 /* ---------- derived view ---------- */

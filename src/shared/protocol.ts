@@ -17,7 +17,7 @@ export type FrontendToBackend =
 export type BackendToFrontend =
   | {
       type: "nlw:state"; chatId: string; turn: number; totalTurns: number; view: TrackerView;
-      settings: Settings; edits: ManualEdit[]; saves: SaveMeta[];
+      settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];
     }
   | { type: "nlw:changed"; chatId: string }
   | { type: "nlw:save.text"; id: string; use: "resume" | "copy"; text: string }

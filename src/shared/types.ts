@@ -208,6 +208,8 @@ export interface ManualEdit {
   id: string;
   after: string | null;
   afterIndex: number;
+  /** Reply whose numbers were on screen, and which version (swipe) of it. Older edits have none. */
+  on?: { id: string; swipe: string } | null;
   lines: string[];
   at: number;
 }

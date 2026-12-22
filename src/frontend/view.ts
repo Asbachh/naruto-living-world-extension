@@ -98,9 +98,9 @@ function body(h: Header): string {
   return `<div class="nlw-body"><svg viewBox="0 0 80 122" role="img" aria-label="Wounds by body part">${parts}</svg><ul>${list}</ul></div>`;
 }
 
-const SEAL: Record<CondKind, string> = { hp: "体", chakra: "気", status: "印", flag: "疲", seal: "呪", sight: "眼", pill: "丸" };
+const SEAL: Record<CondKind, string> = { hp: "体", chakra: "気", status: "印", flag: "印", seal: "呪", sight: "眼", pill: "丸" };
 const SEAL_BY_NAME: Array<[RegExp, string]> = [
-  [/genjutsu/i, "幻"], [/poison/i, "毒"], [/paraly/i, "痺"], [/chakra.?seal/i, "封"], [/blind/i, "盲"], [/bound/i, "縛"], [/soak|wet/i, "濡"], [/cold|frost/i, "寒"], [/burn/i, "火"],
+  [/^(?:healthy|unhurt|uninjured|rested|good|fine)\b/i, "健"], [/genjutsu/i, "幻"], [/poison/i, "毒"], [/paraly/i, "痺"], [/chakra.?seal/i, "封"], [/blind/i, "盲"], [/bound/i, "縛"], [/soak|wet/i, "濡"], [/cold|frost/i, "寒"], [/burn/i, "火"], [/fatigue|tired|exhaust/i, "疲"],
 ];
 const sealOf = (c: Condition) => SEAL_BY_NAME.find(([re]) => re.test(c.name))?.[1] ?? SEAL[c.kind];
 
@@ -298,7 +298,7 @@ function saves(msg: StateMsg, ui: Ui): string {
     ${msg.saves.length ? `<ul class="nlw-cards">${msg.saves.map((s) => saveCard(s, msg.chatId, ui.confirming === s.id)).join("")}</ul>` : empty("No saves yet.")}
     <p class="nlw-note">Resume puts the save in the message box. Open a new chat with the Naruto card first, then send it.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
-    ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
+    ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
     ${settings(msg.settings)}`;
 }
 

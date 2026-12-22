@@ -51,13 +51,24 @@ async function newId(): Promise<string> {
 
 /* ---------- chat ---------- */
 
+/**
+ * Names the version of a reply on screen. Its date stays with it when others
+ * are deleted; its position doesn't, so that is used only when dates can't
+ * tell them apart, as in imported chats.
+ */
+function swipeKey(m: Pick<ChatGetMessageDTO, "swipe_id" | "swipe_dates">): string {
+  const at = m.swipe_id ?? 0;
+  const date = m.swipe_dates?.[at];
+  return date !== undefined && m.swipe_dates.filter((d) => d === date).length === 1 ? String(date) : `${date ?? ""}#${at}`;
+}
+
 /** Messages in order. On a reroll, the reply being replaced and everything after it are left out. */
 async function sourceMessages(chatId: string, excludeMessageId?: string): Promise<SourceMessage[]> {
   const lean = (spindle.host?.capabilities?.["chat-lean-messages-v1"] ?? 0) >= 1;
   const all = (lean ? await spindle.chat.getMessages(chatId, { light: true, includeExtra: false }) : await spindle.chat.getMessages(chatId)) as ChatGetMessageDTO[];
   const sorted = [...all].sort((a, b) => a.index_in_chat - b.index_in_chat);
   const cut = excludeMessageId ? sorted.findIndex((m) => m.id === excludeMessageId) : -1;
-  return (cut >= 0 ? sorted.slice(0, cut) : sorted).map((m) => ({ id: m.id, index: m.index_in_chat, isUser: !!m.is_user, text: typeof m.content === "string" ? m.content : "" }));
+  return (cut >= 0 ? sorted.slice(0, cut) : sorted).map((m) => ({ id: m.id, index: m.index_in_chat, isUser: !!m.is_user, text: typeof m.content === "string" ? m.content : "", swipe: swipeKey(m) }));
 }
 
 async function load(chatId: string, userId?: string, excludeMessageId?: string) {
@@ -119,7 +130,7 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, saves }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {
@@ -141,7 +152,8 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
       await exclusive(userId, async () => {
         const [source, edits] = await Promise.all([sourceMessages(msg.chatId), loadList<ManualEdit>(editsPath(msg.chatId), userId)]);
         const last = source.at(-1);
-        edits.push({ id: await newId(), after: last?.id ?? null, afterIndex: last?.index ?? -1, lines, at: Date.now() });
+        const shown = source.filter((m) => !m.isUser).at(-1);
+        edits.push({ id: await newId(), after: last?.id ?? null, afterIndex: last?.index ?? -1, on: shown ? { id: shown.id, swipe: shown.swipe ?? "" } : null, lines, at: Date.now() });
         await write(editsPath(msg.chatId), edits.slice(-MAX_EDITS), userId);
       });
       return sendState(msg.chatId, undefined, userId);

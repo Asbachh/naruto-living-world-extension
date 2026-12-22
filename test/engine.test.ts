@@ -145,6 +145,11 @@ describe("conditions are the card's own", () => {
     const edited = fold(msgs(START, reply({ tags: "" }), "go", reply({ tags: "", ck: "9999/120" })), [{ id: "e", after: "m1", afterIndex: 1, lines: ["CHAKRA 9999/9999"], at: 0 }]).state;
     expect(names(edited)).toEqual([]);
   });
+  test("only the card's own flags say they need recovery", () => {
+    const of = (f: string) => conditionsOf(parseHeader(header({ tags: `[${f}]` }))).map((c) => [c.name, c.detail])[0];
+    expect(of("Healthy")).toEqual(["Healthy", ""]);
+    for (const f of ["fatigue", "soaked", "genjutsu-shaken", "poisoned", "chakra exhaustion"]) expect(of(f)![1]).toBe("Clears only through recovery");
+  });
   test("a raw wound stops HP recovery; chakra comes back half a night", () => {
     const rest = (tags: string) => buildView(run(START, reply({ hp: "50/100", ck: "20/120", tags }))).recovery;
     expect(rest("").options.map((o) => [o.hp, o.chakra])).toEqual([[60, 80], [null, 120], [70, null]]);

@@ -246,8 +246,9 @@ function body(h) {
   const list = h.wounds.length ? h.wounds.map((w) => `<li><span class="nlw-tag nlw-tag--${WOUND_CLASS[w.tag]}">${w.tag}</span> ${esc(w.text)}<div class="nlw-small">${WOUND_RULES[w.tag]}</div></li>`).join("") : `<li class="nlw-dim">No wounds.</li>`;
   return `<div class="nlw-body"><svg viewBox="0 0 80 122" role="img" aria-label="Wounds by body part">${parts}</svg><ul>${list}</ul></div>`;
 }
-var SEAL = { hp: "体", chakra: "気", status: "印", flag: "疲", seal: "呪", sight: "眼", pill: "丸" };
+var SEAL = { hp: "体", chakra: "気", status: "印", flag: "印", seal: "呪", sight: "眼", pill: "丸" };
 var SEAL_BY_NAME = [
+  [/^(?:healthy|unhurt|uninjured|rested|good|fine)\b/i, "健"],
   [/genjutsu/i, "幻"],
   [/poison/i, "毒"],
   [/paraly/i, "痺"],
@@ -256,7 +257,8 @@ var SEAL_BY_NAME = [
   [/bound/i, "縛"],
   [/soak|wet/i, "濡"],
   [/cold|frost/i, "寒"],
-  [/burn/i, "火"]
+  [/burn/i, "火"],
+  [/fatigue|tired|exhaust/i, "疲"]
 ];
 var sealOf = (c) => SEAL_BY_NAME.find(([re]) => re.test(c.name))?.[1] ?? SEAL[c.kind];
 var condition = (c) => `<li class="nlw-cond k-${c.kind}${c.grave ? " grave" : ""}"><span class="nlw-seal" aria-hidden="true">${sealOf(c)}</span>
@@ -426,7 +428,7 @@ function saves(msg, ui) {
     ${msg.saves.length ? `<ul class="nlw-cards">${msg.saves.map((s) => saveCard(s, msg.chatId, ui.confirming === s.id)).join("")}</ul>` : empty("No saves yet.")}
     <p class="nlw-note">Resume puts the save in the message box. Open a new chat with the Naruto card first, then send it.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
-    ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
+    ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
     ${settings(msg.settings)}`;
 }
 function form(kind, title, inner, extra = "", data = {}) {
