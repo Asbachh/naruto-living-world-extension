@@ -137,10 +137,14 @@ describe("window", () => {
     await click('[data-tab="sheet"]');
     expect(root.textContent).toContain("Styles");
     expect(root.textContent).not.toContain("Stats 17/40");
+    await click('[data-act="say"]');
+    expect(draft).toBe("Switch to Dice Mode");
+    draft = "";
     const plain = chat;
-    setChat(START, reply({ modes: "Dice Mode" }));
+    setChat(START, reply(), "Switch to Dice Mode", reply({}, [], "[d20 13 + Tai 2.5 × 2 = 18 vs 15 — success]"));
     await flush({ type: "nlw:get", chatId: "c" });
     expect(root.textContent).toContain("Stats 17/40");
+    expect(root.textContent).toContain("vs 15");
     chat = plain;
     await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="jutsu"]');

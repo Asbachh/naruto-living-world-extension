@@ -115,6 +115,17 @@ export function setup(ctx: SpindleFrontendContext) {
     paint();
   }
 
+  /** Put a card command in the message box; the player sends it. */
+  async function say(text: string): Promise<void> {
+    if (ctx.composer?.getState().mounted) {
+      if (ctx.composer.getState().text.trim()) return fail("The message box already has text. Clear it, then try again.");
+      ctx.composer.setText(text);
+      ctx.composer.focus();
+      ui.notice = `"${text}" is in the message box. Send it to switch.`;
+    } else ui.notice = `Send "${text}" in the chat to switch.`;
+    if (!disposed) paint();
+  }
+
   async function useSave(text: string, use: "resume" | "copy"): Promise<void> {
     if (use === "resume" && ctx.composer?.getState().mounted) {
       if (ctx.composer.getState().text.trim()) return fail("The message box already has text. Clear it, then press Resume again.");
@@ -199,6 +210,7 @@ export function setup(ctx: SpindleFrontendContext) {
         paint();
         return shell.querySelector<HTMLElement>(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
       case "cancel": ui.editing = null; return paint();
+      case "say": return void say(b.dataset.text!);
       case "line": return edit([b.dataset.line!]);
       case "prev": viewTurn = Math.max(1, (last?.turn ?? 1) - 1); return request();
       case "next": viewTurn = last && last.turn + 1 < last.totalTurns ? last.turn + 1 : undefined; return request();

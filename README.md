@@ -5,7 +5,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It r
 | Tab | Shows |
 |---|---|
 | Status | HP, chakra and extra pools; the combat panel during a fight; status tags, flags and HP/chakra thresholds; wounds on a body figure; what rest will recover |
-| Sheet | Style ranks and identity. In Dice Mode (or Stat Block Mode), also the eight stats on a databook wheel |
+| Sheet | Style ranks and identity. In Dice Mode (Stat Block Mode), also the eight stats, each one's roll bonus and the latest d20 checks. The mode follows the player's command and stays on until dropped |
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast. **Stored**: scrolls, techniques seen and techniques being studied |
 | World | Place, arc, scene, gear, and the latest state of every mission, promise, bond, secret, person, contract and operation on the card's ledger lines |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import and settings |

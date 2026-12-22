@@ -34,7 +34,7 @@ export const WOUND_RULES: Record<WoundTag, string> = {
   Permanent: "No recovery in this branch",
 };
 
-/** Stats are play numbers only in Dice Mode, which older cards call Stat Block Mode. */
+/** Stat numbers show only in Dice Mode, also called Stat Block Mode. */
 export const statsOn = (h: Header | null) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
 
 export function conditionsOf(h: Header | null): Condition[] {

@@ -1977,6 +1977,33 @@ ${body.trimEnd()}
     token: line(body, "LW_CURRENT")
   };
 }
+var DICE = /\b(?:dice mode|stat block(?: mode)?|dice database)\b/i;
+var DICE_OFF = /\b(?:drop|stop|end|disable|turn off|switch off|no)[ \t]+(?:the[ \t]+)?(?:dice|stat block)\b|\b(?:dice|stat block) mode[ \t]*[:\-]?[ \t]*off\b|\bback to standard\b/i;
+function diceCommand(text) {
+  if (DICE_OFF.test(text))
+    return false;
+  if (DICE.test(text))
+    return true;
+  return /Naruto_Start_Handler/i.test(text) ? false : null;
+}
+function setDice(h, on) {
+  const has = DICE.test(h.modes);
+  if (has === on)
+    return;
+  const kept = h.modes.split("\xB7").map(clean).filter((m) => m && !DICE.test(m));
+  h.modes = (on ? [...kept, "Dice Mode"] : kept).join(" \xB7 ");
+  const raw = h.raw.replace(/^[ \t]*Modes[ \t]*:.*\r?\n/m, "");
+  h.raw = h.modes ? raw.replace(/^(?=[ \t]*(?:Chronology|Identity|Vessel)\b)/m, () => `Modes: ${h.modes}
+`) : raw;
+}
+var diceListed = (h) => DICE.test(h.modes);
+function parseRolls(text) {
+  return [...text.matchAll(/\[[ \t]*(d20\b[^\]\r\n]{1,200})\]/gi)].map((m) => {
+    const [body = "", ...rest] = m[1].split(/[ \t]+[\u2014\u2013][ \t]+/);
+    const [sum = "", ...vs] = body.split(/[ \t]+vs\.?[ \t]+/i);
+    return { sum: clean(sum), against: clean(vs.join(" vs ")), result: clean(rest.join(", ")) };
+  });
+}
 var isRank = (s) => {
   const m = s.trim().match(/^([EDCBAS])(?:-rank)?$/i);
   return m && RANKS.includes(m[1].toUpperCase()) ? m[1].toUpperCase() : null;
@@ -2427,6 +2454,8 @@ function emptyState() {
     previous: null,
     jutsu: [],
     log: [],
+    dice: false,
+    rolls: [],
     records: [],
     questTitles: {},
     combat: null,
@@ -2519,6 +2548,11 @@ function takeHeader(s, h, restored) {
   if (old?.clock != null && h.clock !== null && !restored && h.clock < old.clock) {
     s.warnings.push(`#${s.turn}: the clock went back from "${old.dateText}" to "${h.dateText}"`);
   }
+  if (diceListed(h))
+    s.dice = true;
+  else if (restored)
+    s.dice = false;
+  setDice(h, s.dice);
   s.previous = old && !restored ? { hp: old.hp?.now ?? null, chakra: old.chakra?.now ?? null } : null;
   s.header = h;
   s.headerTurn = s.turn;
@@ -2571,6 +2605,14 @@ function takeMessage(s, m) {
   if (isNarutoText(m.text))
     s.active = true;
   const save = lastSave(m.text);
+  if (m.isUser && s.active) {
+    const dice = diceCommand(save ? m.text.replace(save, "") : m.text);
+    if (dice !== null) {
+      s.dice = dice;
+      if (s.header)
+        setDice(s.header, dice);
+    }
+  }
   if (m.isUser && !save && !/\b(resume|load game|import save|continue run)\b|Naruto_Start_Continuer/i.test(m.text))
     return;
   const header = parseHeader(save ?? m.text);
@@ -2580,8 +2622,10 @@ function takeMessage(s, m) {
     return;
   if (!m.isUser && (header || s.header))
     s.turn++;
-  if (!m.isUser)
+  if (!m.isUser) {
     s.combat = parseCombat(m.text);
+    s.rolls = [...s.rolls, ...parseRolls(m.text).map((r) => ({ ...r, turn: s.turn }))].slice(-20);
+  }
   if (header)
     takeHeader(s, header, m.isUser && !!save);
   if (save) {
@@ -2699,6 +2743,8 @@ function renderTracker(v) {
   const { state } = v;
   const h = state.header;
   const out = [TITLE, "It adds no rules. It restates this campaign's committed state and the panel contract's arithmetic."];
+  if (state.dice)
+    out.push("MODE ON: Dice Mode (Stat Block Mode), by the player's command. Keep it on the Modes line until they drop it.");
   if (state.corrections.length)
     out.push(`PLAYER CORRECTION: the header is wrong; from the next header on, use ${state.corrections.join(", ")}.`);
   const learned = v.jutsu.filter((j) => j.learned);

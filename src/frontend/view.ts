@@ -1,4 +1,4 @@
-import { capacityOf, statsOn, WOUND_RULES, type CondKind, type Condition } from "../shared/conditions";
+import { capacityOf, WOUND_RULES, type CondKind, type Condition } from "../shared/conditions";
 import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
@@ -161,12 +161,20 @@ function wheel(h: Header, effective: StateMsg["view"]["effective"]): string {
     const [x, y] = at(i, R + (i % 4 ? 15 : 24));
     const side = i % 4 === 0 ? "middle" : i < 4 ? "start" : "end"; // keeps names off the rim
     const lost = now(s) < base(s);
-    return `<g><title>${STAT_NAME[s]}: ${base(s)}${lost ? `, ${now(s)} with conditions` : ""}</title><text text-anchor="${side}" x="${x.toFixed(1)}" y="${(y - 1).toFixed(1)}">${STAT_NAME[s]}</text><text class="val${lost ? " down" : ""}" text-anchor="${side}" x="${x.toFixed(1)}" y="${(y + 14).toFixed(1)}">${now(s)}${lost ? ` of ${base(s)}` : ""}</text></g>`;
+    return `<g><title>${STAT_NAME[s]}: ${base(s)}${lost ? `, ${now(s)} with conditions` : ""}. Roll d20 +${now(s) * 2}</title><text text-anchor="${side}" x="${x.toFixed(1)}" y="${(y - 1).toFixed(1)}">${STAT_NAME[s]}</text><text class="val${lost ? " down" : ""}" text-anchor="${side}" x="${x.toFixed(1)}" y="${(y + 14).toFixed(1)}">${now(s)}${lost ? ` of ${base(s)}` : ""}<tspan class="roll"> +${now(s) * 2}</tspan></text></g>`;
   }).join("");
   return `<svg class="nlw-wheel" viewBox="0 0 340 264" role="img" aria-label="${esc(STATS.map((s) => `${STAT_NAME[s]} ${now(s)}`).join(", "))}">
     <circle class="rim" cx="${cx}" cy="${cy}" r="${R}"/>${[1, 2, 3, 4].map((n) => `<circle class="ring" cx="${cx}" cy="${cy}" r="${(R * n) / 5}"/>`).join("")}
     ${STATS.map((_, i) => { const [x, y] = at(i, R); return `<line class="spoke" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join("")}
     <polygon class="base" points="${shape(base)}"/><polygon class="now" points="${shape(now)}"/>${labels}</svg>`;
+}
+
+function dice(msg: StateMsg): string {
+  const { dice: on, rolls } = msg.view.state;
+  const say = (text: string, label: string) => btn("say", label, { text });
+  if (!on) return `${head("Dice / Stat Block Mode", say("Switch to Dice Mode", "Turn on"))}<p class="nlw-lead nlw-dim">Shows your stats and lets d20 checks decide uncertain actions.</p>`;
+  const list = [...rolls].reverse().slice(0, 8).map((r) => `<li class="nlw-roll"><span>${esc(r.sum)}${r.against ? ` <b>vs ${esc(r.against)}</b>` : ""}</span>${r.result ? `<span class="nlw-tag ${/success/i.test(r.result) ? "nlw-tag--healed" : /fail|complication/i.test(r.result) ? "nlw-tag--raw" : ""}">${esc(r.result)}</span>` : ""}</li>`).join("");
+  return `${head("Dice / Stat Block Mode", say("Drop Dice Mode", "Turn off"))}<p class="nlw-lead nlw-dim">Roll d20 + twice the stat against 10 routine, 15 hard, 20 expert or 25 heroic.</p>${list ? `<ul>${list}</ul>` : empty("No rolls yet.")}`;
 }
 
 function sheet(msg: StateMsg, ui: Ui): string {
@@ -175,8 +183,9 @@ function sheet(msg: StateMsg, ui: Ui): string {
   const total = STATS.reduce((n, s) => n + (h.stats[s] ?? 0), 0);
   const statForm = form("stats", "Correct stats", `<div class="nlw-fields">${STATS.map((s) => `<label>${STAT_NAME[s]}<input type="number" name="${s}" min="0.5" max="5" step="0.5" value="${h.stats[s] ?? 0.5}"></label>`).join("")}</div>`);
   const styles = h.styles.map((s) => `<div class="nlw-style"><b>${esc(s.name)}</b><span class="nlw-cells" role="img" aria-label="Progress ${s.progress ?? 0} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < (s.progress ?? 0) ? "on" : ""}"></i>`).join("")}</span><span>${s.rank}</span></div>`).join("");
-  const stats = !statsOn(h) ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
+  const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
   return `${stats}
+    ${dice(msg)}
     ${head("Styles")}${styles || empty("No styles listed.")}
     ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0]!.split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}`;
 }

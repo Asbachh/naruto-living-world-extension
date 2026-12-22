@@ -117,6 +117,23 @@ describe("conditions are the card's own", () => {
     expect(conditionsOf(at()).map((c) => c.effect).join()).not.toMatch(/Tai|stat/);
     expect(conditionsOf(at("Dice Mode")).map((c) => c.effect).join()).toMatch(/Tai and Spd.*stat dulled|stat dulled.*Tai and Spd/);
   });
+  test("the player's command turns Dice Mode on until it is dropped, even if the header forgets it", () => {
+    const on = (...t: string[]) => run(...t).dice;
+    for (const cmd of ["Dice Mode", "Switch to Dice Mode", "Stat Block Mode", "switch to stat block", "Dice Database"]) expect(on(START, reply(), cmd, reply(), "go on", reply())).toBe(true);
+    expect(on(`${START}\nModes: Hard Mode, Dice Mode`, reply({ modes: "Hard Mode" }))).toBe(true);
+    expect(on(START, reply({ modes: "Dice Mode" }), "go", reply())).toBe(true);
+    for (const cmd of ["Drop Dice Mode", "Drop Stat Block Mode", "Back to Standard", "Dice Mode off", START]) expect(on(START, reply(), "Dice Mode", reply(), cmd, reply())).toBe(false);
+    expect(on(START, "Page 10: Dice Mode adds d20 checks", "I roll the dice with Kiba", reply())).toBe(false);
+    const s = run(START, reply({ modes: "Hard Mode" }), "Dice Mode", reply({ modes: "Hard Mode" }));
+    expect(s.header!.raw).toContain("(open)\nModes: Hard Mode · Dice Mode\nChronology");
+    expect(renderTracker(buildView(s))).toContain("MODE ON: Dice Mode");
+    expect(run(`${RESUME}\n\n${buildSave(s)}`).dice).toBe(true);
+    expect(run(START, reply({ modes: "Dice Mode" }), "Drop Dice Mode").header!.raw).not.toContain("Modes:");
+  });
+  test("rolls are read from the card's brackets", () => {
+    const s = run(START, reply(), "Dice Mode", reply({}, [], "You lunge. [d20 13 + Tai 2.5 × 2 = 18 vs 15 — success] He slips. [d20 1 + Gen 1 × 2 = 3 vs 15 — failure]"));
+    expect(s.rolls).toEqual([{ sum: "d20 13 + Tai 2.5 × 2 = 18", against: "15", result: "success", turn: 2 }, { sum: "d20 1 + Gen 1 × 2 = 3", against: "15", result: "failure", turn: 2 }]);
+  });
   test("a raw wound stops HP recovery; chakra comes back half a night", () => {
     const rest = (tags: string) => buildView(run(START, reply({ hp: "50/100", ck: "20/120", tags }))).recovery;
     expect(rest("").options.map((o) => [o.hp, o.chakra])).toEqual([[60, 80], [null, 120], [70, null]]);

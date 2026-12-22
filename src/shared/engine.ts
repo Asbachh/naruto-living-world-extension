@@ -1,6 +1,6 @@
 import { lookup } from "./catalog";
 import { conditionsOf, effectiveStats, recoveryOf, type Condition, type Recovery } from "./conditions";
-import { footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, saveJutsuOps } from "./parse";
+import { diceCommand, diceListed, footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
 import { STATS, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type SignatureItem, type Stat, type TrackerState } from "./types";
@@ -15,7 +15,7 @@ export interface SourceMessage {
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null,
-    jutsu: [], log: [], records: [], questTitles: {}, combat: null, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -90,6 +90,9 @@ function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   if (old?.clock != null && h.clock !== null && !restored && h.clock < old.clock) {
     s.warnings.push(`#${s.turn}: the clock went back from "${old.dateText}" to "${h.dateText}"`);
   }
+  if (diceListed(h)) s.dice = true;
+  else if (restored) s.dice = false;
+  setDice(h, s.dice);
   s.previous = old && !restored ? { hp: old.hp?.now ?? null, chakra: old.chakra?.now ?? null } : null;
   s.header = h;
   s.headerTurn = s.turn;
@@ -139,6 +142,13 @@ function apply(s: TrackerState, op: Op): void {
 function takeMessage(s: TrackerState, m: SourceMessage): void {
   if (isNarutoText(m.text)) s.active = true;
   const save = lastSave(m.text);
+  if (m.isUser && s.active) {
+    const dice = diceCommand(save ? m.text.replace(save, "") : m.text);
+    if (dice !== null) {
+      s.dice = dice;
+      if (s.header) setDice(s.header, dice);
+    }
+  }
   // A player's message counts only when it pastes a save or a header to resume from.
   if (m.isUser && !save && !/\b(resume|load game|import save|continue run)\b|Naruto_Start_Continuer/i.test(m.text)) return;
   const header = parseHeader(save ?? m.text);
@@ -146,7 +156,10 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
   if (!s.active) return;
   if (!m.isUser && (header || s.header)) s.turn++;
 
-  if (!m.isUser) s.combat = parseCombat(m.text);
+  if (!m.isUser) {
+    s.combat = parseCombat(m.text);
+    s.rolls = [...s.rolls, ...parseRolls(m.text).map((r) => ({ ...r, turn: s.turn }))].slice(-20);
+  }
   if (header) takeHeader(s, header, m.isUser && !!save);
   if (save) {
     for (const op of saveJutsuOps(save)) apply(s, op);

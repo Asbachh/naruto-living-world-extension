@@ -146,6 +146,14 @@ export interface CombatPanel {
   fighters: Combatant[];
 }
 
+/** One check the card shows in brackets, e.g. [d20 13 + Tai 2.5 × 2 = 18 vs 15 — success]. */
+export interface Roll {
+  sum: string;
+  against: string;
+  result: string;
+  turn: number;
+}
+
 export interface LogLine {
   day: string;
   text: string;
@@ -163,6 +171,9 @@ export interface TrackerState {
   previous: { hp: number | null; chakra: number | null } | null;
   jutsu: Jutsu[];
   log: LogLine[];
+  /** Dice Mode, also called Stat Block Mode: on by the player's command until dropped. */
+  dice: boolean;
+  rolls: Roll[];
   records: LedgerRecord[];
   /** Titles seen on the Quests line, by code. */
   questTitles: Record<string, string>;

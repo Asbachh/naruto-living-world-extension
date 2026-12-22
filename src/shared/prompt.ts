@@ -34,6 +34,7 @@ export function renderTracker(v: TrackerView): string {
   const { state } = v;
   const h = state.header;
   const out = [TITLE, "It adds no rules. It restates this campaign's committed state and the panel contract's arithmetic."];
+  if (state.dice) out.push("MODE ON: Dice Mode (Stat Block Mode), by the player's command. Keep it on the Modes line until they drop it.");
   if (state.corrections.length) out.push(`PLAYER CORRECTION: the header is wrong; from the next header on, use ${state.corrections.join(", ")}.`);
   const learned = v.jutsu.filter((j) => j.learned);
   const stored = v.jutsu.filter((j) => !j.learned);

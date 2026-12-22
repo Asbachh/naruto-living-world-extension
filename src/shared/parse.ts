@@ -162,6 +162,41 @@ export function parseHeader(text: string): Header | null {
   };
 }
 
+/* ---------- Dice Mode ---------- */
+
+const DICE = /\b(?:dice mode|stat block(?: mode)?|dice database)\b/i;
+const DICE_OFF = /\b(?:drop|stop|end|disable|turn off|switch off|no)[ \t]+(?:the[ \t]+)?(?:dice|stat block)\b|\b(?:dice|stat block) mode[ \t]*[:\-]?[ \t]*off\b|\bback to standard\b/i;
+
+/** What a player's message does to Dice Mode; null leaves it alone. A new start clears it unless the start names it. */
+export function diceCommand(text: string): boolean | null {
+  if (DICE_OFF.test(text)) return false;
+  if (DICE.test(text)) return true;
+  return /Naruto_Start_Handler/i.test(text) ? false : null;
+}
+
+/**
+ * The mode persists until the player drops it, but the card's Modes template
+ * doesn't name it, so replies can leave it out. Keep the header in step.
+ */
+export function setDice(h: Header, on: boolean): void {
+  const has = DICE.test(h.modes);
+  if (has === on) return;
+  const kept = h.modes.split("·").map(clean).filter((m) => m && !DICE.test(m));
+  h.modes = (on ? [...kept, "Dice Mode"] : kept).join(" · ");
+  const raw = h.raw.replace(/^[ \t]*Modes[ \t]*:.*\r?\n/m, "");
+  h.raw = h.modes ? raw.replace(/^(?=[ \t]*(?:Chronology|Identity|Vessel)\b)/m, () => `Modes: ${h.modes}\n`) : raw;
+}
+export const diceListed = (h: Header) => DICE.test(h.modes);
+
+/** Result brackets after an action. */
+export function parseRolls(text: string): Array<{ sum: string; against: string; result: string }> {
+  return [...text.matchAll(/\[[ \t]*(d20\b[^\]\r\n]{1,200})\]/gi)].map((m) => {
+    const [body = "", ...rest] = m[1]!.split(/[ \t]+[—–][ \t]+/);
+    const [sum = "", ...vs] = body.split(/[ \t]+vs\.?[ \t]+/i);
+    return { sum: clean(sum), against: clean(vs.join(" vs ")), result: clean(rest.join(", ")) };
+  });
+}
+
 /* ---------- ledger lines and saves ---------- */
 
 const isRank = (s: string): Rank | null => {
