@@ -1,0 +1,199 @@
+import type { ChatGetMessageDTO, SpindleAPI } from "lumiverse-spindle-types";
+import { search } from "./shared/catalog";
+import { buildView, fold, type SourceMessage } from "./shared/engine";
+import { lastSave, parseHeader, parseLine } from "./shared/parse";
+import { inject, renderTracker, stripHistory } from "./shared/prompt";
+import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
+import { buildSave, RESUME } from "./shared/save";
+import { DEFAULT_SETTINGS, type Header, type ManualEdit, type SaveMeta, type Settings, type TrackerState } from "./shared/types";
+
+declare const spindle: SpindleAPI;
+
+const MAX_EDITS = 500;
+const AUTOSAVES_PER_CHAT = 5;
+const safeId = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, "_");
+const editsPath = (chatId: string) => `edits/${safeId(chatId)}.json`;
+const savePath = (id: string) => `saves/${safeId(id)}.json`;
+const SAVE_INDEX = "saves/index.json";
+
+/* ---------- storage ---------- */
+
+const clamp = (v: unknown, lo: number, hi: number, d: number) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
+
+function sanitize(raw: Partial<Settings> | null | undefined): Settings {
+  const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
+  return {
+    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), includeSyntax: !!s.includeSyntax,
+    needs: !!s.needs, pace: clamp(s.pace, 0.25, 3, 1), hideInChat: !!s.hideInChat, autosave: !!s.autosave,
+  };
+}
+
+const read = <T>(path: string, fallback: T, userId?: string) => spindle.userStorage.getJson<T>(path, { fallback, userId });
+const write = (path: string, value: unknown, userId?: string) => spindle.userStorage.setJson(path, value, { userId });
+const loadSettings = async (userId?: string) => sanitize(await read<Partial<Settings>>("settings.json", DEFAULT_SETTINGS, userId));
+async function loadList<T>(path: string, userId?: string): Promise<T[]> {
+  const raw = await read<T[]>(path, [], userId);
+  return Array.isArray(raw) ? [...raw] : [];
+}
+
+/** Read-change-write jobs run one at a time per user, so none overwrites another. */
+const queues = new Map<string, Promise<unknown>>();
+function exclusive<T>(userId: string | undefined, job: () => Promise<T>): Promise<T> {
+  const key = userId ?? "";
+  const next = (queues.get(key) ?? Promise.resolve()).then(job, job);
+  queues.set(key, next.catch(() => {}));
+  return next;
+}
+
+async function newId(): Promise<string> {
+  if (!spindle.uuid || !(spindle.host?.capabilities?.["uuid-v1"] ?? 0)) throw new Error("This needs a newer Lumiverse. Update it to save or edit.");
+  return spindle.uuid.v7();
+}
+
+/* ---------- chat ---------- */
+
+/** Messages in order. On a reroll, the reply being replaced and everything after it are left out. */
+async function sourceMessages(chatId: string, excludeMessageId?: string): Promise<SourceMessage[]> {
+  const lean = (spindle.host?.capabilities?.["chat-lean-messages-v1"] ?? 0) >= 1;
+  const all = (lean ? await spindle.chat.getMessages(chatId, { light: true, includeExtra: false }) : await spindle.chat.getMessages(chatId)) as ChatGetMessageDTO[];
+  const sorted = [...all].sort((a, b) => a.index_in_chat - b.index_in_chat);
+  const cut = excludeMessageId ? sorted.findIndex((m) => m.id === excludeMessageId) : -1;
+  return (cut >= 0 ? sorted.slice(0, cut) : sorted).map((m) => ({ id: m.id, index: m.index_in_chat, isUser: !!m.is_user, text: typeof m.content === "string" ? m.content : "" }));
+}
+
+async function load(chatId: string, userId?: string, excludeMessageId?: string) {
+  const [settings, source, edits] = await Promise.all([loadSettings(userId), sourceMessages(chatId, excludeMessageId), loadList<ManualEdit>(editsPath(chatId), userId)]);
+  return { settings, source, edits };
+}
+
+spindle.registerInterceptor(
+  async (messages, ctx) => {
+    const { settings, source, edits } = await load(ctx.chatId, ctx.userId, ctx.excludeMessageId);
+    const { state } = fold(source, edits, settings.pace);
+    // Chats that don't use the Naruto card are left alone.
+    if (!state.active) return messages;
+    const stripped = stripHistory(messages);
+    if (!settings.inject) return stripped;
+    const done = inject(stripped, renderTracker(buildView(state, settings.needs), settings), settings.injectDepth);
+    return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
+  },
+  { priority: 62 },
+);
+
+/* ---------- saves ---------- */
+
+async function store(text: string, header: Header, chatId: string, label: string, auto: boolean, userId?: string): Promise<void> {
+  const meta: SaveMeta = { id: await newId(), chatId, label: label.trim().slice(0, 80), name: header.name, day: header.day, place: header.place.at(-1) ?? header.transit, auto, at: Date.now() };
+  await write(savePath(meta.id), { text }, userId);
+  let index = [meta, ...(await loadList<SaveMeta>(SAVE_INDEX, userId))];
+  const extra = index.filter((s) => s.auto && s.chatId === chatId).slice(AUTOSAVES_PER_CHAT);
+  index = index.filter((s) => !extra.includes(s));
+  await write(SAVE_INDEX, index, userId);
+  for (const s of extra) await spindle.userStorage.delete(savePath(s.id), userId).catch(() => {});
+}
+
+async function saveState(state: TrackerState, chatId: string, label: string, auto: boolean, userId?: string): Promise<void> {
+  const text = buildSave(state);
+  if (!text || !state.header) throw new Error("Nothing to save yet. The first WORLD STATE header has to appear first.");
+  await store(text, state.header, chatId, label, auto, userId);
+}
+
+/** One checkpoint per new in-world day. */
+async function autosave(chatId: string, userId?: string): Promise<void> {
+  const { settings, source, edits } = await load(chatId, userId);
+  if (!settings.autosave) return;
+  const { state } = fold(source, edits, settings.pace);
+  const day = state.header?.day;
+  if (day == null || state.turn === 0) return;
+  const last = (await loadList<SaveMeta>(SAVE_INDEX, userId)).find((s) => s.auto && s.chatId === chatId);
+  if (last?.day === day) return;
+  await saveState(state, chatId, `Day ${day}`, true, userId);
+}
+
+/* ---------- messages from the window ---------- */
+
+const reply = (msg: BackendToFrontend, userId?: string) => spindle.sendToFrontend(msg, userId);
+
+async function sendState(chatId: string, wanted: number | undefined, userId?: string): Promise<void> {
+  const [{ settings, source, edits }, saves] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId)]);
+  const full = fold(source, edits, settings.pace);
+  const totalTurns = full.state.turn;
+  const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
+  const state = turn === totalTurns ? full.state : fold(source, edits, settings.pace, turn).state;
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state, settings.needs), settings, edits, saves }, userId);
+}
+
+function cleanLines(lines: unknown): string[] {
+  const out = (Array.isArray(lines) ? lines : []).map((l) => String(l).replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (!out.length) throw new Error("There's nothing to change.");
+  for (const l of out) if (!parseLine(l, true)) throw new Error(`Couldn't read "${l}".`);
+  return out;
+}
+
+async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
+  switch (msg?.type) {
+    case "nlw:get": return sendState(msg.chatId, msg.turn, userId);
+    case "nlw:search": return reply({ type: "nlw:found", query: msg.query, results: search(String(msg.query)) }, userId);
+    case "nlw:settings":
+      await exclusive(userId, async () => write("settings.json", sanitize({ ...(await loadSettings(userId)), ...msg.patch }), userId));
+      return msg.chatId ? sendState(msg.chatId, undefined, userId) : undefined;
+    case "nlw:edit": {
+      const lines = cleanLines(msg.lines);
+      await exclusive(userId, async () => {
+        const [source, edits] = await Promise.all([sourceMessages(msg.chatId), loadList<ManualEdit>(editsPath(msg.chatId), userId)]);
+        const last = source.at(-1);
+        edits.push({ id: await newId(), after: last?.id ?? null, afterIndex: last?.index ?? -1, lines, at: Date.now() });
+        await write(editsPath(msg.chatId), edits.slice(-MAX_EDITS), userId);
+      });
+      return sendState(msg.chatId, undefined, userId);
+    }
+    case "nlw:undo":
+      await exclusive(userId, async () => write(editsPath(msg.chatId), (await loadList<ManualEdit>(editsPath(msg.chatId), userId)).filter((e) => e.id !== msg.id), userId));
+      return sendState(msg.chatId, undefined, userId);
+    case "nlw:save":
+      await exclusive(userId, async () => {
+        const { settings, source, edits } = await load(msg.chatId, userId);
+        await saveState(fold(source, edits, settings.pace, msg.turn).state, msg.chatId, msg.label, false, userId);
+      });
+      reply({ type: "nlw:notice", message: "World State saved." }, userId);
+      return sendState(msg.chatId, msg.turn, userId);
+    case "nlw:save.import": {
+      const text = lastSave(msg.text);
+      const header = text ? parseHeader(text) : null;
+      if (!text || !header) throw new Error("That isn't a full save. Paste everything from ===NARUTO_CAMPAIGN_SAVE=== to ===END_SAVE===.");
+      await exclusive(userId, () => store(text, header, msg.chatId, "Imported", false, userId));
+      return sendState(msg.chatId, undefined, userId);
+    }
+    case "nlw:save.open": {
+      const { text } = await read<{ text: string }>(savePath(msg.id), { text: "" }, userId);
+      if (!text) throw new Error("That save is missing from storage.");
+      return reply({ type: "nlw:save.text", id: msg.id, use: msg.use, text: msg.use === "resume" ? `${RESUME}\n\n${text}` : text }, userId);
+    }
+    case "nlw:save.delete":
+      await exclusive(userId, async () => {
+        await write(SAVE_INDEX, (await loadList<SaveMeta>(SAVE_INDEX, userId)).filter((s) => s.id !== msg.id), userId);
+        await spindle.userStorage.delete(savePath(msg.id), userId).catch(() => {});
+      });
+      return sendState(msg.chatId, undefined, userId);
+  }
+}
+
+spindle.onFrontendMessage(async (raw, userId) => {
+  try {
+    await handle(raw as FrontendToBackend, userId);
+  } catch (err) {
+    reply({ type: "nlw:error", message: err instanceof Error ? err.message : String(err) }, userId);
+  }
+});
+
+for (const event of ["MESSAGE_SENT", "MESSAGE_EDITED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "SWIPE_EDITED", "CHAT_CHANGED", "GENERATION_ENDED"]) {
+  spindle.on(event, (payload, userId) => {
+    const p = payload as { chatId?: string; chat_id?: string; message?: { chat_id?: string } } | null;
+    const chatId = p?.chatId ?? p?.chat_id ?? p?.message?.chat_id;
+    if (!chatId) return;
+    reply({ type: "nlw:changed", chatId }, userId);
+    if (event === "GENERATION_ENDED") {
+      void exclusive(userId, () => autosave(chatId, userId)).catch((err) => reply({ type: "nlw:notice", message: `Autosave failed: ${err instanceof Error ? err.message : err}` }, userId));
+    }
+  });
+}

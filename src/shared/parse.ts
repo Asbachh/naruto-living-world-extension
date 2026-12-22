@@ -1,0 +1,289 @@
+import {
+  MOODS, RANKS, STAGES, STATS, STYLE_RANKS, WOUND_TAGS, type Header, type Jutsu, type MoodKey, type Op, type Rank,
+  type Region, type SignatureItem, type Stage, type Stat, type StyleRank, type Wound, type WoundTag,
+} from "./types";
+
+const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Same technique however it is written: no accents, "Technique", brackets or punctuation. */
+export function jutsuKey(name: string): string {
+  return plain(name).toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b(technique|jutsu|no jutsu)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/* ---------- header ---------- */
+
+const HEADER = /###[ \t]*WORLD[ \t]*STATE[ \t]*###[ \t]*\r?\n([\s\S]*?)(?:\r?\n[ \t]*\*\*\*[ \t]*(?=\r?\n|$)|(?<=LW_CURRENT[^\r\n]*)\r?\n)/g;
+const SAVE = /===NARUTO_CAMPAIGN_SAVE===[\s\S]*?===END_SAVE===/g;
+const FOOTER = /<shinobi>([\s\S]*?)(?:<\/shinobi>|$)/gi;
+
+export function lastSave(text: string): string | null {
+  // A template or example block has no filled-in header, so it isn't a save.
+  return [...text.matchAll(SAVE)].map((m) => m[0]).filter((s) => parseHeader(s)).at(-1) ?? null;
+}
+export const isNarutoText = (text: string) => /NARUTO_CAMPAIGN_SAVE|Naruto_Start_(?:Handler|Continuer)/i.test(text);
+export const stripFooters = (text: string) => (/<shinobi>/i.test(text) ? text.replace(FOOTER, "").trimEnd() : text);
+export const footerLines = (text: string) =>
+  [...text.matchAll(FOOTER)].flatMap((m) => m[1]!.split(/\r?\n/)).map((l) => l.replace(/^[\s\-•*]+(?=[A-Za-z])/, "").trim()).filter(Boolean);
+
+const REGION_WORDS: Array<[RegExp, "head" | "torso" | "arm" | "leg"]> = [
+  [/\b(head|skull|face|eyes?|ears?|jaw|nose|cheek|brow|forehead|temple|scalp|neck|throat|lip|mouth|concuss\w*)\b/i, "head"],
+  [/\b(arms?|forearms?|hands?|wrists?|fingers?|thumb|elbows?|shoulders?|palms?|knuckles?|biceps?|collarbone)\b/i, "arm"],
+  [/\b(legs?|thighs?|knees?|shins?|calf|calves|ankles?|foot|feet|toes?|hips?|hamstring)\b/i, "leg"],
+  [/\b(chest|ribs?|back|stomach|belly|abdomen|gut|torso|side|flank|spine|waist|lungs?|heart|organs?|network|coils?)\b/i, "torso"],
+];
+
+export function regionsOf(text: string): Region[] {
+  const left = /\bleft\b/i.test(text);
+  const right = /\bright\b/i.test(text);
+  const both = /\bboth\b/i.test(text) || left === right;
+  const out: Region[] = [];
+  for (const [re, part] of REGION_WORDS) {
+    if (!re.test(text)) continue;
+    if (part === "head" || part === "torso") {
+      // "left side" and "back of the hand" name a limb or a side, not two parts.
+      if (part === "head" || !out.length) out.push(part);
+    } else {
+      if (left || both) out.push(part === "arm" ? "larm" : "lleg");
+      if (right || both) out.push(part === "arm" ? "rarm" : "rleg");
+    }
+  }
+  return out;
+}
+
+const TIERS: Array<[RegExp, string]> = [
+  [/\bacademy\b/i, "Academy"], [/\bspecial j[oō]nin\b/i, "Special Jōnin"], [/\bch[uū]nin\b/i, "Chūnin"], [/\bgenin\b/i, "Genin"],
+  [/\bj[oō]nin\b/i, "Jōnin"], [/\bS-Rank\b/i, "S-Rank"], [/\bkage\b/i, "Kage"], [/\bvast\b/i, "Vast"], [/\blegend\b/i, "Legend"],
+];
+export const ELEMENTS = [
+  "Fire", "Wind", "Lightning", "Earth", "Water", "Yin", "Yang", "Wood", "Ice", "Lava", "Boil", "Storm", "Explosion", "Scorch", "Magnet", "Dust", "Swift", "Steel", "Crystal",
+];
+
+function line(body: string, label: string): string {
+  const m = body.match(new RegExp(`^[ \\t]*${label}[ \\t]*(?::|—|-)[ \\t]*(.*)$`, "mi"));
+  return m ? m[1]!.trim() : "";
+}
+/** Text after "Label:" up to the next " — Other Label:". */
+function part(text: string, label: string, next: string[] = []): string {
+  const at = text.search(new RegExp(`(?:^|[—\\-|][ \\t]*)${label}[ \\t]*:`, "i"));
+  if (at < 0) return "";
+  const rest = text.slice(at).replace(new RegExp(`^[—\\-|\\s]*${label}[ \\t]*:[ \\t]*`, "i"), "");
+  const end = next.length ? rest.search(new RegExp(`\\s*—\\s*(?:${next.join("|")})[ \\t]*:`, "i")) : -1;
+  return (end < 0 ? rest : rest.slice(0, end)).trim();
+}
+const noMarkers = (s: string) => clean(s.replace(/!--WI_EXCLUDE_(?:START|END)--!/g, " "));
+
+export function parseSignature(text: string): SignatureItem[] {
+  const out: SignatureItem[] = [];
+  for (const m of text.matchAll(/([^·()]+?)[ \t]*\(([EDCBAS])(?:-rank)?[ \t]*(?:·|\|)[ \t]*([^()]*)\)/g)) {
+    const bits = m[3]!.split("·").map((b) => b.trim()).filter(Boolean);
+    const mark = bits.find((b) => /^(unstable|mastered)$/i.test(b))?.toLowerCase();
+    const costText = bits.filter((b) => !/^(unstable|mastered|usable)$/i.test(b)).join(" · ");
+    const cost = costText.match(/\d+/);
+    out.push({
+      name: clean(m[1]!), rank: m[2] as Rank, costText, cost: cost ? Number(cost[0]) : null,
+      stage: mark === "unstable" ? "Unstable" : mark === "mastered" ? "Mastered" : "Usable",
+    });
+  }
+  return out;
+}
+
+export function parseHeader(text: string): Header | null {
+  // A header at the very end of the text has no newline after LW_CURRENT.
+  const found = [...`${text}\n`.matchAll(HEADER)].at(-1);
+  if (!found) return null;
+  const body = found[1]!;
+  const vitals = line(body, "Vitals");
+  const identity = line(body, "(?:Identity|Vessel)");
+  if (!/\d/.test(vitals) && !identity) return null;
+  if (/\[current\]|\[Name \|/i.test(body)) return null; // the format template itself
+
+  const dayLine = body.match(/^[ \t]*(Day[ \t]*(\d+)[^\r\n]*)$/im);
+  const day = dayLine ? Number(dayLine[2]) : null;
+  const hm = dayLine?.[1]!.match(/\b(\d{1,2}):(\d{2})(?:[ \t]*([AP]M))?/i);
+  let hour = hm ? Number(hm[1]) : 12;
+  if (hm?.[3]) hour = (hour % 12) + (/pm/i.test(hm[3]) ? 12 : 0);
+
+  const placeLine = body.match(/^[ \t]*◆[ \t]*(.+)$/m)?.[1] ?? "";
+  const transit = placeLine.match(/\[In[ -]Transit:?[ \t]*([^\]]+)\]/i)?.[1] ?? "";
+
+  const chakraText = part(identity, "Chakra");
+  const [tierText = "", ...natureText] = chakraText.split("|");
+  const condition = line(body, "Condition");
+  const tagText = condition.split(/—?[ \t]*(?:Equipment \/ Resources|Bond \/ Party)[ \t]*:/i)[0]!;
+  const gear = part(condition, "Equipment \\/ Resources", ["Bond \\/ Party"]);
+
+  const wounds: Wound[] = [...tagText.matchAll(/\[injury:[ \t]*([^\]]*?)[ \t]*[—–-][ \t]*(Raw|Treated|Medical-Healed|Permanent)[ \t]*\]/gi)]
+    .map((m) => ({ text: clean(m[1]!), tag: WOUND_TAGS.find((t) => t.toLowerCase() === m[2]!.toLowerCase()) as WoundTag, regions: regionsOf(m[1]!) }));
+  const statuses = [...tagText.matchAll(/\[status:[ \t]*([^\]—–]*?)(?:[ \t]*[—–][ \t]*([^\]]*))?\]/gi)]
+    .map((m) => ({ name: clean(m[1]!), detail: clean(m[2] ?? "") }));
+  const flags = [...tagText.matchAll(/\[(?!injury:|status:)([^\]]+)\]/gi)].map((m) => clean(m[1]!));
+
+  const pools = [...vitals.matchAll(/([A-Za-z][A-Za-z ]*?)[ \t]*:?[ \t]*(\d[\d,]*)[ \t]*\/[ \t]*(\d[\d,]*)/g)]
+    .map((m) => ({ name: clean(m[1]!), now: Number(m[2]!.replace(/,/g, "")), max: Number(m[3]!.replace(/,/g, "")) }));
+  const pool = (n: string) => pools.find((p) => p.name.toLowerCase() === n) ?? null;
+
+  const sheet = line(body, "Sheet");
+  const statText = part(sheet, "Stats", ["Styles", "Signature"]);
+  const stats: Header["stats"] = {};
+  for (const s of STATS) {
+    const m = statText.match(new RegExp(`\\b${s}[ \\t]+(\\d(?:\\.\\d)?)`, "i"));
+    if (m) stats[s] = Number(m[1]);
+  }
+  const styles = part(sheet, "Styles", ["Signature"]).split("·").flatMap((s) => {
+    const m = clean(s).match(new RegExp(`^(.+?) (${STYLE_RANKS.join("|")})(?: (\\d)\\s*\\/\\s*5)?$`, "i"));
+    return m ? [{ name: m[1]!, rank: STYLE_RANKS.find((r) => r.toLowerCase() === m[2]!.toLowerCase()) as StyleRank, progress: m[3] ? Number(m[3]) : null }] : [];
+  });
+
+  const threads = line(body, "Threads");
+  const phase = line(body, "Campaign Phase");
+  const ryo = gear.match(/\bRy[oō]:?[ \t]*(\d[\d,]*)/i);
+  return {
+    raw: `### WORLD STATE ###\n${body.trimEnd()}\n***`,
+    day, clock: day === null ? null : day * 1440 + hour * 60 + (hm ? Number(hm[2]) : 0),
+    dateText: clean(dayLine?.[1] ?? ""),
+    place: transit ? [] : placeLine.split("→").map(clean).filter(Boolean), transit: clean(transit),
+    phase, objective: line(body, "Campaign Objective"),
+    chapter: body.match(/Source Window:[ \t]*([^|\r\n]+)/i)?.[1]!.trim() ?? "",
+    identity, name: clean(identity.split("|")[0] ?? ""), allegiance: part(identity, "Allegiance", ["Chakra"]),
+    tier: TIERS.find(([re]) => re.test(tierText))?.[1] ?? "",
+    control: tierText.match(/\b(Basic|Refined|Precise|Master)\b/i)?.[1]!.replace(/^./, (c) => c.toUpperCase()) ?? "",
+    natures: ELEMENTS.filter((e) => new RegExp(`\\b${e}\\b`, "i").test(natureText.join("|"))),
+    chakraText: clean(chakraText),
+    wounds, statuses, flags, gear: clean(gear),
+    tools: [...gear.matchAll(/([A-Za-z][A-Za-z' -]*?)[ \t]*×[ \t]*(\d+)/g)].map((m) => ({ name: clean(m[1]!), count: Number(m[2]) })),
+    ryo: ryo ? Number(ryo[1]!.replace(/,/g, "")) : null, party: part(condition, "Bond \\/ Party"),
+    hp: pool("hp"), chakra: pool("chakra"), pools: pools.filter((p) => !/^(hp|chakra)$/i.test(p.name)),
+    cursedSeal: Number(vitals.match(/Cursed Seal:?[ \t]*Lv\.?[ \t]*(\d)/i)?.[1] ?? 0),
+    stats, styles, signature: parseSignature(part(sheet, "Signature")),
+    scene: noMarkers(part(threads, "Current Scene", ["Hooks"])), hooks: noMarkers(part(threads, "Hooks")),
+    quests: line(body, "Quests").split(/;[ \t]*/).map(clean).filter(Boolean), token: line(body, "LW_CURRENT"),
+  };
+}
+
+/* ---------- ledger lines and saves ---------- */
+
+const isRank = (s: string): Rank | null => {
+  const m = s.trim().match(/^([EDCBAS])(?:-rank)?$/i);
+  return m && RANKS.includes(m[1]!.toUpperCase() as Rank) ? (m[1]!.toUpperCase() as Rank) : null;
+};
+const stageOf = (s: string): Stage | null => STAGES.find((x) => x.toLowerCase() === s.trim().toLowerCase()) ?? null;
+const STUDY = /^(Studying|Stored|Unstable|Usable|Mastered)\b[ \t]*(?:(\d+)[ \t]*\/[ \t]*(\d+))?/i;
+
+function stagePatch(text: string): Partial<Jutsu> | null {
+  const m = text.trim().match(STUDY);
+  if (!m) return null;
+  return { stage: stageOf(m[1]!)!, study: m[2] ? { done: Number(m[2]), need: Math.max(1, Number(m[3])) } : null };
+}
+
+export function ledgerLines(text: string): Array<{ day: string; text: string }> {
+  return [...text.matchAll(/^[ \t]*\[LEDGER ([^\]\r\n]{1,60})\][ \t]*(.+)$/gm)].map((m) => ({ day: clean(m[1]!), text: clean(m[2]!) }));
+}
+
+/** Jutsu and Forge changes the card records on its own [LEDGER] lines. */
+export function ledgerOps(text: string): Op[] {
+  const out: Op[] = [];
+  for (const item of text.split(/[ \t]+·[ \t]+/)) {
+    const j = item.match(/^Jutsu:[ \t]*(.+?)(?:[ \t]+(?:Studying|Unstable|Usable|Mastered)(?:[ \t]*\d+\/\d+)?)?[ \t]*→[ \t]*(.+)$/i);
+    const patch = j && stagePatch(j[2]!);
+    if (j && patch) {
+      out.push({ op: "jutsu", name: clean(j[1]!), patch });
+      continue;
+    }
+    const f = item.match(/^Forge:[ \t]*(.+?)[ \t]+—[ \t]+(.+?),[ \t]*([EDCBAS])-rank,[ \t]*research[ \t]+(\d+)\/(\d+)/i);
+    if (f) {
+      out.push({
+        op: "jutsu", name: clean(f[1]!),
+        patch: { rank: f[3]!.toUpperCase() as Rank, kind: clean(f[2]!), stage: "Studying", study: { done: Number(f[4]), need: Math.max(1, Number(f[5])) }, from: "Forge" },
+      });
+    }
+  }
+  return out;
+}
+
+/** "Name | rank | cost | stage | seals: … | who" records from a save's Sheet beyond the header. */
+export function saveJutsuOps(save: string): Op[] {
+  const body = save.match(/Sheet beyond the header:([\s\S]*?)(?=\r?\n- [A-Z]|===END_SAVE===|<shinobi>)/i)?.[1];
+  if (!body) return [];
+  const out: Op[] = [];
+  for (const rec of body.split(/;|\r?\n/)) {
+    const f = rec.replace(/^[\s\-•*]+/, "").split("|").map(clean);
+    const rank = isRank(f[1] ?? "");
+    if (f.length < 3 || !f[0] || !rank) continue;
+    const patch: Partial<Jutsu> = { rank, stage: "Usable" };
+    const cost = (f[2] ?? "").match(/\d+/);
+    if (cost) patch.printed = Number(cost[0]);
+    for (const x of f.slice(3)) {
+      const st = stagePatch(x);
+      if (st) Object.assign(patch, st);
+      else if (/^seals?:/i.test(x)) patch.seals = clean(x.replace(/^seals?:/i, ""));
+      else if (x) patch.from = x;
+    }
+    out.push({ op: "jutsu", name: f[0].replace(/^.*jutsu known(?: as)?:?[ \t]*/i, ""), patch });
+  }
+  return out;
+}
+
+/* ---------- footer ---------- */
+
+const MOOD_ALIASES: Record<string, MoodKey> = {
+  panic: "panic", panicked: "panic", fear: "panic", stress: "stress", stressed: "stress", anxious: "stress", sad: "sad", unhappy: "sad", grief: "sad", depressed: "sad",
+  bored: "bored", boredom: "bored", wet: "wet", soaked: "wet", cold: "cold", hypothermia: "cold", hot: "hot", heat: "hot", overheated: "hot",
+  sick: "sick", ill: "sick", fever: "sick", drunk: "drunk", winded: "winded", exertion: "winded", exerted: "winded",
+};
+const NEED_WORDS: Record<string, "hunger" | "thirst" | "awake"> = { HUNGER: "hunger", THIRST: "thirst", AWAKE: "awake" };
+
+/** One footer line. `manual` also allows the values the header owns. Null = not understood. */
+export function parseLine(raw: string, manual = false): Op[] | null {
+  const l = clean(raw);
+  let m: RegExpMatchArray | null;
+  if ((m = l.match(/^(?:ATE|EAT)\b[: ]*(.*)$/i))) return [{ op: "eat", full: !/\bsnack\b/i.test(m[1]!) }];
+  if (/^(?:DRANK|DRINK)\b/i.test(l)) return [{ op: "drink" }];
+  if ((m = l.match(/^(?:SLEPT|SLEEP)[: ]*(\d+(?:\.\d+)?)?/i))) return [{ op: "sleep", hours: Math.min(24, Number(m[1] ?? 8)) }];
+  if ((m = l.match(/^(HUNGER|THIRST|AWAKE)[: ]+(\d+(?:\.\d+)?)/i))) return [{ op: "need", need: NEED_WORDS[m[1]!.toUpperCase()]!, hours: Number(m[2]) }];
+  if ((m = l.match(/^COND(?:ITION)?[: ]+([A-Za-z]+)[: ]*([+\-−]?)(\d+)(?:\/4)?[ \t]*(?:\|[ \t]*(.*))?$/i))) {
+    const mood = MOOD_ALIASES[m[1]!.toLowerCase()];
+    if (!mood) return null;
+    const n = Math.min(4, Number(m[3]));
+    const why = clean(m[4] ?? "");
+    return [m[2] ? { op: "mood", mood, add: m[2] === "+" ? n : -n, why } : { op: "mood", mood, set: n, why }];
+  }
+  if ((m = l.match(/^-[ \t]*JUTSU[: ]+(.+)$/i))) return [{ op: "jutsu.drop", name: clean(m[1]!) }];
+  if ((m = l.match(/^STUDY[: ]+(.+?)[ \t]*\+[ \t]*(\d+)$/i))) return [{ op: "jutsu", name: clean(m[1]!), patch: {}, studyAdd: Number(m[2]) }];
+  if ((m = l.match(/^JUTSU[: ]+(.+)$/i))) {
+    const [name, ...fields] = m[1]!.split("|").map(clean);
+    if (!name) return null;
+    const patch: Partial<Jutsu> = {};
+    for (const f of fields) {
+      if (!f) continue;
+      const rank = isRank(f);
+      const st = stagePatch(f);
+      const base = f.match(/^(?:base|cost)[: ]*(\d+)$/i);
+      const kv = f.match(/^(seals?|from|kind|nature|clone)[: ]+(.*)$/i);
+      if (rank) patch.rank = rank;
+      else if (st) Object.assign(patch, st);
+      else if (base) Object.assign(patch, { base: Number(base[1]), baseFrom: "set" });
+      else if (kv) {
+        const k = kv[1]!.toLowerCase();
+        const v = kv[2] === "none" ? "" : kv[2]!;
+        if (k === "clone") patch.perClone = Number(v) || null;
+        else if (k === "from" || k === "kind" || k === "nature") patch[k] = v;
+        else patch.seals = v;
+      } else if (ELEMENTS.some((e) => new RegExp(`^${e}\\b`, "i").test(f))) patch.nature = f;
+      else patch.kind = f;
+    }
+    return [{ op: "jutsu", name, patch }];
+  }
+  if (!manual) return null;
+  if ((m = l.match(/^(HP|CHAKRA)[: ]+(\d+)(?:[ \t]*\/[ \t]*(\d+))?$/i))) {
+    return [{ op: "vital", pool: m[1]!.toUpperCase() === "HP" ? "HP" : "Chakra", now: Number(m[2]), max: m[3] ? Number(m[3]) : undefined }];
+  }
+  if ((m = l.match(/^STAT[: ]+([A-Za-z]+)[: ]+(\d(?:\.\d)?)$/i))) {
+    const stat = STATS.find((s) => s.toLowerCase() === m![1]!.toLowerCase()) as Stat | undefined;
+    const value = Math.round(Number(m[2]) * 2) / 2;
+    return stat && value >= 0.5 && value <= 5 ? [{ op: "stat", stat, value }] : null;
+  }
+  return null;
+}
+export { MOODS };

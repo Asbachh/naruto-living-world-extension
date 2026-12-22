@@ -1,0 +1,3005 @@
+// @bun
+// src/data/jutsu.json
+var jutsu_default = [
+  ["Absorption Sphere", "", "", "Ninjutsu", ""],
+  ["Acid Permeation", "", "Water Release", "Ninjutsu", ""],
+  ["Acidic Sludge", "", "", "Ninjutsu", ""],
+  ["Acoustic Harmony", "C", "", "Genjutsu", ""],
+  ["Acrobat", "A", "", "Taijutsu, Kenjutsu", ""],
+  ["Adamantine Attacking Chains", "", "", "Hiden", ""],
+  ["Adamantine Prison Wall", "A", "", "Ninjutsu, Clone Techniques, Bukijutsu", ""],
+  ["Adamantine Seal: Monkey Yang Suppression", "A", "", "Ninjutsu, F\u016Binjutsu, Cooperation Ninjutsu", ""],
+  ["Adamantine Sealing Chains", "A", "", "Hiden (Uzumaki Clan), Ninjutsu, F\u016Binjutsu, Barrier Ninjutsu", ""],
+  ["Afterglow", "", "", "Kenjutsu", ""],
+  ["Afterimage Clone", "B", "", "Ninjutsu, Clone Techniques", "Tiger, Dog, Rat"],
+  ["Agonizing Thorn Technique (Simply Put a Kanch\u014D)", "", "", "Taijutsu, Ninjutsu", ""],
+  ["Air Gold Dust Protective Wall", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Air Sand Protective Wall", "", "", "Ninjutsu", ""],
+  ["Akuta", "", "Earth Release", "Ninjutsu, Kinjutsu", ""],
+  ["All Directions Shuriken", "A", "", "Ninjutsu, Shurikenjutsu, Clone Techniques, Kinjutsu", ""],
+  ["All is Suffering", "", "Wood Release, Fire Release, Earth Release, Water Release, Lightning Release, Wind Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["All Seeing Darkness", "A", "", "Genjutsu", ""],
+  ["All-Killing Ash Bones", "S", "", "Kekkei M\u014Dra, Ninjutsu", ""],
+  ["Allied Shinobi Forces Technique", "", "Storm Release, Lava Release, Lightning Release, Wind Release, Earth Release, Water Release, Fire Release, Yin Release", "Kekkei Genkai (Storm Release~Lava Release), Hiden (Aburame Clan~Sarutobi Clan), ", ""],
+  ["Altering Terrain Technique", "B", "Earth Release", "Ninjutsu", ""],
+  ["Amanohabaya", "", "", "Ninjutsu", ""],
+  ["Amaterasu", "", "Fire Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Amaterasu: Flame Wrapping Fire", "", "Fire Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Amenokoyane", "", "", "Genjutsu", ""],
+  ["Amenomihashira", "", "", "Ninjutsu", ""],
+  ["Amenominaka", "S", "", "Kekkei M\u014Dra (Rinne Sharingan), Space\u2013Time Ninjutsu, D\u014Djutsu, Shinjutsu", ""],
+  ["Amenosubaruboshinomikoto", "", "", "Ninjutsu", ""],
+  ["Amenosubaruboshinomikoto: Gyokk\u014D", "", "", "Ninjutsu", ""],
+  ["Amenosubaruboshinomikoto: Ry\u016Bg\u016B", "", "", "Ninjutsu", ""],
+  ["Amenotejikara", "S", "", "Kekkei Genkai (Rinnegan), Ninjutsu, Space\u2013Time Ninjutsu, D\u014Djutsu", ""],
+  ["Amplification Summoning Technique", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Animal Cursed Seal", "", "", "Kinjutsu, Juinjutsu, Senjutsu", ""],
+  ["Animal Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Ankorod\u014D Hiden Ninjutsu: Mochi Release: Infinite Dumplings", "", "Earth Release", "Ninjutsu, Hiden", "Snake, Dog, Tiger, Palms out"],
+  ["Antlion Ninja Arts: Ant Hell", "B", "", "Ninjutsu", ""],
+  ["Antlion Ninja Arts: Ephemeral", "B", "", "Ninjutsu, Kinjutsu", "Snake, Bird, Monkey, Ox"],
+  ["Antlion Ninja Arts: Quicksand Waterfall Flow", "S", "", "Ninjutsu", ""],
+  ["Antlion Ninja Arts: Sand Binding Coffin", "A", "", "Ninjutsu", ""],
+  ["Antlion Ninja Arts: Sand Waterfall Funeral", "A", "", "Ninjutsu", ""],
+  ["Antlion Ninja Arts: Sand Waterfall Imperial Funeral", "S", "", "Ninjutsu", ""],
+  ["Area Scanning Technique", "", "", "Ninjutsu", ""],
+  ["Arhat Fist", "C", "", "Taijutsu, Fighting Style", ""],
+  ["Arm Growth Technique", "", "", "Ninjutsu", ""],
+  ["Armageddon Countdown Clock", "", "", "Ninjutsu", "Seal of Confrontation"],
+  ["Armor of Sand", "", "", "Ninjutsu", ""],
+  ["Armour of Sticky Gold", "", "", "Hiden, Ninjutsu", ""],
+  ["Armour-Eater", "", "", "Ninjutsu", "Seal of Confrontation"],
+  ["Assassination Technique", "", "", "Kenjutsu, Fighting Style", ""],
+  ["Assimilate All Creation Technique", "", "", "Ninjutsu", "Tiger"],
+  ["Assimilation: Rock Blizzard", "", "Earth Release", "Ninjutsu", ""],
+  ["Assimilation: Rock Tank", "", "Earth Release", "Taijutsu", ""],
+  ["Assimilation: Sand Binding Coffin", "", "Earth Release", "Ninjutsu", ""],
+  ["Assimilation: Sand Waterfall Funeral", "", "Earth Release", "Ninjutsu", ""],
+  ["Asura Attack: Head Laser Cannon", "A", "", "Kekkei Genkai / Rinnegan / Biomechanical", ""],
+  ["Asura Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Attack Prevention Technique", "C", "", "Taijutsu", ""],
+  ["Auger", "", "", "Ninjutsu", ""],
+  ["Ball of Light Technique", "", "", "Ninjutsu", ""],
+  ["Ballistic Waterwheel", "", "Yang Release", "Taijutsu", ""],
+  ["Bansh\u014D Ten'in", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Barrier Gate Five Seals Technique: Castle Closing Eight Gates", "", "", "Ninjutsu, Barrier Ninjutsu", "Ram, Hare, Snake, Dragon, Rat, Ox, Tiger, Hare, Snake, Dragon, Rat, Ox, Tiger, Snake, Tiger, Ox, Snake, Tiger, Hare, Horse, Dragon, Rat, Snake, Tiger, Snake, Rat, Ox, Tiger, Hare, Snake"],
+  ["Barrier Method Formation", "B", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Barrier Releasing Technique", "", "", "Ninjutsu, F\u016Binjutsu", "Rabbit, Ox, Dog, Hands Clapped"],
+  ["Barrier Shattering Technique", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Barrier Talisman: Armoured Eye", "", "", "Ninjutsu, F\u016Binjutsu, Barrier Ninjutsu", ""],
+  ["Barrier: Reclose Technique", "", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu", "Hare, Tiger, Dog, Snake"],
+  ["Barrier: Toad Gourd Prison", "B", "", "Ninjutsu, Barrier Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Baryon Mode", "", "", "Ninjutsu", ""],
+  ["Baryon Rasengan", "A", "", "Ninjutsu", ""],
+  ["Bash\u014Dsen: Coil of Fire", "", "Fire Release", "Ninjutsu, Bukijutsu", ""],
+  ["Bash\u014Dsen: Coil of Wind", "", "Wind Release", "Ninjutsu, Bukijutsu", ""],
+  ["Bat Controlling", "", "", "Ninjutsu", "Horse"],
+  ["Bat Controlling: Ultrasonic Mind Waves", "", "", "Ninjutsu", ""],
+  ["Beast Human Clone", "D", "", "Ninjutsu, Clone Techniques", "Tiger"],
+  ["Beast Sealing Technique", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Beast Tearing Gale Palm", "B", "Wind Release", "Ninjutsu", ""],
+  ["Beast Tearing Palm", "", "Wind Release", "Ninjutsu", ""],
+  ["Bee Bomb Technique", "", "", "Hiden (Kamizuru), Ninjutsu", ""],
+  ["Bee Honey Technique", "", "", "Hiden (Kamizuru), Ninjutsu", ""],
+  ["Beeswax Clone", "", "", "Hiden (Kamizuru), Ninjutsu, Clone Techniques", ""],
+  ["Bell Barrier Technique", "", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Big Ball Rasenshuriken", "S", "Wind Release", "Ninjutsu, Senjutsu, Kinjutsu", ""],
+  ["Big Ball Spiralling Serial Spheres", "", "", "Ninjutsu", ""],
+  ["Big Ball Spiralling Serial Zone Spheres", "A", "", "Ninjutsu, Kinjutsu, Clone Techniques", ""],
+  ["Big Truth-Seeking Ball", "", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release, Yin\u2013Yang Release", "Ninjutsu, Senjutsu", ""],
+  ["Binding Smoke Prison", "", "", "Ninjutsu", ""],
+  ["Binding Snake Glare Spell", "C", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Black Holy Hammer", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu", ""],
+  ["Black Iron Fist", "", "Magnet Release, Lightning Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Black Lightning", "", "Lightning Release", "Ninjutsu, Fighting Style", ""],
+  ["Black Receiver", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", "Mirrored Ram or Ram"],
+  ["Black Secret Technique Machine One Shot", "B", "", "Ninjutsu", ""],
+  ["Black Secret Technique Machine Two Shot", "", "", "Ninjutsu", ""],
+  ["Black Secret Technique: Black Ant", "C", "", "Ninjutsu", ""],
+  ["Black Secret Technique: Black Iron", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu, F\u016Binjutsu", ""],
+  ["Black Secret Technique: Machine Triple Shot", "A", "", "Ninjutsu", ""],
+  ["Black Secret Technique: Salamander", "A", "", "Ninjutsu", ""],
+  ["Black Spider Lily", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", "Rat"],
+  ["Black Tornado", "", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Blade of Wind", "A", "Wind Release", "Ninjutsu", ""],
+  ["Blastsword Technique: Blasting Bridle Repeating Death", "", "", "Kenjutsu, Bukijutsu", ""],
+  ["Blaze Release: Honoikazuchi", "", "Fire Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Blaze Release: Kagutsuchi", "", "Fire Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Blaze Release: Susanoo Kagutsuchi", "", "Fire Release", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Blaze Release: Yasaka Magatama", "", "Fire Release", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Blinding Bubbles Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Blinding Wide Sand Formation: Noise", "", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Blocking Technique Absorption Seal", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu, F\u016Binjutsu, Chakra Absorption Techni", ""],
+  ["Blood Dragon Ascension", "", "", "Kekkei Genkai (Ketsury\u016Bgan), Ninjutsu, D\u014Djutsu", ""],
+  ["Blood Needle", "", "", "Ninjutsu", ""],
+  ["Blood Transformation Technique", "", "", "Kekkei Genkai (Ketsury\u016Bgan), Ninjutsu, D\u014Djutsu", ""],
+  ["Bloodline Sealing Method", "A", "", "F\u016Binjutsu", ""],
+  ["Bloody Mist Absorption Technique", "", "Water Release", "Ninjutsu, Kenjutsu, Chakra Absorption Techniques", ""],
+  ["Bloody Mist Sword Art: Bone Mutilation", "", "", "Ninjutsu, Kenjutsu", "Rat"],
+  ["Body Alteration", "", "", "Ninjutsu", ""],
+  ["Body Controlling Technique", "", "", "Ninjutsu, D\u014Djutsu", ""],
+  ["Body Elimination Technique", "", "", "Ninjutsu", ""],
+  ["Body Enhancement Seals", "A", "", "F\u016Binjutsu", ""],
+  ["Body Flicker Technique", "D", "", "Ninjutsu, General skill", "Tiger"],
+  ["Body Fluid Shedding Technique", "", "", "Ninjutsu", ""],
+  ["Body Oxidation Technique", "", "", "Kekkei Genkai (Iburi Clan's Kekkei Genkai), Ninjutsu", ""],
+  ["Body Pathway Derangement", "A", "Lightning Release", "Ninjutsu, Medical Ninjutsu", ""],
+  ["Body Recreation Technique", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Body Replacement Technique", "E", "", "Ninjutsu, General skill", "Tiger, Boar, Ox, Dog, Snake"],
+  ["Body Revival Technique", "", "", "Ninjutsu, Medical Ninjutsu, Regeneration Techniques", ""],
+  ["Boil Release: Skilled Mist Technique", "", "Boil Release", "Kekkei Genkai (Boil Release), Ninjutsu", "Horse"],
+  ["Boil Release: Steam Explosion", "", "Boil Release", "Kekkei Genkai (Boil Release), Ninjutsu", ""],
+  ["Boil Release: Unrivalled Strength", "", "Boil Release", "Kekkei Genkai (Boil Release), Ninjutsu, Taijutsu, Fighting Style", ""],
+  ["Booby Trap", "", "", "Ninjutsu, Bukijutsu", ""],
+  ["Boruto Stream", "", "Wind Release", "Ninjutsu", ""],
+  ["Bouncy Bouncy Technique", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Bringer of Darkness Technique", "A", "Yin Release", "Genjutsu", "Tiger"],
+  ["Broadaxe", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Taijutsu, Senjutsu", ""],
+  ["Broken Wing Seal", "", "", "F\u016Binjutsu", ""],
+  ["Bubble Clone Technique", "", "Water Release", "Ninjutsu, Clone Techniques", ""],
+  ["Bubble Utilising Pipe", "", "", "Tool (Weapon)", ""],
+  ["Bubblegum Ninjutsu", "", "", "Ninjutsu, Fighting Style", ""],
+  ["Bug Bite", "", "", "Hiden, Taijutsu", ""],
+  ["Bunmawashi", "", "", "Bukijutsu", ""],
+  ["Butterfly Bullet Bombing: Natural Wing Manifestation", "B", "", "Taijutsu", ""],
+  ["Butterfly Mode", "", "", "Hiden (Akimichi Clan), Ninjutsu, Fighting Style", ""],
+  ["B\u014D Shadow Clone Technique", "", "", "Ninjutsu, Clone Techniques, Bukijutsu", ""],
+  ["C0: Ultimate Art", "S", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu", ""],
+  ["C1", "", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu", "Snake \u2192 Tiger"],
+  ["C2", "", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu", ""],
+  ["C3", "", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu", ""],
+  ["C4 Karura", "S", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu", "Tiger, Snake, Bird, Snake"],
+  ["Cactus Genjutsu", "C", "Yin Release", "Genjutsu", ""],
+  ["Caged Heat Arson Prison", "", "Fire Release", "Ninjutsu", ""],
+  ["Calling on Tears Technique", "", "", "Ninjutsu", ""],
+  ["Calorie Control", "", "Yang Release", "Hiden (Akimichi Clan), Ninjutsu, Fighting Style", ""],
+  ["Car Mode", "", "", "Ninjutsu", ""],
+  ["Carbon Armour", "", "", "Ninjutsu", ""],
+  ["Carbon Control", "", "", "Ninjutsu", ""],
+  ["Carbon Ring", "", "", "Ninjutsu", ""],
+  ["Carbon Whip", "", "", "Ninjutsu", ""],
+  ["Casualty Puppet", "", "", "Ninjutsu, Kinjutsu", ""],
+  ["Cat Chakra Claw", "", "", "Taijutsu, Chakra Flow", ""],
+  ["Cat Claw", "", "", "Taijutsu", ""],
+  ["Cat Covering", "", "", "Hiden (Izuno Clan), Ninjutsu, F\u016Binjutsu", ""],
+  ["Cat Flame Roaring Fire", "", "Fire Release", "Ninjutsu", ""],
+  ["Cat Food Clone", "", "", "Ninjutsu", ""],
+  ["Cat Genjutsu", "C", "Yin Release", "Genjutsu", "Ox, Boar, Horse, Clap hands"],
+  ["Cat God Possession: Monster Cat Beckoning Technique", "", "", "Hiden (Izuno Clan), Ninjutsu, F\u016Binjutsu", ""],
+  ["Cat Surprise", "", "", "Hiden (Izuno Clan), Ninjutsu, Taijutsu", ""],
+  ["Cell Activation Technique", "", "", "Ninjutsu, Medical Ninjutsu, Regeneration Techniques", ""],
+  ["Cellular Regeneration Absorption", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Senjutsu, Regeneration Te", ""],
+  ["Cellular Regeneration Ejection", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Senjutsu", ""],
+  ["Certain-Kill Ice Spears", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", ""],
+  ["Certain-Kill Treasured Tool Meteor", "", "", "Bukijutsu", ""],
+  ["Chain", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Senjutsu", ""],
+  ["Chains: Twin Fangs Slash", "", "", "Bukijutsu", ""],
+  ["Chakra Absorbing Snakes", "", "", "Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Chakra Absorption Technique", "", "", "Ninjutsu (General Skill)", ""],
+  ["Chakra Blade: Straight Line", "", "", "Bukijutsu, Chakra Flow", ""],
+  ["Chakra Control: Bind", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Chakra Disguise", "", "", "Ninjutsu", ""],
+  ["Chakra Dissection Blade", "A", "", "Ninjutsu", ""],
+  ["Chakra Draining Seal", "B", "", "Ninjutsu, F\u016Binjutsu, Chakra Absorption Techniques", ""],
+  ["Chakra Edible Creation", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu, Chakra Absorption Techniques", ""],
+  ["Chakra Enhancing Music", "", "", "Ninjutsu", ""],
+  ["Chakra Flow", "B", "", "Ninjutsu", ""],
+  ["Chakra Ghost Technique", "A", "Yin Release", "Kekkei Genkai (Ranmaru's Kekkei Genkai), D\u014Djutsu, Genjutsu", ""],
+  ["Chakra Hair Trap Technique", "", "", "Ninjutsu, Chakra Flow", ""],
+  ["Chakra Liquid", "", "", "Ninjutsu", ""],
+  ["Chakra Lock-On", "", "", "Ninjutsu", "Rat, Ram, Technique specific seal"],
+  ["Chakra Needle", "C", "", "Ninjutsu", "Horse, Ram"],
+  ["Chakra Pressure Genjutsu", "", "", "Genjutsu (Unranked)", ""],
+  ["Chakra Scalpel", "B", "", "Ninjutsu, Medical Ninjutsu", "Tiger, Horse, Rabbit, Rat, Dog"],
+  ["Chakra Shock Slash", "", "", "Kenjutsu, Chakra Flow", ""],
+  ["Chakra Shockwave Slash", "", "", "Kenjutsu, Chakra Flow", ""],
+  ["Chakra Suppression Technique", "", "", "Ninjutsu", ""],
+  ["Chakra Suspension Technique", "", "", "Ninjutsu (Supplementary).", ""],
+  ["Chakra Threads", "", "", "Ninjutsu (General Skill)", ""],
+  ["Chakra Threads (F\u016Bma)", "", "", "Hiden (F\u016Bma Clan (Land of Sound)), Ninjutsu, Kinjutsu", ""],
+  ["Chakra Transfer Technique", "", "", "Ninjutsu, Chakra Flow, Ninsh\u016B", ""],
+  ["Chameleon Technique", "C", "", "Ninjutsu (C-Rank equivalent)", ""],
+  ["Chaos Sage Technique", "S", "Fire Release, Wind Release", "Senjutsu, Ninjutsu, Cooperation Ninjutsu", "Clap hands together"],
+  ["Chaotic Mental Collision", "B", "", "Hiden (Yamanaka Clan), Ninjutsu", "Technique specific hand seal"],
+  ["Character Bind Technique", "", "", "Ninjutsu, Fighting Style", "Pointer finger extended"],
+  ["Cherry Blossom Impact", "C", "", "Taijutsu", ""],
+  ["Chibaku Tensei", "", "", "Kekkei Genkai (Rinnegan), D\u014Djutsu, Ninjutsu, F\u016Binjutsu", "Clap hands"],
+  ["Chidori", "A", "Lightning Release", "Ninjutsu", "Ox, Rabbit, Monkey or Monkey, Dragon, Rat, Bird, Ox, Snake, Dog, Tiger, Monkey"],
+  ["Chidori Current", "A", "Lightning Release", "Ninjutsu, Chakra Flow", ""],
+  ["Chidori Light Sword", "", "Lightning Release", "Ninjutsu, Chakra Flow, Kenjutsu", ""],
+  ["Chidori Senbon", "A", "Lightning Release", "Ninjutsu", ""],
+  ["Chidori Sharp Spear", "A", "Lightning Release", "Ninjutsu", ""],
+  ["Chimera Technique", "", "", "Ninjutsu, Kinjutsu, Chakra Absorption Techniques", "Ox, Horse, Hare"],
+  ["Circular Formation", "", "", "Fighting Style", ""],
+  ["Clash of the Bifold Dragons", "B", "", "Genjutsu (B-Rank to A-Rank)", ""],
+  ["Claw Creation Technique", "", "", "Ninjutsu", ""],
+  ["Claw Mark", "", "", "Shinjutsu", ""],
+  ["Clay Clone", "", "Earth Release", "Hiden, Ninjutsu, Clone Techniques", ""],
+  ["Cliff Climbing Practice", "", "", "General skill", ""],
+  ["Cloak of Invisibility Technique", "E", "", "Ninjutsu, General skill", ""],
+  ["Clone Body Blow", "A", "", "Taijutsu, Ninjutsu, Clone Techniques", ""],
+  ["Clone Flying Arrow", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Clone Great Explosion", "A", "", "Ninjutsu, Clone Techniques", ""],
+  ["Clone Snakes", "", "", "Ninjutsu", ""],
+  ["Clone Snakes: Serpent Technique", "", "", "Ninjutsu", ""],
+  ["Clone Spinning Heel Drop", "", "", "Ninjutsu, Taijutsu, Clone Techniques", ""],
+  ["Clone Technique", "E", "", "Ninjutsu, Clone Techniques, General skill", "Ram, Snake, Tiger"],
+  ["Clone Trap", "", "Earth Release", "Ninjutsu, Juinjutsu, Clone Techniques", ""],
+  ["Cloth Binding Technique", "B", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Cloud-Style Crescent Moon Beheading", "C", "", "Ninjutsu, Taijutsu, Kenjutsu", ""],
+  ["Cloud-Style Deception Beheading", "", "", "Ninjutsu, Kenjutsu", ""],
+  ["Cloud-Style Flame Beheading", "B", "Fire Release", "Ninjutsu, Chakra Flow, Kenjutsu", ""],
+  ["Cloud-Style Front Beheading", "C", "", "Ninjutsu, Kenjutsu, Taijutsu", ""],
+  ["Cloud-Style Reverse Beheading", "C", "", "Ninjutsu, Kenjutsu, Taijutsu", ""],
+  ["Cloud-Style: Infinite Wild Dance", "C", "", "Kenjutsu", ""],
+  ["Cocoon", "", "", "Ninjutsu", "Seal of Confrontation"],
+  ["Coercion Sharingan", "B", "Yin Release", "Kekkei Genkai (Sharingan), Genjutsu, D\u014Djutsu", ""],
+  ["Coiling Around", "", "", "Taijutsu", ""],
+  ["Colour Course Change", "", "", "Ninjutsu", ""],
+  ["Combination Transformation", "B", "", "Ninjutsu, Cooperation Ninjutsu", "Reverse Ram"],
+  ["Combined Summoning Technique", "B", "", "Ninjutsu", ""],
+  ["Complete Body \u2014 Susanoo", "S", "", "D\u014Djutsu / Kekkei Genkai / Mangeky\u014D Sharingan / Rinnegan", ""],
+  ["Compressed Water Prison", "S", "Water Release", "Ninjutsu", ""],
+  ["Compression Rasengan", "", "", "Kinjutsu, Ninjutsu", ""],
+  ["Concealed Sand Picture Cat", "", "", "Ninjutsu", ""],
+  ["Concealment", "", "Earth Release", "Ninjutsu, Medical Ninjutsu", ""],
+  ["Conch Cannon", "", "", "Ninjutsu, Cooperation Ninjutsu", "Dog, Boar, Snake"],
+  ["Conch Whip", "", "", "Ninjutsu, Cooperation Ninjutsu", "Tiger, Dog, Snake"],
+  ["Confinement Barrier", "", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu", ""],
+  ["Continuous Tailed Beast Balls", "S", "", "Ninjutsu", ""],
+  ["Contract Seal", "A", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Cooperation Tailed Beast Ball", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Coral Palm", "", "", "Ninjutsu, Taijutsu", ""],
+  ["Corpse Clone Technique", "", "", "Ninjutsu, Kinjutsu, Clone Techniques", ""],
+  ["Crane Wing Formation", "", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Creation of All Things Technique", "", "Yin\u2013Yang Release", "Ninjutsu", ""],
+  ["Creation Rebirth", "S", "", "Kinjutsu, Ninjutsu, Medical Ninjutsu, Regeneration Techniques", "Tiger"],
+  ["Crescent Moon Rasengan", "", "", "Ninjutsu", ""],
+  ["Crimson Earth", "", "", "Ninjutsu", ""],
+  ["Crimson Flash Colliding Fist", "", "", "Ninjutsu, Taijutsu", ""],
+  ["Crimson Mist Barrier Technique", "", "Water Release", "Ninjutsu, Barrier Ninjutsu", "Dog, Snake, Ram"],
+  ["Crow Clone Technique", "C", "", "Ninjutsu, Clone Techniques", ""],
+  ["Crystal Armour", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu, Chakra Flow", ""],
+  ["Crystal Release: Crimson Fruit", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Ram"],
+  ["Crystal Release: Crystal Encampment Wall", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Snake, Technique specific hand seal, Dog, Technique specific hand seal, Technique specific hand seal"],
+  ["Crystal Release: Crystal Imprisonment Wave", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Technique specific hand seals"],
+  ["Crystal Release: Crystal Lance", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", ""],
+  ["Crystal Release: Crystal Needles", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", ""],
+  ["Crystal Release: Crystal Pentagonal Prison", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", ""],
+  ["Crystal Release: Crystal Wheel", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", ""],
+  ["Crystal Release: Growing Crystal Thorns", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", ""],
+  ["Crystal Release: Jade Crystal Blade", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Horse, Ox, Boar, Snake"],
+  ["Crystal Release: Jade Crystal Hexagonal Pillars", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Rat, Snake, Ram, Dog, Tiger, Hands clapped together"],
+  ["Crystal Release: Jade Crystal Labyrinth Technique", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu, Barrier Ninjutsu", "Boar, Monkey, Horse, Dog, Ram"],
+  ["Crystal Release: Jade Crystal Mirror", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Ram, Dog, Monkey, Open Hands"],
+  ["Crystal Release: Jade Crystal Prison Technique", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Ram"],
+  ["Crystal Release: Jade Crystal Wall Eighth Formation", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Rat, Dog, Horse, Ram, Boar, Dragon, Rat, Ram, Boar"],
+  ["Crystal Release: Shuriken Wild Dance", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Ram"],
+  ["Crystal Release: String of Glory", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", ""],
+  ["Crystal Release: The Gods' Crossings Technique", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Horse, Monkey, Ram, Boar"],
+  ["Crystal: Giant Hexagonal Shuriken", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Seal of Confrontation"],
+  ["Crystal: Hexagonal Shuriken: Wild Dance", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu", "Snake, Dog, Ram, Horse, Rat, Monkey, Bird, Boar, Ram"],
+  ["Curse Mandala", "", "", "Hiden (F\u016Bma Clan (Land of Sound)), Ninjutsu, Kinjutsu", "Boar, Dog, Rat, Rat, Snake, Bird, Dog, Dog, Monkey, Dragon, Boar, Boar, Rat, Boar, Dragon, hands clapped"],
+  ["Curse Technique: Body Controlling Manipulated Blood", "", "", "Hiden (Jashin), Jujutsu", ""],
+  ["Curse Technique: Death Controlling Possessed Blood", "S", "", "Hiden (Jashin), Ninjutsu, Jujutsu", ""],
+  ["Cursed Sand Puppet Technique", "", "", "Ninjutsu", "Technique-specific seal, Slam hands on the ground"],
+  ["Cursed Seal of Earth", "A", "", "Juinjutsu, Kinjutsu, Senjutsu", ""],
+  ["Cursed Seal of Heaven", "A", "", "Juinjutsu, Kinjutsu, Senjutsu", ""],
+  ["Cursed Seal: Cellular Transformation", "", "", "Kekkei Genkai / Senjutsu", ""],
+  ["Cursed Tongue Eradication Seal", "", "", "Ninjutsu, F\u016Binjutsu, Juinjutsu", ""],
+  ["Daihakoten", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Space\u2013Time ", ""],
+  ["Daikokuten", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Space\u2013Time ", ""],
+  ["Daikokuten: Collapse", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Space\u2013Time ", ""],
+  ["Daikokuten: Divine Descent", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Space\u2013Time ", ""],
+  ["Daikokuten: Falling Star", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Space\u2013Time ", ""],
+  ["Daikokuten: Karma Flame", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Space\u2013Time ", ""],
+  ["Daikokuten: Sukunahikona: Twin Crash", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Space\u2013Time ", ""],
+  ["Dance of the Camellia", "", "", "Kekkei Genkai (Shikotsumyaku), Taijutsu, Kenjutsu", ""],
+  ["Dance of the Clematis: Flower", "", "", "Kekkei Genkai (Shikotsumyaku), Taijutsu", ""],
+  ["Dance of the Clematis: Vine", "", "", "Kekkei Genkai (Shikotsumyaku), Taijutsu", ""],
+  ["Dance of the Crescent Moon", "A", "", "Ninjutsu, Clone Techniques, Kenjutsu", "Seal of Confrontation"],
+  ["Dance of the Larch", "", "", "Kekkei Genkai (Shikotsumyaku), Taijutsu", ""],
+  ["Dance of the Seedling Fern", "", "", "Kekkei Genkai (Shikotsumyaku), Ninjutsu", ""],
+  ["Dance of the Shikigami", "B", "", "Ninjutsu, Fighting Style", "Ram"],
+  ["Dance of the Sickle Blade: Falling Descent Blade", "", "", "Bukijutsu", ""],
+  ["Dance of the Willow", "", "", "Kekkei Genkai (Shikotsumyaku), Taijutsu", ""],
+  ["Dance Performance: Second Step", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Dancing Blade Risk", "", "", "Kenjutsu", ""],
+  ["Dark Cloud", "", "", "Scientific Ninja Tool Techniques, Ninjutsu", ""],
+  ["Dark Flames Technique", "", "Fire Release", "Ninjutsu", "Tiger, Dog, Snake, Ram"],
+  ["Dark Medicine", "", "", "Ninjutsu, Medical Ninjutsu", ""],
+  ["Dark Release: Inhaling Maw", "", "Dark Release", "Kekkei Genkai (Dark Release), Ninjutsu, Chakra Absorption Techniques", "Horse or Rat, Hare, Bird"],
+  ["Dark Release: Judgement", "", "Dark Release", "Kekkei Genkai (Dark Release), Ninjutsu", ""],
+  ["Dark Sealing Method", "B", "", "F\u016Binjutsu, Barrier Ninjutsu", "Clap hands together"],
+  ["Dark Smoke Sphere", "", "", "Ninjutsu", ""],
+  ["Darkness Wave", "", "", "Ninjutsu", ""],
+  ["Daytime Tiger", "A", "", "Kinjutsu, Taijutsu", "Technique specific seals"],
+  ["Dead Demon Consuming Seal", "S", "", "Ninjutsu, F\u016Binjutsu, Kinjutsu", "Snake, Boar, Ram, Rabbit, Dog, Rat, Bird, Horse, Snake, Clap Hands"],
+  ["Dead Soul Technique", "B", "", "Ninjutsu, Medical Ninjutsu", ""],
+  ["Deep Crimson Spiral", "", "", "Ninjutsu", ""],
+  ["Delicate Illness Extraction Technique", "B", "", "Ninjutsu, Medical Ninjutsu", ""],
+  ["Demonic Flute: Illusionary Warriors Manipulating Melody", "B", "", "Ninjutsu", ""],
+  ["Demonic Flute: Phantom Sound Chains", "B", "Yin Release", "Genjutsu", ""],
+  ["Demonic Illusion: Cajolery of Glamour", "", "Yin Release", "Genjutsu", ""],
+  ["Demonic Illusion: Descending Hell Technique", "", "Yin Release", "Genjutsu", "Boar, Dog, Bird, Monkey, Ram"],
+  ["Demonic Illusion: Double False Surroundings Technique", "", "Yin Release", "Genjutsu", ""],
+  ["Demonic Illusion: False Surroundings Technique", "C", "Yin Release", "Genjutsu", ""],
+  ["Demonic Illusion: Hell Viewing Technique", "D", "Yin Release", "Genjutsu", "Snake, Rat"],
+  ["Demonic Illusion: Mirage Crow", "C", "Yin Release", "Kekkei Genkai (Sharingan), Genjutsu, D\u014Djutsu", ""],
+  ["Demonic Illusion: Mirror Heaven and Earth Change", "", "Yin Release", "Kekkei Genkai (Sharingan), Genjutsu, D\u014Djutsu", ""],
+  ["Demonic Illusion: Shackling Stakes Technique", "B", "Yin Release", "Kekkei Genkai (Sharingan), Genjutsu, D\u014Djutsu", ""],
+  ["Demonic Illusion: Steaming Multistoried Building", "B", "Yin Release", "Genjutsu, Collaboration Techniques", ""],
+  ["Demonic Illusion: Toad Confrontation Chant", "S", "Yin Release", "Senjutsu, Genjutsu, Collaboration Techniques", ""],
+  ["Demonic Illusion: Tree Binding Death", "B", "Yin Release", "Genjutsu", "Dog, Snake, Monkey, Ox, Tiger"],
+  ["Demonic Statue Chains", "", "", "F\u016Binjutsu", ""],
+  ["Desert Layered Imperial Funeral Seal", "A", "", "Ninjutsu, F\u016Binjutsu, Juinjutsu, Cooperation Ninjutsu", "Ram"],
+  ["Desert Wave", "", "", "Ninjutsu", ""],
+  ["Desert: Hand", "", "", "Ninjutsu", ""],
+  ["Destroying Smell Smoke Prison", "", "", "Ninjutsu", ""],
+  ["Destruction Beam", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Destruction of Evil Seal", "", "", "F\u016Binjutsu, Collaboration Techniques", "Tiger"],
+  ["Destructive Jinrai", "", "Lightning Release", "Ninjutsu", ""],
+  ["Deva Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Devouring Barrier Sphere Trap", "", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Dharma Power Barrier: Auspicious Sign", "", "", "Ninjutsu, Barrier Ninjutsu, Shurikenjutsu", ""],
+  ["Dharma Power Seal", "", "", "F\u016Binjutsu", ""],
+  ["Dharma Power Sealing Technique: Sen no Riky\u016B", "", "", "Ninjutsu, F\u016Binjutsu, Chakra Absorption Techniques", ""],
+  ["Dharma Power: Silhouette", "", "", "Ninjutsu", ""],
+  ["Disturbance Taijutsu", "A", "", "Taijutsu, Fighting Style", ""],
+  ["Divine Breath", "A", "", "Taijutsu", ""],
+  ["Division", "", "", "Ninjutsu", ""],
+  ["Dog Wall Formation", "E", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Double Black Panther", "", "Lightning Release", "Ninjutsu", ""],
+  ["Double Dynamic Entry", "", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Double Human Bullet Tank", "", "Yang Release", "Taijutsu, Collaboration Techniques", ""],
+  ["Dragon Spying Technique", "", "", "Ninjutsu", ""],
+  ["Dragon Vein", "", "", "Natural Phenomenon (Target of F\u016Binjutsu).", ""],
+  ["Drilling Hand of Sage Lightning", "", "Lightning Release", "Ninjutsu, Senjutsu", ""],
+  ["Drop Kick", "", "", "Taijutsu", ""],
+  ["Drowning Bubble Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Drowning Water Blob Technique", "", "Water Release", "Hiden (H\u014Dzuki Clan), Ninjutsu", ""],
+  ["Drunken Fist", "C", "", "Taijutsu, Fighting Style", ""],
+  ["Dust Release: Detachment of the Primitive World Technique", "S", "Dust Release", "Kekkei T\u014Dta (Dust Release), Ninjutsu", "Rat, Boar, Snake"],
+  ["Dust Wind Technique", "", "Wind Release", "Ninjutsu", ""],
+  ["Dustless Bewildering Cover", "B", "Water Release", "Ninjutsu", ""],
+  ["Dynamic Action", "", "", "Taijutsu", ""],
+  ["Dynamic Entry", "D", "", "Taijutsu", ""],
+  ["Dynamic Marking", "", "", "Taijutsu", ""],
+  ["Early Sacrifice", "A", "", "Taijutsu", ""],
+  ["Earth Grudge Fear", "S", "", "Hiden (Takigakure), Ninjutsu, Kinjutsu, Fighting Style", ""],
+  ["Earth Grudge Fear: Elemental Mask Split", "A", "", "Hiden / Ninjutsu", ""],
+  ["Earth Release Barrier: Earth Prison Dome of Magnificent Nothingness", "B", "Earth Release", "Ninjutsu, Chakra Absorption Techniques, Barrier Ninjutsu", "Snake, Slam hands on ground"],
+  ["Earth Release Resurrection Technique: Corpse Soil", "", "Earth Release", "Ninjutsu, Reincarnation Ninjutsu", ""],
+  ["Earth Release: Added-Weight Rock Technique", "B", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Antlion Technique", "B", "Earth Release", "Ninjutsu", "Ram"],
+  ["Earth Release: Bedrock Coffin", "", "Earth Release", "Ninjutsu", "Technique specific seal"],
+  ["Earth Release: Bottomless Swamp", "", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Bullet Rock Technique", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Demonic Rock Spider Armour", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Devouring Earth", "", "Earth Release", "Ninjutsu", "Ram, Horse, Tiger, Rabbit, Snake"],
+  ["Earth Release: Drone", "", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Dropping Lid", "B", "Earth Release", "Ninjutsu, Space\u2013Time Ninjutsu", "Snake"],
+  ["Earth Release: Dust Storm", "", "Earth Release", "Ninjutsu", "Monkey, Ram, Snake, Hands clapped together"],
+  ["Earth Release: Earth and Stone Bamboo Shoot", "", "Earth Release", "Ninjutsu", "Snake, Ox, Rat, Technique specific seal"],
+  ["Earth Release: Earth and Stone Dragon", "", "Earth Release", "Ninjutsu", "Horse, Dog, Bird, Ox, Dog, Ox, Ram, Snake"],
+  ["Earth Release: Earth Corridor", "B", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Earth Dragon Bullet", "B", "Earth Release", "Ninjutsu", "Ram, Horse, Dragon"],
+  ["Earth Release: Earth Flow Divide", "B", "Earth Release", "Ninjutsu", "Rabbit, Boar, Rat, Horse, Tiger, Snake"],
+  ["Earth Release: Earth Flow River", "", "Earth Release", "Ninjutsu", "Tiger"],
+  ["Earth Release: Earth Flow Spears", "B", "Earth Release", "Ninjutsu", "Snake, Rat, Bird"],
+  ["Earth Release: Earth Flow Wave", "B", "Earth Release", "Ninjutsu", "Rat, Snake, Tiger or Snake, Ox, Boar, Bird"],
+  ["Earth Release: Earth Mausoleum Dumpling", "B", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Earth Quartz Technique", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Earth Shore Return", "C", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Earth Spear", "B", "Earth Release", "Ninjutsu, Chakra Flow", "Snake"],
+  ["Earth Release: Earth Spikes", "", "", "Ninjutsu (Offensive).", ""],
+  ["Earth Release: Earth Wall of Ten Thousand Ri", "B", "Earth Release", "Ninjutsu, Cooperation Ninjutsu", "Dog, Snake"],
+  ["Earth Release: Earth Wave Technique", "", "Earth Release", "Ninjutsu", "Snake, Slam hand on ground"],
+  ["Earth Release: Earth-Style Rampart", "B", "Earth Release", "Ninjutsu", "Tiger"],
+  ["Earth Release: Earth-Style Wall", "B", "Earth Release", "Ninjutsu", "Tiger, Hare, Boar, Dog or Ram, Dog, Ox, Snake"],
+  ["Earth Release: Fighting Blade Rod", "", "Earth Release", "Ninjutsu", "Snake, Tiger, Bird, Ox, Boar"],
+  ["Earth Release: Fissure", "", "Earth Release", "Ninjutsu", "Dog, Snake, Horse, Tiger, Snake, Dog, Tiger"],
+  ["Earth Release: Fist Rock Technique", "B", "Earth Release", "Ninjutsu, Taijutsu", "Snake, Seal of Confrontation or Ram, Dog, Rat, Snake, Tiger"],
+  ["Earth Release: Flying Thrown Stones", "", "Earth Release", "Ninjutsu", "Dog, Tiger, Snake, Dog, Rat, Snake, Slam hands on the ground"],
+  ["Earth Release: Golem Technique", "B", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Gravel", "", "Earth Release", "Ninjutsu", "Technique specific seal"],
+  ["Earth Release: Great Moving Earth Core", "A", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Great Mud River", "A", "", "Ninjutsu", ""],
+  ["Earth Release: Ground Bedrock", "", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Hardening Technique", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Hiding Like a Mole Technique", "C", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Iron Fist Prison", "", "Earth Release", "Ninjutsu", "Ram, Dog, Hare, Rat"],
+  ["Earth Release: Light-Weight Rock Technique", "B", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Lithic Press", "", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Moving Earth Core", "B", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Mud Body Technique", "B", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Mud Wall", "B", "", "Ninjutsu", ""],
+  ["Earth Release: Mud Wolves", "B", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Multiple Earth-Style Wall", "A", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Opening Earth Rising Excavation", "B", "Earth Release", "Ninjutsu", "Boar, Bird, Rat, Snake"],
+  ["Earth Release: Practice Brick Technique", "", "Earth Release", "Ninjutsu", "Ram, Tiger, Snake, Dog, Rat, Ox, Horse, Rabbit, Tiger, Boar, Snake"],
+  ["Earth Release: Rending Drill Fang", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Reverse Antlion", "", "Earth Release", "Ninjutsu", "Snake"],
+  ["Earth Release: Rock Avalanche", "B", "Earth Release", "Ninjutsu", "Tiger, Rat, Snake"],
+  ["Earth Release: Rock Brick Cane", "", "Earth Release", "Ninjutsu, Bukijutsu", ""],
+  ["Earth Release: Rock Collapse", "", "Earth Release", "Ninjutsu, Cooperation Ninjutsu", "Palms slam the ground"],
+  ["Earth Release: Rock Gun Technique", "", "Earth Release", "Ninjutsu", "Monkey or Dog, Rabbit, Snake"],
+  ["Earth Release: Rock Pillar Prison", "B", "", "Ninjutsu", ""],
+  ["Earth Release: Rock Pillar Prison Technique", "", "Earth Release", "Ninjutsu", "Rat, Horse, Dog, Snake"],
+  ["Earth Release: Rock Pillar Spears", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Rock Section Cane", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Rock Shelter", "C", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Rock Trail", "", "Earth Release", "Ninjutsu", "Ram, Bird, Snake, hand slams ground"],
+  ["Earth Release: Sand Dance", "", "Earth Release", "Ninjutsu", "Ram"],
+  ["Earth Release: Sandwich Technique", "B", "Earth Release", "Ninjutsu", "Tiger, Ram, Rat, Slam hands on the ground"],
+  ["Earth Release: Shadow Clone", "", "Earth Release", "Ninjutsu, Clone Techniques", ""],
+  ["Earth Release: Stamping Rock Explosion Technique", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Sticky Earth Drop", "B", "Earth Release", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Earth Release: Stone Luster", "", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Subterranean Voyage", "C", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Swamp of the Underworld", "A", "Earth Release", "Ninjutsu", "Boar, Tiger"],
+  ["Earth Release: Tearing Earth Turning Palm", "C", "Earth Release", "Ninjutsu", "Boar, Ox, Technique specific seal"],
+  ["Earth Release: Tracking Projectiles Technique", "", "Earth Release", "Ninjutsu", "Slam hand on the ground"],
+  ["Earth Release: Tunnelling Technique", "", "Earth Release", "Ninjutsu", "Ram, Dog, Rat, Bird"],
+  ["Earth Release: Ultralight-Weight Rock Technique", "A", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Underground Projection Fish Technique", "C", "Earth Release", "Ninjutsu", ""],
+  ["Earth Release: Wheel of Fortune", "A", "Earth Release", "Ninjutsu, Space\u2013Time Ninjutsu", "Boar, Monkey, Bird, Monkey, Ram"],
+  ["Earth Style: Groundhog Technique Decapitation", "D", "Earth Release", "Ninjutsu", "None shown; requires diving beneath the earth surface"],
+  ["Echo Technique", "", "", "Ninjutsu", ""],
+  ["Echolocation Technique", "", "", "Ninjutsu, Bukijutsu", ""],
+  ["Eight Branches Technique", "S", "", "Ninjutsu", ""],
+  ["Eight Gates Released Formation", "A", "", "Taijutsu, Kinjutsu", ""],
+  ["Eight Trigrams Grid Palm", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Ninjutsu, F\u016Binjutsu", "Tiger, Ram, Ox, Bird"],
+  ["Eight Trigrams Mountain Crusher", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eight Trigrams One Hundred Twenty-Eight Palms", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eight Trigrams Palms Revolving Heaven", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eight Trigrams Sealing Style", "S", "", "F\u016Binjutsu", ""],
+  ["Eight Trigrams Sixteen Palms", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eight Trigrams Sixty-Four Palms", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eight Trigrams Thirty-Two Palms", "B", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eight Trigrams Twin Lions Crumbling Attack", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu, Chakra Absorption Techni", ""],
+  ["Eight Trigrams Vacuum Palm", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eight Trigrams Vacuum Wall Palm", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Eighty Gods Vacuum Attack", "S", "", "Kekkei M\u014Dra, Taijutsu", ""],
+  ["Elbow", "", "Lightning Release", "Nintaijutsu", ""],
+  ["Electric Eye Laser", "", "", "Ninjutsu", ""],
+  ["Empty Cicada Shell Technique", "", "", "Ninjutsu", "Ram"],
+  ["Empty Crash", "", "Yang Release", "Taijutsu", ""],
+  ["Enclosing Technique", "E", "", "Ninjutsu, F\u016Binjutsu, General skill, Fighting Style", ""],
+  ["Ephemeral", "A", "Yin Release", "Genjutsu", ""],
+  ["Erupting Propulsion Fist", "", "Boil Release", "Kekkei Genkai (Boil Release), Taijutsu, Ninjutsu", ""],
+  ["Erupting Strong Foot", "", "Boil Release", "Kekkei Genkai (Boil Release), Ninjutsu, Taijutsu", ""],
+  ["Evasion Technique", "", "", "Ninjutsu, D\u014Djutsu", ""],
+  ["Evening Elephant", "A", "", "Kinjutsu, Taijutsu", ""],
+  ["Event Recording", "", "", "Ninjutsu", ""],
+  ["Evernight", "", "", "Kenjutsu, Fighting Style", ""],
+  ["Evil Disturbance Waltz", "", "", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), D\u014Djutsu, Ninjutsu", ""],
+  ["Evil Sealing Method", "A", "", "F\u016Binjutsu", "Hare, Snake, Horse, Ram, Bird, Tiger, Hare, Snake, Horse, Ram, Bird, Tiger, Hare, Snake, Horse, Ram, Bird, Dog, Rat"],
+  ["Execution by Kiss", "", "", "Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Expansive Truth-Seeking Ball", "S", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release, Yin\u2013Yang Release", "Kekkei M\u014Dra, Ninjutsu", ""],
+  ["Exploding Dragon Strike", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Exploding Flame Shot", "", "Fire Release", "Ninjutsu", ""],
+  ["Exploding Human Technique", "", "", "Kekkei Genkai (Ketsury\u016Bgan), Chakra Flow, Ninjutsu, D\u014Djutsu", ""],
+  ["Exploding Insect", "", "", "Ninjutsu", ""],
+  ["Exploding Sand Boulder", "", "", "Ninjutsu", ""],
+  ["Exploding Sasumata Attack", "", "", "Ninjutsu", ""],
+  ["Explosion Release: Defence Technique", "", "Explosion Release", "Kekkei Genkai (Explosion Release), Ninjutsu, Taijutsu", ""],
+  ["Explosion Release: Impact", "", "Explosion Release", "Kekkei Genkai (Explosion Release), Ninjutsu", ""],
+  ["Explosive Bite of the Mind's Eye", "A", "Explosion Release", "Kekkei Genkai (Explosion Release), Ninjutsu, Taijutsu", ""],
+  ["Explosive Bubble", "", "Water Release", "Ninjutsu", ""],
+  ["Explosive Clay", "", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu, Fighting Style", ""],
+  ["Explosive Clay Dolls", "", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu", ""],
+  ["Explosive Landmines", "A", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Explosive Style Flight", "C", "", "Ninjutsu", ""],
+  ["Extreme Decapitating Airwaves", "C", "", "Ninjutsu", ""],
+  ["Eye Mind Reading", "B", "", "Ninjutsu", ""],
+  ["Face Copying Technique", "", "", "Hiden (Ked\u014Din Clan), Ninjutsu", ""],
+  ["Fang Passing Fang", "C", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Fang Rotating Fang", "C", "", "Hiden (Inuzuka Clan), Taijutsu, Collaboration Techniques", ""],
+  ["Fang Wolf Fang", "B", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Fang's Rush", "", "Lightning Release", "Ninjutsu, Kenjutsu", ""],
+  ["Fangs of Lightning", "", "Lightning Release", "Ninjutsu, Kenjutsu", ""],
+  ["Feather Bombardment", "", "", "Ninjutsu", ""],
+  ["Feather Launching", "", "", "Ninjutsu", ""],
+  ["Feigned Sleep Technique / Playing Possum Technique", "", "", "Ninjutsu", "Ram"],
+  ["Fierce Attack Wind Sphere", "", "", "Ninjutsu", ""],
+  ["Fighting Tongue Bind", "", "", "Senjutsu, Ninjutsu", "Ram"],
+  ["Fighting Tongue Slash", "", "", "Senjutsu, Ninjutsu", ""],
+  ["Finger Carving Seal", "C", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Fire Escape Technique", "", "Fire Release", "Ninjutsu", "Technique specific seal, Dragon, Tiger"],
+  ['Fire Release Bullet: "Blaze"', "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release Chakra Mode", "", "Fire Release", "Ninjutsu, Chakra Flow", ""],
+  ["Fire Release Cooperation Technique: Garuda", "", "Fire Release", "Ninjutsu, Cooperation Ninjutsu", "Dog, Rat,Tiger"],
+  ["Fire Release: Ash Pile Burning", "B", "Fire Release", "Ninjutsu", "Snake, Rat, Snake, Tiger"],
+  ["Fire Release: Big Flame Bullet", "B", "Fire Release", "Ninjutsu, Senjutsu", ""],
+  ["Fire Release: Blast Wave Wild Dance", "B", "Fire Release", "Ninjutsu", "Tiger"],
+  ["Fire Release: Blazing Meteors", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Chaotic Petals", "", "Fire Release", "Ninjutsu", "Tiger, Monkey, Snake, Boar, Tiger, Dog, Snake, Boar, Tiger"],
+  ["Fire Release: Crimson Earth Spider", "", "Fire Release", "Ninjutsu", "Tiger, Horse, Rat, Dog, Tiger"],
+  ["Fire Release: Deep Flame Explosion", "", "Fire Release", "Ninjutsu", "Monkey, Snake, Bird, Boar, Tiger"],
+  ["Fire Release: Demon Lantern", "B", "Fire Release", "Ninjutsu", "Dog, Horse, Tiger"],
+  ["Fire Release: Dragon Fire Technique", "C", "Fire Release", "Ninjutsu", "Snake, Dragon, Rabbit, Tiger"],
+  ["Fire Release: Dragon Flame Release Song Technique", "B", "Fire Release", "Ninjutsu", "Tiger"],
+  ["Fire Release: Exploding Flame Formation", "", "Fire Release", "Ninjutsu, Bukijutsu", "Tiger, Rat, Bird, Snake"],
+  ["Fire Release: Fire Dragon Flame Bullet", "B", "Fire Release", "Ninjutsu", "Ram, Horse, Snake, Dragon, Rat, Ox, Tiger"],
+  ["Fire Release: Fire Dragon Wall", "", "Fire Release", "Ninjutsu", "Tiger, Monkey, Horse, Rat"],
+  ["Fire Release: Fired Pottery Technique", "", "Fire Release", "Ninjutsu", "Rat, Dragon, Boar"],
+  ["Fire Release: Flame Attack", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Flame Bullet", "C", "Fire Release", "Ninjutsu", "Snake, Ram, Monkey, Boar, Horse, Tiger or Technique specific seal, Dragon, Ox, Dog, Tiger"],
+  ["Fire Release: Flame Capture", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Flame Spear", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Flame Whirlwind", "C", "Fire Release", "Ninjutsu", "Monkey, Bird, Dog, Ram"],
+  ["Fire Release: Flaming Hail", "", "Fire Release", "Ninjutsu", "Tiger"],
+  ["Fire Release: Flint Yagura Technique", "", "Fire Release", "Ninjutsu", "Dog, Boar, Tiger"],
+  ["Fire Release: Fox Fire", "", "Fire Release", "Ninjutsu", "Snake, Ram, Monkey, Boar, Bird, Tiger"],
+  ["Fire Release: Great Dragon Fire Technique", "B", "Fire Release", "Ninjutsu", "Tiger"],
+  ["Fire Release: Great Fire Annihilation", "B", "Fire Release", "Ninjutsu", "Horse"],
+  ["Fire Release: Great Fire Destruction", "B", "Fire Release", "Ninjutsu", "Rat, Ox, Dog, Horse, Monkey, Boar, Tiger"],
+  ["Fire Release: Great Fire Heavenly Prison", "", "Fire Release", "Hiden, Ninjutsu, Juinjutsu, Chakra Absorption Techniques", ""],
+  ["Fire Release: Great Fireball Technique", "C", "Fire Release", "Ninjutsu", "Snake, Ram, Monkey, Boar, Horse, Tiger"],
+  ["Fire Release: Great Flame Flower", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Great Flame Technique", "B", "Fire Release", "Hiden (Sarutobi Clan), Ninjutsu", "Tiger"],
+  ["Fire Release: Heavenly Prison", "", "Fire Release", "Hiden, Ninjutsu, Juinjutsu, Chakra Absorption Techniques", ""],
+  ["Fire Release: Hiding in Ash and Dust Technique", "B", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Hiding in Fire Technique", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Intelligent Hard Work", "B", "Fire Release", "Ninjutsu", "Rat, Dog, Tiger"],
+  ["Fire Release: Mist Blaze Dance Technique", "", "Fire Release", "Ninjutsu", "Snake \u2192 Ram \u2192 Monkey \u2192 Tiger"],
+  ["Fire Release: Phoenix Sage Fire Technique", "C", "Fire Release", "Ninjutsu", "Rat, Tiger, Dog, Ox, Rabbit, Tiger"],
+  ["Fire Release: Phoenix Sage Flower Nail Crimson", "B", "Fire Release", "Ninjutsu, Chakra Flow, Shurikenjutsu", "Rat, Tiger, Dog, Ox, Rabbit, Tiger, Monkey"],
+  ["Fire Release: Running Fire", "C", "Fire Release", "Ninjutsu", "Tiger"],
+  ["Fire Release: Smokescreen Gale", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Release: Soaring Flame Bullet Technique", "", "Fire Release", "Ninjutsu", "Horse, Hare or Snake, Rat, Monkey, Horse, Hare"],
+  ["Fire Release: Toad Oil Flame Bullet", "B", "Fire Release", "Ninjutsu, Cooperation Ninjutsu", "Snake, Ram, Monkey, Boar, Horse, Tiger"],
+  ["Fire Release: Water Mist", "", "Fire Release", "Ninjutsu", ""],
+  ["Fire Sealing Method", "B", "", "F\u016Binjutsu, Ninjutsu", "Rat, Bird, Technique specific seal, Tiger"],
+  ["First Axe Strike", "", "", "Kenjutsu", ""],
+  ["Fission Technique", "A", "", "Ninjutsu", ""],
+  ["Five Elements Seal", "A", "", "F\u016Binjutsu", "Technique-specific seal"],
+  ["Five Elements Unseal", "A", "", "F\u016Binjutsu", ""],
+  ["Five Release Great Combo Technique", "", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release", "Ninjutsu, Clone Techniques", ""],
+  ["Five-Seal Barrier", "C", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Five-Seal Barrier Pass Technique", "", "", "Ninjutsu", ""],
+  ["Flame Formation Seal", "B", "Fire Release", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Flaming Arrow of Amazing Ability", "S", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Flaming Arrow Warhead", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Flaming Fang: Petrification Poison", "", "", "Ninjutsu", ""],
+  ["Flapping Chidori / Black Chidori", "", "", "Juinjutsu / Ninjutsu / Lightning Release (*Raiton*), (A-Rank)", ""],
+  ["Flash", "", "", "Kenjutsu, Chakra Flow", ""],
+  ["Flash Slice", "", "", "Shurikenjutsu", ""],
+  ["Flashing Bell Beams", "", "", "Ninjutsu", ""],
+  ["Flea Shuriken", "", "", "Ninjutsu", ""],
+  ["Flight Mode", "", "", "Ninjutsu", ""],
+  ["Flower Ninja Art", "", "", "Hiden, Ninjutsu, Fighting Style", ""],
+  ["Flower Ninja Art: Many Blooming Flowers", "", "Fire Release", "Hiden, Ninjutsu", ""],
+  ["Flower Ninja Art: Many Releasing Flowers", "", "", "Hiden, Ninjutsu", ""],
+  ["Flower Ninja Art: Mirror Flower Water", "", "Yin Release", "Hiden, Genjutsu", ""],
+  ["Flower Petal Escape", "C", "", "Genjutsu", ""],
+  ["Flower Shuriken: Falling Blossoms and Scattering Leaves", "", "", "Hiden, Ninjutsu", ""],
+  ["Flower\u2013Fruit Mountain", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu, Taijutsu", ""],
+  ["Flying Claw", "", "", "Taijutsu", ""],
+  ["Flying Nail Mist Soaring", "", "", "Ninjutsu", ""],
+  ["Flying Raijin: Mutually Instantaneous Revolving Technique", "A", "", "Ninjutsu, Space\u2013Time Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Flying Revolving Sword", "", "", "Kenjutsu, Shurikenjutsu", ""],
+  ["Flying Swallow", "B", "", "Taijutsu, Bukijutsu, Ninjutsu, Chakra Flow", ""],
+  ["Flying Thunder Formation Technique", "", "", "Ninjutsu, Space\u2013Time Ninjutsu, Cooperation Ninjutsu", "Seal of Confrontation"],
+  ["Flying Thunder God Slash", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu, Bukijutsu", ""],
+  ["Flying Thunder God Technique", "S", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Flying Thunder God: Guiding Thunder", "S", "", "Ninjutsu, Space\u2013Time Ninjutsu, Barrier Ninjutsu, Bukijutsu", "Snake, Horse, Rat, Ram, Technique Specific Hand Seal"],
+  ["Flying Thunder God: Second Step", "A", "", "Ninjutsu, Space\u2013Time Ninjutsu, Shurikenjutsu", ""],
+  ["Forbidden Individual Curse Tag", "", "", "Ninjutsu, F\u016Binjutsu, Juinjutsu", ""],
+  ["Formation Ino\u2013Shika\u2013Ch\u014D", "", "Yin Release, Yang Release", "Hiden (Nara~Akimichi~Yamanaka), Ninjutsu, Taijutsu, Cooperation Ninjutsu", ""],
+  ["Formation of Ten Thousand Snakes", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Four Black Fogs Formation", "B", "", "F\u016Binjutsu, Cooperation Ninjutsu, Ninjutsu, Barrier Ninjutsu", "Snake, Tiger, Clap hands together"],
+  ["Four Black Snakes Formation", "", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu", "Bird, Dog, Snake"],
+  ["Four Corner Seal Teleportation", "", "", "Ninjutsu, F\u016Binjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Four Legs Technique", "D", "", "Ninjutsu, Fighting Style", ""],
+  ["Four Red Yang Formation", "A", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu, F\u016Binjutsu", "Ram"],
+  ["Four Symbols Seal", "S", "", "F\u016Binjutsu", ""],
+  ["Four Violet Flames Formation", "B", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu", "Snake, Claps hands"],
+  ["Four-Corner Sealing Barrier", "", "", "F\u016Binjutsu, Cooperation Ninjutsu, Ninjutsu, Barrier Ninjutsu", "Dog, Snake, Boar, Tiger"],
+  ["Four-Tailed Fox Cloak: Blood Metamorphosis", "S", "", "Jinch\u016Briki Transformation / Kinjutsu", ""],
+  ["Frog Call", "B", "", "Senjutsu / Ninjutsu", ""],
+  ["Frog Kata", "C", "", "Senjutsu, Taijutsu, Fighting Style", ""],
+  ["Frog Strike", "C", "", "Senjutsu, Taijutsu", ""],
+  ["Front Lotus", "B", "", "Kinjutsu, Taijutsu", ""],
+  ["Front Lotus: Eight Trigrams Palms Revolving Heaven", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Kinjutsu, Taijutsu, Cooperation Ni", ""],
+  ["Frying Pan Attack", "", "", "Bukijutsu", ""],
+  ["Fugai's Howl", "", "", "Gelel Techniques", ""],
+  ["Furious Smelting", "", "", "Ninjutsu, Fighting Style", ""],
+  ["Furious Tail Strike", "", "", "Taijutsu", ""],
+  ["Fury", "", "", "Hiden (Tsuchigumo Clan), Ninjutsu, Kinjutsu", "Boar, Dog, Snake"],
+  ["Future Telling", "", "", "D\u014Djutsu", ""],
+  ["F\u016Binjutsu Trap", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Gelel Beast Mode", "", "", "Gelel Techniques", ""],
+  ["Gelel Blast", "", "", "Gelel Techniques", ""],
+  ["Gelel Laser", "", "", "Gelel Techniques", ""],
+  ["Gelel Rasengan", "", "", "Ninjutsu, Gelel Techniques, Cooperation Ninjutsu", ""],
+  ["Genjutsu Ball Trap", "", "Yin Release", "Genjutsu, Barrier Ninjutsu", ""],
+  ["Genjutsu Binding", "", "Yin Release", "Genjutsu", ""],
+  ["Genjutsu Communication", "", "Yin Release", "Genjutsu", ""],
+  ["Genjutsu Cursed Seal", "", "Yin Release", "Genjutsu, Juinjutsu", ""],
+  ["Genjutsu Dissipation & Reversal", "C", "", "Counter-Genjutsu / Chakra Control Utility (Standard C-Rank Baseline)", ""],
+  ["Genjutsu Kiss", "", "Yin Release", "Genjutsu", ""],
+  ["Genjutsu Protect", "", "", "Genjutsu", ""],
+  ["Genjutsu: Bell Sound Clone", "", "Yin Release", "Genjutsu, Clone Techniques", ""],
+  ["Genjutsu: Flower Petal Escape", "", "Yin Release", "Genjutsu", "Tiger, Boar, Tiger, Horse, Ox"],
+  ["Genjutsu: Ghost Fire", "", "Fire Release, Yin Release", "Genjutsu", "Ox -> Ram"],
+  ["Genjutsu: Ketsury\u016Bgan", "", "Yin Release", "Kekkei Genkai (Ketsury\u016Bgan), D\u014Djutsu, Genjutsu", ""],
+  ["Gentle Fist", "", "", "Hiden (Hy\u016Bga Clan), Taijutsu, Fighting Style", ""],
+  ["Gentle Fist Art One Blow Body", "", "", "Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Gentle Fist: Tenketsu Needle", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Gentle Step Four Continuous Palms", "", "", "Gentle Fist", ""],
+  ["Gentle Step Twin Lion Fists", "B", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu, Chakra Absorption Techni", ""],
+  ["Gentle Wind Spiralling Twin Lion Fists: Snow White", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Ninjutsu, Cooperation Ninjutsu, Ta", ""],
+  ["Giant Sphere", "", "", "Ninjutsu", ""],
+  ["God: Nativity of a World of Trees", "S", "", "Kekkei M\u014Dra (Rinne Sharingan), Ninjutsu, D\u014Djutsu", "Clap hands"],
+  ["Gold Dust", "", "", "Ninjutsu (Kekkei Genkai)", ""],
+  ["Gold Dust Storm", "", "", "Kekkei Genkai", ""],
+  ["Gold Dust Wave", "", "", "Kekkei Genkai", ""],
+  ["Gold Dust: Great Funeral Waterfall", "S", "", "Ninjutsu / Kekkei Genkai (Magnet Release / *Jiton*)", ""],
+  ["Golden Wheel Reincarnation Explosion", "", "", "Kekkei Genkai (Tenseigan), Ninjutsu, D\u014Djutsu", ""],
+  ["Gozu Tenn\u014D", "", "", "Hiden (Root), Ninjutsu, F\u016Binjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Grass Shadow-Style Emit Destroy Palm", "", "", "Taijutsu", ""],
+  ["Great Ball Rasengan", "A", "", "Ninjutsu", ""],
+  ["Great Cat Claw Attack", "", "", "Taijutsu", ""],
+  ["Great Crushing Funeral", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Great Roar", "", "", "Ninjutsu", ""],
+  ["Great Sickle Weasel Technique", "B", "Wind Release", "Ninjutsu", ""],
+  ["Great Snake Thrust", "", "", "Senjutsu, Ninjutsu", ""],
+  ["Great Spiralling Ring", "", "", "Ninjutsu", ""],
+  ["Great Vacuum Cannon", "", "Wind Release", "Ninjutsu, Kenjutsu", ""],
+  ["Great White Snake Reincarnation", "S", "", "Kinjutsu / Ninjutsu / Hiden", ""],
+  ["Green Egg Bombs", "", "", "Ninjutsu", ""],
+  ["Ground Splitting Technique", "", "Earth Release", "Ninjutsu", "Rabbit, Boar, Rat, Horse, Tiger"],
+  ["Grudge Rain", "", "Water Release", "Ninjutsu, Cooperation Ninjutsu, Chakra Absorption Techniques", "Dog"],
+  ["Gunbai Fanned Wind", "", "Wind Release", "Ninjutsu, Bukijutsu", ""],
+  ["Guts Rasengan", "", "", "Ninjutsu", ""],
+  ["Hair Camouflage", "", "", "Ninjutsu", ""],
+  ["Hair Needle Senbon", "B", "", "Ninjutsu", ""],
+  ["Haku's Secret Technique: Crystal Ice Mirrors", "", "", "Kekkei Genkai", ""],
+  ["Hands of Bonds", "", "", "Ninjutsu", ""],
+  ["Hands of Flame", "", "", "Ninjutsu", ""],
+  ["Harem Technique", "A", "", "Ninjutsu, Clone Techniques", "Ram, Snake, Tiger, Ram"],
+  ["Haze Clone Technique", "D", "", "Ninjutsu, Clone Techniques", "Dog \u2192 Tiger"],
+  ["Haze Ninja Art: Forbidden Technique: Afterlife Opening Gate", "", "", "Ninjutsu, Kinjutsu, Space\u2013Time Ninjutsu", "Horse, Ox, Dog, Horse, Dragon, Ox, Monkey, Snake"],
+  ["Haze Ninja Art: Forbidden Technique: Ephemeral Life", "", "", "Kinjutsu, Ninjutsu, Barrier Ninjutsu", "Ox, Snake, Horse, Dog, Ox, Monkey, Dragon, Bird"],
+  ["Haze Ninja Art: Forbidden Technique: Hellish Obliteration", "", "", "Ninjutsu, Kinjutsu", "Snake"],
+  ["Haze Ninja Art: Forbidden Technique: Red Spider Lily", "", "", "Ninjutsu, Kinjutsu", ""],
+  ["Hazy Genjutsu", "", "Yin Release", "Genjutsu", ""],
+  ["Hazy Moon Night", "", "", "Kenjutsu", ""],
+  ["Headbutt", "", "", "Taijutsu", ""],
+  ["Heal Bite", "", "", "Ninjutsu", ""],
+  ["Healing Resuscitation Regeneration Technique", "A", "", "Ninjutsu, Cooperation Ninjutsu, Medical Ninjutsu", ""],
+  ["Healing Technique", "", "", "Ninjutsu, Medical Ninjutsu", "Rat \u2192 Ram \u2192 Dog"],
+  ["Heart Acceleration Technique", "", "", "Ninjutsu", ""],
+  ["Heaven Spear Kick", "", "", "Taijutsu", ""],
+  ["Heavenly Foot of Pain", "C", "", "Taijutsu", ""],
+  ["Heavenly Ice Chamber", "", "", "Kekkei M\u014Dra (Rinne Sharingan), Ninjutsu, Space\u2013Time Ninjutsu, D\u014Djutsu", ""],
+  ["Heavenly Prison Fire Sword", "", "Fire Release", "Hiden, Ninjutsu", ""],
+  ["Heavenly Spear Foot", "", "", "Taijutsu", ""],
+  ["Heavenly Transfer Technique", "", "", "Ninjutsu", "Ram"],
+  ["Heavenly Weeping", "", "Water Release", "Ninjutsu", ""],
+  ["Heavy Hammer Spark", "", "", "Ninjutsu, Taijutsu", ""],
+  ["Hell Stab: One-Finger Spear Hand", "B", "Lightning Release", "Nintaijutsu", ""],
+  ["Hidden Doorway Technique", "", "", "Ninjutsu", "Seal of Confrontation"],
+  ["Hidden Rock Trap", "", "", "Ninjutsu", ""],
+  ["Hidden Shadow Snake Burial", "", "", "Hiden, Ninjutsu", ""],
+  ["Hidden Shadow Snake Hands", "C", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Hidden Shadow Wild Snake Hands", "", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Hiden: Hiding in Scale Powder Technique", "", "", "Hiden, Ninjutsu", "Tiger, Clap hands"],
+  ["Hideout Destruction Trap", "", "", "Ninjutsu", ""],
+  ["Hiding in a Toad Technique", "C", "", "Ninjutsu, Barrier Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Hiding in Black Fog Technique", "", "", "Ninjutsu", "Tiger"],
+  ["Hiding in Cloth Technique", "", "", "Ninjutsu", "Seal of Confrontation"],
+  ["Hiding in Frost Technique", "C", "Water Release", "Ninjutsu", "Rat"],
+  ["Hiding in Mist Technique", "D", "Water Release", "Ninjutsu", "Seal of Confrontation or Ox, Snake, Ram"],
+  ["Hiding in Rock Technique", "C", "Earth Release", "Ninjutsu", ""],
+  ["Hiding in Shadow Technique", "B", "", "Ninjutsu", ""],
+  ["Hiding in Surface Technique", "C", "", "Ninjutsu", "Ram"],
+  ["Hiding with Camouflage Technique", "A", "", "Ninjutsu", "Tiger"],
+  ["Hinokagutsuchi", "", "Fire Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Hiramekarei: Twin Piston Hammer & Blade Unleashed", "", "", "Kenjutsu", ""],
+  ["Hokage-Style Elder Jutsu: Tenth Edict on Enlightenment", "S", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Boar, Dog, Bird, Monkey, Ram, Monkey, Tiger"],
+  ["Honey Spit Trap", "", "", "Ninjutsu", ""],
+  ["Horn Breaking", "", "", "Taijutsu", ""],
+  ["Howling Hair Sound Wave", "", "", "Ninjutsu", ""],
+  ["Human Beast Mixture Transformation \u2014 Three-Headed Wolf", "B", "", "Hiden (Inuzuka Clan), Ninjutsu, Cooperation Ninjutsu, Clone Techniques", "Tiger"],
+  ["Human Bullet Tank", "C", "Yang Release", "Taijutsu", ""],
+  ["Human Bullet Yo-Yo", "", "Yin Release, Yang Release", "Hiden (Akimichi~Nara~Yamanaka), Taijutsu, Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Human Cocoon Technique", "", "", "Hiden (Aburame Clan), Ninjutsu", ""],
+  ["Human Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Human Puppet", "", "", "Ninjutsu (User-defined)", ""],
+  ["Hundred Blooming Flowers Technique", "", "Yin Release", "Genjutsu", ""],
+  ["Hundred Puppet Soul Binding", "", "", "Ninjutsu, Juinjutsu", ""],
+  ["Hurricane Thunderclap", "", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu", "Monkey, Bird, Dog, Boar"],
+  ["Hurricane Thunderclap \u2014 Majestic Attire Sword Stroke", "S", "", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu, Taijutsu, Coopera", ""],
+  ["Hydrification Technique", "", "Water Release", "Hiden (H\u014Dzuki Clan), Ninjutsu", ""],
+  ["Hypnotic Genjutsu: Wild Beast Communication", "", "Yin Release", "Genjutsu", ""],
+  ["Hy\u016Bga Main Family's Juinjutsu", "A", "", "Juinjutsu", "Technique specific hand seal"],
+  ["Iai Beheading", "", "", "Kenjutsu", ""],
+  ["Ibuse: Poison Mist Dispersion", "", "", "Summoning / Hiden", ""],
+  ["Ice Disk Technique", "", "", "Ninjutsu", ""],
+  ["Ice Prison Technique", "", "Ice Release", "Ninjutsu", ""],
+  ["Ice Release: Black Dragon Blizzard", "", "Ice Release", "Ninjutsu", "Bird, Snake, Monkey, Horse, Dog"],
+  ["Ice Release: Crystal Wall", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", "Tiger"],
+  ["Ice Release: Earthen Consecutive Chains of Ice", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", ""],
+  ["Ice Release: Frozen Capturing Field", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", "Seal of Confrontation"],
+  ["Ice Release: Ice Rock Dome of Magnificent Nothingness", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", ""],
+  ["Ice Release: Ice-Breaking Sledgehammer", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", ""],
+  ["Ice Release: One Horned White Whale", "A", "Ice Release", "Ninjutsu", "Ram, Bird, Monkey, Horse, Snake, Dog"],
+  ["Ice Release: Swallow Snow Storm", "", "Ice Release", "Ninjutsu", "Tiger"],
+  ["Ice Release: Tearing Dragon Fierce Tiger", "", "Ice Release", "Ninjutsu", "Tiger, Technique specific hand seal, Boar, Dog"],
+  ["Ice Release: Ten Thousand Ice Petals", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", "Tiger"],
+  ["Ice Release: Twin Dragon Blizzard", "A", "Ice Release", "Ninjutsu", "Snake \u2192 Rat \u2192 Dragon \u2192 Monkey \u2192 Tiger \u2192 Dog"],
+  ["Ice Release: Whale Mouth", "", "", "Ninjutsu (Variable Rank)", ""],
+  ["Ice Release: Whirlwind", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", ""],
+  ["Ice Release: Wolf Fang Avalanche Technique", "", "Ice Release", "Ninjutsu", "Rat, Hare, Dog"],
+  ["Ice Style: Demonic Ice Mirrors", "", "Ice Release", "Kekkei Genkai (Ice Release), Hiden (Yuki Clan), Ninjutsu", "Technique specific hand seal"],
+  ["Ice Sword Technique", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", ""],
+  ["Ice-Breaking Fist", "", "Ice Release", "Kekkei Genkai (Ice Release), Ninjutsu", ""],
+  ["Illusionary Mist", "", "Yin Release", "Genjutsu", ""],
+  ["Impaling Spear Tree", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Impermanence of Worldly Things", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Improvised Secret Technique: Lightning Ball Shuriken Technique", "", "Lightning Release", "Ninjutsu, Shurikenjutsu, Cooperation Ninjutsu", ""],
+  ["Indra's Arrow", "S", "Lightning Release", "Kekkei Genkai (Rinnegan~Eternal Mangeky\u014D Sharingan), D\u014Djutsu, Ninjutsu", ""],
+  ["Infinite Embrace", "", "", "Ninjutsu, Chakra Absorption Techniques, Barrier Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Infinite Tsukuyomi", "S", "Yin Release", "Kekkei M\u014Dra (Rinne Sharingan), Genjutsu, D\u014Djutsu", "Ram"],
+  ["Ink Bubble Explosion", "", "Water Release", "Ninjutsu", ""],
+  ["Ink Clone", "C", "", "Ninjutsu, Clone Techniques", ""],
+  ["Ink Creation", "", "", "Ninjutsu", "Seal of Confrontation"],
+  ["Ink Flush", "", "", "Ninjutsu", ""],
+  ["Ink Mist Technique", "C", "", "Ninjutsu", ""],
+  ["Insect Clone", "", "", "Hiden (Aburame Clan), Ninjutsu, Clone Techniques", ""],
+  ["Insect Cocoon", "", "", "Hiden", ""],
+  ["Insect Deception Technique", "", "", "Hiden (Aburame Clan), Ninjutsu, Chakra Absorption Techniques", "Tiger, Technique specific seal"],
+  ["Insect Jamming Technique", "", "", "Hiden (Aburame Clan), Ninjutsu", ""],
+  ["Insect Jar Technique", "", "", "Hiden (Aburame Clan), Ninjutsu", "Boar, Monkey, Dragon, Ram, Dog"],
+  ["Insect Rope Technique", "", "", "Hiden (Aburame Clan), Ninjutsu", ""],
+  ["Insect Spying Technique", "", "", "Ninjutsu", ""],
+  ["Insect Webbing", "", "", "Ninjutsu", ""],
+  ["Instant Earth Burial", "", "", "Taijutsu", ""],
+  ["Instant Ice Encasing Technique", "", "", "Ninjutsu", ""],
+  ["Instant Lightning: Combination Tag", "", "Lightning Release", "Ninjutsu, Senjutsu, Taijutsu, Kenjutsu, Cooperation Ninjutsu", ""],
+  ["Interrogation Genjutsu", "", "Yin Release", "Genjutsu", ""],
+  ["Intersection Method", "", "", "Taijutsu", ""],
+  ["Inukaitakerunomikoto", "", "", "Ninjutsu", ""],
+  ["Iron Armor Seal", "S", "", "F\u016Binjutsu", ""],
+  ["Iron Claw", "B", "", "Taijutsu", ""],
+  ["Iron Mountain Leaning", "", "", "Hiden (Aburame Clan), Ninjutsu, Taijutsu, Clone Techniques", ""],
+  ["Iron Pan Furious Attack", "", "", "Taijutsu, Bukijutsu", ""],
+  ["Iron Sand Body", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iron Sand Clone", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu, Clone Techniques", ""],
+  ["Iron Sand Drizzle", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", "Ram"],
+  ["Iron Sand Gathering Assault", "A", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iron Sand Marking", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iron Sand Wall", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iron Sand Wave", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iron Sand Weaponry", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iron Sand World Method", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iron Sand: Black Iron Wings", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Iwagakure Kinjutsu", "", "", "Ninjutsu, Kinjutsu, Hiden (Iwagakure)", ""],
+  ["Izanagi: Reality Distortion Kinjutsu", "S", "Yin Release, Yang Release", "Kekkei Genkai (Sharingan), Genjutsu, Kinjutsu, D\u014Djutsu", "Hare, Boar, Ram"],
+  ["Izanami", "S", "Yin Release", "Kekkei Genkai (Sharingan), Genjutsu, Kinjutsu, D\u014Djutsu", ""],
+  ["Jade Crystal Clone Technique", "", "Crystal Release", "Kekkei Genkai (Crystal Release), Ninjutsu, Clone Techniques", "Horse, Ram"],
+  ["Jar of Poison Technique", "", "", "Hiden (Aburame Clan), Kinjutsu, Ninjutsu, Barrier Ninjutsu", "Ram"],
+  ["Jet Booster Jump", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Senjutsu", ""],
+  ["Kaima Form", "", "", "Ninjutsu", ""],
+  ["Kamira's Illusion", "", "", "Gelel Techniques", ""],
+  ["Kamui", "S", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu, Space\u2013Time Ninjutsu, Barr", ""],
+  ["Kamui Dimension Synchronization & Phasing Counter", "S", "", "D\u014Djutsu / Kekkei Genkai / Space-Time Ninjutsu", ""],
+  ["Kamui Lightning Cutter", "S", "Lightning Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, Space\u2013Time Ninjutsu, D\u014Djutsu", ""],
+  ["Kamui Running", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), D\u014Djutsu, Space\u2013Time Ninjutsu, Ninjutsu", ""],
+  ["Kamui Running: Brutal", "", "Wood Release", "Kekkei Genkai (Mangeky\u014D Sharingan~Wood Release), D\u014Djutsu, Space\u2013Time Ninjutsu, N", ""],
+  ["Kamui Shuriken", "S", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, Space\u2013Time Ninjutsu, D\u014Djutsu", "Ram"],
+  ["Kanzeon Lotus King", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Karatachi Family's Lightning Release", "", "", "Hiden", ""],
+  ["Kido's Juinjutsu", "", "", "Ninjutsu, F\u016Binjutsu, Juinjutsu", ""],
+  ["Killing Cursed Seal", "", "", "Ninjutsu, Juinjutsu", "Ram"],
+  ["King of Hell: Judgment Extraction", "A", "", "Kekkei Genkai / Rinnegan / Interrogation", ""],
+  ["Kirin", "S", "Lightning Release", "Ninjutsu", ""],
+  ["Kokohi no Jutsu", "C", "", "Genjutsu", ""],
+  ["Kotoamatsukami", "", "Yin Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Genjutsu, D\u014Djutsu", ""],
+  ["Kotoamatsukami: Crow Release Trigger", "S", "", "D\u014Djutsu / Kekkei Genkai / Kinjutsu", ""],
+  ["Kumogakure Taijutsu: Wolf Ring", "", "", "Kenjutsu", ""],
+  ["Kurama Arm Attack", "", "", "Ninjutsu", ""],
+  ["Kurama Clan's Kekkei Genkai", "", "", "Kekkei Genkai (Unranked)", ""],
+  ["Kusanagi Sword: Longsword of the Sky", "B", "", "Ninjutsu, Kenjutsu", ""],
+  ["K\u0101ma", "", "", "Shinjutsu, Chakra Absorption Techniques, F\u016Binjutsu", ""],
+  ["K\u0101ma: Discharge", "", "", "Shinjutsu", ""],
+  ["K\u0101ma: Great Burial Wave", "", "", "Shinjutsu, Scientific Ninja Tool Techniques, Taijutsu", ""],
+  ["Labyrinth Barrier", "", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Labyrinth Genjutsu", "", "Yin Release", "Genjutsu, Scientific Ninja Tool Techniques", ""],
+  ["Lacquer Bloom", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu", ""],
+  ["Lava Release Chakra Mode", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu, Taijutsu, Chakra Flow", ""],
+  ["Lava Release: Expanding Flame Rings", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", ""],
+  ["Lava Release: Melting Apparition Technique", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", "Dog, Boar, Tiger, Ox, Rat, Bird"],
+  ["Lava Release: Planet-Branding Blast", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", "Dog, Hare, Tiger"],
+  ["Lava Release: Quicklime Congealing Technique", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", "Rabbit, Ox, Dog, Snake"],
+  ["Lava Release: Rubber Ball", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", "Bird"],
+  ["Lava Release: Rubber Defence", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", ""],
+  ["Lava Release: Rubber Rope", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", ""],
+  ["Lava Release: Rubber Wall", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", ""],
+  ["Lava Release: Scorching Armoured Fist", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu, Taijutsu", ""],
+  ["Lava Release: Scorching Stream Rock Technique", "", "Lava Release", "Kekkei Genkai (Lava Release), Ninjutsu", "Dog, Ox, Hare, Snake"],
+  ["Leaf Coiling Whirlwind", "", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Leaf Coiling Wind", "", "", "Taijutsu", ""],
+  ["Leaf Concentration Practice", "", "", "General skill", ""],
+  ["Leaf Dragon God", "B", "", "Taijutsu", ""],
+  ["Leaf Drop", "", "", "Taijutsu", ""],
+  ["Leaf Flash Kick", "", "", "Taijutsu", ""],
+  ["Leaf Gale", "D", "", "Taijutsu", ""],
+  ["Leaf Great Flash", "B", "", "Taijutsu", ""],
+  ["Leaf Great Whirlwind", "C", "", "Taijutsu", "None; pure somatic momentum"],
+  ["Leaf Gust", "", "", "Taijutsu", ""],
+  ["Leaf Rising Wind", "C", "", "Taijutsu", ""],
+  ["Leaf Rock-Destroying Rise", "B", "", "Taijutsu", ""],
+  ["Leaf Whirlwind", "D", "", "Taijutsu", ""],
+  ["Leaf-Style Willow", "", "Yin Release", "Genjutsu, Kenjutsu", ""],
+  ["Leaping Bullet Shell Tower", "", "", "Taijutsu", ""],
+  ["Leech Gap", "S", "", "Ninjutsu, Taijutsu", ""],
+  ["Lightning Ball", "", "Lightning Release", "Ninjutsu", "Bird, Snake, Monkey, Ram"],
+  ["Lightning Burial: Banquet of Lightning", "", "Lightning Release", "Ninjutsu", "Rabbit, Boar, Ram"],
+  ["Lightning Cutter", "S", "Lightning Release", "Ninjutsu", "Ox, Rabbit, Monkey"],
+  ["Lightning Dragon Tornado", "", "Lightning Release", "Ninjutsu, Kenjutsu", ""],
+  ["Lightning Fish", "", "Lightning Release", "Ninjutsu", "Ram"],
+  ["Lightning Flash", "", "Lightning Release", "Ninjutsu, Chakra Flow, Shurikenjutsu", ""],
+  ["Lightning Flash Palm", "", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Oppression Horizontal", "", "Lightning Release", "Nintaijutsu", ""],
+  ["Lightning Rat Violent Quake", "", "Lightning Release", "Ninjutsu", "Monkey, Ox, Boar,Tiger"],
+  ["Lightning Release Bullet: Powerful Breath", "", "Lightning Release", "Ninjutsu", "Ram"],
+  ["Lightning Release Chakra Mode", "B", "Lightning Release", "Ninjutsu, Chakra Flow", ""],
+  ["Lightning Release Co-Operation: Thunder Bomb", "", "Lightning Release", "Ninjutsu, Kenjutsu, Cooperation Ninjutsu", ""],
+  ["Lightning Release: Black Panther", "B", "Lightning Release", "Ninjutsu", "Ram"],
+  ["Lightning Release: Depth Charge", "C", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: Double Lariat", "A", "Lightning Release", "Taijutsu, Collaboration Techniques", ""],
+  ["Lightning Release: Electric Shock Needles", "", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: Electromagnetic Murder", "A", "Lightning Release", "Ninjutsu", "Boar, Ram, Snake, Horse, Dragon"],
+  ["Lightning Release: Elekiter", "", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: False Darkness", "B", "Lightning Release", "Ninjutsu", "Snake"],
+  ["Lightning Release: Four Pillar Bind", "B", "Lightning Release", "Ninjutsu", "Ram, Boar, Dog, Bird, Hare"],
+  ["Lightning Release: Guillotine Drop", "A", "Lightning Release", "Nintaijutsu", ""],
+  ["Lightning Release: Heavenly Formation Lightning", "", "Lightning Release", "Ninjutsu", "Monkey, Ram, Dragon, Hands clapped"],
+  ["Lightning Release: Lariat", "A", "Lightning Release", "Taijutsu", ""],
+  ["Lightning Release: Liger Bomb", "B", "Lightning Release", "Nintaijutsu", ""],
+  ["Lightning Release: Lightning Beast Tracking Fang", "C", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: Lightning Eel", "", "Lightning Release", "Ninjutsu", "Ram, Ox, Bird, Snake,"],
+  ["Lightning Release: Lightning Fang", "", "Lightning Release", "Ninjutsu, Kenjutsu", ""],
+  ["Lightning Release: Lightning Illusion Flash of Lightning Pillar", "", "Lightning Release, Yin Release", "Genjutsu", "Ram, Horse, Snake, Tiger"],
+  ["Lightning Release: Lightning Rod", "", "Lightning Release", "Ninjutsu, Chakra Flow", ""],
+  ["Lightning Release: Lightning Signal Fire", "", "Lightning Release", "Ninjutsu", "Dragon"],
+  ["Lightning Release: Lightning Slash", "", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: Lightning Straight", "", "", "Ninjutsu", ""],
+  ["Lightning Release: Overdrive", "B", "Lightning Release", "Ninjutsu, Chakra Flow", ""],
+  ["Lightning Release: Pulverising Lightning Rod", "", "Lightning Release", "Ninjutsu, Chakra Flow, Bukijutsu", ""],
+  ["Lightning Release: Purple Electricity", "", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: Shadow Clone Technique", "A", "Lightning Release", "Ninjutsu, Clone Techniques", ""],
+  ["Lightning Release: Sixteen Pillar Bind", "", "Lightning Release", "Ninjutsu", "Rat, Monkey, Horse, Tiger"],
+  ["Lightning Release: Snake Lightning", "", "Lightning Release", "Ninjutsu", "Clap hands, Monkey"],
+  ["Lightning Release: Spider Web", "B", "Lightning Release", "Ninjutsu", "Dog, Dragon, Rat, Ram"],
+  ["Lightning Release: Thunder", "", "Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: Thunder Binding", "", "Lightning Release", "Ninjutsu, Barrier Ninjutsu", "Ox \u2192 Horse \u2192 Dragon"],
+  ["Lightning Release: Thunder Gate", "A", "Lightning Release", "Ninjutsu, Kenjutsu", ""],
+  ["Lightning Release: Thunder Wedge", "", "Lightning Release", "Ninjutsu, Shurikenjutsu, Chakra Flow", ""],
+  ["Lightning Release: Thunderbolt", "", "Lightning Release", "Ninjutsu", "Tiger, Snake, Tiger, Bird, Tiger, Ram"],
+  ["Lightning Release: Thunderclap Arrow", "", "Lightning Release", "Ninjutsu", "Ram, Dragon, Hare"],
+  ["Lightning Release: Thunderclap Wave", "", "Water Release, Lightning Release", "Ninjutsu", ""],
+  ["Lightning Release: Thunderstorm", "", "Lightning Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Lightning Release: Tiger Scissors", "", "Lightning Release", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Lightning Release: Wave of Inspiration", "B", "Lightning Release, Water Release", "Ninjutsu", "Rabbit, Dog, Boar, Ram, Rat"],
+  ["Lightning Release: Whip Dance of Fools", "", "Lightning Release", "Ninjutsu, Bukijutsu", ""],
+  ["Lightning Speed (Kakashi)", "", "", "Ninjutsu", ""],
+  ["Lightning Straight", "B", "Lightning Release", "Nintaijutsu", ""],
+  ["Lightning Strike", "", "Lightning Release", "Ninjutsu", "Tiger, Snake, Dog"],
+  ["Lightning Strike Armour", "", "Lightning Release", "Ninjutsu", "Ram"],
+  ["Lightning Transmission", "S", "Lightning Release", "Kekkei Genkai (Sharingan), Ninjutsu, Clone Techniques", ""],
+  ["Lightning Water Dragon Bullet", "B", "Water Release, Lightning Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Limbo: Border Jail", "S", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Limelight", "", "Lightning Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Lion Combo", "C", "", "Taijutsu", ""],
+  ["Little Toe Attack", "", "", "Kinjutsu, Taijutsu", ""],
+  ["Living Corpse Reincarnation", "S", "", "Kinjutsu, Ninjutsu, Reincarnation Ninjutsu", ""],
+  ["Living Wall", "B", "", "Ninjutsu", ""],
+  ["Localised Reincarnation Explosion", "", "", "Kekkei Genkai (Tenseigan), Ninjutsu, D\u014Djutsu, Chakra Absorption Techniques", ""],
+  ["Long-Distance Barrier", "", "", "Ninjutsu", ""],
+  ["Longsword Ninja Art \u2014 Earth Spider Sewing", "", "", "Kenjutsu", "Snake"],
+  ["Longsword Ninja Art: Massacre Method Formation", "", "", "Kenjutsu", ""],
+  ["Lorentz Gun", "", "Lightning Release", "Ninjutsu", ""],
+  ["Magic Lantern Body Technique", "", "", "Ninjutsu", "Ram"],
+  ["Magnet Iron Grain Seal Palm", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu, F\u016Binjutsu, Barrier Ninjutsu", ""],
+  ["Magnet Ninja Art", "", "", "Fighting Style, Ninjutsu", ""],
+  ["Magnet Ninja Art: Electromagnetic Vision", "", "", "Ninjutsu", ""],
+  ["Magnet Ninja Art: Infinite Meteors", "", "", "Ninjutsu", ""],
+  ["Magnet Release: Body Control", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Magnet Release: Consign to Oblivion", "S", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu, Shurikenjutsu", ""],
+  ["Magnet Release: Gold Dust Imperial Funeral", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", "Ram"],
+  ["Magnet Release: Lightning God Self", "", "Magnet Release, Lightning Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Magnet Release: Magnet Shuriken", "", "", "Kekkei Genkai", ""],
+  ["Magnet Release: Spiral Jet Black", "", "Magnet Release, Lightning Release", "Kekkei Genkai (Magnet Release), Ninjutsu, Juinjutsu, F\u016Binjutsu, Senjutsu, Cooper", ""],
+  ["Magnetic Iron Sand Sealing Blade", "", "Magnet Release, Wind Release", "Kekkei Genkai (Magnet Release), Ninjutsu, F\u016Binjutsu, Kenjutsu, Cooperation Ninju", ""],
+  ["Mail Manipulation Technique", "", "", "Ninjutsu", ""],
+  ["Majestic Attire: Susanoo", "", "", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Manipulated Shuriken Technique", "D", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Manipulated Shuriken Wire Binding", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Manipulated Tools: Binding Meteor", "", "", "Ninjutsu, F\u016Binjutsu, Bukijutsu", ""],
+  ["Manipulated Tools: Heavenly Chain Disaster", "C", "", "Ninjutsu, F\u016Binjutsu, Shurikenjutsu", ""],
+  ["Manipulating Attack Blades", "C", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Manipulating Windmill Triple Blades", "C", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Manji Battle Formation", "", "", "Tactical Team Formation", ""],
+  ["Many Hidden Shadow Snake Hands", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Massive Rasengan Barrage", "A", "", "Ninjutsu", ""],
+  ["May Rain Blood River", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Mayfly", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Mecha-Naruto Taijutsu Combo", "", "", "Taijutsu, Kenjutsu", ""],
+  ["Mechanical Eight Trigrams Formation", "", "", "Ninjutsu", ""],
+  ["Mechanical Light Shield Block", "B", "", "Ninjutsu", ""],
+  ["Mechanical One Shot", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Mechanical Wings", "", "", "Ninjutsu", ""],
+  ["Medical Water Release: Jellyfish", "", "Water Release", "Ninjutsu, Medical Ninjutsu, Regeneration Techniques", ""],
+  ["Medical Water Release: Water Mosquito", "", "Water Release", "Ninjutsu, Medical Ninjutsu", "Tiger"],
+  ["Medical Water Release: Water Scorpion", "", "Water Release", "Ninjutsu, Medical Ninjutsu", "Ram, Horse, Bird, Ram"],
+  ["Memory Blocking Technique", "", "", "Ninjutsu, Hiden (Shiin Clan)", ""],
+  ["Memory Erasing Seal", "", "", "Ninjutsu, F\u016Binjutsu", "Tiger"],
+  ["Memory Erasing Technique", "", "", "Ninjutsu", ""],
+  ["Memory-Concealing Manipulative Sand Technique", "A", "", "Ninjutsu", ""],
+  ["Mental Resistance Technique", "", "", "Ninjutsu", ""],
+  ["Meteorite Rasengan", "", "", "Ninjutsu", ""],
+  ["Middle-Aged Attack", "", "", "Ninjutsu, Taijutsu", ""],
+  ["Mifune-Style First Tachi: Blaze", "", "", "Kenjutsu, Chakra Flow", ""],
+  ["Mind Body Switch Technique", "C", "", "Hiden (Yamanaka Clan), Ninjutsu", "Technique specific hand seal"],
+  ["Mind Body Transmission Formation", "", "", "Hiden (Yamanaka Clan), Ninjutsu", "Technique specific seal"],
+  ["Mind Body Transmission Technique", "", "", "Hiden (Yamanaka Clan), Ninjutsu", "Ram"],
+  ["Mind Clone Switch Technique", "", "", "Hiden (Yamanaka Clan), Ninjutsu, Clone Techniques", "Snake, Ox, Tiger, Ram"],
+  ["Mind Disturbance Dance Performance Technique", "", "", "Hiden (Yamanaka Clan), Ninjutsu", ""],
+  ["Mind Puppet Switch Cursed Seal Technique", "", "", "Hiden (Yamanaka Clan), Ninjutsu, Juinjutsu", ""],
+  ["Mind's Eye of the Kagura", "", "", "Hiden, Ninjutsu", ""],
+  ["Mini-Rasenshuriken", "S", "Wind Release", "Ninjutsu, Kinjutsu", ""],
+  ["Miniature Tailed Beast Ball Sniper Shot", "", "", "Ninjutsu", ""],
+  ["Mirrored Sudden Attacker Technique", "A", "", "Ninjutsu", ""],
+  ["Missile", "", "", "Ninjutsu", ""],
+  ["Mist Rain", "", "", "Hiden", ""],
+  ["Mist Servant Technique", "D", "Yin Release", "Genjutsu, Clone Techniques", ""],
+  ["Mitotic Regeneration: One Hundred Healings", "S", "", "Kinjutsu, Ninjutsu, Medical Ninjutsu, Regeneration Techniques", "Tiger"],
+  ["Monkey Flame Arson", "", "Fire Release", "Ninjutsu", ""],
+  ["Monkey Rock", "", "Earth Release, Fire Release", "Ninjutsu", ""],
+  ["Monstrous Sand Arm", "", "", "Ninjutsu", ""],
+  ["Moon Shadow Technique", "", "", "Ninjutsu, Clone Techniques", "Technique specific hand seals"],
+  ["Moonlight", "", "", "Taijutsu, Kenjutsu", ""],
+  ["Morning Moon", "", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release, Yin\u2013Yang Release", "Ninjutsu, Senjutsu", ""],
+  ["Morning Peacock", "A", "", "Kinjutsu, Taijutsu", ""],
+  ["Mouse Hairball", "", "Fire Release", "Ninjutsu", ""],
+  ["Mud Release: Bottomless Mud Hole", "", "Mud Release", "Kekkei Genkai (Mud Release), Ninjutsu", ""],
+  ["Mud Release: Landslide", "", "Mud Release", "Kekkei Genkai (Mud Release), Ninjutsu", ""],
+  ["Mud Release: Mud Doll", "", "Mud Release", "Kekkei Genkai (Mud Release), Ninjutsu", ""],
+  ["Mud Release: Muddy Water Wall", "", "Mud Release", "Kekkei Genkai (Mud Release), Ninjutsu", ""],
+  ["Mudshot Technique", "C", "Earth Release", "Ninjutsu", ""],
+  ["Multi-Size Technique", "", "Yang Release", "Hiden (Akimichi Clan), Ninjutsu", "Ram, Special Seal"],
+  ["Multiple Connected Feet", "", "", "Kekkei Genkai (Sakon and Ukon's Kekkei Genkai), Taijutsu, Collaboration Techniqu", ""],
+  ["Multiple Connected Fists", "", "", "Kekkei Genkai (Sakon and Ukon's Kekkei Genkai), Taijutsu, Collaboration Techniqu", "Dragon"],
+  ["Multiple Connected Whirlwinds", "", "", "Kekkei Genkai (Sakon and Ukon's Kekkei Genkai), Taijutsu, Collaboration Techniqu", ""],
+  ["Multiple Infinite Embraces", "", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu", "Tiger, Dog, Horse, Dragon, Boar"],
+  ["Multiple Lotus Nonself Connected Cannons", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Senjutsu", ""],
+  ["Multiple Phantom Shuriken", "", "", "Ninjutsu, Shurikenjutsu, Cooperation Ninjutsu", "Dog, Rabbit, Monkey, Clap Hands"],
+  ["Multiple Shadow Clone Technique", "A", "", "Kinjutsu, Ninjutsu, Clone Techniques", "Clone seal"],
+  ["Multiple Smoke Clone", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Multiple String Light Formation", "", "", "Ninjutsu, Barrier Ninjutsu, F\u016Binjutsu, Cooperation Ninjutsu", ""],
+  ["Multiple Wood Release Clone Technique", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, Clone Techniques", "Clone seal"],
+  ["Murderous Grasp", "", "", "Ninjutsu", "Tiger \u2192 Boar \u2192 Monkey \u2192 Tiger"],
+  ["Mutually Multiplying Explosive Tags", "A", "", "Ninjutsu, Kinjutsu, Bukijutsu", "Seal of Confrontation"],
+  ["Mysterious Peacock Method", "", "", "Hiden, Ninjutsu, Kinjutsu, Fighting Style", "Technique specific hand sign"],
+  ["Mysterious Storm Technique", "", "Water Release, Wind Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Mystic Safety Bell Seal: Release", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Mystical Palm Technique", "A", "", "Ninjutsu, Medical Ninjutsu", "Modified Ox, Tiger (varies)"],
+  ["Nadeshiko-Style Deep Crimson Dance Performance", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Nadeshiko-Style Hardliner Gale Fist", "", "Wind Release", "Ninjutsu, Chakra Flow", ""],
+  ["Nadeshiko-Style Hardliner Revolving Cut", "", "Wind Release", "Ninjutsu, Chakra Flow", ""],
+  ["Nagi Snake Tail", "", "", "Taijutsu", ""],
+  ["Naka Shrine Pass Technique", "", "", "Ninjutsu, F\u016Binjutsu, Barrier Ninjutsu", "Snake"],
+  ["Naraka Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Naruto and Shion's Super Chakra Rasengan", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Naruto Beam", "", "", "Ninjutsu", ""],
+  ["Naruto Region Combo", "A", "", "Ninjutsu, Senjutsu, Taijutsu, Kinjutsu, Clone Techniques", ""],
+  ["Naruto Uzumaki Two Thousand Combo", "A", "", "Ninjutsu, Kinjutsu, Clone Techniques, Taijutsu", ""],
+  ["Needle Hell", "", "", "Ninjutsu", ""],
+  ["Needle Jiz\u014D", "B", "", "Ninjutsu", "Tiger, Horse, Boar, Ram, Rat, Snake"],
+  ["Negative Emotions Sensing", "", "", "Ninjutsu", ""],
+  ["Net Shadow Paralysis Technique", "", "", "Hiden (Nara Clan), Ninjutsu", "snake"],
+  ["Net-Shaped Prison", "", "", "Ninjutsu", "Boar, Ram, Dog, Rat"],
+  ["New Sexy Technique", "", "", "Ninjutsu", "Ram"],
+  ["Night Guy", "S", "", "Kinjutsu, Taijutsu", ""],
+  ["Nine Masked Beasts", "", "", "Ninjutsu, Clone Techniques, Barrier Ninjutsu, Chakra Absorption Techniques", "Tiger"],
+  ["Nine-Tails Beam", "", "", "Ninjutsu", ""],
+  ["Nine-Tails Chakra Bomb", "", "", "Ninjutsu", ""],
+  ["Nine-Tails Chakra Mode", "S", "", "Ninjutsu, Chakra Flow", ""],
+  ["Nine-Tails Twister", "", "Wind Release", "Ninjutsu", ""],
+  ["Ninja Art: Bare-Handed Blade Block", "", "", "Taijutsu", ""],
+  ["Ninja Art: Infinite Sea Watchtower", "", "Yin Release, Water Release", "Genjutsu", "Technique specific seal, Tiger, Technique specific seal, Technique specific seal, Rat, Hands clapped together"],
+  ["Ninja Creation", "", "", "Kekkei M\u014Dra", ""],
+  ["Ninja Tools Barrier: Reverse Fish Scales Formation", "", "", "Ninjutsu, Cooperation Ninjutsu, Kenjutsu", ""],
+  ["Ninken Ninja Art: Dance of the Dust Cloud", "", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Ninken Ninja Art: Hound Clone", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Nose Water Tree", "", "Water Release", "Ninjutsu", ""],
+  ["Object Extraction Technique", "", "", "Ninjutsu", "Ram"],
+  ["Object Manipulation Technique", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu, Juinjutsu", ""],
+  ["Octopus Leg Clone Technique", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Odour-Concealing Bubbles", "", "", "Ninjutsu", "Ram"],
+  ["Offsetting Sound", "", "Yin Release", "Genjutsu", ""],
+  ["Omnipotence", "", "", "Shinjutsu", ""],
+  ["One Thousand Years of Death", "E", "", "Taijutsu", ""],
+  ["One's Own Life Reincarnation", "S", "", "Kinjutsu, Ninjutsu, Reincarnation Ninjutsu", ""],
+  ["One-Man Front Lotus", "", "", "Taijutsu, Kinjutsu", ""],
+  ["Onikuma Clan's Hijutsu", "", "", "Hiden (Onikuma Clan), Ninjutsu", ""],
+  ["Oral Rebirth", "S", "", "Ninjutsu", ""],
+  ["Orbs of Light", "", "", "Ninjutsu", ""],
+  ["Origami Replacement Technique", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Orochimaru's Juinjutsu", "A", "", "Juinjutsu, Kinjutsu, Senjutsu", ""],
+  ["Orochimaru-Style Body Replacement Technique", "", "", "Ninjutsu, Regeneration Techniques", ""],
+  ["Ostrich Aerial", "", "", "Taijutsu", ""],
+  ["Ostrich Meteor Blast", "", "", "Taijutsu", ""],
+  ["Ostrich Rising Dragon Bullet", "", "", "Taijutsu", ""],
+  ["Ostrich Whirlwind Attack", "", "", "Taijutsu", ""],
+  ["Outer Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Outer Path: Samsara of Heavenly Life Technique", "S", "", "Kekkei Genkai (Rinnegan), Ninjutsu, Reincarnation Ninjutsu, D\u014Djutsu, Kinjutsu", "Ram, Snake"],
+  ["Pachinko Technique", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Palm Bottom", "C", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Paper Chakram", "", "", "Ninjutsu", ""],
+  ["Paper Clone", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Paper Drizzle", "", "", "Ninjutsu", ""],
+  ["Paper Shuriken", "D", "", "Ninjutsu", ""],
+  ["Paper Tree Concealment", "B", "", "Hiden / Ninjutsu / Kekkai", ""],
+  ["Parachute", "", "", "Ninjutsu, Taijutsu, Clone Techniques", ""],
+  ["Paralysing Flute Genjutsu", "", "Yin Release", "Genjutsu", ""],
+  ["Paralyzing Chakra Field", "", "", "Ninjutsu", ""],
+  ["Parasite Clone", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Parasite Demon Demolition Technique", "", "", "Kekkei Genkai (Sakon and Ukon's Kekkei Genkai), Ninjutsu", ""],
+  ["Parasite Technique", "", "", "Ninjutsu", ""],
+  ["Parasitic Destruction Insect Technique", "", "", "Hiden (Aburame Clan), Ninjutsu, Fighting Style", ""],
+  ["Parasitic Giant Insect \u2014 Bug Bite", "", "", "Hiden (Aburame Clan), Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Parent and Child Rasengan", "S", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Partial Multi-Size Technique", "D", "Yang Release", "Hiden (Akimichi Clan), Ninjutsu", ""],
+  ["Passing Fang", "D", "", "Taijutsu", ""],
+  ["Past Vision Sharing", "", "", "Ninjutsu", ""],
+  ["Peacock Whirlwind", "", "Wind Release", "Ninjutsu, Kenjutsu", ""],
+  ["Peacock Whirlwind Formation", "", "Wind Release", "Ninjutsu, Kenjutsu", ""],
+  ["Peacock Wisdom Queen", "", "", "Ninjutsu", "Horse, Monkey or Hare, Ram"],
+  ["Peregrine Falcon Drop", "C", "", "Taijutsu", ""],
+  ["Pheasant Hunter", "", "Fire Release", "Ninjutsu", ""],
+  ["Piercing Funeral Foot", "", "", "Taijutsu", ""],
+  ["Pink Lightning", "", "Lightning Release", "Ninjutsu", "Bird"],
+  ["Piston Fist", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Taijutsu, Senjutsu", ""],
+  ["Piston Fist: Style One", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Ninjutsu, Taijutsu, Senjutsu", ""],
+  ["Planetary Rasengan", "A", "", "Ninjutsu", ""],
+  ["Plasma Ball", "", "", "Gelel Techniques", ""],
+  ["Poison Cloud Technique", "", "", "Hiden (Aburame Clan), Ninjutsu", ""],
+  ["Poison Mist", "B", "", "Ninjutsu, Medical Ninjutsu", ""],
+  ["Poison Mist Hell: Hundred Continuous Firing", "", "", "Ninjutsu", ""],
+  ["Poison Moth Genjutsu", "", "Yin Release", "Genjutsu", ""],
+  ["Poison Sealing Method", "B", "", "F\u016Binjutsu", ""],
+  ["Polar Particle Unsealing Technique", "", "", "Ninjutsu", "Ox, Monkey, Rat, Snake, Tiger, Boar"],
+  ["Polarised Sand Formation: Hot Sand Camouflage", "", "", "Ninjutsu", "Snake"],
+  ["Possession", "", "", "Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Prepared Needle Shot", "C", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Prepared Puppet: Eight Waves of Needles", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Pressure Points of Harm and Death", "", "", "Ninjutsu", ""],
+  ["Preta Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu, Chakra Absorption Techniques", ""],
+  ["Prison Sand Burial", "B", "", "Ninjutsu", "Ram"],
+  ["Prisoner Cursed Seal", "", "", "Juinjutsu", ""],
+  ["Projection Technique", "", "", "Ninjutsu", ""],
+  ["Protecting Eight Trigrams Sixty-Four Palms", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Taijutsu", ""],
+  ["Protective Cloth Dome", "", "", "Ninjutsu", ""],
+  ["Protective Sphere of Light", "", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Psycho Mind Transmission", "", "", "Hiden, Ninjutsu", ""],
+  ["Puppet Curse", "", "", "Ninjutsu, Juinjutsu", ""],
+  ["Puppet Imitation Technique", "", "", "Ninjutsu", "Technique-specific hand seal"],
+  ["Puppet Performance: Skilled Achievement with a Human Body", "A", "", "Ninjutsu", ""],
+  ["Puppet Reincarnation", "", "", "Kekkei Genkai (Byakugan), Ninjutsu, D\u014Djutsu", ""],
+  ["Puppet Technique", "C", "", "Ninjutsu, Bukijutsu, Fighting Style", ""],
+  ["Puppet Technique: Prosthetic Arm Senbon", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Puppet Technique: Spear", "", "", "Ninjutsu, B\u014Djutsu", ""],
+  ["Puppet Technique: Sword", "", "", "Ninjutsu, Kenjutsu", ""],
+  ["Puppet Water Release: Dance of Mystic Rain", "", "Water Release", "Ninjutsu", ""],
+  ["Puppet-Cursing Sphere", "", "", "Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Puppet: Buddha's Three Treasures", "S", "", "S-Rank", ""],
+  ["Puppet: Father and Mother", "", "", "Ninjutsu", ""],
+  ["Puppet: Maiden's Folding Fan", "B", "", "B-Rank", ""],
+  ["Puppet: Revolving Blade Attack", "B", "", "B-Rank", ""],
+  ["Puppet: Rotation Attack", "", "", "Ninjutsu, Taijutsu", ""],
+  ["Puppet: Spring Punishing Strike", "C", "", "Ninjutsu, Taijutsu, Cooperation Ninjutsu", ""],
+  ["Quarantine Wall", "", "", "Ninjutsu, Bukijutsu, Barrier Ninjutsu", ""],
+  ["Quicksand Waterfall Flow", "", "", "Ninjutsu", "Clap Hands, Boar, Monkey, Rat, Monkey, Horse, Dog, Ram, Horse, Clap Hands"],
+  ["Rabbit Hair Needle", "", "", "Kekkei M\u014Dra (Byakugan), Taijutsu", ""],
+  ["Raging Thunder", "", "", "Kenjutsu, Gelel Techniques", ""],
+  ["Rain of Spiders", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Rain Tiger at Will Technique", "", "Water Release", "Ninjutsu", "Bird, Rat, Ox, Monkey, Rat, Snake"],
+  ["Ranmaru's Kekkei Genkai", "", "", "Kekkei Genkai (Unranked)", ""],
+  ["Rapid Fire", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Rasengan", "A", "", "Ninjutsu, Shape Transformation", ""],
+  ['Rasengan: "Unison"', "", "", "Shinjutsu, Ninjutsu, Cooperation Ninjutsu", ""],
+  ['Rasengan: "Uzuhiko"', "", "", "Ninjutsu", ""],
+  ["Rasengan: Flash", "", "Wind Release", "Ninjutsu", ""],
+  ["Reaper Death Seal: Release", "S", "", "F\u016Binjutsu / Kinjutsu / Uzumaki Clan Ritual", ""],
+  ["Red Orbs", "", "", "Gelel Techniques", ""],
+  ["Red Secret Technique: Machinery Triangles", "A", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Red Secret Technique: Performance of a Hundred Puppets", "S", "", "Ninjutsu", ""],
+  ["Redaku Reincarnation Ninjutsu", "", "", "Ninjutsu, Reincarnation Ninjutsu", "Rat, Ox, Monkey, Tiger, Boar, Dragon"],
+  ["Reflection", "", "", "Shinjutsu", ""],
+  ["Regeneration Ability", "", "", "Ninjutsu", ""],
+  ["Remote Four Symbols Seal", "S", "", "S-Rank", ""],
+  ["Repulsion Technique", "", "", "Ninjutsu", ""],
+  ["Resonance Blast", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Reverse Lotus", "A", "", "Kinjutsu, Taijutsu", ""],
+  ["Reverse Mist Beheading", "", "", "Ninjutsu, Clone Techniques, Kenjutsu", ""],
+  ["Reverse Scale", "", "", "Scientific Ninja Tool Techniques, Fighting Style", ""],
+  ["Reverse Summoning Technique", "C", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Reverse Tetragram Sealing Technique", "S", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Reverse White Secret Technique: The Uematsu Collection of Ten Puppets", "", "", "Ninjutsu", ""],
+  ["Reversible Technique", "", "", "Ninjutsu", ""],
+  ["Revival Fist", "", "", "Ninjutsu", ""],
+  ["Revolt of the Demon World", "B", "", "Ninjutsu", ""],
+  ["Revolving Blade Dance", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Revolving Split Earth Palm", "", "", "Unknown", ""],
+  ["Rinha Clan's Kekkei Genkai", "", "", "Kekkei Genkai (Unranked)", ""],
+  ["Rising Thorn", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Rock Armour", "", "Earth Release", "Ninjutsu, Chakra Flow", ""],
+  ["Rock Avalanche Formation", "", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Rock Clone Technique", "", "Earth Release", "Ninjutsu, Clone Techniques", "Ram, Monkey, Horse, Ram"],
+  ["Rock Hive", "", "Earth Release", "Hiden (Kamizuru), Ninjutsu", ""],
+  ["Rockslide Genjutsu", "", "Yin Release", "Genjutsu", ""],
+  ["Rope Escape Technique", "E", "", "Ninjutsu, General skill", ""],
+  ["Rotating Ferocious Wind", "A", "Wind Release", "Ninjutsu, Kenjutsu", ""],
+  ["Rough Sea Barrier", "", "", "Ninjutsu, F\u016Binjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Runt Ball Rasengan", "", "", "Ninjutsu", ""],
+  ["Runway Booster", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Rupture", "", "", "Chakra Flow, Kenjutsu", ""],
+  ["Ry\u016Bmyaku Chakra Control", "", "", "Ninjutsu", ""],
+  ["Ry\u016Bmyaku: Great Dragon Fire", "", "Fire Release", "Ninjutsu", ""],
+  ["Ry\u016Bmyaku: Super Great Dragon Fire Technique", "", "Fire Release", "Ninjutsu", ""],
+  ["Ry\u016Bzetsu's Kekkei Genkai", "S", "", "Kekkei Genkai (Ry\u016Bzetsu's Kekkei Genkai), Ninjutsu, Reincarnation Ninjutsu", "Bird, Seal of Confrontation"],
+  ["Sacred Paper Empyrean", "A", "", "Ninjutsu, Bukijutsu", ""],
+  ["Sage Art: Amphibian Technique", "", "", "Ninjutsu, Senjutsu", ""],
+  ["Sage Art: Big Ball Rasengan Barrage", "S", "", "Senjutsu / Ninjutsu / Shape Transformation", ""],
+  ["Sage Art: Dual Rasengan", "A", "", "Senjutsu / Ninjutsu", ""],
+  ["Sage Art: Five Fire Gods' Fan of Flames", "", "Fire Release", "Senjutsu, Ninjutsu", "Tiger, Horse, Hare, Clap Hands"],
+  ["Sage Art: Frog Call", "", "", "Ninjutsu, Senjutsu", "Clap hands"],
+  ["Sage Art: Gate of the Great God", "S", "", "Ninjutsu, Senjutsu, F\u016Binjutsu", "Ram"],
+  ["Sage Art: Great Snake Lightning", "", "Lightning Release", "Senjutsu, Ninjutsu", ""],
+  ["Sage Art: Ink-Splatter Rasenshuriken", "", "Wind Release", "Senjutsu, Ninjutsu, Kinjutsu", ""],
+  ["Sage Art: Inorganic Reincarnation", "S", "", "Ninjutsu, Senjutsu", "Ox"],
+  ["Sage Art: Magnet Release Rasengan", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu, F\u016Binjutsu, Juinjutsu, Senjutsu", ""],
+  ["Sage Art: Magnet Release Rasengan & Lava Release Rasenshuriken", "S", "Lava Release, Wind Release", "Kekkei Genkai (Lava Release), Senjutsu, Ninjutsu, Kinjutsu", ""],
+  ["Sage Art: Many Ultra-Big Ball Rasengan", "A", "", "Ninjutsu, Kinjutsu, Senjutsu, Clone Techniques", ""],
+  ["Sage Art: Storm Release Light Fang", "", "Storm Release", "Kekkei Genkai (Storm Release), Ninjutsu, Senjutsu", ""],
+  ["Sage Art: Super Big Ball Rasengan", "S", "", "Senjutsu / Ninjutsu", ""],
+  ["Sage Art: Super Tailed Beast Rasenshuriken", "S", "Magnet Release, Fire Release, Water Release, Lava Release, Boil Release, Wind Release", "Kekkei Genkai (Magnet Release~Lava Release~Boil Release), Senjutsu, Ninjutsu, Cl", ""],
+  ["Sage Art: White Extreme Attack", "S", "", "Ninjutsu, Senjutsu", "Bird, Rat, Bird"],
+  ["Sage Art: Wind Release Dust Cloud", "", "Wind Release", "Ninjutsu, Senjutsu", "Clap hands together"],
+  ["Sage Art: Wind Release Rasenshuriken", "S", "", "Senjutsu / Ninjutsu", ""],
+  ["Sage Art: Wind Release: Rasenshuriken", "S", "", "S-Rank", ""],
+  ["Sage Art: Wood Release: True Several Thousand Hands", "S", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, Senjutsu", ""],
+  ["Sage Art: Yin Release Lightning Dispatch", "", "Yin Release", "Ninjutsu, Senjutsu", "Mirrored Ram"],
+  ["Sage Mode", "", "", "Senjutsu", ""],
+  ["Sage Transformation", "", "", "Kekkei Genkai (J\u016Bgo's Clan's Kekkei Genkai), Fighting Style, Senjutsu", ""],
+  ["Sakon and Ukon's Kekkei Genkai", "", "", "Kekkei Genkai (Sakon and Ukon's Kekkei Genkai), Ninjutsu", ""],
+  ["Sakura Blizzard Technique", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Samehada Fusion: Demonic Shark-Gill Beast Form", "", "", "Ninjutsu / Hiden / Biological Symbiosis", ""],
+  ["Samurai Saber Technique & Iaido Beheading", "", "", "Kenjutsu, Fighting Style", ""],
+  ["Samurai Sabre Technique", "", "", "Chakra Flow, Kenjutsu, Fighting Style", ""],
+  ["Sand Binding Coffin", "", "", "Ninjutsu", ""],
+  ["Sand Binding Prison", "B", "", "Ninjutsu", ""],
+  ["Sand Body", "", "", "Ninjutsu, Chakra Flow", ""],
+  ["Sand Bullet", "C", "", "Ninjutsu", ""],
+  ["Sand Castle Crumbling Waves", "B", "", "B-Rank", ""],
+  ["Sand Castle Wolf Horn", "", "", "Ninjutsu", ""],
+  ["Sand Characters", "", "", "Ninjutsu", "Ram"],
+  ["Sand Cloak Technique", "", "", "Ninjutsu", "Technique specific seal, Snake"],
+  ["Sand Clone", "C", "", "Ninjutsu, Clone Techniques", ""],
+  ["Sand Drizzle", "B", "", "Ninjutsu", ""],
+  ["Sand Formation: Shisa", "", "", "Ninjutsu", "Snake, Dog, Ram"],
+  ["Sand Hail", "B", "", "Ninjutsu", ""],
+  ["Sand Lightning Needles", "", "", "Ninjutsu", ""],
+  ["Sand Mesh", "", "", "Ninjutsu", ""],
+  ["Sand Pillar", "", "", "Ninjutsu", ""],
+  ["Sand Restraining Technique", "", "", "Ninjutsu", ""],
+  ["Sand Shuriken", "C", "", "Ninjutsu", ""],
+  ["Sand Spear", "", "", "Ninjutsu", ""],
+  ["Sand Stream", "", "", "Ninjutsu", ""],
+  ["Sand Suspension", "", "", "Ninjutsu", ""],
+  ["Sand Sword", "", "", "Ninjutsu, Kenjutsu", ""],
+  ["Sand Waterfall Funeral", "", "", "Ninjutsu", ""],
+  ["Sand Waterfall Imperial Funeral", "A", "", "Ninjutsu", ""],
+  ["Sandstone Fist", "", "", "Ninjutsu, Fighting Style", ""],
+  ["Sandstorm Barrier", "", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Sandstorm Technique", "", "Wind Release", "Ninjutsu", "Technique specific seal, Snake"],
+  ["Sasuke Uchiha's Space\u2013Time D\u014Djutsu", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, Space\u2013Time Ninjutsu, Barrier Ninjutsu, D\u014Djut", ""],
+  ["Scale Fragment", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Scale Powder", "", "", "Hiden, Ninjutsu", ""],
+  ["Scale Senbon", "", "", "Ninjutsu", ""],
+  ["Scattering Thousand Crows Technique", "C", "", "Ninjutsu, Clone Techniques", "Rat, Boar, Tiger"],
+  ["Scent of Illusionary Flowers Technique", "", "Yin Release", "Genjutsu", ""],
+  ["Scientific Ninja Tool: Orca and Powerful Breath", "", "Water Release, Lightning Release", "Scientific Ninja Tool Techniques, Ninjutsu", ""],
+  ["Scorch Release: Extremely Steaming Murder", "", "Scorch Release", "Kekkei Genkai (Scorch Release), Ninjutsu", ""],
+  ["Scorch Release: Great Steaming Explosive Blast", "", "Scorch Release", "Kekkei Genkai (Scorch Release), Ninjutsu", "Tiger"],
+  ["Scorch Release: Halo Hurricane Jet Black Arrow Style Zero", "S", "Fire Release, Wind Release", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu, Cooperation Ninju", ""],
+  ["Scorch Release: Incinerating Flare Technique", "", "", "Kekkei Genkai", ""],
+  ["Scroll Communication Technique", "", "", "Ninjutsu", ""],
+  ["Sea of Trees Erosion", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Seal of Confrontation", "E", "", "E-Rank", ""],
+  ["Sealed Binding Formation", "", "", "F\u016Binjutsu, Ninjutsu, Barrier Ninjutsu", "Monkey, Horse, Dog, Ram"],
+  ["Sealed Iron Wall", "B", "", "Ninjutsu, F\u016Binjutsu, Barrier Ninjutsu", ""],
+  ["Sealing Release Technique", "", "", "Ninjutsu, F\u016Binjutsu", "Seal of Confrontation with each hand"],
+  ["Sealing Tag Barrier", "C", "", "F\u016Binjutsu, Barrier Ninjutsu", ""],
+  ["Sealing Technique: Frog Suppression", "", "", "Ninjutsu, F\u016Binjutsu", "Mirrored Ram, Snake"],
+  ["Sealing Technique: Lion Closing Roar", "A", "", "F\u016Binjutsu, Ninjutsu", ""],
+  ["Sealing Technique: Octopus Hold", "B", "", "Ninjutsu, F\u016Binjutsu, Clone Techniques", ""],
+  ["Sealing Technique: Phantom Dragons Nine Consuming Seals", "S", "", "Ninjutsu, F\u016Binjutsu", "Tiger, Snake, Rat, Ox, Dog, Ram"],
+  ["Sealing Technique: Release", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Sealing Technique: R\u014Den Kodon", "", "", "Hiden (Kodon Clan), Ninjutsu, F\u016Binjutsu", ""],
+  ["Sealing Technique: Three Directions Seal", "A", "", "Ninjutsu, F\u016Binjutsu", "Ram, Dragon, Horse, Rabbit, Bird, Hands clapped"],
+  ["Sealing Technique: Tiger Vision Staring Bullet", "B", "", "Ninjutsu, F\u016Binjutsu", "Ram"],
+  ["Seasickness Fist", "", "", "Taijutsu, Fighting Style", ""],
+  ["Secret Anaesthesia", "", "", "Ninjutsu, Medical Ninjutsu", ""],
+  ["Secret Sword: Moonlight", "", "", "Kenjutsu", ""],
+  ["Secret Sword: Snowstorm Beheading", "", "", "Kenjutsu, Chakra Flow", ""],
+  ["Secret Technique Stone Needles", "", "", "Hiden, Ninjutsu, Chakra Flow, Shurikenjutsu", ""],
+  ["Secret Technique: Insect Cocoon", "", "", "Hiden (Aburame Clan), Ninjutsu", "Ox, Dog, Bird, Ram"],
+  ["Secret Technique: Insect Gathering", "", "", "Hiden (Aburame Clan), Ninjutsu", "Ram"],
+  ["Secret Technique: Insect Sphere", "", "", "Hiden (Aburame Clan), Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Secret Technique: Insect Tornado", "", "", "Hiden (Aburame Clan), Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Secret Technique: Insect Wall", "", "", "Hiden (Aburame Clan), Ninjutsu", ""],
+  ["Secret Technique: Mist Rain", "", "Water Release", "Hiden, Ninjutsu, Chakra Absorption Techniques", "Ram, Dog, Rat"],
+  ["Secret Technique: Mouth Seal Technique", "", "", "Hiden, Ninjutsu", "Technique specific seal"],
+  ["Secret Technique: Tree Blood Barrier", "", "", "Hiden, Ninjutsu, Barrier Ninjutsu", ""],
+  ["Self-Cursing Seal", "A", "", "Ninjutsu, F\u016Binjutsu, Juinjutsu", ""],
+  ["Self-Destruction", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Self-Healing Technique", "", "", "Ninjutsu, Regeneration Techniques", "Boar, Ox, Bird"],
+  ["Self-Repairing Barrier", "A", "", "Ninjutsu, Cooperation Ninjutsu, Barrier Ninjutsu", ""],
+  ["Senbon Shower", "C", "", "Ninjutsu, Shurikenjutsu", "Tiger"],
+  ["Sensing Barrier", "B", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Sensing Barrier Pass Technique", "", "", "Ninjutsu", ""],
+  ["Sensing Hexagram Seal", "", "", "Ninjutsu", ""],
+  ["Sensing Sand Sphere", "", "", "Ninjutsu", ""],
+  ["Sensing Technique", "C", "", "Ninjutsu", ""],
+  ["Sensing Transmission", "", "", "Hiden (Yamanaka Clan), Ninjutsu", ""],
+  ["Sensing Water Sphere", "B", "Water Release", "Ninjutsu", ""],
+  ["Seven-Coloured Rasengan", "", "", "Ninjutsu", ""],
+  ["Sexy Reverse Harem Technique", "D", "", "Ninjutsu, Clone Techniques", ""],
+  ["Sexy Technique", "E", "", "Ninjutsu", "Ram"],
+  ["Sexy Technique: Pole Dance and Nice Body", "", "", "Ninjutsu", ""],
+  ["Sexy: Boy on Boy Technique", "D", "", "Ninjutsu, Clone Techniques", ""],
+  ["Sexy: Girl on Girl Technique", "D", "", "Ninjutsu, Clone Techniques", ""],
+  ["Shadow Arms", "", "", "Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Shadow Cage Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", "Snake"],
+  ["Shadow Clone Technique", "B", "", "Ninjutsu, Clone Techniques", "Clone seal or Tiger or Horse"],
+  ["Shadow Clutch Technique", "A", "Yin Release", "Hiden (Nara Clan), Ninjutsu", "Rat"],
+  ["Shadow Gathering Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", ""],
+  ["Shadow Imitation Field Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", "Hare"],
+  ["Shadow Imitation Shadow Bind Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", ""],
+  ["Shadow Imitation Shuriken Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu, Shurikenjutsu", ""],
+  ["Shadow Imitation Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", "Rat"],
+  ["Shadow Mirror Body Changing Method", "", "", "Ninjutsu, Hiden", "Technique specific hand seals"],
+  ["Shadow Neck Binding Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", "Dragon, Tiger, Rat"],
+  ["Shadow of the Dancing Leaf", "C", "", "Taijutsu", ""],
+  ["Shadow Rope Technique", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Shadow Senbon", "", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Shadow Sewing Technique", "", "Yin Release", "Hiden (Nara Clan), Ninjutsu", "Rat, Bird"],
+  ["Shadow Shuriken Technique", "D", "", "Ninjutsu, Shurikenjutsu", ""],
+  ["Shadow Stroke", "", "", "Taijutsu", ""],
+  ["Shadow Sword", "", "", "Ninjutsu", ""],
+  ["Shape Transformation: Strike", "", "", "Scientific Ninja Tool Techniques", ""],
+  ["Shapeshifting Technique", "B", "", "Ninjutsu", ""],
+  ["Sharp Hair Spear: Might", "", "", "Ninjutsu", ""],
+  ["Shield of Sand", "", "", "Ninjutsu", ""],
+  ["Shifting Body Technique", "", "", "Ninjutsu", ""],
+  ["Shikotsumyaku", "", "", "Kekkei Genkai (Unranked)", ""],
+  ["Shin Uchiha's Space\u2013Time D\u014Djutsu", "", "", "Kekkei Genkai (Sharingan), D\u014Djutsu, Ninjutsu, Space\u2013Time Ninjutsu, Barrier Ninju", ""],
+  ["Shining Ostrich Kick", "", "", "Taijutsu", ""],
+  ["Shinra Tensei", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Shrine Seal", "", "", "F\u016Binjutsu, Hiden", "Hatsu, Jin, Kai, Min, Shin, Gan, Reppyo, Sh\u014Dzen, Mika, Dan, Raku, Sh\u014D, Fu, Sai, Dan, Gik, Ragu, Bagi"],
+  ["Shrine Seal: Release", "", "", "F\u016Binjutsu", "Min, Shin, Gan, Reppyo, Sh\u014Dzen, Mika, Dan, Raku, Sh\u014D"],
+  ["Shuriken Shadow Clone Technique", "A", "", "Ninjutsu, Clone Techniques, Shurikenjutsu", "Ox, Dog, Dragon, Rat, Dog, Boar, Snake, Tiger"],
+  ["Sickle Weasel Technique", "C", "Wind Release", "Ninjutsu", "Snake, Dragon, Bird"],
+  ["Silent Fist", "", "", "Taijutsu, Fighting Style", ""],
+  ["Silent Killing", "", "", "General skill, Fighting style", ""],
+  ["Silver Wheel Reincarnation Explosion", "", "", "Kekkei Genkai (Tenseigan), Ninjutsu, D\u014Djutsu", ""],
+  ["Simple Barrier", "B", "", "Ninjutsu, Barrier Ninjutsu", ""],
+  ["Single Claw Bisection", "", "", "Taijutsu, Bukijutsu", ""],
+  ["Six Paths of Pain", "", "", "Kekkei Genkai (Rinnegan), Fighting Style, Ninjutsu, D\u014Djutsu", ""],
+  ["Six Paths Sage Mode", "S", "", "Ninjutsu, Senjutsu", ""],
+  ["Six Paths Senjutsu", "", "", "Senjutsu", ""],
+  ["Six Paths Senjutsu Chakra Arms & Crescent Shield", "S", "", "Six Paths Senjutsu / Shape Transformation / Bukijutsu", ""],
+  ["Six Paths Technique", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Six Paths Ten-Tails Coffin Seal", "S", "", "Kekkei Genkai (Rinnegan), Ninjutsu, F\u016Binjutsu, D\u014Djutsu", "Mirrored Ram"],
+  ["Six Paths Yang Power", "", "Yang Release", "Ninjutsu", ""],
+  ["Six Paths Yin Power", "", "Yin Release", "Ninjutsu", ""],
+  ["Six Paths: Chibaku Tensei", "S", "Yin\u2013Yang Release", "Ninjutsu, F\u016Binjutsu, Cooperation Ninjutsu", ""],
+  ["Six Paths: Kunitsukami", "", "", "Ninjutsu, Senjutsu", ""],
+  ["Six Paths: Ultra-Big Ball Rasenshuriken", "S", "Wind Release", "Ninjutsu, Senjutsu, Kinjutsu", ""],
+  ["Six Red Yang Formation", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, Barrier Ninjutsu, D\u014Djutsu, F\u016Binjutsu", "Snake, Ram, Technique Specific Seal, Mirrored Ram"],
+  ["Six-Tailed Fox Cloak: Skeletal Carapace", "", "", "Jinch\u016Briki Transformation / Kinjutsu", ""],
+  ["Slashing Bandages", "", "", "Ninjutsu, Chakra Flow", ""],
+  ["Slicing Sound Wave", "D", "", "Ninjutsu", "Snake, Rabbit, Horse, Boar"],
+  ["Slime Suit", "A", "", "Ninjutsu, Cooperation Ninjutsu, Medical Ninjutsu, Clone Techniques", "Ram"],
+  ["Slithering Snake Mode", "", "", "Ninjutsu", ""],
+  ["Slug Great Division", "A", "", "Ninjutsu, Clone Techniques", ""],
+  ["Sly Mind Affect Technique", "C", "Yin Release", "Genjutsu", ""],
+  ["Smell Sphere", "", "", "Ninjutsu", ""],
+  ["Smoke Clone", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Smoke Dragon", "", "", "Ninjutsu", ""],
+  ["Smokescreen", "", "", "Gelel Techniques", ""],
+  ["Snake Clone Technique", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Snake Mouth Bind", "", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Snake Reconnection Technique", "", "", "Ninjutsu, Regeneration Techniques", ""],
+  ["Snake Spying Technique", "", "", "Ninjutsu", ""],
+  ["Snake Steel Net", "", "", "Ninjutsu", ""],
+  ["Soap Bubble Ninjutsu (Shabondama no Jutsu) / Foam Stream", "C", "Water Release", "Ninjutsu, Fighting Style", ""],
+  ["Soap Bubble Slime", "", "Water Release", "Ninjutsu", ""],
+  ["Soft Physique Modification", "", "", "Hiden, Ninjutsu", ""],
+  ["Soul\u2013Body Separation Technique", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Sound Four's Cursed Seals", "", "", "Juinjutsu, Kinjutsu, Senjutsu", ""],
+  ["Sound Four: Summoning: Four Beasts Encirclement Formation", "", "", "Space\u2013Time Ninjutsu, Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Sound Wave Technique", "", "", "Ninjutsu", "Tiger, Ox, Dog, Rabbit, Snake"],
+  ["Space\u2013Time Technique Formula: Underworld Turnover", "", "", "Ninjutsu, Kinjutsu, Space\u2013Time Ninjutsu, Barrier Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Spear Attack Shining Horn", "", "", "Taijutsu", ""],
+  ["Spear of Heaven Nine-Tails Beam", "", "", "Ninjutsu", ""],
+  ["Spider Bind", "", "", "Hiden, Ninjutsu", "Tiger"],
+  ["Spider Cocoon", "", "", "Hiden, Ninjutsu", ""],
+  ["Spider Sticking Spit", "", "", "Hiden, Ninjutsu", ""],
+  ["Spider Sticky Gold", "", "", "Hiden, Ninjutsu, Fighting Style", ""],
+  ["Spider War Bow: Terrible Split", "", "", "Hiden, Ninjutsu, Ky\u016Bjutsu", ""],
+  ["Spider Web Area", "", "", "Hiden, Ninjutsu", ""],
+  ["Spider Web Flower", "", "", "Hiden, Ninjutsu", ""],
+  ["Spider Web Unrolling", "", "", "Hiden, Ninjutsu", ""],
+  ["Spike Rain", "", "", "Bukijutsu", ""],
+  ["Spiked Human Bullet Tank", "C", "Yang Release", "Taijutsu", ""],
+  ["Spindle Formation", "", "", "Hiden (Aburame Clan), Ninjutsu", ""],
+  ["Spinning Snake Thorn", "", "", "Ninjutsu", ""],
+  ["Spiralling Absorption Sphere", "A", "", "Ninjutsu", ""],
+  ["Spiralling Bullet", "", "", "Ninjutsu", ""],
+  ["Spiralling Flash Super Round Dance Howl Style Three", "", "", "Ninjutsu, Shurikenjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Spiralling Ring", "", "", "Ninjutsu", ""],
+  ["Spiralling Serial Spheres", "A", "", "Ninjutsu", ""],
+  ["Spiralling Tower Technique", "", "Earth Release, Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Spirit Transformation Technique", "S", "", "Ninjutsu", "Tiger, Ram, Rat, Horse, Boar, Hare"],
+  ["Spontaneous Tree Summoning", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Spore Technique", "", "", "Ninjutsu, Clone Techniques, Chakra Absorption Techniques", ""],
+  ["Starch Syrup Binding Rope", "", "Water Release", "Ninjutsu", ""],
+  ["Starch Syrup Gun", "", "Water Release", "Ninjutsu, Senjutsu", ""],
+  ["Steam Dash", "", "Boil Release", "Kekkei Genkai (Boil Release), Ninjutsu, Taijutsu", ""],
+  ["Steaming Danger Tyranny", "S", "Water Release", "Ninjutsu, Clone Techniques", ""],
+  ["Steaming Danger Tyranny: Sleeve Cutter", "", "Water Release", "Ninjutsu, Bukijutsu, Clone Techniques", ""],
+  ["Steel Blades Technique", "", "Steel Release", "Kekkei Genkai (Steel Release), Ninjutsu", ""],
+  ["Steel Release: Impervious Armour", "", "Steel Release", "Kekkei Genkai (Steel Release), Ninjutsu, Chakra Flow", ""],
+  ["Steel Release: Steel Projectile", "", "Steel Release", "Kekkei Genkai (Steel Release), Ninjutsu", ""],
+  ["Steel Release: Steel Shield Technique", "", "Steel Release", "Kekkei Genkai (Steel Release), Ninjutsu", ""],
+  ["Stone Pillar Destruction", "", "", "Taijutsu", ""],
+  ["Storm Release Secret Technique: Demon Dragon Storm", "", "Storm Release", "Kekkei Genkai (Storm Release), Ninjutsu, Chakra Absorption Techniques", "Rat, Dragon, Hare, Tiger"],
+  ["Storm Release: Demon Dragon Storm", "", "", "Kekkei Genkai", ""],
+  ["Storm Release: Laser Circus", "A", "Storm Release", "Kekkei Genkai (Storm Release), Ninjutsu", "Rat, Tiger, Dog, Snake, Dragon"],
+  ["Storm Release: Thunder Cloud Inner Wave", "", "Storm Release", "Kekkei Genkai (Storm Release), Ninjutsu", "Technique specific seal, Boar, Horse"],
+  ["Strange Mask Exploding Flame", "", "Fire Release, Wind Release", "Hiden, Ninjutsu, Kinjutsu", ""],
+  ["Strange Transmission Distant Shadow", "", "", "Kekkei Genkai (Sakon and Ukon's Kekkei Genkai), Ninjutsu, Senjutsu", ""],
+  ["Strength of a Hundred Seal", "S", "", "F\u016Binjutsu", ""],
+  ["Strengthening Prescription: Chakra Injection", "", "", "Ninjutsu, Medical Ninjutsu", ""],
+  ["String Bean Binding Illusion", "", "Yin Release", "Genjutsu", "Dog, Hare, Snake, Ram"],
+  ["String Light Formation", "", "", "Ninjutsu, Barrier Ninjutsu, F\u016Binjutsu", ""],
+  ["Strong Fist", "", "", "Taijutsu, Fighting Style", ""],
+  ["Student and Teacher: Rasengan", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Substitute Technique", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Successive Shots Iron Sand Drizzle", "", "Magnet Release", "Kekkei Genkai (Magnet Release), Ninjutsu", ""],
+  ["Successive Shots Sand Drizzle", "", "", "Ninjutsu", ""],
+  ["Succubus Technique", "S", "", "Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Suicide Bombing Clone", "", "Explosion Release, Earth Release", "Kekkei Genkai (Explosion Release), Hiden, Ninjutsu, Clone Techniques", ""],
+  ["Sukunahikona", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu", ""],
+  ["Sukunahikona: Instant Appearance", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu", ""],
+  ["Sukunahikona: Rain of Early Summer", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu", ""],
+  ["Sukunahikona: Rapid Succession", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu", ""],
+  ["Sukunahikona: Scale Fragment", "", "", "Kekkei Genkai (Kokugan), Shinjutsu, Hiden (\u014Ctsutsuki Clan), D\u014Djutsu, Scientific ", ""],
+  ["Summoning Rinnegan", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning Technique", "C", "", "Ninjutsu, Space\u2013Time Ninjutsu", "Boar, Dog, Bird, Monkey, Ram"],
+  ["Summoning Tools: Metal Swarm Strike", "", "", "Ninjutsu", ""],
+  ["Summoning: Crushing Toad Stomach", "", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning: Demonic Statue of the Outer Path", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, Space\u2013Time Ninjutsu, D\u014Djutsu", "Mirrored Ram"],
+  ["Summoning: Dual-Headed Snakes", "", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning: Earth Release: Tracking Fang Technique", "B", "Earth Release", "Ninjutsu, Space\u2013Time Ninjutsu", "Tiger, Snake, Dragon, Dog"],
+  ["Summoning: Fiddler Crab", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Summoning: Food Cart Destroyer Technique", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning: Gate of Rash\u014Dmon", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu", "Snake"],
+  ["Summoning: Ibuse Poisoning", "", "", "Ninjutsu", ""],
+  ["Summoning: Impure World Reincarnation", "S", "", "Ninjutsu, Kinjutsu, Reincarnation Ninjutsu, Space\u2013Time Ninjutsu", "Tiger, Snake, Dog, Dragon, Clap hands"],
+  ["Summoning: Iron Maiden", "", "", "Ninjutsu, Space\u2013Time Ninjutsu", "Boar, Dog, Bird, Tiger"],
+  ["Summoning: Lightning Flash Blade Creation", "B", "", "Ninjutsu, F\u016Binjutsu, Bukijutsu", ""],
+  ["Summoning: New Three-Way Deadlock", "S", "", "Summoning Technique / Cooperation", ""],
+  ["Summoning: Quick Beheading Dance", "B", "Wind Release", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning: Quintuple Rash\u014Dmon", "A", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning: Rainwater Gate", "", "", "Ninjutsu, Space\u2013Time Ninjutsu", "Boar, Dog, Bird, Monkey, Slam hand on the ground"],
+  ["Summoning: Toad Mouth Bind", "A", "", "Ninjutsu, Space\u2013Time Ninjutsu", "Snake, Boar, Rat, Dragon, Boar, Dragon, Tiger, Both palms on ground"],
+  ["Summoning: Toad Shop Technique", "B", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning: Torture Chamber", "", "", "Ninjutsu, Space\u2013Time Ninjutsu", "Boar, Dog, Bird, Monkey, Ram"],
+  ["Summoning: Triple Rash\u014Dmon", "A", "", "Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Summoning: True Fire of the Flaming Mountain", "", "", "Space\u2013Time Ninjutsu, Ninjutsu", ""],
+  ["Super Beast Imitating Drawing / Cartoon Beast Mimicry", "B", "", "Ninjutsu, Fighting Style", "Seal of Confrontation"],
+  ["Super Compression Rasengan", "", "", "Kinjutsu, Ninjutsu, Senjutsu, Cooperation Ninjutsu", ""],
+  ["Super Excellent Hyper Attack", "", "", "Taijutsu", ""],
+  ["Super Fang Wolf Fang", "", "", "Taijutsu, Collaboration Techniques", ""],
+  ["Super God Imitating Drawing", "B", "", "Ninjutsu", ""],
+  ["Super Multi-Size Technique", "", "Yang Release", "Hiden (Akimichi Clan), Ninjutsu", ""],
+  ["Super Open Hand Slap", "B", "Yang Release", "Taijutsu, Chakra Flow", ""],
+  ["Super Revival Fist", "", "", "Ninjutsu", ""],
+  ["Super Shinra Tensei", "S", "", "Kekkei Genkai / D\u014Djutsu / Ninjutsu", ""],
+  ["Super-Mini Tailed Beast Ball & Continuous Tailed Beast Balls", "S", "", "Ninjutsu", ""],
+  ["Super-Ultra-Big Ball Rasengan", "", "", "Ninjutsu", ""],
+  ["Supercooled Water Technique", "", "Water Release, Wind Release", "Ninjutsu", ""],
+  ["Supervibrato Lightning Release Swords", "", "Lightning Release", "Ninjutsu, Chakra Flow, Kenjutsu", ""],
+  ["Supreme Ultimate Rasengan", "", "", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Surging Fire Wild Dance", "", "", "Taijutsu", ""],
+  ["Susanoo", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Susanoo: Captive Slash", "", "", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu, Kenjutsu", ""],
+  ["Susanoo: Chidori", "", "Lightning Release", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), D\u014Djutsu, Ninjutsu", ""],
+  ["Susanoo: Crush", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Susanoo: Fist", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Susanoo: Great Fireball Technique", "", "Fire Release", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), D\u014Djutsu, Ninjutsu", ""],
+  ["Susanoo: Great Flame Technique", "", "", "Kekkei Genkai", ""],
+  ["Susanoo: Skeletal & Armored Bow Manifestation", "S", "", "Ninjutsu / Kekkei Genkai / D\u014Djutsu (Mangeky\u014D Sharingan)", ""],
+  ["Susanoo: Tsukumo", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), D\u014Djutsu, Ninjutsu", ""],
+  ["Swift Release: Shadowless Flight", "", "Swift Release", "Kekkei Genkai (Swift Release), Ninjutsu", "Boar"],
+  ["Swift Wind Wall", "", "Wind Release", "Ninjutsu", "Ox, Dog, Rat"],
+  ["Sword of Kagutsuchi", "", "Fire Release", "Kekkei Genkai (Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Sword of Kusanagi: Chidori Katana", "B", "Lightning Release", "Ninjutsu, Chakra Flow, Kenjutsu", ""],
+  ["S\u014Dsh\u016Bga", "", "", "Fighting Style, Taijutsu", ""],
+  ["Tail Chasing Fang Fang Rotating Fang", "B", "", "Hiden (Inuzuka Clan), Taijutsu, Collaboration Techniques", ""],
+  ["Tail Releasing Method", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Tail Sweep", "", "", "Taijutsu", ""],
+  ["Tailed Beast Ball", "S", "", "Ninjutsu", ""],
+  ["Tailed Beast Ball Rasenshuriken", "S", "Wind Release", "Ninjutsu, Senjutsu, Kinjutsu", ""],
+  ["Tailed Beast Chakra Arms", "", "", "Ninjutsu", ""],
+  ["Tailed Beast Eight Twists", "", "", "Taijutsu", ""],
+  ["Tailed Beast Extraction Tug-of-War", "S", "", "Chakra Transmission / Collective Cooperation", ""],
+  ["Tailed Beast Full Charge", "", "", "Ninjutsu, Taijutsu, Cooperation Ninjutsu", ""],
+  ["Tailed Beast Heavy Cannon", "", "", "Ninjutsu", ""],
+  ["Tailed Beast Lariat", "", "", "Taijutsu", ""],
+  ["Tailed Beast Rasengan", "", "", "Ninjutsu", ""],
+  ["Tailed Beast Removal Technique", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Tailed Beast Sealing", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Tailed Beast Shockwave", "", "", "Ninjutsu (Offensive)", ""],
+  ["Tailed Beast Telepathy", "", "", "Ninjutsu", ""],
+  ["Tailed Beast Transfer", "S", "", "S-Rank", ""],
+  ["Tailed Beast Transfer Technique", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Takamimusubinokami", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Takigakure Style: Watercutting Sword", "", "Water Release", "Hiden (Takigakure), Ninjutsu, Kenjutsu", ""],
+  ["Takigakure Whirlwind", "", "", "Taijutsu", ""],
+  ["Telegram Flash", "", "Lightning Release", "Ninjutsu, Cooperation Ninjutsu", "Rabbit, Rat, Horse, Ram"],
+  ["Teleportation Seal", "", "", "Ninjutsu", ""],
+  ["Telescope Technique", "A", "", "Ninjutsu", ""],
+  ["Temple of Nirvana Technique", "A", "Yin Release", "Genjutsu", "Tiger"],
+  ["Temporal Rewind", "", "", "Kekkei Genkai (Rinnegan), Ninjutsu, D\u014Djutsu", ""],
+  ["Temporary Paralysis Technique", "D", "", "Ninjutsu", ""],
+  ["Ten Directions", "", "", "Shinjutsu", ""],
+  ["Ten-Finger Drilling Bullets", "", "", "Kekkei Genkai (Shikotsumyaku), Taijutsu", ""],
+  ["Ten-Tails Fission", "", "", "Kekkei M\u014Dra", ""],
+  ["Ten-Tails Fissure & Cataclysm", "S", "", "Ninjutsu", ""],
+  ["Ten-Tails Tailed Beast Ball", "S", "", "Senjutsu / Shape Transformation", ""],
+  ["Tengai Shinsei", "S", "", "Kekkei Genkai (Rinnegan~Eternal Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", "Ram + Snake + Bird Simultaneously"],
+  ["Tenketsu Blocking Strikes", "", "", "Taijutsu", ""],
+  ["Tenketsu Needle", "", "", "Gentle Fist", ""],
+  ["Tenseigan Chakra Mode", "", "", "Kekkei Genkai (Tenseigan), Ninjutsu, D\u014Djutsu, Chakra Flow", "Ram, Tiger, Boar, Tiger"],
+  ["Third Eye", "", "", "Ninjutsu", "Snake, Monkey, Rat, Monkey, Bird, Monkey, Dragon, Monkey, Rat, Monkey"],
+  ["Thorn Explosion", "", "", "Scientific Ninja Tool Techniques, Taijutsu", ""],
+  ["Thousand Bee Stings Technique", "", "", "Hiden (Kamizuru Clan), Ninjutsu, Space\u2013Time Ninjutsu", "Snake, Ox, Dog, Ram, Bird, Horse, Tiger"],
+  ["Thousand Flying Water Needles of Death", "B", "Water Release", "Hiden (Yuki Clan), Ninjutsu", "Technique specific hand seals"],
+  ["Thousand Hands Manipulation Force", "C", "", "Ninjutsu", ""],
+  ["Three Jewels Suction Crushing", "B", "", "F\u016Binjutsu, Ninjutsu", "Tiger"],
+  ["Three-Tails Chakra: Release", "", "", "Ninjutsu, Chakra Flow", ""],
+  ["Three-Tails Mini Clone", "", "", "Ninjutsu, Clone Techniques", ""],
+  ["Thunder Laser Scan", "", "", "Ninjutsu", ""],
+  ["Thunder Sabre", "", "", "Gelel Techniques, Taijutsu", ""],
+  ["Thunderswords Technique: Remote Control", "", "Lightning Release", "Ninjutsu, Kenjutsu, Chakra Flow", "Ox, Dragon, Monkey, Ram"],
+  ["Thunderswords Technique: Thunderbolt", "", "Lightning Release", "Ninjutsu, Kenjutsu", ""],
+  ["Tight Binding Golden Chain Technique", "", "", "Hiden (Uzumaki Clan), Ninjutsu, F\u016Binjutsu", ""],
+  ["Tile Shuriken", "", "", "Ninjutsu, Shurikenjutsu", "Tiger, Dragon, Rat, Horse, Tiger"],
+  ["Time Reversal Technique", "", "Yin Release", "Genjutsu", "Dog \u2192 Snake \u2192 Ox \u2192 Bird \u2192 Tiger"],
+  ["Time-Release Technique", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Toad Flatness \u2014 Shadow Manipulation Technique", "B", "", "Ninjutsu", ""],
+  ["Toad Oil Bullet", "C", "", "Ninjutsu", ""],
+  ["Toad Smoke Technique", "", "", "Ninjutsu", "Tiger, Rabbit"],
+  ["Toad Spying Technique", "", "", "Scientific Ninja Tool Techniques, Ninjutsu", ""],
+  ["Toad Sword Beheading", "", "", "Taijutsu, Kenjutsu", ""],
+  ["Top Transformed Buddha", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Clap Hands"],
+  ["Torii Seal", "", "", "F\u016Binjutsu", ""],
+  ["Tornado Lightning", "A", "", "Gelel Techniques", ""],
+  ["Tornado of Water", "", "Water Release", "Ninjutsu", "Ram, Horse, Bird"],
+  ["Tornado Rasengan", "", "", "Ninjutsu", ""],
+  ["Torpedo Nails", "", "", "Ninjutsu", "Dragon"],
+  ["Tracking Crimson Bullet", "", "", "Shinjutsu", ""],
+  ["Tracking Technique", "", "", "Ninjutsu, D\u014Djutsu", "Dog, Boar, Rat, Tiger"],
+  ["Transcription Seal: Amaterasu", "S", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, F\u016Binjutsu, D\u014Djutsu", ""],
+  ["Transcription Seal: Izanagi", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, F\u016Binjutsu, D\u014Djutsu", ""],
+  ["Transformation Technique", "E", "", "Ninjutsu, General skill", "Dog, Boar, Ram"],
+  ["Transformation: Adamantine Staff", "", "", "Ninjutsu", ""],
+  ["Transmission Wood", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Transparent Escape Technique", "", "", "Ninjutsu", ""],
+  ["Treasured Tools: Amber Purifying Pot", "S", "", "Bukijutsu / F\u016Binjutsu / Sage of Six Paths Sacred Tool", ""],
+  ["Treasured Tools: Banana Fan", "S", "", "Bukijutsu / Sage of Six Paths Sacred Tool", ""],
+  ["Treasured Tools: Crimson Gourd & Seven Star Sword", "S", "", "Bukijutsu / F\u016Binjutsu / Sage of Six Paths Sacred Tools", ""],
+  ["Tree Bind Flourishing Burial", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Snake, Rat, Dragon, Dog, Tiger"],
+  ["Tree Climbing Practice", "", "", "General skill", ""],
+  ["True Fire of Samadhi", "", "Fire Release", "Ninjutsu", "Tiger, Dog, Horse, Rat"],
+  ["True: Chibaku Tensei", "", "", "Kekkei Genkai (Rinnegan), D\u014Djutsu, Ninjutsu, F\u016Binjutsu", "Clap Hands"],
+  ["Truth-Seeking Ball", "", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release, Yin\u2013Yang Release", "Ninjutsu, Senjutsu", ""],
+  ["Truth-Seeking Balls & Sword of Nunoboko", "S", "", "Six Paths Senjutsu / Ninjutsu / Bukijutsu", ""],
+  ["Truth-Seeking Body Flicker", "", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release, Yin\u2013Yang Release", "Ninjutsu, Senjutsu", ""],
+  ["Truth-Seeking Umbrella", "", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release, Yin\u2013Yang Release", "Ninjutsu, Senjutsu", ""],
+  ["Truth-Seeking: Saving Light", "", "Fire Release, Wind Release, Lightning Release, Earth Release, Water Release, Yin\u2013Yang Release", "Ninjutsu, Senjutsu", ""],
+  ["Tsuchigumo Style: Forbidden Life Technique Release: Creation of Heaven and Earth", "", "", "Hiden (Tsuchigumo Clan), Ninjutsu, F\u016Binjutsu", ""],
+  ["Tsukuyomi", "S", "Yin Release", "Kekkei Genkai (Mangeky\u014D Sharingan), Genjutsu, D\u014Djutsu", ""],
+  ["Turning into a Frog Technique", "C", "", "Ninjutsu", "Tiger"],
+  ["Twin Fangs Slash", "", "", "Bukijutsu", ""],
+  ["Twin Rising Dragons", "C", "", "Ninjutsu, F\u016Binjutsu, Shurikenjutsu", "Tiger, Dragon, Monkey, Hare, Snake, Cross arms"],
+  ["Twin Snakes Mutual Death Technique", "A", "", "Ninjutsu, Kinjutsu", "Technique specific hand seal"],
+  ["Typhoon Release: Consecutive Bursting Strong Winds", "", "Typhoon Release", "Kekkei Genkai, Ninjutsu", "Bird"],
+  ["Typhoon Release: Great Consecutive Bursting Extreme Winds", "", "Typhoon Release", "Kekkei Genkai, Ninjutsu", "Bird"],
+  ["Typhoon Water Vortex Technique", "B", "Wind Release, Water Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Uchiha Return", "B", "Wind Release", "Ninjutsu, Bukijutsu, Chakra Absorption Techniques", ""],
+  ["Uchiha Style Blade Technique: Hagoromo", "", "", "Ninjutsu, Chakra Flow, Kenjutsu", ""],
+  ["Uchiha Style Kenjutsu", "", "", "Kenjutsu, Fighting Style", ""],
+  ['Uchiha Style Shurikenjutsu: "Lightning": Triple', "", "Lightning Release", "Ninjutsu, Shurikenjutsu, Chakra Flow", ""],
+  ["Ultimate Summoning Beast's Genjutsu", "", "Yin Release", "Genjutsu, D\u014Djutsu", ""],
+  ["Ultimately Hard Absolute Defence: Shield of Shukaku", "", "", "Ninjutsu", ""],
+  ["Ultra-Big Ball Rasengan", "S", "", "Ninjutsu", ""],
+  ["Ultra-Fast Regeneration Technique", "", "", "Ninjutsu, Regeneration Techniques", ""],
+  ["Ultra-Many Spiralling Serial Spheres", "A", "", "Ninjutsu, Kinjutsu, Clone Techniques", ""],
+  ["Ultra-Viscous Slime Battering Ram", "", "", "Ninjutsu", ""],
+  ["Umbrella Shock Wave", "", "Water Release", "Ninjutsu, Bukijutsu", ""],
+  ["Unite", "", "", "Ninjutsu", ""],
+  ["Unsealing Technique", "E", "", "Ninjutsu, F\u016Binjutsu, General skill, Fighting Style", ""],
+  ["Unsealing Technique: Paper Snowstorm", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Unsealing Technique: Segmented Iron Dome", "", "", "Ninjutsu, F\u016Binjutsu", ""],
+  ["Unsealing Technique: Shuriken", "", "", "Ninjutsu, F\u016Binjutsu, Shurikenjutsu", ""],
+  ["Uzumaki Formation", "B", "", "Ninjutsu, Clone Techniques", ""],
+  ["Uzumaki Naruto Combo", "B", "", "Ninjutsu, Taijutsu, Clone Techniques", ""],
+  ["Uzumaki Sealing Technique", "", "", "F\u016Binjutsu", "Rat, Ox, Dog, Dog, Clap hands, Boar, Slam hand on the ground"],
+  ["Vacuum Sword", "", "Wind Release", "Ninjutsu, Chakra Flow, Kenjutsu", ""],
+  ["Vanishing Facial Copy Technique", "B", "", "Ninjutsu", ""],
+  ["Vanishing Rasengan", "", "Lightning Release", "Ninjutsu", ""],
+  ["Vermilion Rasengan / One-Tailed Rasengan", "", "", "Jinch\u016Briki / Ninjutsu / Shape Transformation (A-Rank)", ""],
+  ["Violent Arm", "", "", "Scientific Ninja Tool Techniques, Taijutsu", ""],
+  ["Violent Heavenly Earth Needle", "", "Earth Release", "Ninjutsu", "Snake"],
+  ["Violent Whirlwind", "", "Wind Release", "Ninjutsu", ""],
+  ["Violent \u2014 Leaf Adamantine-Strength Whirlwind", "", "", "Kinjutsu, Taijutsu", ""],
+  ["Viscous Water Mass", "", "Water Release", "Ninjutsu", ""],
+  ["Water Attacking Gorgon", "", "Water Release", "Ninjutsu", "Dragon, Tiger"],
+  ["Water Balloon Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Water Characters", "", "Water Release", "Ninjutsu", ""],
+  ["Water Clone Technique", "C", "Water Release", "Ninjutsu, Clone Techniques", "Tiger"],
+  ["Water Droplet Reflection Sight", "", "", "Ninjutsu, D\u014Djutsu", ""],
+  ["Water Flow Sensing Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Water Gun Technique", "B", "Water Release", "Hiden (H\u014Dzuki Clan), Ninjutsu", ""],
+  ["Water Gun: Two Guns", "", "Water Release", "Hiden (H\u014Dzuki Clan), Ninjutsu", ""],
+  ["Water Needle", "", "", "Kekkei Genkai (Byakugan), Hiden (Hy\u016Bga Clan), Ninjutsu", ""],
+  ["Water Prison Technique", "C", "Water Release", "Ninjutsu", "Snake, Ram, Horse, Hare, Ram, Horse, Hare, Hands spread in front with palms out or Snake, Ox, Clap Hands"],
+  ["Water Release Bullet: Orca", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release Genjutsu: Demonic Phantom Fog Prison", "", "Water Release, Yin Release", "Genjutsu, Collaboration Techniques", "Tiger, Dog, Ox, Snake"],
+  ["Water Release: A Thousand Feeding Sharks", "B", "Water Release", "Ninjutsu", "Seal of Confrontation"],
+  ["Water Release: Angry Bitter Rain", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Archerfish", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Black Rain Technique", "", "Water Release", "Ninjutsu", "Ram \u2192 Snake \u2192 Tiger"],
+  ["Water Release: Blood Conversion Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Bubbles Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Bubbles Technique \u2014 Broad Defence", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Bubbles Technique \u2014 Drift", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Clear Mirror Still Water", "", "Water Release", "Ninjutsu", "Dog, Snake, Ram"],
+  ["Water Release: Cold Sky Water Attack", "", "Water Release", "Ninjutsu", "Ox, Horse, Ram"],
+  ["Water Release: Demon Fish Waves", "B", "", "B-Rank", ""],
+  ["Water Release: Exploding Water Colliding Wave", "B", "Water Release", "Ninjutsu", "Snake"],
+  ["Water Release: Falling Rain Needles", "", "Water Release", "Ninjutsu", "Tiger, Snake, Tiger, Snake, Hare"],
+  ["Water Release: Five Feeding Sharks", "B", "Water Release", "Ninjutsu", "Put both hand palms together then slam one hand on the water's surface"],
+  ["Water Release: Four Sharks Rain", "", "Water Release", "Ninjutsu", "Ram, Clone seal, Dog, Technique specific seal, Rat, Ram, Clone seal, Dog, Technique specific seal, Rat, Ram, Clap hands"],
+  ["Water Release: Furious Roaring Tornado", "", "Water Release", "Ninjutsu", "Dog, Bird, Snake, Tiger"],
+  ["Water Release: Giant Vortex Technique", "A", "Water Release", "Ninjutsu", "Tiger, Ox, Monkey, Rabbit, Ram, Boar, Ox, Horse, Monkey, Tiger, Dog, Tiger, Snake, Tiger, Ox, Monkey, Rabbit, Bird"],
+  ["Water Release: Great Exploding Water Colliding Wave", "", "Water Release", "Ninjutsu", "Ram"],
+  ["Water Release: Great Shark Bullet Technique", "A", "Water Release", "Ninjutsu, Chakra Absorption Techniques", "Clap Hands Together, Snake, Technique Specific Seal"],
+  ["Water Release: Great Water Arm Technique", "B", "Water Release", "Hiden (H\u014Dzuki Clan), Ninjutsu", "Dragon, Bird, Dog"],
+  ["Water Release: Great Water Leg Technique", "", "Water Release", "Hiden (H\u014Dzuki Clan), Ninjutsu", ""],
+  ["Water Release: Great Water Mass Bullet", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Great Waterfall Flow Technique", "", "Water Release", "Ninjutsu", "Boar, Dog, Bird, Monkey, Ram"],
+  ["Water Release: Great Waterfall Technique", "C", "Water Release", "Ninjutsu", "Boar, Dog, Ram"],
+  ["Water Release: Gunshot", "C", "Water Release", "Ninjutsu", "Tiger"],
+  ["Water Release: Hail Barrage", "", "Water Release", "Ninjutsu", "Dragon, Dog, Monkey, Ox,"],
+  ["Water Release: Hiding in Drizzle Technique", "", "Water Release", "Ninjutsu", "Seal of Confrontation"],
+  ["Water Release: Hiding in Rain Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Hiding in Water Technique", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Imminent Danger", "", "Water Release", "Ninjutsu", "Seal of Confrontation or Hands clapped together"],
+  ["Water Release: Jadeite", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Large Projectile", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Lotus Light Rupture", "", "Water Release", "Ninjutsu, Shurikenjutsu", ""],
+  ["Water Release: Mouth Shot", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Multiple Water Spirit Wave", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Pillar Encirclement", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Raging Jellyfish", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Rain Shark Missile Technique", "B", "", "B-Rank", ""],
+  ["Water Release: Rapid Thunder Whip Technique", "", "Water Release, Lightning Release", "Ninjutsu", ""],
+  ["Water Release: Rising Water Slicer", "", "Water Release", "Ninjutsu", "Tiger or Dog, Horse, Tiger, Rat"],
+  ["Water Release: Severing Wave", "B", "Water Release", "Ninjutsu", "Tiger, Rat, Horse, Snake, Dragon, Hands clap"],
+  ["Water Release: Snake's Mouth", "", "Water Release", "Ninjutsu", "Monkey, Rat, Tiger, Dragon, Horse, Dragon"],
+  ["Water Release: Starch Syrup Capturing Field", "C", "Water Release", "Ninjutsu", "Ram, Tiger"],
+  ["Water Release: Stormy Blockade", "", "Water Release", "Ninjutsu", "place hands on ground"],
+  ["Water Release: Surging Sea", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Tate Eboshi", "B", "Water Release", "Hiden (H\u014Dzuki Clan), Ninjutsu", ""],
+  ["Water Release: Tearing Torrent", "", "Water Release", "Ninjutsu", "Boar, Dog, Ram"],
+  ["Water Release: Torrent Bullet", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Transform-at-Will", "", "Water Release", "Ninjutsu", "Boar, Ram, Dog, Dragon, Tiger"],
+  ["Water Release: Water Armour", "", "Water Release", "Ninjutsu, Chakra Flow", ""],
+  ["Water Release: Water Army Water Demon Technique", "", "Water Release", "Ninjutsu", "Boar, Dog, Horse, Tiger"],
+  ["Water Release: Water Beast", "", "Water Release", "Ninjutsu", "Dog, Horse, Monkey, Ram"],
+  ["Water Release: Water Binding", "", "Water Release", "Ninjutsu", "Ram"],
+  ["Water Release: Water Blade Technique", "", "Water Release", "Ninjutsu, Kenjutsu", ""],
+  ["Water Release: Water Body", "", "Water Release", "Ninjutsu", "Dog, Ram, Boar"],
+  ["Water Release: Water Bowl", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Water Buckshot", "", "Water Release", "Ninjutsu", "Ram"],
+  ["Water Release: Water Bullet Technique", "D", "Water Release", "Ninjutsu", "Tiger, Ox, Tiger, Rat"],
+  ["Water Release: Water Colliding Wave", "B", "Water Release", "Ninjutsu", "Clap hands"],
+  ["Water Release: Water Current Bridge", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Water Dragon Bullet Technique", "B", "Water Release", "Ninjutsu", "Ox, Monkey, Hare, Rat, Boar, Bird, Ox, Horse, Bird, Rat, Tiger, Dog, Tiger, Snake, Ox, Ram, Snake, Boar, Ram, Rat, Yang Water, Monkey, Bird, Dragon, Bird, Ox, Horse, Ram, Tiger, Snake, Rat, Monkey, Ha"],
+  ["Water Release: Water Dragon Whip", "", "Water Release", "Ninjutsu", "Tiger"],
+  ["Water Release: Water Fang Bullet", "B", "Water Release", "Ninjutsu", "Tiger"],
+  ["Water Release: Water Forge Technique", "", "Water Release", "Ninjutsu, Kenjutsu", ""],
+  ["Water Release: Water Formation Pillar", "B", "Water Release", "Ninjutsu", "Tiger"],
+  ["Water Release: Water Formation Wall", "B", "Water Release", "Ninjutsu", "Tiger, Snake, Rat, Snake, Tiger"],
+  ["Water Release: Water Gun", "", "Water Release", "Ninjutsu, Cooperation Ninjutsu", "Ram, Bird, Boar, Monkey, Ram"],
+  ["Water Release: Water Hail", "C", "Water Release", "Ninjutsu", "Ram"],
+  ["Water Release: Water Mirror Technique", "B", "Water Release", "Hiden, Ninjutsu", ""],
+  ["Water Release: Water Pillar", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Water Scales", "", "Water Release", "Ninjutsu, Bukijutsu", ""],
+  ["Water Release: Water Shark Bullet Technique", "B", "Water Release", "Ninjutsu", "Tiger, Ox, Dragon, Hare, Dog, Bird, Rat, Clone seal, Dragon, Ram"],
+  ["Water Release: Water Shuriken", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Water Snake Threads", "", "Water Release", "Ninjutsu", "Monkey, Boar, Tiger, Snake"],
+  ["Water Release: Water Spikes", "C", "Water Release", "Ninjutsu", "Tiger, Dog, Snake"],
+  ["Water Release: Water Spirit Wave", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Water Trumpet", "C", "Water Release", "Ninjutsu", "Dragon, Tiger, Hare"],
+  ["Water Release: Water Weapons", "", "Water Release", "Ninjutsu", ""],
+  ["Water Release: Water Whip", "C", "Water Release", "Ninjutsu", "Rat, Dog, Ox"],
+  ["Water Release: Water\u2013Heavens Convergence", "", "Water Release", "Ninjutsu", "Tiger, Dog, Monkey, Snake, Boar, Tiger"],
+  ["Water Release: Wild Bubble Wave", "C", "Water Release", "Ninjutsu", ""],
+  ["Water Replacement", "", "Water Release", "Ninjutsu", ""],
+  ["Water Surface Walking Practice", "", "", "General skill", ""],
+  ["Wave Transmission Technique", "", "", "Ninjutsu", ""],
+  ["Weather Manipulation", "", "", "Hiden (Yota's Clan), Ninjutsu", ""],
+  ["Welcoming Approach: Thousand-Armed Murder", "B", "", "Ninjutsu", "Technique specific hand seal"],
+  ["Whac-A-Mole Technique", "", "Earth Release", "Ninjutsu", ""],
+  ["Whip of Love", "", "", "Taijutsu", ""],
+  ["Whirlwind of Feet", "", "", "Taijutsu", ""],
+  ["White Secret Technique Secret Art: Collection of Illusions", "", "", "Ninjutsu", ""],
+  ["White Secret Technique: The Chikamatsu Collection of Ten Puppets", "S", "", "Ninjutsu", ""],
+  ["White Secret Technique: The Chikamatsu Collection of Ten Puppets: Heaven Attack", "", "", "Ninjutsu", ""],
+  ["White Snake Possession", "", "", "Ninjutsu", ""],
+  ["White: Assimilation: Poison Mist", "", "", "Ninjutsu", ""],
+  ["Wild Dance of Water Striders", "B", "", "B-Rank", ""],
+  ["Wild Lion's Mane Technique", "B", "", "Ninjutsu", "Snake"],
+  ["Will Materialisation", "", "", "Ninjutsu", "Mirrored Ram"],
+  ["Wind Cutter Technique", "", "", "Ninjutsu, Kenjutsu", ""],
+  ["Wind Release: Air Bullets", "C", "Wind Release", "Ninjutsu", "Bird"],
+  ["Wind Release: Air Current Wild Dance", "C", "Wind Release", "Ninjutsu", "Rabbit, Bird, Rat, Dragon, Bird"],
+  ["Wind Release: Breakthrough", "C", "Wind Release", "Ninjutsu", "Dog, Horse, Bird"],
+  ["Wind Release: Bursting Compressed Air", "", "Wind Release", "Ninjutsu, Shurikenjutsu, Bukijutsu", ""],
+  ["Wind Release: Cast Net", "C", "Wind Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Wind Release: Divine Mountain Wind", "", "Wind Release", "Ninjutsu", "Tiger, Snake, Ram"],
+  ["Wind Release: Divine Wind", "B", "Wind Release", "Ninjutsu", "Ram"],
+  ["Wind Release: Drilling Air Bullet", "B", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Dust Cloud Technique", "B", "Wind Release", "Ninjutsu", "Horse, Monkey, Bird"],
+  ["Wind Release: Flag Current", "", "Wind Release", "Ninjutsu, Bukijutsu", ""],
+  ["Wind Release: Flashing Fireworks", "", "Wind Release", "Ninjutsu, Shurikenjutsu", ""],
+  ["Wind Release: Flower Scattering Dance", "", "Wind Release", "Ninjutsu", "Tiger, Hare, Dragon"],
+  ["Wind Release: Flower Storm", "", "Wind Release", "Ninjutsu", "Snake, Boar"],
+  ["Wind Release: Flying Locust Wind", "", "Wind Release", "Ninjutsu", "Bird"],
+  ["Wind Release: Gale Palm", "C", "Wind Release", "Ninjutsu", "Snake, Ram, Boar, Horse, Bird, Clap Hands Together"],
+  ["Wind Release: Godly Wind from the Mountains", "B", "", "B-Rank", ""],
+  ["Wind Release: Great Balloon", "", "Wind Release", "Ninjutsu", "Monkey, Ram, Bird, Hands clapped or Rabbit, Technique specific seal, Rat, Dragon, Technique specific seal"],
+  ["Wind Release: Great Breakthrough", "C", "Wind Release", "Ninjutsu", "Tiger, Ox, Dog, Rabbit, Snake"],
+  ["Wind Release: Great Cast Net", "B", "Wind Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Wind Release: Great Sickle Weasel Technique", "B", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Great Task of the Dragon", "B", "Wind Release", "Ninjutsu, Bukijutsu", ""],
+  ["Wind Release: Great Vacuum Sphere", "B", "Wind Release", "Ninjutsu", "Tiger, Dog"],
+  ["Wind Release: Great Wind Protective Wall", "", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Infinite Sand Cloud \u2014 Great Breakthrough", "", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Jade Sickle Weasel", "B", "", "B-Rank", ""],
+  ["Wind Release: Multi-Layered Gale", "", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Obscuring Paper", "", "Wind Release", "Ninjutsu", "Hands clapped together"],
+  ["Wind Release: Passing Typhoon", "B", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Pressure Damage", "B", "Wind Release", "Ninjutsu", "Ram"],
+  ["Wind Release: Rasengan", "A", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Rasenshuriken", "S", "Wind Release", "Ninjutsu, Kinjutsu", ""],
+  ["Wind Release: Repeated Rasenshuriken", "S", "Wind Release", "Ninjutsu, Senjutsu, Kinjutsu", ""],
+  ["Wind Release: Rotating Shuriken", "B", "Wind Release", "Ninjutsu, Chakra Flow, Shurikenjutsu", ""],
+  ["Wind Release: Sand Buckshot", "B", "Wind Release", "Ninjutsu, Cooperation Ninjutsu", "Ram"],
+  ["Wind Release: Sand Cloud Breakthrough", "", "Wind Release", "Ninjutsu", "Dog"],
+  ["Wind Release: Sand Cloud Whirlwind", "", "Wind Release, Yin Release", "Ninjutsu, Genjutsu", "Bird, Monkey, Boar, Dragon"],
+  ["Wind Release: Sand Scattering Bullets", "C", "", "C-Rank", ""],
+  ["Wind Release: Scattering Blossoms", "", "Wind Release", "Ninjutsu", "Bird, Tiger, Snake, Ram"],
+  ["Wind Release: Shakuj\u014D Twister", "", "Wind Release", "Ninjutsu, Bukijutsu", ""],
+  ["Wind Release: Shield of the Wind Count", "", "Wind Release", "Ninjutsu", "Bird"],
+  ["Wind Release: Slash", "C", "", "C-Rank", ""],
+  ["Wind Release: Spiralling Barrier", "", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Spiralling Wind Ball", "", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Sword of the Wind Count", "", "Wind Release", "Ninjutsu", ""],
+  ["Wind Release: Toad Gun", "", "Wind Release, Water Release", "Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Wind Release: Toad Oil Bullet", "", "Wind Release", "Ninjutsu, Cooperation Ninjutsu", "Ram"],
+  ["Wind Release: Toad Oil Flame Bullet", "", "Wind Release, Fire Release", "Ninjutsu, Cooperation Ninjutsu", "Ram"],
+  ["Wind Release: Ultra-Big Ball Rasenshuriken", "S", "Wind Release", "Ninjutsu, Kinjutsu", ""],
+  ["Wind Release: Vacuum Blade", "B", "Wind Release", "Ninjutsu, Chakra Flow, Shurikenjutsu", ""],
+  ["Wind Release: Vacuum Serial Waves", "B", "Wind Release", "Ninjutsu", "Rat, Snake, Horse, Snake, Dog"],
+  ["Wind Release: Vacuum Sphere", "B", "Wind Release", "Ninjutsu", "Rat, Rabbit, Dog"],
+  ["Wind Release: Vacuum Wave", "B", "Wind Release", "Ninjutsu", "Rat, Snake, Horse, Dog"],
+  ["Wind Release: Verdant Mountain Gale", "", "Wind Release", "Ninjutsu, Chakra Flow, Bukijutsu", "Snake"],
+  ["Wind Release: Whirlwind Fist", "B", "Wind Release", "Ninjutsu", "Horse"],
+  ["Wind Release: Wind Cutter Technique", "", "Wind Release", "Ninjutsu", "Tiger, Rabbit, Dog, Ram, Dragon"],
+  ["Wind Return", "", "", "Ninjutsu, Kenjutsu", ""],
+  ["Wind Spider Technique", "", "", "Ninjutsu", ""],
+  ["Wind Waves", "", "Wind Release", "Ninjutsu", ""],
+  ["Winding Smoke Technique", "", "", "Ninjutsu", "Seal of Confrontation"],
+  ["Wire Bind", "", "", "Ninjutsu", "Tiger, Boar, Dog, Tiger"],
+  ["Wire Cage", "", "", "Ninjutsu", "Tiger, Snake, Boar"],
+  ["Wisdom Wolf Decay", "", "", "Ninjutsu", ""],
+  ["Wood Clone Technique", "B", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, Clone Techniques", "Tiger, Dog, Snake"],
+  ["Wood Release Secret Technique: Nativity of a World of Trees", "S", "Wood Release", "Kekkei Genkai (Wood Release), Hiden (Senju Clan), Ninjutsu", "Tiger, Snake or Ram, Snake"],
+  ["Wood Release: Cutting Technique", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Ram"],
+  ["Wood Release: Deep Forest Bloom", "S", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Snake"],
+  ["Wood Release: Foo Dog Heads", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, Chakra Absorption Techniques", ""],
+  ["Wood Release: Four-Pillar House Technique", "B", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Snake, Rat, Ox, Ram, Snake"],
+  ["Wood Release: Four-Pillar Prison Technique", "B", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Ram, Ox, Boar, Snake"],
+  ["Wood Release: Great Forest Technique", "B", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Tiger, Horse, Tiger, Snake"],
+  ["Wood Release: Great Spear Tree", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Wood Release: Hand Tool Manipulation", "S", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Wood Release: Hobi Technique", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, F\u016Binjutsu", ""],
+  ["Wood Release: Hotei Technique", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Clap hands together, Technique specific seal"],
+  ["Wood Release: Nativity of a Sea of Trees", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Snake"],
+  ["Wood Release: Serial Pillar Houses Technique", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Dog, Ram, Snake"],
+  ["Wood Release: Smothering Binding Technique", "B", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, F\u016Binjutsu", "Snake"],
+  ["Wood Release: Stocks", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Snake"],
+  ["Wood Release: Transformation", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Bird, Dog, Snake"],
+  ["Wood Release: Underground Roots Technique", "", "", "Unknown", ""],
+  ["Wood Release: Wood Dragon Technique", "S", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu, Chakra Absorption Techniques", "Snake, Ram, Hare, Dog, Technique specific seal or Snake"],
+  ["Wood Release: Wood Human Technique", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Ox, Horse, Boar, Snake"],
+  ["Wood Release: Wood Locking Wall", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Rat, Dog, Tiger"],
+  ["Wood Release: Wood Spikes Ring", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", ""],
+  ["Wood Release: World of Trees Wall", "", "Wood Release", "Kekkei Genkai (Wood Release), Ninjutsu", "Bird, Hare, Snake"],
+  ["Wooden Men Possession Turnover Manipulation Technique", "", "", "Ninjutsu", "Ox, Horse, Rabbit"],
+  ["Wooden Puppet Manipulation Technique", "", "", "Ninjutsu, Bukijutsu", "Snake, Horse, Dog, Ram, Monkey"],
+  ["Yasaka Magatama", "S", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["Yasaka Magatama: Tailed Beast Noka", "", "Wind Release", "Kekkei Genkai (Mangeky\u014D Sharingan), D\u014Djutsu, Ninjutsu, Cooperation Ninjutsu", ""],
+  ["Yellow Flash (jutsu)", "", "", "Ninjutsu, Space\u2013Time Ninjutsu, Shurikenjutsu", ""],
+  ["Yin Healing Wound Destruction", "A", "", "Ninjutsu, Medical Ninjutsu, Regeneration Techniques", ""],
+  ["Yin Seal: Release", "S", "", "F\u016Binjutsu", ""],
+  ["Yomotsu Hirasaka", "", "", "Kekkei M\u014Dra, Ninjutsu, Space\u2013Time Ninjutsu", ""],
+  ["Yosaku Cut", "", "", "Bukijutsu, Taijutsu", ""],
+  ["Youth Full Power", "", "", "Taijutsu", ""],
+  ["Zero-Tails Sealing Technique", "", "", "F\u016Binjutsu", ""],
+  ["Zetsu Splitting Technique", "", "", "Kekkei Genkai", ""],
+  ["\u014Cdachi Mow Down", "", "", "Ninjutsu", ""],
+  ["\u014Chirume", "", "", "Kekkei Genkai (Mangeky\u014D Sharingan), Ninjutsu, D\u014Djutsu", ""],
+  ["\u014Ctsutsuki Teleportation", "", "", "Shinjutsu, Space\u2013Time Ninjutsu, Barrier Ninjutsu, F\u016Binjutsu", ""]
+];
+
+// src/shared/types.ts
+var STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"];
+var RANKS = ["E", "D", "C", "B", "A", "S"];
+var WOUND_TAGS = ["Raw", "Treated", "Medical-Healed", "Permanent"];
+var STYLE_RANKS = ["Untrained", "Novice", "Adept", "Skilled", "Expert", "Master"];
+var STAGES = ["Stored", "Studying", "Unstable", "Usable", "Mastered"];
+var DEFAULT_SETTINGS = {
+  inject: true,
+  injectDepth: 1,
+  includeSyntax: true,
+  needs: true,
+  pace: 1,
+  hideInChat: true,
+  autosave: true
+};
+
+// src/shared/parse.ts
+var clean = (s) => s.replace(/\s+/g, " ").trim();
+var plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function jutsuKey(name) {
+  return plain(name).toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b(technique|jutsu|no jutsu)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+}
+var HEADER = /###[ \t]*WORLD[ \t]*STATE[ \t]*###[ \t]*\r?\n([\s\S]*?)(?:\r?\n[ \t]*\*\*\*[ \t]*(?=\r?\n|$)|(?<=LW_CURRENT[^\r\n]*)\r?\n)/g;
+var SAVE = /===NARUTO_CAMPAIGN_SAVE===[\s\S]*?===END_SAVE===/g;
+var FOOTER = /<shinobi>([\s\S]*?)(?:<\/shinobi>|$)/gi;
+function lastSave(text) {
+  return [...text.matchAll(SAVE)].map((m) => m[0]).filter((s) => parseHeader(s)).at(-1) ?? null;
+}
+var isNarutoText = (text) => /NARUTO_CAMPAIGN_SAVE|Naruto_Start_(?:Handler|Continuer)/i.test(text);
+var stripFooters = (text) => /<shinobi>/i.test(text) ? text.replace(FOOTER, "").trimEnd() : text;
+var footerLines = (text) => [...text.matchAll(FOOTER)].flatMap((m) => m[1].split(/\r?\n/)).map((l) => l.replace(/^[\s\-\u2022*]+(?=[A-Za-z])/, "").trim()).filter(Boolean);
+var REGION_WORDS = [
+  [/\b(head|skull|face|eyes?|ears?|jaw|nose|cheek|brow|forehead|temple|scalp|neck|throat|lip|mouth|concuss\w*)\b/i, "head"],
+  [/\b(arms?|forearms?|hands?|wrists?|fingers?|thumb|elbows?|shoulders?|palms?|knuckles?|biceps?|collarbone)\b/i, "arm"],
+  [/\b(legs?|thighs?|knees?|shins?|calf|calves|ankles?|foot|feet|toes?|hips?|hamstring)\b/i, "leg"],
+  [/\b(chest|ribs?|back|stomach|belly|abdomen|gut|torso|side|flank|spine|waist|lungs?|heart|organs?|network|coils?)\b/i, "torso"]
+];
+function regionsOf(text) {
+  const left = /\bleft\b/i.test(text);
+  const right = /\bright\b/i.test(text);
+  const both = /\bboth\b/i.test(text) || left === right;
+  const out = [];
+  for (const [re, part] of REGION_WORDS) {
+    if (!re.test(text))
+      continue;
+    if (part === "head" || part === "torso") {
+      if (part === "head" || !out.length)
+        out.push(part);
+    } else {
+      if (left || both)
+        out.push(part === "arm" ? "larm" : "lleg");
+      if (right || both)
+        out.push(part === "arm" ? "rarm" : "rleg");
+    }
+  }
+  return out;
+}
+var TIERS = [
+  [/\bacademy\b/i, "Academy"],
+  [/\bspecial j[o\u014D]nin\b/i, "Special J\u014Dnin"],
+  [/\bch[u\u016B]nin\b/i, "Ch\u016Bnin"],
+  [/\bgenin\b/i, "Genin"],
+  [/\bj[o\u014D]nin\b/i, "J\u014Dnin"],
+  [/\bS-Rank\b/i, "S-Rank"],
+  [/\bkage\b/i, "Kage"],
+  [/\bvast\b/i, "Vast"],
+  [/\blegend\b/i, "Legend"]
+];
+var ELEMENTS = [
+  "Fire",
+  "Wind",
+  "Lightning",
+  "Earth",
+  "Water",
+  "Yin",
+  "Yang",
+  "Wood",
+  "Ice",
+  "Lava",
+  "Boil",
+  "Storm",
+  "Explosion",
+  "Scorch",
+  "Magnet",
+  "Dust",
+  "Swift",
+  "Steel",
+  "Crystal"
+];
+function line(body, label) {
+  const m = body.match(new RegExp(`^[ \\t]*${label}[ \\t]*(?::|\u2014|-)[ \\t]*(.*)$`, "mi"));
+  return m ? m[1].trim() : "";
+}
+function part(text, label, next = []) {
+  const at = text.search(new RegExp(`(?:^|[\u2014\\-|][ \\t]*)${label}[ \\t]*:`, "i"));
+  if (at < 0)
+    return "";
+  const rest = text.slice(at).replace(new RegExp(`^[\u2014\\-|\\s]*${label}[ \\t]*:[ \\t]*`, "i"), "");
+  const end = next.length ? rest.search(new RegExp(`\\s*\u2014\\s*(?:${next.join("|")})[ \\t]*:`, "i")) : -1;
+  return (end < 0 ? rest : rest.slice(0, end)).trim();
+}
+var noMarkers = (s) => clean(s.replace(/!--WI_EXCLUDE_(?:START|END)--!/g, " "));
+function parseSignature(text) {
+  const out = [];
+  for (const m of text.matchAll(/([^\u00B7()]+?)[ \t]*\(([EDCBAS])(?:-rank)?[ \t]*(?:\u00B7|\|)[ \t]*([^()]*)\)/g)) {
+    const bits = m[3].split("\xB7").map((b) => b.trim()).filter(Boolean);
+    const mark = bits.find((b) => /^(unstable|mastered)$/i.test(b))?.toLowerCase();
+    const costText = bits.filter((b) => !/^(unstable|mastered|usable)$/i.test(b)).join(" \xB7 ");
+    const cost = costText.match(/\d+/);
+    out.push({
+      name: clean(m[1]),
+      rank: m[2],
+      costText,
+      cost: cost ? Number(cost[0]) : null,
+      stage: mark === "unstable" ? "Unstable" : mark === "mastered" ? "Mastered" : "Usable"
+    });
+  }
+  return out;
+}
+function parseHeader(text) {
+  const found = [...`${text}
+`.matchAll(HEADER)].at(-1);
+  if (!found)
+    return null;
+  const body = found[1];
+  const vitals = line(body, "Vitals");
+  const identity = line(body, "(?:Identity|Vessel)");
+  if (!/\d/.test(vitals) && !identity)
+    return null;
+  if (/\[current\]|\[Name \|/i.test(body))
+    return null;
+  const dayLine = body.match(/^[ \t]*(Day[ \t]*(\d+)[^\r\n]*)$/im);
+  const day = dayLine ? Number(dayLine[2]) : null;
+  const hm = dayLine?.[1].match(/\b(\d{1,2}):(\d{2})(?:[ \t]*([AP]M))?/i);
+  let hour = hm ? Number(hm[1]) : 12;
+  if (hm?.[3])
+    hour = hour % 12 + (/pm/i.test(hm[3]) ? 12 : 0);
+  const placeLine = body.match(/^[ \t]*\u25C6[ \t]*(.+)$/m)?.[1] ?? "";
+  const transit = placeLine.match(/\[In[ -]Transit:?[ \t]*([^\]]+)\]/i)?.[1] ?? "";
+  const chakraText = part(identity, "Chakra");
+  const [tierText = "", ...natureText] = chakraText.split("|");
+  const condition = line(body, "Condition");
+  const tagText = condition.split(/\u2014?[ \t]*(?:Equipment \/ Resources|Bond \/ Party)[ \t]*:/i)[0];
+  const gear = part(condition, "Equipment \\/ Resources", ["Bond \\/ Party"]);
+  const wounds = [...tagText.matchAll(/\[injury:[ \t]*([^\]]*?)[ \t]*[\u2014\u2013-][ \t]*(Raw|Treated|Medical-Healed|Permanent)[ \t]*\]/gi)].map((m) => ({ text: clean(m[1]), tag: WOUND_TAGS.find((t) => t.toLowerCase() === m[2].toLowerCase()), regions: regionsOf(m[1]) }));
+  const statuses = [...tagText.matchAll(/\[status:[ \t]*([^\]\u2014\u2013]*?)(?:[ \t]*[\u2014\u2013][ \t]*([^\]]*))?\]/gi)].map((m) => ({ name: clean(m[1]), detail: clean(m[2] ?? "") }));
+  const flags = [...tagText.matchAll(/\[(?!injury:|status:)([^\]]+)\]/gi)].map((m) => clean(m[1]));
+  const pools = [...vitals.matchAll(/([A-Za-z][A-Za-z ]*?)[ \t]*:?[ \t]*(\d[\d,]*)[ \t]*\/[ \t]*(\d[\d,]*)/g)].map((m) => ({ name: clean(m[1]), now: Number(m[2].replace(/,/g, "")), max: Number(m[3].replace(/,/g, "")) }));
+  const pool = (n) => pools.find((p) => p.name.toLowerCase() === n) ?? null;
+  const sheet = line(body, "Sheet");
+  const statText = part(sheet, "Stats", ["Styles", "Signature"]);
+  const stats = {};
+  for (const s of STATS) {
+    const m = statText.match(new RegExp(`\\b${s}[ \\t]+(\\d(?:\\.\\d)?)`, "i"));
+    if (m)
+      stats[s] = Number(m[1]);
+  }
+  const styles = part(sheet, "Styles", ["Signature"]).split("\xB7").flatMap((s) => {
+    const m = clean(s).match(new RegExp(`^(.+?) (${STYLE_RANKS.join("|")})(?: (\\d)\\s*\\/\\s*5)?$`, "i"));
+    return m ? [{ name: m[1], rank: STYLE_RANKS.find((r) => r.toLowerCase() === m[2].toLowerCase()), progress: m[3] ? Number(m[3]) : null }] : [];
+  });
+  const threads = line(body, "Threads");
+  const phase = line(body, "Campaign Phase");
+  const ryo = gear.match(/\bRy[o\u014D]:?[ \t]*(\d[\d,]*)/i);
+  return {
+    raw: `### WORLD STATE ###
+${body.trimEnd()}
+***`,
+    day,
+    clock: day === null ? null : day * 1440 + hour * 60 + (hm ? Number(hm[2]) : 0),
+    dateText: clean(dayLine?.[1] ?? ""),
+    place: transit ? [] : placeLine.split("\u2192").map(clean).filter(Boolean),
+    transit: clean(transit),
+    phase,
+    objective: line(body, "Campaign Objective"),
+    chapter: body.match(/Source Window:[ \t]*([^|\r\n]+)/i)?.[1].trim() ?? "",
+    identity,
+    name: clean(identity.split("|")[0] ?? ""),
+    allegiance: part(identity, "Allegiance", ["Chakra"]),
+    tier: TIERS.find(([re]) => re.test(tierText))?.[1] ?? "",
+    control: tierText.match(/\b(Basic|Refined|Precise|Master)\b/i)?.[1].replace(/^./, (c) => c.toUpperCase()) ?? "",
+    natures: ELEMENTS.filter((e) => new RegExp(`\\b${e}\\b`, "i").test(natureText.join("|"))),
+    chakraText: clean(chakraText),
+    wounds,
+    statuses,
+    flags,
+    gear: clean(gear),
+    tools: [...gear.matchAll(/([A-Za-z][A-Za-z' -]*?)[ \t]*\u00D7[ \t]*(\d+)/g)].map((m) => ({ name: clean(m[1]), count: Number(m[2]) })),
+    ryo: ryo ? Number(ryo[1].replace(/,/g, "")) : null,
+    party: part(condition, "Bond \\/ Party"),
+    hp: pool("hp"),
+    chakra: pool("chakra"),
+    pools: pools.filter((p) => !/^(hp|chakra)$/i.test(p.name)),
+    cursedSeal: Number(vitals.match(/Cursed Seal:?[ \t]*Lv\.?[ \t]*(\d)/i)?.[1] ?? 0),
+    stats,
+    styles,
+    signature: parseSignature(part(sheet, "Signature")),
+    scene: noMarkers(part(threads, "Current Scene", ["Hooks"])),
+    hooks: noMarkers(part(threads, "Hooks")),
+    quests: line(body, "Quests").split(/;[ \t]*/).map(clean).filter(Boolean),
+    token: line(body, "LW_CURRENT")
+  };
+}
+var isRank = (s) => {
+  const m = s.trim().match(/^([EDCBAS])(?:-rank)?$/i);
+  return m && RANKS.includes(m[1].toUpperCase()) ? m[1].toUpperCase() : null;
+};
+var stageOf = (s) => STAGES.find((x) => x.toLowerCase() === s.trim().toLowerCase()) ?? null;
+var STUDY = /^(Studying|Stored|Unstable|Usable|Mastered)\b[ \t]*(?:(\d+)[ \t]*\/[ \t]*(\d+))?/i;
+function stagePatch(text) {
+  const m = text.trim().match(STUDY);
+  if (!m)
+    return null;
+  return { stage: stageOf(m[1]), study: m[2] ? { done: Number(m[2]), need: Math.max(1, Number(m[3])) } : null };
+}
+function ledgerLines(text) {
+  return [...text.matchAll(/^[ \t]*\[LEDGER ([^\]\r\n]{1,60})\][ \t]*(.+)$/gm)].map((m) => ({ day: clean(m[1]), text: clean(m[2]) }));
+}
+function ledgerOps(text) {
+  const out = [];
+  for (const item of text.split(/[ \t]+\u00B7[ \t]+/)) {
+    const j = item.match(/^Jutsu:[ \t]*(.+?)(?:[ \t]+(?:Studying|Unstable|Usable|Mastered)(?:[ \t]*\d+\/\d+)?)?[ \t]*\u2192[ \t]*(.+)$/i);
+    const patch = j && stagePatch(j[2]);
+    if (j && patch) {
+      out.push({ op: "jutsu", name: clean(j[1]), patch });
+      continue;
+    }
+    const f = item.match(/^Forge:[ \t]*(.+?)[ \t]+\u2014[ \t]+(.+?),[ \t]*([EDCBAS])-rank,[ \t]*research[ \t]+(\d+)\/(\d+)/i);
+    if (f) {
+      out.push({
+        op: "jutsu",
+        name: clean(f[1]),
+        patch: { rank: f[3].toUpperCase(), kind: clean(f[2]), stage: "Studying", study: { done: Number(f[4]), need: Math.max(1, Number(f[5])) }, from: "Forge" }
+      });
+    }
+  }
+  return out;
+}
+function saveJutsuOps(save) {
+  const body = save.match(/Sheet beyond the header:([\s\S]*?)(?=\r?\n- [A-Z]|===END_SAVE===|<shinobi>)/i)?.[1];
+  if (!body)
+    return [];
+  const out = [];
+  for (const rec of body.split(/;|\r?\n/)) {
+    const f = rec.replace(/^[\s\-\u2022*]+/, "").split("|").map(clean);
+    const rank = isRank(f[1] ?? "");
+    if (f.length < 3 || !f[0] || !rank)
+      continue;
+    const patch = { rank, stage: "Usable" };
+    const cost = (f[2] ?? "").match(/\d+/);
+    if (cost)
+      patch.printed = Number(cost[0]);
+    for (const x of f.slice(3)) {
+      const st = stagePatch(x);
+      if (st)
+        Object.assign(patch, st);
+      else if (/^seals?:/i.test(x))
+        patch.seals = clean(x.replace(/^seals?:/i, ""));
+      else if (x)
+        patch.from = x;
+    }
+    out.push({ op: "jutsu", name: f[0].replace(/^.*jutsu known(?: as)?:?[ \t]*/i, ""), patch });
+  }
+  return out;
+}
+var MOOD_ALIASES = {
+  panic: "panic",
+  panicked: "panic",
+  fear: "panic",
+  stress: "stress",
+  stressed: "stress",
+  anxious: "stress",
+  sad: "sad",
+  unhappy: "sad",
+  grief: "sad",
+  depressed: "sad",
+  bored: "bored",
+  boredom: "bored",
+  wet: "wet",
+  soaked: "wet",
+  cold: "cold",
+  hypothermia: "cold",
+  hot: "hot",
+  heat: "hot",
+  overheated: "hot",
+  sick: "sick",
+  ill: "sick",
+  fever: "sick",
+  drunk: "drunk",
+  winded: "winded",
+  exertion: "winded",
+  exerted: "winded"
+};
+var NEED_WORDS = { HUNGER: "hunger", THIRST: "thirst", AWAKE: "awake" };
+function parseLine(raw, manual = false) {
+  const l = clean(raw);
+  let m;
+  if (m = l.match(/^(?:ATE|EAT)\b[: ]*(.*)$/i))
+    return [{ op: "eat", full: !/\bsnack\b/i.test(m[1]) }];
+  if (/^(?:DRANK|DRINK)\b/i.test(l))
+    return [{ op: "drink" }];
+  if (m = l.match(/^(?:SLEPT|SLEEP)[: ]*(\d+(?:\.\d+)?)?/i))
+    return [{ op: "sleep", hours: Math.min(24, Number(m[1] ?? 8)) }];
+  if (m = l.match(/^(HUNGER|THIRST|AWAKE)[: ]+(\d+(?:\.\d+)?)/i))
+    return [{ op: "need", need: NEED_WORDS[m[1].toUpperCase()], hours: Number(m[2]) }];
+  if (m = l.match(/^COND(?:ITION)?[: ]+([A-Za-z]+)[: ]*([+\-\u2212]?)(\d+)(?:\/4)?[ \t]*(?:\|[ \t]*(.*))?$/i)) {
+    const mood = MOOD_ALIASES[m[1].toLowerCase()];
+    if (!mood)
+      return null;
+    const n = Math.min(4, Number(m[3]));
+    const why = clean(m[4] ?? "");
+    return [m[2] ? { op: "mood", mood, add: m[2] === "+" ? n : -n, why } : { op: "mood", mood, set: n, why }];
+  }
+  if (m = l.match(/^-[ \t]*JUTSU[: ]+(.+)$/i))
+    return [{ op: "jutsu.drop", name: clean(m[1]) }];
+  if (m = l.match(/^STUDY[: ]+(.+?)[ \t]*\+[ \t]*(\d+)$/i))
+    return [{ op: "jutsu", name: clean(m[1]), patch: {}, studyAdd: Number(m[2]) }];
+  if (m = l.match(/^JUTSU[: ]+(.+)$/i)) {
+    const [name, ...fields] = m[1].split("|").map(clean);
+    if (!name)
+      return null;
+    const patch = {};
+    for (const f of fields) {
+      if (!f)
+        continue;
+      const rank = isRank(f);
+      const st = stagePatch(f);
+      const base = f.match(/^(?:base|cost)[: ]*(\d+)$/i);
+      const kv = f.match(/^(seals?|from|kind|nature|clone)[: ]+(.*)$/i);
+      if (rank)
+        patch.rank = rank;
+      else if (st)
+        Object.assign(patch, st);
+      else if (base)
+        Object.assign(patch, { base: Number(base[1]), baseFrom: "set" });
+      else if (kv) {
+        const k = kv[1].toLowerCase();
+        const v = kv[2] === "none" ? "" : kv[2];
+        if (k === "clone")
+          patch.perClone = Number(v) || null;
+        else if (k === "from" || k === "kind" || k === "nature")
+          patch[k] = v;
+        else
+          patch.seals = v;
+      } else if (ELEMENTS.some((e) => new RegExp(`^${e}\\b`, "i").test(f)))
+        patch.nature = f;
+      else
+        patch.kind = f;
+    }
+    return [{ op: "jutsu", name, patch }];
+  }
+  if (!manual)
+    return null;
+  if (m = l.match(/^(HP|CHAKRA)[: ]+(\d+)(?:[ \t]*\/[ \t]*(\d+))?$/i)) {
+    return [{ op: "vital", pool: m[1].toUpperCase() === "HP" ? "HP" : "Chakra", now: Number(m[2]), max: m[3] ? Number(m[3]) : undefined }];
+  }
+  if (m = l.match(/^STAT[: ]+([A-Za-z]+)[: ]+(\d(?:\.\d)?)$/i)) {
+    const stat = STATS.find((s) => s.toLowerCase() === m[1].toLowerCase());
+    const value = Math.round(Number(m[2]) * 2) / 2;
+    return stat && value >= 0.5 && value <= 5 ? [{ op: "stat", stat, value }] : null;
+  }
+  return null;
+}
+
+// src/shared/catalog.ts
+var ALIASES = { substitution: "body replacement", fireball: "fire release great fireball", kawarimi: "body replacement", henge: "transformation" };
+var byKey = new Map;
+var byShort = new Map;
+for (const [name, rank, nature, kind, seals] of jutsu_default) {
+  const e = { key: jutsuKey(name), name, rank: rank || null, nature, kind, seals };
+  if (!byKey.has(e.key))
+    byKey.set(e.key, e);
+}
+for (const e of byKey.values()) {
+  const short = e.key.replace(/^\w+ release /, "");
+  if (short !== e.key)
+    byShort.set(short, byShort.has(short) ? null : e);
+}
+function lookup(name) {
+  const key = jutsuKey(name);
+  return byKey.get(key) ?? byKey.get(ALIASES[key] ?? "") ?? byShort.get(key) ?? null;
+}
+function search(query, limit = 12) {
+  const q = jutsuKey(query);
+  if (q.length < 2)
+    return [];
+  const hits = [...byKey.values()].filter((e) => e.key.includes(q));
+  const score = (e) => (e.key === q ? 0 : e.key.startsWith(q) ? 1 : 2) + (e.rank ? 0 : 0.5);
+  return hits.sort((a, b) => score(a) - score(b) || a.name.length - b.name.length).slice(0, limit);
+}
+
+// src/shared/conditions.ts
+var ALL = (n) => Object.fromEntries(STATS.map((s) => [s, n]));
+var DEFS = {
+  hunger: { names: ["Peckish", "Hungry", "Famished", "Starving"], mods: [{}, { Str: -0.5 }, { Str: -1, Sta: -0.5 }, { Str: -1.5, Sta: -1, Spd: -0.5 }], notes: ["", "", "sleep restores half as much", "loses 5 HP a scene"] },
+  thirst: { names: ["Dry mouth", "Thirsty", "Parched", "Dehydrated"], mods: [{}, { Sta: -0.5 }, { Sta: -1, Int: -0.5 }, { Sta: -1.5, Int: -1, Spd: -0.5 }], notes: ["", "", "", "loses 5 HP a scene, may pass out"] },
+  awake: { names: ["Drowsy", "Tired", "Exhausted", "Ready to drop"], mods: [{}, { Int: -0.5 }, { Int: -0.5, Spd: -0.5, Gen: -0.5 }, ALL(-1)], notes: ["", "", "notices less", "falls asleep the moment they stop"] },
+  pain: { names: ["Aching", "In pain", "Severe pain", "Agony"], mods: [{}, {}, { Spd: -0.5, Seals: -0.5 }, { Spd: -1, Seals: -1, Int: -0.5 }] },
+  bleeding: { names: ["Bleeding", "Bleeding badly", "Losing blood fast", "Bleeding out"], mods: [{}, {}, { Sta: -0.5 }, { Sta: -1, Str: -0.5 }], notes: ["1\u20132 HP a scene until treated", "2\u20133 HP a scene until treated", "3\u20134 HP a scene until treated", "5 HP a scene until treated"] },
+  injured: { names: ["Hurt", "Wounded", "Badly wounded", "Down"], mods: [{}, {}, { Tai: -0.5, Spd: -0.5 }, ALL(-1.5)], notes: ["", "", "", "unconscious or dying"] },
+  chakra: { names: ["Chakra strained", "Chakra low", "Chakra critical", "Chakra exhaustion"], mods: [{}, {}, {}, {}], notes: ["", "tremors, seals one step slower, jutsu cost \xD71.25", "could collapse; jutsu cost \xD71.25", "collapsed; fatal unless stabilized"] },
+  load: { names: ["Loaded", "Overloaded", "Weighed down", "Crushing load"], mods: [{}, { Spd: -0.5 }, { Spd: -1 }, { Spd: -1.5, Sta: -0.5 }] },
+  panic: { names: ["Uneasy", "Nervous", "Panicked", "Terrified"], mods: [{}, { Seals: -0.5 }, { Seals: -0.5, Int: -0.5, Gen: -0.5 }, { Seals: -1, Int: -1, Gen: -1 }], notes: ["", "", "fumbles fine work", "freezes or runs"] },
+  stress: { names: ["Tense", "Stressed", "Fraying", "Breaking point"], mods: [{}, { Gen: -0.5 }, { Gen: -0.5, Int: -0.5 }, { Gen: -1, Int: -1 }], notes: ["", "", "sleeps badly", "snaps at people, sleeps badly"] },
+  sad: { names: ["Low", "Unhappy", "Grieving", "Despairing"], mods: [{}, {}, { Int: -0.5 }, { Int: -0.5, Sta: -0.5 }], notes: ["", "", "training gains nothing extra", "struggles to act for themselves"] },
+  bored: { names: ["Restless", "Bored", "Very bored", "Climbing the walls"], mods: [{}, {}, {}, { Int: -0.5 }] },
+  wet: { names: ["Damp", "Wet", "Soaked", "Drenched"], mods: [{}, {}, { Spd: -0.5 }, { Spd: -0.5 }], notes: ["", "chills faster", "chills faster; Lightning hits harder", "chills fast; Lightning hits harder"] },
+  cold: { names: ["Chilly", "Cold", "Freezing", "Hypothermic"], mods: [{}, { Seals: -0.5 }, { Seals: -1, Spd: -0.5 }, { Seals: -1.5, Spd: -1, Int: -1 }], notes: ["", "", "", "loses 5 HP a scene"] },
+  hot: { names: ["Warm", "Overheating", "Heat exhaustion", "Heatstroke"], mods: [{}, { Sta: -0.5 }, { Sta: -1 }, { Sta: -1.5, Int: -1 }], notes: ["", "thirst builds faster", "thirst builds faster", "loses 5 HP a scene"] },
+  sick: { names: ["Queasy", "Sick", "Feverish", "Gravely ill"], mods: [{}, { Sta: -0.5 }, { Sta: -1, Str: -0.5 }, { Sta: -1.5, Str: -1, Spd: -1 }], notes: ["", "", "needs rest and a medic", "loses 5 HP a scene"] },
+  drunk: { names: ["Tipsy", "Drunk", "Very drunk", "Blind drunk"], mods: [{}, { Seals: -0.5, Int: -0.5 }, { Seals: -1, Int: -1, Spd: -0.5 }, ALL(-1.5)] },
+  winded: { names: ["Winded", "Out of breath", "Spent", "Legs gone"], mods: [{}, { Spd: -0.5 }, { Spd: -0.5, Str: -0.5 }, { Spd: -1, Str: -1, Tai: -0.5 }] }
+};
+var NEED_STEPS = {
+  hunger: [6, 12, 24, 48],
+  thirst: [6, 12, 24, 40],
+  awake: [16, 20, 30, 48]
+};
+var MOOD_FADE = {
+  panic: 60,
+  stress: 480,
+  sad: 1440,
+  bored: 360,
+  wet: 120,
+  cold: 120,
+  hot: 120,
+  sick: 1440,
+  drunk: 150,
+  winded: 30
+};
+var CAPACITY = [[/kunai/i, 12], [/shuriken/i, 20], [/\btags?\b/i, 6]];
+var hours = (h) => h >= 48 ? `${Math.floor(h / 24)} days` : `${Math.round(h)}h`;
+var NEED_WHY = {
+  hunger: (h) => `${hours(h)} since a meal`,
+  thirst: (h) => `${hours(h)} since a drink`,
+  awake: (h) => `awake ${hours(h)}`
+};
+function conditionsOf(s, needsOn = true) {
+  const out = [];
+  const add = (key, level, why) => {
+    if (level < 1)
+      return;
+    const n = Math.min(4, Math.round(level)) - 1;
+    const d = DEFS[key];
+    out.push({ key, level: n + 1, name: d.names[n], effect: effectText(d.mods[n], d.notes?.[n] ?? ""), why, mods: d.mods[n] });
+  };
+  const h = s.header;
+  const flag = (re) => !!h?.flags.some((f) => re.test(f));
+  if (h) {
+    if (h.hp?.max) {
+      const p = h.hp.now / h.hp.max;
+      add("injured", h.hp.now <= 0 ? 4 : p < 0.25 ? 3 : p < 0.5 ? 2 : p < 0.75 ? 1 : 0, `HP ${h.hp.now}/${h.hp.max}`);
+    }
+    const raw = h.wounds.filter((w) => w.tag === "Raw");
+    const open = raw.filter((w) => !/\b(bruis\w*|burn\w*|sprain\w*|strain\w*|fractur\w*|broken|crack\w*|concuss\w*|dislocat\w*)\b/i.test(w.text) || /bleed/i.test(w.text));
+    add("bleeding", open.length, open.map((w) => w.text).join("; "));
+    const treated = h.wounds.filter((w) => w.tag === "Treated");
+    add("pain", raw.length * 2 + treated.length, [...raw, ...treated].map((w) => w.text).join("; "));
+    if (h.chakra?.max) {
+      const p = h.chakra.now / h.chakra.max;
+      const level = h.chakra.now <= 0 ? 4 : p < 0.1 ? 3 : p < 0.25 ? 2 : p < 0.5 ? 1 : 0;
+      add("chakra", Math.max(level, flag(/chakra exhaustion/i) ? 3 : 0), `Chakra ${h.chakra.now}/${h.chakra.max}`);
+    }
+    for (const st of h.statuses) {
+      out.push({ key: "status", level: 3, name: st.name, effect: st.detail, why: "status tag", mods: /poison/i.test(st.name) ? { Sta: -0.5 } : {} });
+    }
+    if (flag(/^poisoned$/i) && !h.statuses.some((x) => /poison/i.test(x.name)))
+      out.push({ key: "status", level: 3, name: "Poisoned", effect: "until an antidote or a medic", why: "flag", mods: { Sta: -0.5 } });
+    if (!/scroll|pack\b|backpack/i.test(h.gear)) {
+      let over = 0;
+      for (const [re, cap] of CAPACITY)
+        over = Math.max(over, h.tools.filter((t) => re.test(t.name)).reduce((n, t) => n + t.count, 0) / cap);
+      add("load", over > 3 ? 4 : over > 2 ? 3 : over > 1.5 ? 2 : over > 1 ? 1 : 0, "more tools than the pouch holds");
+    }
+  }
+  if (needsOn) {
+    for (const k of ["hunger", "thirst", "awake"]) {
+      const v = s.needs[k];
+      let level = NEED_STEPS[k].filter((step) => v >= step).length;
+      const tired = k === "awake" && flag(/fatigue|exhausted/i);
+      if (tired)
+        level = Math.max(level, 2);
+      add(k, level, tired && v < NEED_STEPS.awake[1] ? "fatigue flag" : NEED_WHY[k](v));
+    }
+  } else if (flag(/fatigue|exhausted/i))
+    add("awake", 2, "fatigue flag");
+  for (const k of Object.keys(MOOD_FADE)) {
+    const m = s.moods[k];
+    const byFlag = k === "wet" && flag(/soaked/i) ? 3 : k === "stress" && flag(/genjutsu-shaken/i) ? 2 : 0;
+    add(k, Math.max(m?.level ?? 0, byFlag), m && m.level >= byFlag ? m.why : byFlag ? "header flag" : "");
+  }
+  return out.sort((a, b) => b.level - a.level);
+}
+function effectText(mods, note) {
+  const vals = Object.values(mods);
+  const all = vals.length === STATS.length && vals.every((v) => v === vals[0]);
+  const text = all ? `every stat \u2212${Math.abs(vals[0])}` : Object.entries(mods).map(([k, v]) => `${k} \u2212${Math.abs(v)}`).join(", ");
+  return [text, note].filter(Boolean).join("; ");
+}
+function effectiveStats(s, conditions) {
+  const out = {};
+  for (const stat of STATS) {
+    const base = s.header?.stats[stat];
+    if (base === undefined)
+      continue;
+    const loss = Math.max(-1.5, conditions.reduce((n, c) => n + (c.mods[stat] ?? 0), 0));
+    out[stat] = Math.max(Math.min(0.5, base), base + loss);
+  }
+  return out;
+}
+
+// src/shared/rules.ts
+var TIER_RANGE = {
+  Academy: [40, 80],
+  Genin: [80, 150],
+  "Ch\u016Bnin": [150, 250],
+  "Special J\u014Dnin": [250, 350],
+  "J\u014Dnin": [350, 500],
+  "S-Rank": [500, 750],
+  Kage: [750, 1000],
+  Vast: [1000, 2500]
+};
+var BIG_TIERS = ["J\u014Dnin", "S-Rank", "Kage", "Vast", "Legend"];
+var BASE_GUESS = { E: 3, D: 7, C: 17, B: 37, A: 75, S: 175 };
+var CAP = 3;
+var baseGuess = (rank) => BASE_GUESS[rank];
+var isLearned = (s) => s === "Unstable" || s === "Usable" || s === "Mastered";
+var hpMax = (sta) => 40 + 20 * sta;
+function chakraMax(tier, sta) {
+  const r = TIER_RANGE[tier];
+  return r ? Math.round((r[0] + (r[1] - r[0]) * sta / 5) / 10) * 10 : null;
+}
+var isShadowClone = (j) => /shadow clone/i.test(j.name);
+function styleFor(j, styles) {
+  const nature = j.nature.replace(/\s*Release.*$/i, "").toLowerCase();
+  const byName = (n) => styles.find((s) => s.name.toLowerCase().replace(/\s*release$/, "") === n) ?? null;
+  if (nature) {
+    const s = byName(nature);
+    if (s)
+      return s;
+  }
+  const kind = j.kind.toLowerCase();
+  const schools = styles.filter((s) => s.name.toLowerCase() !== "ninjutsu" && kind.includes(s.name.toLowerCase()));
+  return schools[0] ?? (!kind || /ninjutsu|original|variant/.test(kind) ? byName("ninjutsu") : null);
+}
+var isPrecise = (j) => /genjutsu|medical/i.test(j.kind) || /\bclone\b|mystical palm|rasengan|tree.?(climb|walk)|water.?(surface )?walk/i.test(j.name);
+function standingFactors(j, h) {
+  if (!h)
+    return [];
+  const out = [];
+  if (h.control === "Refined")
+    out.push({ label: "Refined control", x: 1.33 });
+  if (h.control === "Basic") {
+    out.push({ label: "Basic control", x: 1.5 });
+    if (BIG_TIERS.includes(h.tier) && isPrecise(j))
+      out.push({ label: "Flooded control", x: 1.5 });
+  }
+  if (j.stage === "Unstable")
+    out.push({ label: "Unstable", x: 1.5 });
+  const el = j.nature.replace(/\s*Release.*$/i, "").trim();
+  if (el && h.natures.length && !h.natures.some((n) => n.toLowerCase() === el.toLowerCase()))
+    out.push({ label: `Off-nature (${el})`, x: 1.25 });
+  if (rankGap(j, h) >= 1)
+    out.push({ label: "Above your style rank", x: 1.5 });
+  return out;
+}
+function rankGap(j, h) {
+  if (!h || !j.rank || isShadowClone(j))
+    return 0;
+  const style = styleFor(j, h.styles);
+  if (!style)
+    return 0;
+  return Math.max(0, RANKS.indexOf(j.rank) - STYLE_RANKS.indexOf(style.rank));
+}
+var product = (f) => Math.min(CAP, f.reduce((n, x) => n * x.x, 1));
+var baseFromPrinted = (printed, j, h) => Math.max(1, Math.round(printed / product(standingFactors(j, h))));
+function costOf(j, h) {
+  const factors = standingFactors(j, h);
+  const pct = h?.chakra && h.chakra.max ? h.chakra.now / h.chakra.max : 1;
+  const situational = pct < 0.25 ? [{ label: "Chakra below 25%", x: 1.25 }] : [];
+  const seal = h?.cursedSeal === 2 ? 0.1 : h?.cursedSeal === 1 ? 0.5 : 1;
+  const standing = j.base === null ? null : Math.max(1, Math.round(j.base * product(factors)));
+  const now = j.base === null ? null : Math.max(1, Math.round(j.base * product([...factors, ...situational]) * seal));
+  const blocks = [];
+  const risks = [];
+  if (!isLearned(j.stage))
+    blocks.push(j.stage === "Studying" ? "still being studied" : "stored, not learned");
+  if (h) {
+    const has = (re) => h.statuses.some((s) => re.test(s.name));
+    const hands = !!j.seals && !/^none$/i.test(j.seals);
+    if (now !== null && h.chakra && h.chakra.now < now)
+      blocks.push(`needs ${now} chakra, has ${h.chakra.now}`);
+    if (now && has(/chakra.?seal/i))
+      blocks.push("chakra is sealed");
+    if (hands && has(/bound|paraly/i))
+      blocks.push("hands can't form seals");
+    const rawArms = new Set(h.wounds.filter((w) => w.tag === "Raw").flatMap((w) => w.regions).filter((r) => r === "larm" || r === "rarm"));
+    if (hands && (rawArms.size === 2 || rawArms.size === 1 && (h.stats.Seals ?? 0) < 4))
+      blocks.push("raw arm or hand wound");
+    const gap = rankGap(j, h);
+    if (gap >= 2)
+      risks.push(`${gap} ranks above the style`);
+    else if (gap === 1)
+      risks.push("can fail or backfire");
+    if (j.stage === "Unstable" && (pct < 0.25 || h.wounds.some((w) => w.tag === "Raw")))
+      risks.push("likely to misfire");
+    if (/^clone$/i.test(j.key) && h.control === "Basic" && BIG_TIERS.includes(h.tier))
+      risks.push("flooded control: the plain Clone fails");
+  }
+  return {
+    standing,
+    now,
+    efficiency: j.base === null ? null : Math.round(100 / product(factors)),
+    perClone: j.perClone === null ? null : Math.max(1, Math.round(j.perClone * product(factors))),
+    factors: [...factors, ...situational, ...seal === 1 ? [] : [{ label: `Cursed Seal Lv ${h.cursedSeal}`, x: seal }]],
+    casts: now && h?.chakra ? Math.floor(h.chakra.now / now) : null,
+    blocks,
+    risks,
+    mismatch: standing !== null && j.printed !== null && Math.abs(standing - j.printed) > Math.max(2, standing * 0.06)
+  };
+}
+
+// src/shared/engine.ts
+function emptyState() {
+  return {
+    turn: 0,
+    active: false,
+    header: null,
+    headerTurn: 0,
+    previous: null,
+    needs: { hunger: 2, thirst: 2, awake: 2 },
+    moods: {},
+    jutsu: [],
+    log: [],
+    cardSave: null,
+    corrections: [],
+    warnings: []
+  };
+}
+var SKIP_HOURS = 6;
+function advance(s, from, to, ops, pace) {
+  const minutes = to - from;
+  if (minutes <= 0)
+    return;
+  const h = minutes / 60;
+  const hot = (s.moods.hot?.level ?? 0) >= 2 ? 1.5 : 1;
+  s.needs.hunger += h * pace;
+  s.needs.thirst += h * pace * hot;
+  s.needs.awake += h * pace;
+  if (h >= SKIP_HOURS) {
+    const said = (need, ...kinds) => ops.some((o) => kinds.includes(o.op) || o.op === "need" && o.need === need);
+    if (!said("hunger", "eat"))
+      s.needs.hunger = Math.min(s.needs.hunger, 3);
+    if (!said("thirst", "eat", "drink"))
+      s.needs.thirst = Math.min(s.needs.thirst, 2);
+    const overnight = Math.floor((to - 120) / 1440) > Math.floor((from - 120) / 1440);
+    if (overnight && !said("awake", "sleep"))
+      s.needs.awake = Math.min(s.needs.awake, 2);
+  }
+  for (const k of Object.keys(s.moods)) {
+    const m = s.moods[k];
+    m.age += minutes;
+    while (m.level > 0 && m.age >= MOOD_FADE[k]) {
+      m.age -= MOOD_FADE[k];
+      m.level--;
+    }
+    if (m.level <= 0)
+      delete s.moods[k];
+  }
+}
+function findJutsu(s, name) {
+  const key = jutsuKey(name);
+  const canon = lookup(name)?.key;
+  return s.jutsu.find((j) => j.key === key || canon && j.key === canon);
+}
+function upsert(s, name, patch, studyAdd = 0) {
+  let j = findJutsu(s, name);
+  if (!j) {
+    const cat = lookup(name);
+    j = {
+      key: cat?.key ?? jutsuKey(name),
+      name,
+      rank: cat?.rank ?? null,
+      nature: cat?.nature ?? "",
+      kind: cat?.kind ?? "",
+      seals: cat?.seals ?? "",
+      stage: "Stored",
+      study: null,
+      base: null,
+      baseFrom: null,
+      perClone: null,
+      printed: null,
+      from: "",
+      touched: s.turn
+    };
+    s.jutsu.push(j);
+  }
+  const { base, baseFrom, printed, study, ...rest } = patch;
+  Object.assign(j, Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)));
+  if (studyAdd) {
+    if (j.stage === "Stored")
+      j.stage = "Studying";
+    if (j.stage === "Studying") {
+      const now = j.study ?? { done: 0, need: 3 };
+      j.study = { done: Math.min(now.need, now.done + studyAdd), need: now.need };
+    }
+  }
+  if (study)
+    j.study = { done: Math.min(study.done, study.need), need: study.need };
+  if (j.stage === "Studying")
+    j.study ??= { done: 0, need: 3 };
+  else
+    j.study = null;
+  if (base !== undefined && base !== null) {
+    j.base = base;
+    j.baseFrom = baseFrom ?? "set";
+  }
+  if (printed !== undefined && printed !== null) {
+    j.printed = printed;
+    if (printed > 0 && j.baseFrom !== "set" && j.baseFrom !== "printed") {
+      j.base = baseFromPrinted(printed, j, s.header);
+      j.baseFrom = "printed";
+    }
+  }
+  if ((j.base === null || j.baseFrom === "rank") && j.rank) {
+    j.base = baseGuess(j.rank);
+    j.baseFrom = "rank";
+  }
+  j.touched = s.turn;
+  return j;
+}
+function learnSignature(s, item) {
+  const known = findJutsu(s, item.name);
+  const j = upsert(s, item.name, { rank: item.rank, stage: item.stage, printed: item.cost });
+  if (known)
+    j.touched = known.touched;
+  const each = item.costText.match(/\+[ \t]*(\d+)[ \t]*(?:a|per|each)?[ \t]*clone/i);
+  if (each && j.perClone === null) {
+    const waste = Math.min(3, standingFactors(j, s.header).reduce((n, f) => n * f.x, 1));
+    j.perClone = Math.max(1, Math.round(Number(each[1]) / waste));
+  }
+}
+function takeHeader(s, h, ops, pace, restored) {
+  const old = s.header;
+  if (old?.clock != null && h.clock !== null && !restored) {
+    if (h.clock < old.clock)
+      s.warnings.push(`#${s.turn}: the clock went back from "${old.dateText}" to "${h.dateText}"`);
+    advance(s, old.clock, h.clock, ops, pace);
+  }
+  s.previous = old && !restored ? { hp: old.hp?.now ?? null, chakra: old.chakra?.now ?? null } : null;
+  s.header = h;
+  s.headerTurn = s.turn;
+  s.corrections = [];
+  for (const item of h.signature)
+    learnSignature(s, item);
+}
+var num = (n) => String(Number(n.toFixed(1)));
+function correct(s, op) {
+  const h = s.header;
+  if (!h)
+    return;
+  if (op.op === "vital") {
+    const key = op.pool === "HP" ? "hp" : "chakra";
+    const max = op.max ?? h[key]?.max ?? op.now;
+    h[key] = { name: op.pool, now: op.now, max };
+    h.raw = h.raw.replace(new RegExp(`(Vitals[^\\n]*?\\b${op.pool}[ \\t]*:?[ \\t]*)[\\d,]+[ \\t]*/[ \\t]*[\\d,]+`, "i"), `$1${op.now}/${max}`);
+    s.corrections = [...s.corrections.filter((c) => !c.startsWith(`${op.pool} `)), `${op.pool} ${op.now}/${max}`];
+  } else {
+    h.stats[op.stat] = op.value;
+    const total = STATS.reduce((n, k) => n + (h.stats[k] ?? 0), 0);
+    h.raw = h.raw.replace(/^[ \t]*Sheet\b.*$/im, (row) => row.replace(new RegExp(`(\\b${op.stat}[ \\t]+)\\d(?:\\.\\d)?`, "i"), `$1${num(op.value)}`).replace(/\([\d.]+[ \t]*\/[ \t]*40\)/, `(${num(total)}/40)`));
+    s.corrections = [...s.corrections.filter((c) => !c.startsWith(`${op.stat} `)), `${op.stat} ${num(op.value)}`];
+  }
+}
+function apply(s, op) {
+  switch (op.op) {
+    case "need":
+      s.needs[op.need] = Math.max(0, op.hours);
+      break;
+    case "eat":
+      s.needs.hunger = op.full ? 0 : Math.max(0, s.needs.hunger - 5);
+      s.needs.thirst = op.full ? 0 : s.needs.thirst;
+      break;
+    case "drink":
+      s.needs.thirst = 0;
+      break;
+    case "sleep":
+      s.needs.awake *= Math.max(0, 1 - op.hours / 7);
+      break;
+    case "mood": {
+      const level = Math.max(0, Math.min(4, op.set ?? (s.moods[op.mood]?.level ?? 0) + (op.add ?? 0)));
+      if (level === 0)
+        delete s.moods[op.mood];
+      else
+        s.moods[op.mood] = { level, why: op.why || s.moods[op.mood]?.why || "", age: 0 };
+      break;
+    }
+    case "jutsu":
+      upsert(s, op.name, op.patch, op.studyAdd);
+      break;
+    case "jutsu.drop": {
+      const j = findJutsu(s, op.name);
+      if (j)
+        s.jutsu = s.jutsu.filter((x) => x !== j);
+      break;
+    }
+    case "vital":
+    case "stat":
+      correct(s, op);
+      break;
+  }
+}
+function takeMessage(s, m, pace) {
+  if (isNarutoText(m.text))
+    s.active = true;
+  const save = lastSave(m.text);
+  if (m.isUser && !save && !/\b(resume|load game|import save|continue run)\b|Naruto_Start_Continuer/i.test(m.text))
+    return;
+  const header = parseHeader(save ?? m.text);
+  if (header)
+    s.active = true;
+  if (!s.active)
+    return;
+  if (!m.isUser && (header || s.header))
+    s.turn++;
+  const ops = [];
+  for (const l of footerLines(m.text)) {
+    const got = parseLine(l);
+    if (got)
+      ops.push(...got);
+    else
+      s.warnings.push(`#${s.turn}: couldn't read "${l.slice(0, 80)}"`);
+  }
+  if (header)
+    takeHeader(s, header, ops, pace, m.isUser && !!save);
+  if (save) {
+    for (const op of saveJutsuOps(save))
+      apply(s, op);
+    s.cardSave = { text: save, turn: s.turn };
+  }
+  for (const l of ledgerLines(m.text)) {
+    s.log.push({ ...l, turn: s.turn });
+    for (const op of ledgerOps(l.text))
+      apply(s, op);
+  }
+  for (const op of ops)
+    apply(s, op);
+}
+function applyEdit(s, e, orphan) {
+  for (const l of e.lines) {
+    for (const op of parseLine(l, true) ?? []) {
+      if (orphan && (op.op === "vital" || op.op === "stat"))
+        continue;
+      apply(s, op);
+    }
+  }
+}
+function fold(messages, edits = [], pace = 1, upTo) {
+  const s = emptyState();
+  const turnMessages = [];
+  const ids = new Set(messages.map((m) => m.id));
+  const done = new Set;
+  const run = (test, orphan) => {
+    for (const e of edits) {
+      if (done.has(e) || !test(e))
+        continue;
+      done.add(e);
+      applyEdit(s, e, orphan);
+    }
+  };
+  run((e) => e.after === null, false);
+  for (const m of messages) {
+    run((e) => !ids.has(e.after ?? "") && e.afterIndex < m.index, true);
+    const before = s.turn;
+    takeMessage(s, m, pace);
+    if (s.turn > before)
+      turnMessages.push(m.id);
+    if (upTo !== undefined && s.turn > upTo)
+      return { state: fold(messages.slice(0, messages.indexOf(m)), edits.filter((e) => done.has(e)), pace).state, turnMessages };
+    run((e) => e.after === m.id, false);
+  }
+  run(() => true, true);
+  s.warnings = s.warnings.slice(-20);
+  return { state: s, turnMessages };
+}
+function buildView(state, needsOn = true) {
+  const conditions = conditionsOf(state, needsOn);
+  const h = state.header;
+  const jutsu = state.jutsu.map((j) => ({ ...j, learned: isLearned(j.stage), cost: costOf(j, h) })).sort((a, b) => "SABCDE".indexOf(a.rank ?? "E") - "SABCDE".indexOf(b.rank ?? "E") || a.name.localeCompare(b.name));
+  const checks = [];
+  if (h?.stats.Sta !== undefined) {
+    const hp = hpMax(h.stats.Sta);
+    if (h.hp && h.hp.max !== hp)
+      checks.push(`HP max is ${h.hp.max}; Sta ${h.stats.Sta} gives ${hp}.`);
+    const ck = chakraMax(h.tier, h.stats.Sta);
+    if (h.chakra && ck !== null && h.chakra.max !== ck)
+      checks.push(`Chakra max is ${h.chakra.max}; ${h.tier} reserve with Sta ${h.stats.Sta} gives ${ck}. A restored save may keep the old number.`);
+  }
+  for (const j of jutsu)
+    if (j.learned && j.cost.mismatch)
+      checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
+  if (state.header && state.headerTurn < state.turn)
+    checks.push("The latest reply had no WORLD STATE header; showing the last one.");
+  return { state, conditions, effective: effectiveStats(state, conditions), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+}
+
+// src/shared/prompt.ts
+var TITLE = "[SHINOBI TRACKER \u2014 kept by an extension from this chat]";
+var SYNTAX = `FOOTER: after everything else in a gameplay reply, add one hidden block with only what changed this turn and the header can't hold. Skip the block when nothing did, and on SAVE, SHEET, SEALS or OOC replies. One change a line:
+<shinobi>
+ATE
+DRANK
+SLEPT 7h
+COND stress +1 | why
+JUTSU Name | rank | nature | stage | seals A \u2192 B | from whom
+</shinobi>
+ATE snack is a small bite. COND names: panic, stress, sad, bored, wet, cold, hot, sick, drunk, winded; follow with +N, -N or a level 0\u20134. A JUTSU stage is Stored (a scroll, or a technique only seen), Studying 1/3, Unstable, Usable or Mastered.
+A time skip of 6 hours or more counts as fed and, overnight, rested. If they went without, write HUNGER, THIRST or AWAKE with the hours. HP, chakra, wounds, stats and Signature stay on the header; never repeat them here.`;
+function jutsuLine(j) {
+  const c = j.cost;
+  const bits = [j.rank ?? "?", c.standing === null ? "cost unset" : `${c.standing}${c.perClone ? ` +${c.perClone} a clone` : ""}`];
+  if (c.now !== null && c.now !== c.standing)
+    bits.push(`${c.now} right now`);
+  if (j.stage !== "Usable")
+    bits.push(j.stage);
+  if (c.mismatch)
+    bits.push(`header prints ${j.printed}, correct it`);
+  if (c.blocks.length)
+    bits.push(`CAN'T CAST: ${c.blocks.join(", ")}`);
+  else if (c.risks.length)
+    bits.push(c.risks.join(", "));
+  return `- ${j.name} (${bits.join(" \xB7 ")})`;
+}
+function renderTracker(v, settings) {
+  const { state } = v;
+  const h = state.header;
+  const out = [TITLE];
+  if (h) {
+    if (state.corrections.length)
+      out.push(`PLAYER CORRECTION: the header is wrong; from the next header on, use ${state.corrections.join(", ")}.`);
+    if (v.conditions.length) {
+      out.push("CONDITIONS (house rules on top of the card; show them in the body and the prose, never as numbers):");
+      for (const c of v.conditions)
+        out.push(`- ${c.name} ${c.level}/4${c.why ? ` (${c.why})` : ""}${c.effect ? `: ${c.effect}` : ""}`);
+      const changed = STATS.filter((s) => v.effective[s] !== undefined && v.effective[s] !== h.stats[s]).map((s) => `${s} ${v.effective[s]}`);
+      if (changed.length)
+        out.push(`STATS IN EFFECT while these last: ${changed.join(", ")}. The Sheet line keeps the unmodified stats.`);
+    }
+    const learned = v.jutsu.filter((j) => j.learned);
+    const stored = v.jutsu.filter((j) => !j.learned);
+    if (learned.length)
+      out.push("LEARNED JUTSU (standing cost; the only techniques they can cast):", ...learned.map(jutsuLine));
+    if (stored.length)
+      out.push(`STORED, NOT CASTABLE: ${stored.map((j) => `${j.name} (${[j.rank, j.study ? `Studying ${j.study.done}/${j.study.need}` : "scroll or seen"].filter(Boolean).join(" \xB7 ")})`).join("; ")}`);
+    if (state.headerTurn < state.turn)
+      out.push("The last reply printed no header. Unless it was out of character, restore this one, updated:", h.raw);
+  }
+  if (settings.includeSyntax)
+    out.push(SYNTAX);
+  return out.join(`
+`);
+}
+function strip(content) {
+  if (typeof content === "string")
+    return stripFooters(content);
+  return content.map((p) => ("text" in p) && typeof p.text === "string" ? { ...p, text: stripFooters(p.text) } : p);
+}
+var stripHistory = (messages) => messages.map((m) => m.__isChatHistory ? { ...m, content: strip(m.content) } : m);
+function inject(messages, text, depth) {
+  const history = messages.flatMap((m, i) => m.__isChatHistory ? [i] : []);
+  const d = Math.max(0, Math.min(depth, history.length));
+  const index = !history.length ? Math.max(0, messages.length - 1) : d === 0 ? history.at(-1) + 1 : history[history.length - d];
+  const out = [...messages];
+  out.splice(index, 0, { role: "system", content: text });
+  return { messages: out, index };
+}
+
+// src/shared/save.ts
+var RESUME = `Naruto_Start_Continuer
+Resume`;
+var one = (n) => String(Number(n.toFixed(1)));
+var safe = (s) => s.replace(/[|;\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+function jutsuLine2(j) {
+  const f = [
+    safe(j.name),
+    j.rank ?? "",
+    safe(j.nature),
+    j.kind ? `kind ${safe(j.kind)}` : "",
+    j.study ? `${j.stage} ${j.study.done}/${j.study.need}` : j.stage,
+    j.base !== null && j.baseFrom !== "rank" ? `base ${j.base}` : "",
+    j.perClone ? `clone ${j.perClone}` : "",
+    j.seals ? `seals ${safe(j.seals)}` : "",
+    j.from ? `from ${safe(j.from)}` : ""
+  ];
+  return `JUTSU ${f.filter(Boolean).join(" | ")}`;
+}
+function stateLines(s) {
+  return [
+    `HUNGER ${one(s.needs.hunger)}`,
+    `THIRST ${one(s.needs.thirst)}`,
+    `AWAKE ${one(s.needs.awake)}`,
+    ...Object.entries(s.moods).map(([k, m]) => `COND ${k} ${m.level}${m.why ? ` | ${safe(m.why)}` : ""}`),
+    ...s.jutsu.map(jutsuLine2)
+  ];
+}
+function buildSave(s) {
+  if (!s.header)
+    return null;
+  const known = s.jutsu.map((j) => {
+    const cost = costOf(j, s.header).standing;
+    return [safe(j.name), j.rank ?? "?", cost ?? "?", j.study ? `${j.stage} ${j.study.done}/${j.study.need}` : j.stage, `seals: ${safe(j.seals) || "none"}`, safe(j.from)].filter((x) => x !== "").join(" | ");
+  });
+  const sheet = `- Sheet beyond the header: ${known.join("; ") || "none"}`;
+  const since = s.log.filter((l) => !s.cardSave || l.turn > s.cardSave.turn);
+  const ledger = since.length ? `LEDGER LINES${s.cardSave ? " SINCE THIS SAVE" : ""} (later lines win):
+${since.map((l) => `[LEDGER ${l.day}] ${l.text}`).join(`
+`)}
+` : "";
+  let middle;
+  if (s.cardSave) {
+    middle = stripFooters(s.cardSave.text).replace(/^[\s\S]*?\n\*\*\*[ \t]*\r?\n/, "").replace(/===END_SAVE===[\s\S]*$/, "").trimEnd();
+    const at = middle.search(/^LEDGER LINES/m);
+    const earlier = at >= 0 ? middle.slice(at) : "";
+    if (at >= 0)
+      middle = middle.slice(0, at).trimEnd();
+    const sheetRow = /^- Sheet beyond the header:[\s\S]*?(?=\n- [A-Z]|$(?![\s\S]))/m;
+    middle = sheetRow.test(middle) ? middle.replace(sheetRow, () => sheet) : `${middle}
+${sheet}`;
+    if (earlier)
+      middle += `
+${earlier}`;
+  } else {
+    middle = `OPERATIONAL STATE:
+${sheet}
+- Last moment: ${s.header.scene || "see Current Scene"}`;
+  }
+  return `===NARUTO_CAMPAIGN_SAVE===
+${s.header.raw}
+${middle}
+${ledger}<shinobi>
+${stateLines(s).join(`
+`)}
+</shinobi>
+===END_SAVE===`;
+}
+
+// src/backend.ts
+var MAX_EDITS = 500;
+var AUTOSAVES_PER_CHAT = 5;
+var safeId = (id) => id.replace(/[^A-Za-z0-9_-]/g, "_");
+var editsPath = (chatId) => `edits/${safeId(chatId)}.json`;
+var savePath = (id) => `saves/${safeId(id)}.json`;
+var SAVE_INDEX = "saves/index.json";
+var clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d;
+function sanitize(raw) {
+  const s = { ...DEFAULT_SETTINGS, ...raw ?? {} };
+  return {
+    inject: !!s.inject,
+    injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)),
+    includeSyntax: !!s.includeSyntax,
+    needs: !!s.needs,
+    pace: clamp(s.pace, 0.25, 3, 1),
+    hideInChat: !!s.hideInChat,
+    autosave: !!s.autosave
+  };
+}
+var read = (path, fallback, userId) => spindle.userStorage.getJson(path, { fallback, userId });
+var write = (path, value, userId) => spindle.userStorage.setJson(path, value, { userId });
+var loadSettings = async (userId) => sanitize(await read("settings.json", DEFAULT_SETTINGS, userId));
+async function loadList(path, userId) {
+  const raw = await read(path, [], userId);
+  return Array.isArray(raw) ? [...raw] : [];
+}
+var queues = new Map;
+function exclusive(userId, job) {
+  const key = userId ?? "";
+  const next = (queues.get(key) ?? Promise.resolve()).then(job, job);
+  queues.set(key, next.catch(() => {}));
+  return next;
+}
+async function newId() {
+  if (!spindle.uuid || !(spindle.host?.capabilities?.["uuid-v1"] ?? 0))
+    throw new Error("This needs a newer Lumiverse. Update it to save or edit.");
+  return spindle.uuid.v7();
+}
+async function sourceMessages(chatId, excludeMessageId) {
+  const lean = (spindle.host?.capabilities?.["chat-lean-messages-v1"] ?? 0) >= 1;
+  const all = lean ? await spindle.chat.getMessages(chatId, { light: true, includeExtra: false }) : await spindle.chat.getMessages(chatId);
+  const sorted = [...all].sort((a, b) => a.index_in_chat - b.index_in_chat);
+  const cut = excludeMessageId ? sorted.findIndex((m) => m.id === excludeMessageId) : -1;
+  return (cut >= 0 ? sorted.slice(0, cut) : sorted).map((m) => ({ id: m.id, index: m.index_in_chat, isUser: !!m.is_user, text: typeof m.content === "string" ? m.content : "" }));
+}
+async function load(chatId, userId, excludeMessageId) {
+  const [settings, source, edits] = await Promise.all([loadSettings(userId), sourceMessages(chatId, excludeMessageId), loadList(editsPath(chatId), userId)]);
+  return { settings, source, edits };
+}
+spindle.registerInterceptor(async (messages, ctx) => {
+  const { settings, source, edits } = await load(ctx.chatId, ctx.userId, ctx.excludeMessageId);
+  const { state } = fold(source, edits, settings.pace);
+  if (!state.active)
+    return messages;
+  const stripped = stripHistory(messages);
+  if (!settings.inject)
+    return stripped;
+  const done = inject(stripped, renderTracker(buildView(state, settings.needs), settings), settings.injectDepth);
+  return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World \xB7 Tracker" }] };
+}, { priority: 62 });
+async function store(text, header, chatId, label, auto, userId) {
+  const meta = { id: await newId(), chatId, label: label.trim().slice(0, 80), name: header.name, day: header.day, place: header.place.at(-1) ?? header.transit, auto, at: Date.now() };
+  await write(savePath(meta.id), { text }, userId);
+  let index = [meta, ...await loadList(SAVE_INDEX, userId)];
+  const extra = index.filter((s) => s.auto && s.chatId === chatId).slice(AUTOSAVES_PER_CHAT);
+  index = index.filter((s) => !extra.includes(s));
+  await write(SAVE_INDEX, index, userId);
+  for (const s of extra)
+    await spindle.userStorage.delete(savePath(s.id), userId).catch(() => {});
+}
+async function saveState(state, chatId, label, auto, userId) {
+  const text = buildSave(state);
+  if (!text || !state.header)
+    throw new Error("Nothing to save yet. The first WORLD STATE header has to appear first.");
+  await store(text, state.header, chatId, label, auto, userId);
+}
+async function autosave(chatId, userId) {
+  const { settings, source, edits } = await load(chatId, userId);
+  if (!settings.autosave)
+    return;
+  const { state } = fold(source, edits, settings.pace);
+  const day = state.header?.day;
+  if (day == null || state.turn === 0)
+    return;
+  const last = (await loadList(SAVE_INDEX, userId)).find((s) => s.auto && s.chatId === chatId);
+  if (last?.day === day)
+    return;
+  await saveState(state, chatId, `Day ${day}`, true, userId);
+}
+var reply = (msg, userId) => spindle.sendToFrontend(msg, userId);
+async function sendState(chatId, wanted, userId) {
+  const [{ settings, source, edits }, saves] = await Promise.all([load(chatId, userId), loadList(SAVE_INDEX, userId)]);
+  const full = fold(source, edits, settings.pace);
+  const totalTurns = full.state.turn;
+  const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
+  const state = turn === totalTurns ? full.state : fold(source, edits, settings.pace, turn).state;
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state, settings.needs), settings, edits, saves }, userId);
+}
+function cleanLines(lines) {
+  const out = (Array.isArray(lines) ? lines : []).map((l) => String(l).replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (!out.length)
+    throw new Error("There's nothing to change.");
+  for (const l of out)
+    if (!parseLine(l, true))
+      throw new Error(`Couldn't read "${l}".`);
+  return out;
+}
+async function handle(msg, userId) {
+  switch (msg?.type) {
+    case "nlw:get":
+      return sendState(msg.chatId, msg.turn, userId);
+    case "nlw:search":
+      return reply({ type: "nlw:found", query: msg.query, results: search(String(msg.query)) }, userId);
+    case "nlw:settings":
+      await exclusive(userId, async () => write("settings.json", sanitize({ ...await loadSettings(userId), ...msg.patch }), userId));
+      return msg.chatId ? sendState(msg.chatId, undefined, userId) : undefined;
+    case "nlw:edit": {
+      const lines = cleanLines(msg.lines);
+      await exclusive(userId, async () => {
+        const [source, edits] = await Promise.all([sourceMessages(msg.chatId), loadList(editsPath(msg.chatId), userId)]);
+        const last = source.at(-1);
+        edits.push({ id: await newId(), after: last?.id ?? null, afterIndex: last?.index ?? -1, lines, at: Date.now() });
+        await write(editsPath(msg.chatId), edits.slice(-MAX_EDITS), userId);
+      });
+      return sendState(msg.chatId, undefined, userId);
+    }
+    case "nlw:undo":
+      await exclusive(userId, async () => write(editsPath(msg.chatId), (await loadList(editsPath(msg.chatId), userId)).filter((e) => e.id !== msg.id), userId));
+      return sendState(msg.chatId, undefined, userId);
+    case "nlw:save":
+      await exclusive(userId, async () => {
+        const { settings, source, edits } = await load(msg.chatId, userId);
+        await saveState(fold(source, edits, settings.pace, msg.turn).state, msg.chatId, msg.label, false, userId);
+      });
+      reply({ type: "nlw:notice", message: "World State saved." }, userId);
+      return sendState(msg.chatId, msg.turn, userId);
+    case "nlw:save.import": {
+      const text = lastSave(msg.text);
+      const header = text ? parseHeader(text) : null;
+      if (!text || !header)
+        throw new Error("That isn't a full save. Paste everything from ===NARUTO_CAMPAIGN_SAVE=== to ===END_SAVE===.");
+      await exclusive(userId, () => store(text, header, msg.chatId, "Imported", false, userId));
+      return sendState(msg.chatId, undefined, userId);
+    }
+    case "nlw:save.open": {
+      const { text } = await read(savePath(msg.id), { text: "" }, userId);
+      if (!text)
+        throw new Error("That save is missing from storage.");
+      return reply({ type: "nlw:save.text", id: msg.id, use: msg.use, text: msg.use === "resume" ? `${RESUME}
+
+${text}` : text }, userId);
+    }
+    case "nlw:save.delete":
+      await exclusive(userId, async () => {
+        await write(SAVE_INDEX, (await loadList(SAVE_INDEX, userId)).filter((s) => s.id !== msg.id), userId);
+        await spindle.userStorage.delete(savePath(msg.id), userId).catch(() => {});
+      });
+      return sendState(msg.chatId, undefined, userId);
+  }
+}
+spindle.onFrontendMessage(async (raw, userId) => {
+  try {
+    await handle(raw, userId);
+  } catch (err) {
+    reply({ type: "nlw:error", message: err instanceof Error ? err.message : String(err) }, userId);
+  }
+});
+for (const event of ["MESSAGE_SENT", "MESSAGE_EDITED", "MESSAGE_DELETED", "MESSAGE_SWIPED", "SWIPE_EDITED", "CHAT_CHANGED", "GENERATION_ENDED"]) {
+  spindle.on(event, (payload, userId) => {
+    const p = payload;
+    const chatId = p?.chatId ?? p?.chat_id ?? p?.message?.chat_id;
+    if (!chatId)
+      return;
+    reply({ type: "nlw:changed", chatId }, userId);
+    if (event === "GENERATION_ENDED") {
+      exclusive(userId, () => autosave(chatId, userId)).catch((err) => reply({ type: "nlw:notice", message: `Autosave failed: ${err instanceof Error ? err.message : err}` }, userId));
+    }
+  });
+}

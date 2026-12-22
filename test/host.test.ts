@@ -1,0 +1,167 @@
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { Window } from "happy-dom";
+import type { LlmMessageDTO } from "lumiverse-spindle-types";
+import { reply, START } from "./fixtures";
+
+type Handler = (payload: any, userId?: string) => any;
+let chat: Array<{ id: string; index_in_chat: number; content: string; is_user: boolean }> = [];
+const storage = new Map<string, any>();
+const events = new Map<string, Handler>();
+const out: any[] = [];
+let interceptor: (m: LlmMessageDTO[], ctx: any) => Promise<any>;
+let front: Handler;
+let n = 0;
+
+(globalThis as any).spindle = {
+  host: { capabilities: { "uuid-v1": 1 } },
+  uuid: { v7: async () => `id-${++n}` },
+  registerInterceptor: (h: any) => (interceptor = h),
+  onFrontendMessage: (h: Handler) => (front = h),
+  sendToFrontend: (p: unknown) => out.push(structuredClone(p)),
+  on: (e: string, h: Handler) => events.set(e, h),
+  chat: { getMessages: async () => chat },
+  userStorage: {
+    getJson: async (p: string, o: any) => (storage.has(p) ? structuredClone(storage.get(p)) : o?.fallback),
+    setJson: async (p: string, v: unknown) => void storage.set(p, structuredClone(v)),
+    delete: async (p: string) => void storage.delete(p),
+  },
+};
+const setChat = (...t: string[]) => (chat = t.map((content, i) => ({ id: `m${i}`, index_in_chat: i, content, is_user: i % 2 === 0 })));
+const history = (): LlmMessageDTO[] => [{ role: "system", content: "preset" }, ...chat.map((m) => ({ role: (m.is_user ? "user" : "assistant") as "user" | "assistant", content: m.content, __isChatHistory: true }))];
+const ctx = (x = {}) => ({ userId: "u", chatId: "c", ...x });
+const state = () => out.filter((m) => m.type === "nlw:state").at(-1);
+
+beforeAll(async () => void (await import("../src/backend")));
+beforeEach(() => { storage.clear(); out.length = 0; });
+
+describe("backend", () => {
+  test("injects one tracker block and strips old footers", async () => {
+    setChat(START, reply({}, ["COND stress 2 | exams"]), "go");
+    const r = await interceptor(history(), ctx());
+    const at = r.breakdown[0].messageIndex;
+    expect(at).toBe(r.messages.length - 2);
+    expect(r.messages[at].content).toContain("Stressed 2/4 (exams)");
+    expect(r.messages.filter((m: any) => m.__isChatHistory && m.content.includes("<shinobi>"))).toHaveLength(0);
+  });
+  test("leaves other chats untouched", async () => {
+    setChat("hi", "hello <shinobi>x</shinobi>");
+    const h = history();
+    expect(await interceptor(h, ctx())).toBe(h);
+  });
+  test("a reroll forgets the reply it replaces", async () => {
+    setChat(START, reply(), "go", reply({}, ["COND panic 4"]));
+    const seen = async (x = {}) => { const r = await interceptor(history(), ctx(x)); return r.messages[r.breakdown[0].messageIndex].content; };
+    expect(await seen()).toContain("Terrified");
+    expect(await seen({ excludeMessageId: "m3" })).not.toContain("Terrified");
+  });
+  test("a reply without a header gets the last one back", async () => {
+    setChat(START, reply(), "go", "Just prose.", "and?");
+    const r = await interceptor(history(), ctx());
+    expect(r.messages[r.breakdown[0].messageIndex].content).toContain("### WORLD STATE ###");
+  });
+  test("hand edits apply, tell the AI, undo, and yield to the next header", async () => {
+    setChat(START, reply());
+    await front({ type: "nlw:edit", chatId: "c", lines: ["HP 40/100", "STAT Nin 3"] }, "u");
+    expect(state().view.state.header.hp.now).toBe(40);
+    expect(state().view.state.header.raw).toContain("HP 40/100");
+    expect(state().view.state.header.raw).toContain("Nin 3 · Tai 2.5");
+    expect(state().view.state.header.raw).toContain("(18/40)");
+    const r = await interceptor(history(), ctx());
+    expect(r.messages[r.breakdown[0].messageIndex].content).toContain("use HP 40/100, Nin 3");
+    await front({ type: "nlw:undo", chatId: "c", id: state().edits[0].id }, "u");
+    expect(state().view.state.header.hp.now).toBe(100);
+    await front({ type: "nlw:edit", chatId: "c", lines: ["gibberish"] }, "u");
+    expect(out.at(-1).type).toBe("nlw:error");
+  });
+  test("settings survive in storage", async () => {
+    setChat(START, reply({ time: "09:00 Morning" }));
+    await front({ type: "nlw:settings", chatId: "c", patch: { inject: false, pace: 1.5 } }, "u");
+    expect(state().settings).toMatchObject({ inject: false, pace: 1.5, autosave: true });
+    expect(Array.isArray(await interceptor(history(), ctx()))).toBe(true);
+  });
+  test("save, open, import and delete", async () => {
+    setChat(START, reply());
+    await front({ type: "nlw:save", chatId: "c", label: "Before the bridge" }, "u");
+    const s = state().saves[0];
+    expect(s).toMatchObject({ label: "Before the bridge", day: 3, auto: false, name: "Sora Takahashi" });
+    await front({ type: "nlw:save.open", id: s.id, use: "resume" }, "u");
+    const { text } = out.at(-1);
+    expect(text).toStartWith("Naruto_Start_Continuer\nResume\n\n===NARUTO_CAMPAIGN_SAVE===");
+    await front({ type: "nlw:save.import", chatId: "c", text }, "u");
+    expect(state().saves).toHaveLength(2);
+    await front({ type: "nlw:save.delete", chatId: "c", id: s.id }, "u");
+    expect(state().saves).toHaveLength(1);
+    expect([...storage.keys()].filter((k) => k.startsWith("saves/id"))).toHaveLength(1);
+  });
+  test("autosaves once per in-world day and keeps five", async () => {
+    const end = async () => { events.get("GENERATION_ENDED")!({ chatId: "c" }, "u"); await Bun.sleep(5); };
+    for (let day = 1; day <= 7; day++) { setChat(START, reply({ day })); await end(); await end(); }
+    expect(storage.get("saves/index.json").map((s: any) => s.day)).toEqual([7, 6, 5, 4, 3]);
+    expect([...storage.keys()].filter((k) => k.startsWith("saves/id"))).toHaveLength(5);
+  });
+  test("earlier replies can be viewed", async () => {
+    setChat(START, reply({ hp: "90/100" }), "go", reply({ hp: "50/100" }));
+    await front({ type: "nlw:get", chatId: "c", turn: 1 }, "u");
+    expect(state()).toMatchObject({ turn: 1, totalTurns: 2 });
+    expect(state().view.state.header.hp.now).toBe(90);
+  });
+});
+
+describe("window", () => {
+  test("mounts, shows every tab, edits, resumes a save and tears down", async () => {
+    const win = new Window({ url: "http://localhost/", width: 1200, height: 900 });
+    Object.assign(globalThis, { window: win, document: win.document, localStorage: win.localStorage, FormData: win.FormData });
+    const { setup } = await import("../src/frontend");
+    const root = win.document.createElement("div") as any;
+    win.document.body.append(root);
+    let push: (m: unknown) => void = () => {};
+    let draft = "";
+    let tags = 0, subs = 0, destroyed = false;
+    const sub = () => { subs++; return () => void subs--; };
+    const flush = async (msg: any) => { out.length = 0; await front(msg, "u"); for (const m of [...out]) push(m); };
+    let sent: any[] = [];
+    const teardown = setup({
+      ui: { createFloatWidget: () => ({ root, setSize() {}, moveTo() {}, getPosition: () => ({ x: 20, y: 80 }), onDragEnd: sub, destroy: () => { destroyed = true; root.remove(); } }) },
+      messages: { registerTagInterceptor: () => { tags++; return () => void tags--; } },
+      composer: { getState: () => ({ mounted: true, text: draft }), setText: (t: string) => (draft = t), focus() {} },
+      getActiveChat: () => ({ chatId: "c" }), sendToBackend: (m: any) => sent.push(m),
+      onBackendMessage: (h: any) => { push = h; return sub(); }, events: { on: sub },
+    } as any);
+    const pump = async () => { const q = sent; sent = []; for (const m of q) await flush(m); };
+    const click = async (sel: string) => { root.querySelector(sel).dispatchEvent(new win.Event("click", { bubbles: true })); await pump(); };
+
+    setChat(START, reply({ hp: "60/100", tags: "[injury: <b>cut</b> on left leg — Raw]" }, ["JUTSU Rasengan | Studying 1/3"]));
+    await pump();
+    expect(root.textContent).toContain("Bleeding");
+    expect(root.innerHTML).toContain("&lt;b&gt;cut");
+    await click('[data-tab="sheet"]');
+    expect(root.textContent).toContain("Stats 17/40");
+    await click('[data-tab="jutsu"]');
+    expect(root.textContent).toContain("50% efficient");
+    await click('[data-shelf="stored"]');
+    expect(root.textContent).toContain("1/3 sessions");
+    await click('[data-act="line"]');
+    expect(root.textContent).toContain("2/3 sessions");
+    await click('[data-tab="world"]');
+    expect(root.textContent).toContain("Training Ground 3");
+    await click('[data-tab="status"]');
+    await click('[data-target="vitals"]');
+    root.querySelector('[name="hp"]').value = "33";
+    root.querySelector("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+    await pump();
+    expect(root.querySelector("form")).toBeNull();
+    expect(root.textContent).toContain("33/100");
+    await click('[data-tab="saves"]');
+    root.querySelector('form[data-form="save"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+    await pump();
+    await click('[data-act="save.resume"]');
+    expect(draft).toContain("HP 33/100");
+    await click('[data-act="save.delete"]');
+    expect(root.textContent).toContain("DELETE FOR GOOD?");
+    await click('[data-act="save.delete"]');
+    expect(root.textContent).toContain("No saves yet");
+    expect(tags).toBe(1);
+    teardown();
+    expect({ tags, subs, destroyed }).toEqual({ tags: 0, subs: 0, destroyed: true });
+  });
+});
