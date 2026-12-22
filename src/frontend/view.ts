@@ -42,9 +42,11 @@ const CREST = `<span class="nlw-crest" aria-hidden="true"><svg viewBox="0 0 100 
 
 function gauge(label: string, now: number, max: number, cls: string, was: number | null = null): string {
   const pct = max > 0 ? Math.max(0, Math.min(100, (now / max) * 100)) : 0;
+  // The first 12px sit under the crest, so the visible part starts after them.
+  const fill = pct ? `calc(12px + (100% - 12px) * ${(pct / 100).toFixed(3)})` : "0";
   const d = was === null ? 0 : now - was;
   const state = cls === "pool" ? "" : pct < 25 ? " low" : pct < 50 ? " half" : "";
-  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__t" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${pct.toFixed(1)}%"></i></span></span>
+  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__t" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${fill}"></i></span></span>
     <span class="nlw-g__n">${esc(label)} <b>${now}</b>/${max}${d ? ` <em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</em>` : ""}</span></div>`;
 }
 
