@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { conditionsOf } from "../src/shared/conditions";
+import { conditionsOf, statsOn } from "../src/shared/conditions";
 import { lookup, search } from "../src/shared/catalog";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
@@ -110,6 +110,12 @@ describe("conditions are the card's own", () => {
     expect(buildView(s).effective).toMatchObject({ Tai: 2, Spd: 2, Nin: 2, Str: 2 });
     const h = parseHeader(header({ hp: "0/100", ck: "130/120 · Sight 2/10 · Cursed Seal: Lv 1", tags: "" }));
     expect(conditionsOf(h).map((c) => c.name).sort()).toEqual(["Cursed Seal Lv 1", "Down", "Failing sight", "Ration pill"]);
+  });
+  test("stat numbers count only in Dice Mode", () => {
+    const at = (modes?: string) => parseHeader(header({ hp: "20/100", modes, tags: "[status: Poison — senbon]" }))!;
+    expect([undefined, "Hard Mode · First Person Mode", "Hard Mode · Dice Mode", "Stat Block Mode"].map((m) => statsOn(at(m)))).toEqual([false, false, true, true]);
+    expect(conditionsOf(at()).map((c) => c.effect).join()).not.toMatch(/Tai|stat/);
+    expect(conditionsOf(at("Dice Mode")).map((c) => c.effect).join()).toMatch(/Tai and Spd.*stat dulled|stat dulled.*Tai and Spd/);
   });
   test("a raw wound stops HP recovery; chakra comes back half a night", () => {
     const rest = (tags: string) => buildView(run(START, reply({ hp: "50/100", ck: "20/120", tags }))).recovery;

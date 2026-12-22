@@ -2129,6 +2129,7 @@ var STATUS_RULES = [
   [/blind/i, "Can't aim, copy or read a foe without a sensory style"],
   [/bound/i, "No hand seals and no movement"]
 ];
+var statsOn = (h) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
 function conditionsOf(h) {
   if (!h)
     return [];
@@ -2138,7 +2139,7 @@ function conditionsOf(h) {
     if (h.hp.now <= 0)
       out.push({ kind: "hp", name: "Down", effect: "Unconscious, or dying with a Raw serious wound", detail: at, grave: true });
     else if (h.hp.now / h.hp.max < 0.25)
-      out.push({ kind: "hp", name: "Body slowing", effect: "Tai and Spd half a point lower", detail: at, grave: true });
+      out.push({ kind: "hp", name: "Body slowing", effect: statsOn(h) ? "Tai and Spd half a point lower" : "Slower to move and strike", detail: at, grave: true });
   }
   if (h.chakra?.max) {
     const p = h.chakra.now / h.chakra.max;
@@ -2153,7 +2154,7 @@ function conditionsOf(h) {
       out.push({ kind: "pill", name: "Ration pill", effect: "Chakra sits above its max, then the crash", detail: "A second pill within a day risks collapse", grave: false });
   }
   for (const s of h.statuses) {
-    out.push({ kind: "status", name: s.name, effect: STATUS_RULES.find(([re]) => re.test(s.name))?.[1] ?? "", detail: s.detail, grave: true });
+    out.push({ kind: "status", name: s.name, effect: (STATUS_RULES.find(([re]) => re.test(s.name))?.[1] ?? "").replace(/, or a stat.*/, (x) => statsOn(h) ? x : ""), detail: s.detail, grave: true });
   }
   if (h.cursedSeal) {
     out.push({ kind: "seal", name: `Cursed Seal Lv ${h.cursedSeal}`, effect: `Jutsu cost \xD7${h.cursedSeal === 2 ? "0.1" : "0.5"}, 5 HP a scene, erodes the body`, detail: "While it stays active", grave: h.cursedSeal === 2 });

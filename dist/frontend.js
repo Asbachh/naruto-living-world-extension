@@ -173,6 +173,7 @@ var WOUND_RULES = {
   "Medical-Healed": "Closed by medical ninjutsu, stamina spent",
   Permanent: "No recovery in this branch"
 };
+var statsOn = (h) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
 var capacityOf = (tool) => /kunai/i.test(tool) ? 12 : /shuriken/i.test(tool) ? 20 : /\btags?\b/i.test(tool) ? 6 : null;
 
 // src/shared/records.ts
@@ -323,7 +324,8 @@ function sheet(msg, ui) {
   const total = STATS.reduce((n, s) => n + (h.stats[s] ?? 0), 0);
   const statForm = form("stats", "Correct stats", `<div class="nlw-fields">${STATS.map((s) => `<label>${STAT_NAME[s]}<input type="number" name="${s}" min="0.5" max="5" step="0.5" value="${h.stats[s] ?? 0.5}"></label>`).join("")}</div>`);
   const styles = h.styles.map((s) => `<div class="nlw-style"><b>${esc(s.name)}</b><span class="nlw-cells" role="img" aria-label="Progress ${s.progress ?? 0} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < (s.progress ?? 0) ? "on" : ""}"></i>`).join("")}</span><span>${s.rank}</span></div>`).join("");
-  return `${ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."))}
+  const stats = !statsOn(h) ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
+  return `${stats}
     ${head("Styles")}${styles || empty("No styles listed.")}
     ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0].split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}`;
 }

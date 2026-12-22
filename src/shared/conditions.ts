@@ -34,13 +34,16 @@ export const WOUND_RULES: Record<WoundTag, string> = {
   Permanent: "No recovery in this branch",
 };
 
+/** Stats are play numbers only in Dice Mode, which older cards call Stat Block Mode. */
+export const statsOn = (h: Header | null) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
+
 export function conditionsOf(h: Header | null): Condition[] {
   if (!h) return [];
   const out: Condition[] = [];
   if (h.hp?.max) {
     const at = `HP ${h.hp.now}/${h.hp.max}`;
     if (h.hp.now <= 0) out.push({ kind: "hp", name: "Down", effect: "Unconscious, or dying with a Raw serious wound", detail: at, grave: true });
-    else if (h.hp.now / h.hp.max < 0.25) out.push({ kind: "hp", name: "Body slowing", effect: "Tai and Spd half a point lower", detail: at, grave: true });
+    else if (h.hp.now / h.hp.max < 0.25) out.push({ kind: "hp", name: "Body slowing", effect: statsOn(h) ? "Tai and Spd half a point lower" : "Slower to move and strike", detail: at, grave: true });
   }
   if (h.chakra?.max) {
     const p = h.chakra.now / h.chakra.max;
@@ -51,7 +54,7 @@ export function conditionsOf(h: Header | null): Condition[] {
     else if (p > 1) out.push({ kind: "pill", name: "Ration pill", effect: "Chakra sits above its max, then the crash", detail: "A second pill within a day risks collapse", grave: false });
   }
   for (const s of h.statuses) {
-    out.push({ kind: "status", name: s.name, effect: STATUS_RULES.find(([re]) => re.test(s.name))?.[1] ?? "", detail: s.detail, grave: true });
+    out.push({ kind: "status", name: s.name, effect: (STATUS_RULES.find(([re]) => re.test(s.name))?.[1] ?? "").replace(/, or a stat.*/, (x) => (statsOn(h) ? x : "")), detail: s.detail, grave: true });
   }
   if (h.cursedSeal) {
     out.push({ kind: "seal", name: `Cursed Seal Lv ${h.cursedSeal}`, effect: `Jutsu cost ×${h.cursedSeal === 2 ? "0.1" : "0.5"}, 5 HP a scene, erodes the body`, detail: "While it stays active", grave: h.cursedSeal === 2 });

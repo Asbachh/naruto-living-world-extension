@@ -1,4 +1,4 @@
-import { capacityOf, WOUND_RULES, type CondKind, type Condition } from "../shared/conditions";
+import { capacityOf, statsOn, WOUND_RULES, type CondKind, type Condition } from "../shared/conditions";
 import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
@@ -175,7 +175,8 @@ function sheet(msg: StateMsg, ui: Ui): string {
   const total = STATS.reduce((n, s) => n + (h.stats[s] ?? 0), 0);
   const statForm = form("stats", "Correct stats", `<div class="nlw-fields">${STATS.map((s) => `<label>${STAT_NAME[s]}<input type="number" name="${s}" min="0.5" max="5" step="0.5" value="${h.stats[s] ?? 0.5}"></label>`).join("")}</div>`);
   const styles = h.styles.map((s) => `<div class="nlw-style"><b>${esc(s.name)}</b><span class="nlw-cells" role="img" aria-label="Progress ${s.progress ?? 0} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < (s.progress ?? 0) ? "on" : ""}"></i>`).join("")}</span><span>${s.rank}</span></div>`).join("");
-  return `${ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."))}
+  const stats = !statsOn(h) ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
+  return `${stats}
     ${head("Styles")}${styles || empty("No styles listed.")}
     ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0]!.split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}`;
 }

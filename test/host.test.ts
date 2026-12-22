@@ -135,7 +135,14 @@ describe("window", () => {
     expect(root.textContent).toContain("A Raw wound stops HP");
     expect(root.innerHTML).toContain("&lt;b&gt;cut");
     await click('[data-tab="sheet"]');
+    expect(root.textContent).toContain("Styles");
+    expect(root.textContent).not.toContain("Stats 17/40");
+    const plain = chat;
+    setChat(START, reply({ modes: "Dice Mode" }));
+    await flush({ type: "nlw:get", chatId: "c" });
     expect(root.textContent).toContain("Stats 17/40");
+    chat = plain;
+    await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="jutsu"]');
     expect(root.textContent).toContain("50% efficient");
     await click('[data-shelf="stored"]');

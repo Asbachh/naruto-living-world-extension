@@ -1,10 +1,10 @@
-export interface H { day?: number; time?: string; hp?: string; ck?: string; tags?: string; control?: string; sig?: string; gear?: string }
+export interface H { day?: number; time?: string; hp?: string; ck?: string; tags?: string; control?: string; sig?: string; gear?: string; modes?: string }
 export const header = (o: H = {}) => `### WORLD STATE ###
 Day ${o.day ?? 3} | April 6 | ${o.time ?? "09:10 Morning"}
 ◆ Land of Fire → Konohagakure → Training Grounds → Training Ground 3
 Campaign Phase: Part I · Prologue — Land of Waves — Branch: canon baseline
 Campaign Objective: Pass Kakashi's test and stay a genin (open)
-Chronology — Source Window: Chapter 4
+${o.modes ? `Modes: ${o.modes}\n` : ""}Chronology — Source Window: Chapter 4
 Identity: Sora Takahashi | Age 12 (DOB March 28 · Genin) | Konoha orphan | Konoha Genin, Team 7 reserve — Allegiance: Konohagakure — Chakra: Genin · ${o.control ?? "Refined"} | Wind · Fire
 Condition: ${o.tags ?? "[fatigue]"} — Equipment / Resources: ${o.gear ?? "kunai ×6, smoke bombs ×2, wire, Ryo: 1,200"} — Bond / Party: Team 7
 Vitals: HP ${o.hp ?? "100/100"} · Chakra ${o.ck ?? "92/120"}
