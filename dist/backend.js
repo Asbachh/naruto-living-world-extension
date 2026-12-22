@@ -2157,6 +2157,12 @@ var STATUS_RULES = [
   [/bound/i, "No hand seals and no movement"]
 ];
 var statsOn = (h) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
+var PILL = /\b(?:ration|soldier|food) pill|hy[o\u014D]r[o\u014D]gan/i;
+function onPill(h) {
+  if (!h.chakra?.max || h.chakra.now <= h.chakra.max || h.chakra.now > h.chakra.max * 2)
+    return false;
+  return PILL.test([...h.flags, ...h.statuses.map((s) => `${s.name} ${s.detail}`), h.scene].join(" "));
+}
 function conditionsOf(h) {
   if (!h)
     return [];
@@ -2177,7 +2183,7 @@ function conditionsOf(h) {
       out.push({ kind: "chakra", name: "Near collapse", effect: "Could collapse; tremors, slow seals, jutsu cost \xD71.25", detail, grave: true });
     else if (p < 0.25)
       out.push({ kind: "chakra", name: "Chakra low", effect: "Tremors, slow seals, jutsu cost \xD71.25", detail, grave: false });
-    else if (p > 1)
+    else if (onPill(h))
       out.push({ kind: "pill", name: "Ration pill", effect: "Chakra sits above its max, then the crash", detail: "A second pill within a day risks collapse", grave: false });
   }
   for (const s of h.statuses) {
@@ -2192,6 +2198,8 @@ function conditionsOf(h) {
   }
   for (const f of h.flags) {
     if (/poison/i.test(f) && h.statuses.some((s) => /poison/i.test(s.name)))
+      continue;
+    if (PILL.test(f) && out.some((c) => c.kind === "pill"))
       continue;
     if (/chakra exhaustion/i.test(f) && out.some((c) => c.name === "Chakra exhaustion"))
       continue;
@@ -2691,6 +2699,10 @@ function buildView(state) {
   const h = state.header;
   const jutsu = state.jutsu.map((j) => ({ ...j, learned: isLearned(j.stage), cost: costOf(j, h) })).sort((a, b) => "SABCDE".indexOf(a.rank ?? "E") - "SABCDE".indexOf(b.rank ?? "E") || a.name.localeCompare(b.name));
   const checks = [];
+  if (h?.hp && h.hp.now > h.hp.max)
+    checks.push(`HP is ${h.hp.now}, above its max of ${h.hp.max}.`);
+  if (h?.chakra && h.chakra.now > h.chakra.max && !onPill(h))
+    checks.push(`Chakra is ${h.chakra.now}, above its max of ${h.chakra.max}.`);
   if (h?.stats.Sta !== undefined) {
     const hp = hpMax(h.stats.Sta);
     if (h.hp && h.hp.max !== hp)

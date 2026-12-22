@@ -108,7 +108,7 @@ describe("conditions are the card's own", () => {
     const s = run(START, reply({ hp: "20/100", ck: "10/120", tags: "[status: Genjutsu — Itachi, until released] [soaked]" }));
     expect(names(s)).toEqual(["Body slowing", "Near collapse", "Genjutsu", "Soaked"]);
     expect(buildView(s).effective).toMatchObject({ Tai: 2, Spd: 2, Nin: 2, Str: 2 });
-    const h = parseHeader(header({ hp: "0/100", ck: "130/120 · Sight 2/10 · Cursed Seal: Lv 1", tags: "" }));
+    const h = parseHeader(header({ hp: "0/100", ck: "130/120 · Sight 2/10 · Cursed Seal: Lv 1", tags: "[ration pill]" }));
     expect(conditionsOf(h).map((c) => c.name).sort()).toEqual(["Cursed Seal Lv 1", "Down", "Failing sight", "Ration pill"]);
   });
   test("stat numbers count only in Dice Mode", () => {
@@ -133,6 +133,17 @@ describe("conditions are the card's own", () => {
   test("rolls are read from the card's brackets", () => {
     const s = run(START, reply(), "Dice Mode", reply({}, [], "You lunge. [d20 13 + Tai 2.5 × 2 = 18 vs 15 — success] He slips. [d20 1 + Gen 1 × 2 = 3 vs 15 — failure]"));
     expect(s.rolls).toEqual([{ sum: "d20 13 + Tai 2.5 × 2 = 18", against: "15", result: "success", turn: 2 }, { sum: "d20 1 + Gen 1 × 2 = 3", against: "15", result: "failure", turn: 2 }]);
+  });
+  test("chakra over max is a ration pill only when the header says so and the size fits", () => {
+    const at = (ck: string, tags = "") => run(START, reply({ ck, tags }));
+    expect(names(at("9999/120"))).toEqual([]);
+    expect(names(at("200/120"))).toEqual([]);
+    expect(names(at("200/120", "[ration pill]"))).toEqual(["Ration pill"]);
+    expect(names(at("9999/120", "[ration pill]"))).toEqual(["Ration pill"]); // the printed flag, not the size
+    expect(buildView(at("9999/120")).checks).toContain("Chakra is 9999, above its max of 120.");
+    expect(buildView(at("200/120", "[ration pill]")).checks.join()).not.toContain("above its max");
+    const edited = fold(msgs(START, reply({ tags: "" }), "go", reply({ tags: "", ck: "9999/120" })), [{ id: "e", after: "m1", afterIndex: 1, lines: ["CHAKRA 9999/9999"], at: 0 }]).state;
+    expect(names(edited)).toEqual([]);
   });
   test("a raw wound stops HP recovery; chakra comes back half a night", () => {
     const rest = (tags: string) => buildView(run(START, reply({ hp: "50/100", ck: "20/120", tags }))).recovery;

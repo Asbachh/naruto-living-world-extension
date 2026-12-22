@@ -37,6 +37,13 @@ export const WOUND_RULES: Record<WoundTag, string> = {
 /** Stat numbers show only in Dice Mode, also called Stat Block Mode. */
 export const statsOn = (h: Header | null) => /\b(?:dice|stat block)\b/i.test(h?.modes ?? "");
 
+const PILL = /\b(?:ration|soldier|food) pill|hy[oō]r[oō]gan/i;
+/** A pill adds up to 100% of max. Chakra over max means one only if the header says so; it can also be a typo or a hand edit. */
+export function onPill(h: Header): boolean {
+  if (!h.chakra?.max || h.chakra.now <= h.chakra.max || h.chakra.now > h.chakra.max * 2) return false;
+  return PILL.test([...h.flags, ...h.statuses.map((s) => `${s.name} ${s.detail}`), h.scene].join(" "));
+}
+
 export function conditionsOf(h: Header | null): Condition[] {
   if (!h) return [];
   const out: Condition[] = [];
@@ -51,7 +58,7 @@ export function conditionsOf(h: Header | null): Condition[] {
     if (h.chakra.now <= 0) out.push({ kind: "chakra", name: "Chakra exhaustion", effect: "Fatal unless stabilized; working chakra again after a collapse kills", detail, grave: true });
     else if (p < 0.1) out.push({ kind: "chakra", name: "Near collapse", effect: "Could collapse; tremors, slow seals, jutsu cost ×1.25", detail, grave: true });
     else if (p < 0.25) out.push({ kind: "chakra", name: "Chakra low", effect: "Tremors, slow seals, jutsu cost ×1.25", detail, grave: false });
-    else if (p > 1) out.push({ kind: "pill", name: "Ration pill", effect: "Chakra sits above its max, then the crash", detail: "A second pill within a day risks collapse", grave: false });
+    else if (onPill(h)) out.push({ kind: "pill", name: "Ration pill", effect: "Chakra sits above its max, then the crash", detail: "A second pill within a day risks collapse", grave: false });
   }
   for (const s of h.statuses) {
     out.push({ kind: "status", name: s.name, effect: (STATUS_RULES.find(([re]) => re.test(s.name))?.[1] ?? "").replace(/, or a stat.*/, (x) => (statsOn(h) ? x : "")), detail: s.detail, grave: true });
@@ -66,6 +73,7 @@ export function conditionsOf(h: Header | null): Condition[] {
   for (const f of h.flags) {
     // A flag that repeats a status tag or the empty chakra pool is shown once.
     if (/poison/i.test(f) && h.statuses.some((s) => /poison/i.test(s.name))) continue;
+    if (PILL.test(f) && out.some((c) => c.kind === "pill")) continue;
     if (/chakra exhaustion/i.test(f) && out.some((c) => c.name === "Chakra exhaustion")) continue;
     out.push({ kind: "flag", name: f.replace(/^./, (c) => c.toUpperCase()), effect: "", detail: "Clears only through recovery", grave: false });
   }

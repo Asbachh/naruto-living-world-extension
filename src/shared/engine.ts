@@ -1,5 +1,5 @@
 import { lookup } from "./catalog";
-import { conditionsOf, effectiveStats, recoveryOf, type Condition, type Recovery } from "./conditions";
+import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Recovery } from "./conditions";
 import { diceCommand, diceListed, footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
@@ -246,6 +246,8 @@ export function buildView(state: TrackerState): TrackerView {
   const jutsu = state.jutsu.map((j) => ({ ...j, learned: isLearned(j.stage), cost: costOf(j, h) }))
     .sort((a, b) => "SABCDE".indexOf(a.rank ?? "E") - "SABCDE".indexOf(b.rank ?? "E") || a.name.localeCompare(b.name));
   const checks: string[] = [];
+  if (h?.hp && h.hp.now > h.hp.max) checks.push(`HP is ${h.hp.now}, above its max of ${h.hp.max}.`);
+  if (h?.chakra && h.chakra.now > h.chakra.max && !onPill(h)) checks.push(`Chakra is ${h.chakra.now}, above its max of ${h.chakra.max}.`);
   if (h?.stats.Sta !== undefined) {
     const hp = hpMax(h.stats.Sta);
     if (h.hp && h.hp.max !== hp) checks.push(`HP max is ${h.hp.max}; Sta ${h.stats.Sta} gives ${hp}.`);
