@@ -216,45 +216,64 @@ def valley():
 
 
 def bridge():
-    im = sky((132, 162, 178), (196, 212, 214), (232, 232, 220))
-    glow(im, [(660, 96)], (90, 76, 40), 60, 150)
-    land(im, 188, 20, 8, (150, 172, 176), 240); haze(im, 214, 26, (226, 232, 228), 230); im.paste((112, 148, 158), (0, 222 * S, W * S, H * S)); mirror(im, 222, (112, 148, 158), 130); haze(im, 226, 18, (232, 236, 232), 220)
-    far, near = (690, 208), (-40, 330)
-    at = lambda t: (near[0] + (far[0] - near[0]) * t, near[1] + (far[1] - near[1]) * t)
-    big = lambda t: 1 / (1 + 6 * t) * 1.75  # smaller toward the island
-    order = lambda t: (1 - 1 / (1 + 6 * t)) / (1 - 1 / 7)
-    c = (118, 104, 100)
+    """The show's bridge: a long, wide, flat stone deck on close-set piers, with a roofed gate at the island's end."""
+    im = sky((104, 150, 184), (178, 206, 214), (230, 232, 220)); glow(im, [(230, 84)], (70, 64, 40), 60, 150)
+    land(im, 140, 12, 8, (152, 178, 186), 240); haze(im, 152, 18, (226, 234, 232), 230)
+    im.paste((84, 134, 156), (0, 156 * S, W * S, H * S)); mirror(im, 156, (84, 134, 156), 170); haze(im, 160, 16, (226, 234, 232), 200)
+    # ground plan in paces, seen from a boat's masthead: `at` is a spot `s` along the bridge, `u` across it, `h` above the sea
+    ax, az, dx, dz, long = -44, 27, .775, .632, 134
+    def spot(x, z, h): return 450 + 400 * x / z, 146 + 400 * (24 - h) / z
+    def at(s, u, h): return spot(ax + dx * s + dz * u, az + dz * s - dx * u, h)
+    size = lambda s: 400 / (az + dz * s)
+    stone = (190, 188, 176)
+    # the island, its wood and its houses
+    l = Layer(); shore = [(618, 214), (660, 222), (704, 236), (752, 243), (812, 262), (850, 290), (W + 5, 306)]
+    l.poly([(x - 8, y + 5) for x, y in shore] + [(W + 5, 200)], (222, 236, 234), 170); l.poly(shore + [(W + 5, 170), (640, 200)], (206, 190, 154)); l.poly([(x + 26, y - 11) for x, y in shore] + [(W + 5, 170), (690, 196)], (110, 136, 88))
+    def tree(x, y, q):
+        c = random.choice([(74, 118, 72), (88, 132, 76), (64, 104, 68)]); l.rect(x - q * .06, y - q * .4, x + q * .06, y, (92, 68, 52))
+        for u, v, r in ((0, -.6, .4), (-.24, -.5, .28), (.24, -.48, .28)): l.oval(x + u * q, y + v * q, r * q, r * q * .84, tint(c, .8))
+        for u, v, r in ((-.06, -.7, .28), (-.26, -.56, .18)): l.oval(x + u * q, y + v * q, r * q, r * q * .8, tint(c, 1.12))
+    edge = lambda x: 196 + max(0, x - 690) * .16
+    for x, y, q in sorted(((x := R(684, W + 10), edge(x) + R(-26, 6), R(28, 46)) for _ in range(120)), key=lambda t: t[1]): tree(x, y, q)
+    for x, y, q in ((726, 224, 15), (764, 234, 17), (806, 242, 19), (850, 262, 23), (786, 253, 18), (884, 280, 25)):
+        l.rect(x - q, y - q * .7, x + q, y, (206, 184, 148)); l.rect(x + q * .3, y - q * .7, x + q, y, (166, 142, 112)); l.rect(x - q * .5, y - q * .5, x - q * .1, y, (84, 60, 48)); l.poly([(x - q * 1.3, y - q * .62), (x + q * 1.3, y - q * .62), (x + q * .8, y - q * 1.3), (x - q * .8, y - q * 1.3)], (186, 92, 62)); l.poly([(x + q * .3, y - q * .62), (x + q * 1.3, y - q * .62), (x + q * .8, y - q * 1.3), (x + q * .36, y - q * 1.3)], (150, 70, 50))
+    l.onto(im); haze(im, 206, 20, (226, 234, 230), 110)
+    # piers, far to near, each with its shadow on the water
     l = Layer()
-    posts = [i / 7 for i in range(8)]
-    for t in reversed(posts):
-        x, y = at(order(t)); k = big(t)
-        l.rect(x - 13 * k, y, x + 13 * k, y + 78 * k, tint(c, .74)); l.rect(x - 13 * k, y, x - 3 * k, y + 78 * k, tint(c, .96)); l.rect(x - 18 * k, y + 72 * k, x + 18 * k, y + 84 * k, tint(c, .6))
-    e = [at(order(i / 60)) for i in range(61)]; kk = [big(i / 60) for i in range(61)]
-    l.poly([(x, y - 3 * k) for (x, y), k in zip(e, kk)] + [(x, y + 15 * k) for (x, y), k in reversed(list(zip(e, kk)))], tint(c, .8))
-    l.poly([(x, y - 14 * k) for (x, y), k in zip(e, kk)] + [(x, y - 2 * k) for (x, y), k in reversed(list(zip(e, kk)))], tint((186, 176, 162), 1))
-    for t in posts[:-1]:  # towers and cables
-        x, y = at(order(t)); k = big(t)
-        for u in (-11, 9): l.rect(x + u * k, y - 118 * k, x + (u + 7) * k, y, (170, 66, 50)); l.rect(x + u * k, y - 118 * k, x + (u + 2) * k, y, (206, 96, 72))
-        for v in (-112, -70): l.rect(x - 14 * k, y + v * k, x + 19 * k, y + (v + 8) * k, (150, 54, 42))
-    for a, b in zip(posts, posts[1:-1]):
-        (x0, y0), (x1, y1), k0, k1 = at(order(a)), at(order(b)), big(a), big(b)
-        pts = []
-        for i in range(21):
-            s = i / 20; q = order(a) + (order(b) - order(a)) * s; x, y = at(q); k = k0 + (k1 - k0) * s
-            pts.append((x, y - k * (14 + 100 * (2 * s - 1) ** 2)))
-            l.line([pts[-1], (x, y - 8 * k)], (92, 78, 74), .8 * k)
-        l.line(pts, (92, 60, 54), 2.6 * (k0 + k1) / 2)
-    l.onto(im)
-    l = Layer(); isle = ragged(196, 8, 31)  # the island
-    l.poly([(x, 232 - (232 - y) * min(1, (x - 600) / 130) ** .7) for x, y in isle if x > 600] + [(W + 5, 236), (612, 234)], (84, 108, 98))
-    for _ in range(110): x = R(690, W); pine(l, x, 222 + R(-8, 6), R(14, 30), (62, 90, 78))
-    for x in (742, 770, 806, 842): l.rect(x, 214, x + 20, 226, (150, 122, 96)); l.poly([(x - 4, 215), (x + 24, 215), (x + 17, 204), (x + 3, 204)], (108, 78, 66))
-    l.onto(im); haze(im, 226, 16, (234, 238, 234), 190); haze(im, 300, 26, (226, 234, 232), 90)
+    for i in range(18, -1, -1):
+        s = 4 + i * 7; face = -1.2 if s > 20 else 1.2
+        l.poly([at(s - 1.6, 7, 0), at(s + 1.6, 7, 0), at(s + 1.6, 12, 0), at(s - 1.6, 12, 0)], (30, 62, 80), 90)
+        l.poly([at(s + face, -6, 0), at(s + face, 6, 0), at(s + face, 6, 9), at(s + face, -6, 9)], tint(stone, .5))
+        l.poly([at(s - 1.2, 6, 0), at(s + 1.2, 6, 0), at(s + 1.2, 6, 9), at(s - 1.2, 6, 9)], tint(stone, .82))
+        l.poly([at(s - 1.8, 6.4, -.2), at(s + 1.8, 6.4, -.2), at(s + 1.8, 6.4, 1.3), at(s - 1.8, 6.4, 1.3)], tint(stone, .6))
+        l.poly([at(s - 3.4, 6, 9), at(s + 3.4, 6, 9), at(s + 1.2, 6, 6.8), at(s - 1.2, 6, 6.8)], tint(stone, .74))
+        l.line([at(s - 2.4, 6.6, 0), at(s + 2.4, 6.6, 0)], (230, 240, 240), max(.6, size(s) * .1), 170)
+    # the deck: underside, roadway, slabs, parapets
+    band = lambda u, lo, hi, c, v=None: l.poly([at(-6, u, lo), at(long, u, lo), at(long, u if v is None else v, hi), at(-6, u if v is None else v, hi)], c)
+    band(6.4, 8.8, 10.4, tint(stone, .7)); band(6.4, 10, 10.4, tint(stone, .92)); band(6.4, 10.4, 10.4, tint(stone, 1.12), -6.4)
+    for i in range(48): l.line([at(-5 + i * 2.9, -6, 10.4), at(-5 + i * 2.9, 6, 10.4)], tint(stone, .96), max(.4, size(i * 2.9) * .06))
+    band(-6.4, 10.4, 11.9, tint(stone, .86)); band(-6.4, 11.9, 11.9, tint(stone, 1.24), -7)
+    people = [(17, -2.6, (74, 92, 120), 0), (19, -1, (150, 92, 70), 1), (31, 1.6, (96, 112, 84), 1), (48, -2, (128, 84, 96), 0), (50, -.6, (84, 86, 96), 1), (74, 1, (150, 120, 80), 0)]
+    for s, u, c, hat in sorted(people, reverse=True):
+        x, y = at(s, u, 10.4); k = size(s); l.oval(x + k * .4, y, k * .8, k * .16, tint(stone, .7)); l.poly([(x - k * .42, y), (x + k * .42, y), (x + k * .26, y - k * 1.5), (x - k * .26, y - k * 1.5)], c); l.oval(x, y - k * 1.78, k * .27, k * .3, (222, 184, 148))
+        if hat: l.poly([(x - k * .62, y - k * 1.8), (x + k * .62, y - k * 1.8), (x, y - k * 2.35)], (206, 176, 112))
+        else: l.oval(x, y - k * 1.92, k * .29, k * .22, (58, 44, 40))
+    band(6.4, 10.4, 11.9, tint(stone, .98)); band(6.4, 11.9, 11.9, tint(stone, 1.26), 5.8)
+    for i in range(20): s = .5 + i * 7; l.poly([at(s - .5, 6.5, 10), at(s + .5, 6.5, 10), at(s + .5, 6.5, 12.5), at(s - .5, 6.5, 12.5)], tint(stone, .88)); l.poly([at(s - .7, 6.5, 12.4), at(s + .7, 6.5, 12.4), at(s + .7, 6.5, 12.9), at(s - .7, 6.5, 12.9)], tint(stone, 1.2))
+    # the gate
+    s = long; x, y = at(s, 0, 10.4); k = size(s) * 1.25; wood, tile = (176, 96, 58), (196, 108, 62)
+    l.rect(x - 9.5 * k, y + 1, x + 9.5 * k, y + 5 * k, tint(stone, .8)); l.rect(x - 7 * k, y - 9 * k, x + 7 * k, y, (104, 74, 58)); l.rect(x - 2.4 * k, y - 8 * k, x + 2.4 * k, y, (150, 172, 122)); l.poly([(x - 2.4 * k, y), (x + 2.4 * k, y), (x + 1.2 * k, y - 3.4 * k), (x - 1.2 * k, y - 3.4 * k)], (216, 202, 168))
+    for u in (-7.6, -3, 2, 6.6): l.rect(x + u * k, y - 9.4 * k, x + (u + 1.1) * k, y + k * .4, wood); l.rect(x + (u + .7) * k, y - 9.4 * k, x + (u + 1.1) * k, y + k * .4, tint(wood, .7))
+    l.rect(x - 8.4 * k, y - 10.4 * k, x + 8.4 * k, y - 8.8 * k, tint(wood, 1.12))
+    for w, h0, h1, top in ((11.4, 10, 13.2, 7), (8.2, 14.4, 18, 3.6)):
+        if h0 > 12: l.rect(x - 5.6 * k, y - 14.8 * k, x + 5.6 * k, y - 13 * k, (222, 204, 168))
+        l.poly([(x - w * k, y - (h0 + .5) * k), (x - (w - .8) * k, y - h0 * k), (x + (w - .8) * k, y - h0 * k), (x + w * k, y - (h0 + .5) * k), (x + top * k, y - h1 * k), (x - top * k, y - h1 * k)], tile); l.poly([(x + w * .3 * k, y - h0 * k), (x + (w - .8) * k, y - h0 * k), (x + w * k, y - (h0 + .5) * k), (x + top * k, y - h1 * k), (x + top * .4 * k, y - h1 * k)], tint(tile, .76)); l.line([(x - top * k, y - h1 * k), (x + top * k, y - h1 * k)], tint(tile, .6), .7 * k)
+    l.onto(im); haze(im, 238, 20, (228, 236, 234), 70); haze(im, 330, 26, (228, 236, 234), 60)
     l = Layer()
-    for x, y, s in ((560, 330, 46), (770, 292, 26), (450, 285, 18)):
-        l.poly([(x - s, y), (x + s, y), (x + s * .7, y + s * .28), (x - s * .75, y + s * .28)], (92, 66, 50)); l.line([(x, y), (x, y - s * 1.2)], (80, 56, 44), s * .05); l.poly([(x + 1, y - s * 1.2), (x + s * .75, y - s * .2), (x + 1, y - s * .12)], (238, 230, 208))
-        l.line([(x - s, y + s * .34), (x + s, y + s * .34)], (228, 238, 238), 1, 150)
-    for _ in range(9): x, y = R(380, 640), R(60, 140); l.line([(x - 7, y - 3), (x, y), (x + 7, y - 4)], (70, 84, 92), 1.2)
+    for x, y, s in ((640, 330, 44), (664, 268, 17), (770, 366, 34)):  # fishing boats, sculled from the stern
+        l.poly([(x - s * 1.3, y - s * .16), (x + s * 1.3, y - s * .2), (x + s * .9, y + s * .2), (x - s * .9, y + s * .2)], (104, 74, 56)); l.poly([(x - s * 1.1, y - s * .1), (x + s * 1.1, y - s * .13), (x + s * .9, y), (x - s * .9, y)], (64, 46, 38)); l.line([(x + s * .5, y), (x + s * 1.5, y - s * .9)], (90, 62, 46), s * .05)
+        l.poly([(x + s * .2, y), (x + s * .62, y), (x + s * .52, y - s * .62), (x + s * .3, y - s * .62)], (80, 92, 112)); l.poly([(x + s * .12, y - s * .68), (x + s * .7, y - s * .68), (x + s * .41, y - s * .94)], (206, 176, 112)); l.line([(x - s, y + s * .26), (x + s, y + s * .26)], (226, 238, 234), 1.2, 150)
+    for _ in range(7): x, y = R(330, 560), R(44, 104); l.line([(x - 7, y - 3), (x, y), (x + 7, y - 4)], (236, 240, 240), 1.4)
     l.onto(im); return im
 
 

@@ -104,18 +104,18 @@ for kind, x, y, s, snow in sorted(art["marks"], key=lambda m: m[2]):
         d.line(up([(x - s * .7, y + 1.5), (x + s * .7, y + 1.5)]), fill=(120, 170, 168, 220), width=S)
 im.paste(top, (0, 0), top)
 
-# the two bridges the World book names: Waves to the mainland, Nagi to Ouza
+# the two bridges the World book names: Waves to the mainland, in stone, and Nagi to Ouza
 top = layer()
 d = ImageDraw.Draw(top)
-for (ax, ay), (bx, by) in (((897, 780), (921, 787)), ((1239, 988), (1266, 1000))):
+for (ax, ay), (bx, by), deck, seam in (((897, 780), (921, 787), (212, 208, 194), (140, 134, 122)), ((1239, 988), (1266, 1000), (196, 104, 66), (120, 58, 38))):
     n = math.hypot(bx - ax, by - ay)
     ox, oy = -(by - ay) / n * 2.4, (bx - ax) / n * 2.4
     d.line(up([(ax, ay + 3), (bx, by + 3)]), fill=(20, 40, 50, 90), width=5 * S)
     d.line(up([(ax, ay), (bx, by)]), fill=INK + (255,), width=round(5.4 * S))
-    d.line(up([(ax, ay), (bx, by)]), fill=(196, 104, 66, 255), width=round(3.4 * S))
+    d.line(up([(ax, ay), (bx, by)]), fill=deck + (255,), width=round(3.4 * S))
     for k in range(1, 8):
         x, y = ax + (bx - ax) * k / 8, ay + (by - ay) * k / 8
-        d.line(up([(x - ox * .7, y - oy * .7), (x + ox * .7, y + oy * .7)]), fill=(120, 58, 38, 255), width=S)
+        d.line(up([(x - ox * .7, y - oy * .7), (x + ox * .7, y + oy * .7)]), fill=seam + (255,), width=S)
 im.paste(top, (0, 0), top)
 
 # compass rose, in open sea

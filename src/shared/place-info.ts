@@ -81,7 +81,7 @@ export const INFO: Record<string, PlaceInfo> = {
   /* ---------- sites ---------- */
   "Tanzaku Quarters": { text: "A lively pleasure town of lantern-lit streets, gambling dens, taverns, food stalls and hot spring resorts, with Tanzaku Castle on the hillside. Merchants, nobles and off-duty shinobi all mix here." },
   "Valley of the End": { text: "A monumental canyon on the northern border of the Land of Fire, where two giant statues face each other. It is remembered as a legendary battleground." },
-  "Great Naruto Bridge": { text: "The great bridge over the sea channel between the Land of Waves and the mainland.", danger: "Sea fog cuts how far you can see." },
+  "Great Naruto Bridge": { text: "A long, wide stone bridge over the sea channel between the Land of Waves and the mainland.", danger: "Sea fog cuts how far you can see." },
   "Tenchi Bridge": { text: "A rickety wooden suspension bridge, hundreds of feet above a roaring gorge and often lost in fog.", danger: "The drop." },
   "Hōzuki Castle": { text: "The Blood Prison: a high-security prison where many villages send their most dangerous rogue ninja.", run: "Kusagakure." },
   "Cemetery of the Mountains": { text: "A desolate mountain valley where the giant bones of ancient beasts jut out of the ground like dead trees." },
