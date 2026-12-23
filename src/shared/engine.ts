@@ -1,5 +1,5 @@
 import { lookup } from "./catalog";
-import { abilitiesOf, conditionsOf, effectiveStats, onPill, recoveryOf, type Ability, type Condition, type Recovery } from "./conditions";
+import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Recovery } from "./conditions";
 import { diceCommand, diceListed, footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
@@ -267,7 +267,6 @@ export interface JutsuView extends Jutsu {
 export interface TrackerView {
   state: TrackerState;
   conditions: Condition[];
-  abilities: Ability[];
   recovery: { options: Recovery[]; rawWound: boolean };
   /** Stats in effect. */
   effective: Partial<Record<Stat, number>>;
@@ -291,5 +290,5 @@ export function buildView(state: TrackerState): TrackerView {
   }
   for (const j of jutsu) if (j.learned && j.cost.mismatch) checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn) checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), abilities: abilitiesOf(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
 }

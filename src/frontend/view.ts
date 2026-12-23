@@ -6,7 +6,7 @@ import { renderMap, type MapUi } from "./map";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
 import type { BackendToFrontend } from "../shared/protocol";
-import { RANKS, STAGES, STATS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type SaveMeta, type Settings } from "../shared/types";
+import { RANKS, STAGES, STATS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings } from "../shared/types";
 
 export type StateMsg = Extract<BackendToFrontend, { type: "nlw:state" }>;
 export const TABS = ["status", "sheet", "jutsu", "map", "world", "saves"] as const;
@@ -26,6 +26,8 @@ export interface Ui {
   /** Folding sections and cards the player has opened or closed, by id. */
   open: Record<string, boolean>;
   size: Size;
+  /** Body part whose wounds show beside the figure. */
+  part: Region | null;
   /** The edit just accepted, for the Undo on its notice. */
   undo: string | null;
   /** Open form: "vitals", "stats", "import", "jutsu:new" or "jutsu:<key>". */
@@ -144,7 +146,7 @@ function vitalsForm(h: Header): string {
 }
 
 function status(msg: StateMsg, ui: Ui): string {
-  const { state, conditions, abilities } = msg.view;
+  const { state, conditions } = msg.view;
   const fresh = state.headerTurn === state.turn;
   const since = (text: string) => {
     const s = state.since[text.toLowerCase()];
@@ -153,10 +155,11 @@ function status(msg: StateMsg, ui: Ui): string {
   const ailing = conditions.filter((c) => !WELL.test(c.name));
   const changes = fresh ? state.changes : [];
   const h = state.header!;
+  const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
+    : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
-    ${head("Body")}${bodyPanel(h, abilities, since)}
-    ${head("Conditions")}${ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-unhurt">Nothing wrong${conditions[0] ? `: ${esc(conditions[0].name.toLowerCase())}` : ""}.</p>`}
+    ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since)}
     ${recovery(msg)}`;
 }
 

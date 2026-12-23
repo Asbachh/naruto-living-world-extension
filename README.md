@@ -4,7 +4,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It r
 
 | Tab | Shows |
 |---|---|
-| Status | HP, chakra and extra pools; the combat panel during a fight; what the last reply changed; a body figure with each wound numbered where it is, how far it has healed and since which day; what the body can still do (hand seals, movement, chakra, senses, fighting) and why not; status tags, flags and HP/chakra thresholds; what rest will recover |
+| Status | HP, chakra and extra pools; the combat panel during a fight; what the last reply changed; a body figure with each wound numbered where it is, how far it has healed and since which day; tap a body part for its own wounds; status tags, flags and HP/chakra thresholds beside it; what rest will recover |
 | Sheet | Style ranks and identity. In Dice Mode (Stat Block Mode), also the eight stats, each one's roll bonus and the latest d20 checks. The mode follows the player's command and stays on until dropped |
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
 | Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. World map, and a village map for Konohagakure. Tap a place for what it's like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |

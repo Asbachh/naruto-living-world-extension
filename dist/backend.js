@@ -2215,30 +2215,6 @@ function effectiveStats(h) {
     return [s, slow && (s === "Tai" || s === "Spd") ? Math.max(0, v - 0.5) : v];
   }));
 }
-function abilitiesOf(h) {
-  if (!h)
-    return [];
-  const has = (re) => h.statuses.some((s) => re.test(s.name));
-  const share = (p) => p?.max ? p.now / p.max : 1;
-  const [hp, ck] = [share(h.hp), share(h.chakra)];
-  const raw = h.wounds.filter((w) => w.tag === "Raw");
-  const arms = new Set(raw.flatMap((w) => w.regions).filter((r) => r.endsWith("arm")));
-  const sight = h.pools.find((p) => /^sight$/i.test(p.name));
-  const judge = (name, no, slow) => {
-    const pick = (list) => list.filter(([on]) => on).map(([, why]) => why);
-    const [stops, hinders] = [pick(no), pick(slow)];
-    return stops.length ? { name, level: "no", why: stops } : { name, level: hinders.length ? "slow" : "ok", why: hinders };
-  };
-  const down = [!!h.hp?.max && h.hp.now <= 0, "unconscious"];
-  const oneHand = arms.size === 1 && (h.stats.Seals ?? 0) < 4;
-  return [
-    judge("Hand seals", [down, [has(/paraly/i), "paralysed"], [has(/bound/i), "bound"], [arms.size === 2 || oneHand, "raw arm wound"]], [[raw.length > 0, "raw wound"], [ck < 0.25, "tremors"]]),
-    judge("Movement", [down, [has(/paraly/i), "paralysed"], [has(/bound/i), "bound"]], [[raw.length > 0, "raw wound"], [hp < 0.25, "body slowing"]]),
-    judge("Chakra", [down, [!!h.chakra?.max && h.chakra.now <= 0, "none left"], [has(/chakra.?seal/i), "sealed"]], [[ck < 0.1, "close to collapse"], [ck >= 0.1 && ck < 0.25, "running low"]]),
-    judge("Senses", [down, [has(/genjutsu/i), "genjutsu"], [has(/blind/i) || !!sight && sight.now <= 0, "blind"]], [[!!sight && sight.now > 0 && sight.now <= 3, "failing sight"], [ck < 0.25, "blurred vision"]]),
-    judge("Fighting", [down], [[h.wounds.some((w) => w.tag === "Raw" || w.tag === "Treated"), "unhealed wounds"]])
-  ];
-}
 function recoveryOf(h) {
   if (!h?.hp)
     return { options: [], rawWound: false };
@@ -2781,7 +2757,7 @@ function buildView(state) {
       checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn)
     checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), abilities: abilitiesOf(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
 }
 
 // src/shared/prompt.ts

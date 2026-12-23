@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { abilitiesOf, conditionsOf, statsOn } from "../src/shared/conditions";
-import { spotOf } from "../src/frontend/body";
+import { conditionsOf, statsOn } from "../src/shared/conditions";
+import { bodyPanel, spotOf } from "../src/frontend/body";
 import { lookup, search } from "../src/shared/catalog";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
@@ -279,17 +279,13 @@ describe("map", () => {
 });
 
 describe("body", () => {
-  const can = (o: Parameters<typeof reply>[0]) => Object.fromEntries(abilitiesOf(run(START, reply(o)).header).map((a) => [a.name, a.level]));
-  const well = { hp: "100/100", ck: "120/120" };
-  test("abilities follow the card's injury, status and threshold rules", () => {
-    expect(new Set(Object.values(can({ ...well, tags: "[healthy]" })))).toEqual(new Set(["ok"]));
-    expect(can({ ...well, tags: "[injury: deep cut on left forearm — Raw]" })).toEqual({ "Hand seals": "no", Movement: "slow", Chakra: "ok", Senses: "ok", Fighting: "slow" });
-    expect(can({ ...well, tags: "[injury: cracked ribs — Treated]" })).toEqual({ "Hand seals": "ok", Movement: "ok", Chakra: "ok", Senses: "ok", Fighting: "slow" });
-    expect(can({ ...well, tags: "[injury: burned thigh — Medical-Healed]" }).Fighting).toBe("ok");
-    expect(can({ ...well, tags: "[status: Paralysis — toxin, until it wears off]" })).toMatchObject({ "Hand seals": "no", Movement: "no", Chakra: "ok" });
-    expect(can({ ...well, tags: "[status: Chakra-Sealed — Gentle Fist, hours]" })).toMatchObject({ Chakra: "no", Movement: "ok" });
-    expect(can({ ...well, ck: "20/120" })).toMatchObject({ "Hand seals": "slow", Chakra: "slow", Senses: "slow" });
-    expect(new Set(Object.values(can({ hp: "0/100", ck: "120/120" })))).toEqual(new Set(["no"]));
+  test("picking a body part narrows the wounds to it and keeps their numbers", () => {
+    const h = run(START, reply({ tags: "[injury: cracked ribs — Treated] [injury: deep cut on left forearm — Raw]" })).header!;
+    const nums = (part: Parameters<typeof bodyPanel>[2]) => [...bodyPanel(h, "", part, () => "").matchAll(/nlw-num \w+">(\d+)/g)].map((m) => m[1]);
+    expect(nums(null)).toEqual(["1", "2"]);
+    expect(nums("larm")).toEqual(["2"]);
+    expect(nums("head")).toEqual([]);
+    expect(bodyPanel(h, "", "head", () => "")).toContain("No wounds here.");
   });
   test("each reply's changes are listed, and a condition keeps its first day", () => {
     const cut = (tag: string) => `[injury: deep cut on left forearm — ${tag}]`;

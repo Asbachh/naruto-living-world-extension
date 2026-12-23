@@ -1,4 +1,4 @@
-import { WOUND_RULES, type Ability } from "../shared/conditions";
+import { WOUND_RULES } from "../shared/conditions";
 import type { Header, Region, Wound } from "../shared/types";
 import { btn, esc } from "./html";
 
@@ -29,25 +29,24 @@ export function spotOf(text: string, region: Region): [number, number] {
   return [right ? 120 - x : x, y];
 }
 
-function figure(wounds: Wound[]): string {
+function figure(wounds: Wound[], picked: Region | null): string {
   const worst = (r: Region) => (["Raw", "Treated", "Permanent", "Medical-Healed"] as const).find((t) => wounds.some((w) => w.tag === t && w.regions.includes(r)));
   const parts = (Object.keys(SHAPES) as Region[]).map((r) => {
     const t = worst(r);
-    return `<g class="part ${t ? WOUND_CLASS[t] : ""}"><title>${REGION_NAME[r]}: ${t ?? "unhurt"}</title>${SHAPES[r]}</g>`;
+    return `<g class="part ${t ? WOUND_CLASS[t] : ""}" data-part="${r}" role="button" tabindex="0" aria-pressed="${r === picked}" aria-label="${REGION_NAME[r]}: ${t ?? "unhurt"}"><title>${REGION_NAME[r]}: ${t ?? "unhurt"}</title>${SHAPES[r]}</g>`;
   }).join("");
+  // Wider than the limbs, so a thumb can hit them; it lies under the parts.
+  const reach = (Object.keys(SHAPES) as Region[]).map((r) => `<g class="reach" data-part="${r}">${SHAPES[r]}</g>`).join("");
   const taken: Array<[number, number]> = [];
   const dots = wounds.flatMap((w, i) => w.regions.map((r) => {
     let [x, y] = spotOf(w.text, r);
     while (taken.some(([a, b]) => Math.hypot(a - x, b - y) < 14)) y += 14;
     taken.push([x, y]);
-    return `<g class="dot ${WOUND_CLASS[w.tag]}" transform="translate(${x} ${y})"><circle r="7.5"/><text y="3.8" text-anchor="middle">${i + 1}</text></g>`;
+    return `<g class="dot ${WOUND_CLASS[w.tag]}" data-part="${r}" transform="translate(${x} ${y})"><circle r="7.5"/><text y="3.8" text-anchor="middle">${i + 1}</text></g>`;
   })).join("");
-  return `<svg viewBox="8 0 104 220" role="img" aria-label="${esc(wounds.length ? wounds.map((w, i) => `${i + 1}: ${w.text}, ${w.tag}`).join("; ") : "Body, no wounds")}">
-    ${parts}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
+  return `<svg viewBox="8 0 104 220" role="group" aria-label="Body. Pick a part to see its wounds">
+    ${reach}${parts}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
 }
-
-const LEVEL = { ok: "Fine", slow: "Impaired", no: "Can't" } as const;
-const ability = (a: Ability) => `<li class="${a.level}"><span>${a.name}</span><b>${LEVEL[a.level]}</b>${a.why.length ? `<small>${esc(a.why.join(", "))}</small>` : ""}</li>`;
 
 const STEPS = ["Raw", "Treated", "Healed"];
 function wound(w: Wound, i: number, since: string): string {
@@ -62,7 +61,10 @@ function wound(w: Wound, i: number, since: string): string {
     <div class="nlw-small">${WOUND_RULES[w.tag]}.${next ? ` ${next}` : ""}${w.regions.length ? "" : ` <span class="nlw-dim">The header doesn't say where.</span>`}</div></div>${w.tag === "Raw" ? btn("say", "Treat", { text: `I get my wound treated: ${w.text}.` }) : ""}</li>`;
 }
 
-export function bodyPanel(h: Header, abilities: Ability[], since: (text: string) => string): string {
-  return `<div class="nlw-body">${figure(h.wounds)}<ul class="nlw-can" aria-label="What you can do">${abilities.map(ability).join("")}</ul></div>
-    ${h.wounds.length ? `<ol class="nlw-wounds">${h.wounds.map((w, i) => wound(w, i, since(w.text))).join("")}</ol>` : `<p class="nlw-unhurt">No wounds.</p>`}`;
+/** The figure beside `aside` with every wound below. A picked part's wounds take the place of both. */
+export function bodyPanel(h: Header, aside: string, picked: Region | null, since: (text: string) => string): string {
+  const list = h.wounds.map((w, i) => ({ w, i })).filter(({ w }) => !picked || w.regions.includes(picked));
+  const wounds = list.length ? `<ol class="nlw-wounds">${list.map(({ w, i }) => wound(w, i, since(w.text))).join("")}</ol>` : "";
+  if (picked) aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
+  return `<div class="nlw-body">${figure(h.wounds, picked)}<div>${aside}</div></div>${picked ? "" : wounds || `<p class="nlw-unhurt">No wounds.</p>`}`;
 }

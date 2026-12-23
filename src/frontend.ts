@@ -4,7 +4,7 @@ import { applyView, clampView, freePictures, goTo, layerOf, searchResults, viewO
 import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
-import { STATS, type Settings } from "./shared/types";
+import { STATS, type Region, type Settings } from "./shared/types";
 
 const UI_KEY = "naruto_living_world.ui.v1";
 const OPEN: Record<Size, { width: number; height: number }> = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
@@ -46,7 +46,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, undo: null, editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -157,7 +157,7 @@ export function setup(ctx: SpindleFrontendContext) {
       last = null;
       viewTurn = undefined;
       pending = false;
-      Object.assign(ui, { editing: null, notice: "", confirming: null, filter: "", map: { layer: null, view: null, pick: null } });
+      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { layer: null, view: null, pick: null } });
       message = chatId ? "Loading…" : "Open a chat to see your shinobi.";
       paint();
     }
@@ -270,7 +270,16 @@ export function setup(ctx: SpindleFrontendContext) {
     send({ type: "nlw:edit", chatId, lines });
   }
 
+  /** Show a body part's wounds beside the figure; picking it again brings the conditions back. */
+  function pickPart(part: Region): void {
+    ui.part = ui.part === part ? null : part;
+    paint();
+    shell.querySelector<SVGGElement>(`.part[data-part="${part}"]`)?.focus({ preventScroll: true });
+  }
+
   const onClick = (e: Event) => {
+    const part = (e.target as HTMLElement).closest<SVGGElement>("[data-part]");
+    if (part) return pickPart(part.dataset.part as Region);
     const spot = (e.target as HTMLElement).closest<SVGGElement>("[data-place]");
     if (spot) return void (dragged < 4 && pickPlace(spot.dataset.place!));
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
@@ -289,6 +298,7 @@ export function setup(ctx: SpindleFrontendContext) {
         paint();
         shell.querySelector(".nlw-scroll")!.scrollTop = scrolls[ui.tab] ?? 0;
         return shell.querySelector<HTMLElement>(`[role=tab][data-tab="${ui.tab}"]`)?.focus();
+      case "part.all": ui.part = null; return paint();
       case "size":
         ui.size = b.dataset.size as Size;
         return collapse(false);
@@ -396,6 +406,11 @@ export function setup(ctx: SpindleFrontendContext) {
     if (spot && (key === "Enter" || key === " ")) {
       e.preventDefault();
       return pickPlace(spot.dataset.place!);
+    }
+    const part = (e.target as Element).closest<SVGGElement>("[data-part]");
+    if (part && (key === "Enter" || key === " ")) {
+      e.preventDefault();
+      return pickPart(part.dataset.part as Region);
     }
     if ((e.target as Element).matches("[role=tab]") && (key === "ArrowRight" || key === "ArrowLeft")) {
       const to = TABS[(TABS.indexOf(ui.tab) + (key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
