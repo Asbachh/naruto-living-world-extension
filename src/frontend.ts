@@ -1,6 +1,6 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
-import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, VIEW, viewOf, type MapInfo, type MapUi } from "./frontend/map";
+import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, viewOf, type MapInfo, type MapUi } from "./frontend/map";
 import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
@@ -109,12 +109,9 @@ export function setup(ctx: SpindleFrontendContext) {
   function pickPlace(name: string): void {
     const info = mapInfo();
     if (!info) return;
-    const view = viewOf(info, ui.map); // don't jump when the pick repaints
+    const view = viewOf(info, ui.map); // the part of the map to come back to
     const to = goTo(ui.map.layer, name, view);
-    if (to.layer !== ui.map.layer || VIEW[name]) return openMap(to.layer !== ui.map.layer ? to : { ...ui.map, view, pick: name });
-    Object.assign(ui.map, { view, pick: ui.map.pick === name ? null : name });
-    paint();
-    focusPlace(name);
+    openMap(to.layer !== ui.map.layer ? to : { ...ui.map, view, pick: name });
   }
   const focusPlace = (name: string) =>
     [...shell.querySelectorAll<SVGGElement>("[data-place]")].find((g) => g.dataset.place === name)?.focus({ preventScroll: true });

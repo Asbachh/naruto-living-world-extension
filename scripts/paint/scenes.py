@@ -32,20 +32,31 @@ class Layer:
         self.im = Image.new("RGBA", BIG, (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.im)
 
-    def poly(self, pts, c, a=255): self.d.polygon(up(pts), fill=c + (a,))
-    def line(self, pts, c, w, a=255): self.d.line(up(pts), fill=c + (a,), width=max(1, round(w * S)), joint="curve")
-    def oval(self, x, y, rx, ry, c, a=255): self.d.ellipse([(x - rx) * S, (y - ry) * S, (x + rx) * S, (y + ry) * S], fill=c + (a,))
-    def rect(self, x0, y0, x1, y1, c, a=255): self.d.rectangle([x0 * S, y0 * S, x1 * S, y1 * S], fill=c + (a,))
+    def _put(self, shape, pts, pad, c, a, **how):
+        """Solid paint goes straight on; thin paint is blended with what the layer already holds."""
+        if a >= 255:
+            getattr(self.d, shape)(pts, fill=c + (255,), **how); return
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        x0, y0 = max(0, int(min(xs) - pad)), max(0, int(min(ys) - pad))
+        x1, y1 = min(BIG[0], int(max(xs) + pad) + 1), min(BIG[1], int(max(ys) + pad) + 1)
+        if x1 <= x0 or y1 <= y0: return
+        thin = Image.new("RGBA", (x1 - x0, y1 - y0), c + (0,))
+        getattr(ImageDraw.Draw(thin), shape)([(x - x0, y - y0) for x, y in pts], fill=c + (a,), **how)
+        self.im.alpha_composite(thin, (x0, y0))
+
+    def poly(self, pts, c, a=255): self._put("polygon", up(pts), 1, c, a)
+    def line(self, pts, c, w, a=255): w = max(1, round(w * S)); self._put("line", up(pts), w, c, a, width=w, joint="curve")
+    def oval(self, x, y, rx, ry, c, a=255): self._put("ellipse", up([(x - rx, y - ry), (x + rx, y + ry)]), 1, c, a)
+    def rect(self, x0, y0, x1, y1, c, a=255): self._put("rectangle", up([(x0, y0), (x1, y1)]), 1, c, a)
 
     def onto(self, im, blur=0):
-        l = self.im
-        if blur:  # colour spreads with its edge, not with black
-            a = l.getchannel("A").filter(ImageFilter.GaussianBlur(blur * S))
-            base = Image.new("RGBA", BIG, (0, 0, 0, 0)); base.paste(l.filter(ImageFilter.GaussianBlur(blur * S)))
-            r, g, b, _ = base.split()
-            safe = lambda ch: ImageChops.add(ch, Image.new("L", BIG, 0))
-            l = Image.merge("RGBA", (safe(r), safe(g), safe(b), a))
-        im.paste(l, (0, 0), l)
+        if not blur:
+            im.paste(self.im, (0, 0), self.im); return
+        soft = ImageFilter.GaussianBlur(blur * S)
+        a = self.im.getchannel("A")
+        colour = Image.composite(self.im.convert("RGB"), Image.new("RGB", BIG), a).filter(soft)
+        behind = ImageChops.multiply(im, Image.merge("RGB", [ImageChops.invert(a.filter(soft))] * 3))
+        im.paste(ImageChops.add(colour, behind))
 
 
 def ragged(y, rough, seed, n=9):
@@ -383,9 +394,16 @@ def waves():
 
 
 ALL = dict(ame=ame, valley=valley, bridge=bridge, death=death, iron=iron, tanzaku=tanzaku, waves=waves)
-for name in sys.argv[2:] or ALL:
-    random.seed(name)
-    im = grain(ALL[name]()).resize((W, H), Image.LANCZOS)
-    im.save(WORK / f"{name}.png")
-    im.save(WORK / f"{name}.webp", quality=66, method=6)
-    print(name, (WORK / f"{name}.webp").stat().st_size // 1024, "KB")
+
+
+def paint(scenes):
+    for name in sys.argv[2:] or scenes:
+        random.seed(name)
+        im = grain(scenes[name]()).resize((W, H), Image.LANCZOS)
+        im.save(WORK / f"{name}.png")
+        im.save(WORK / f"{name}.avif", quality=48, speed=5, max_threads=1)
+        print(name, (WORK / f"{name}.avif").stat().st_size // 1024, "KB")
+
+
+if __name__ == "__main__":
+    paint(ALL)

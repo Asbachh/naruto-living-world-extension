@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { VIEW } from "../src/frontend/map";
+import { VIEW } from "../src/frontend/views";
 import { INFO } from "../src/shared/place-info";
-import { PLACES, searchPlaces, within } from "../src/shared/places";
+import { PLACES, searchPlaces, VILLAGE, within } from "../src/shared/places";
 
 const all = Object.values(PLACES).flat().map((p) => p.name);
 
@@ -16,8 +16,11 @@ test("info gives away no story events", () => {
   expect(Object.entries(INFO).filter(([, i]) => spoiler.test(Object.values(i).join(" "))).map(([n]) => n)).toEqual([]);
 });
 
-test("every painted view belongs to a place", () => {
-  expect(Object.keys(VIEW).filter((n) => !all.includes(n))).toEqual([]);
+test("every place has a picture or a map of its own, and no picture is used twice", () => {
+  const maps: string[] = Object.values(VILLAGE);
+  expect(all.filter((n) => !VIEW[n] && !maps.includes(n))).toEqual([]);
+  expect(Object.keys(VIEW).filter((n) => !all.includes(n) || maps.includes(n))).toEqual([]);
+  expect(new Set(Object.values(VIEW)).size).toBe(Object.keys(VIEW).length);
 });
 
 test("a scene counts for every place it is in", () => {

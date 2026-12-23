@@ -4,11 +4,9 @@
  *
  *     bun scripts/paint/villages.ts <work folder> [suna|kiri|iwa|kumo]
  */
-const [work, only] = process.argv.slice(2);
-export {};
-const W = 1400, H = 1300;
-type RGB = [number, number, number];
-type P = [number, number];
+const [work, ...only] = process.argv.slice(2);
+export type RGB = [number, number, number];
+export type P = [number, number];
 
 const hash = (x: number, y: number, s: number) => {
   let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177);
@@ -16,7 +14,7 @@ const hash = (x: number, y: number, s: number) => {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 const ease = (t: number) => t * t * (3 - 2 * t);
-const noise = (x: number, y: number, s: number) => {
+export const noise = (x: number, y: number, s: number) => {
   const a = Math.floor(x), b = Math.floor(y), u = ease(x - a), v = ease(y - b);
   return (hash(a, b, s) * (1 - u) + hash(a + 1, b, s) * u) * (1 - v) + (hash(a, b + 1, s) * (1 - u) + hash(a + 1, b + 1, s) * u) * v;
 };
@@ -26,12 +24,12 @@ const octaves = (shape: (v: number) => number) => (x: number, y: number, s: numb
   for (let i = 0; i < n; i++) { [x, y] = [(x * .8 - y * .6) * (i ? 2.03 : 1), (x * .6 + y * .8) * (i ? 2.03 : 1)]; t += k * shape(noise(x, y, s + i)); k /= 2; }
   return t;
 };
-const fbm = octaves((v) => v);
-const ridge = octaves((v) => 1 - Math.abs(2 * v - 1));
-const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const step = (a: number, b: number, v: number) => ease(clamp((v - a) / (b - a)));
-const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const toLine = (pts: P[], x: number, y: number) => {
+export const fbm = octaves((v) => v);
+export const ridge = octaves((v) => 1 - Math.abs(2 * v - 1));
+export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const step = (a: number, b: number, v: number) => ease(clamp((v - a) / (b - a)));
+export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const toLine = (pts: P[], x: number, y: number) => {
   let best = 1e9;
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!, dx = bx - ax, dy = by - ay;
@@ -42,12 +40,12 @@ const toLine = (pts: P[], x: number, y: number) => {
 };
 
 /** Corners cut twice, for water that bends. */
-const bend = (pts: P[]): P[] => {
+export const bend = (pts: P[]): P[] => {
   for (let n = 0; n < 3; n++) pts = [pts[0]!, ...pts.slice(1).flatMap((b, i): P[] => { const a = pts[i]!; return [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]]; }), pts.at(-1)!];
   return pts;
 };
 
-interface Village {
+export interface Village {
   height(x: number, y: number): number;
   colour(x: number, y: number, h: number, slope: number): RGB;
   /** Where houses may stand. */
@@ -207,9 +205,11 @@ const kumo = (): Village => {
 };
 
 const all: Record<string, () => Village> = { suna, kiri, iwa, kumo };
-for (const [name, make] of Object.entries(all)) {
-  if (only && only !== name) continue;
-  const v = make(), h = new Float32Array(W * H);
+if (import.meta.main) for (const [name, make] of Object.entries(all)) if (!only.length || only.includes(name)) await paint(name, make(), 1400, 1300);
+
+/** Works out the height of every point, lights it, and writes what the Python half needs. */
+export async function paint(name: string, v: Village, W: number, H: number): Promise<void> {
+  const h = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) h[y * W + x] = v.height(x, y);
   const rgb = new Uint8Array(W * H * 3), mask = new Uint8Array(W * H), wet = new Uint8Array(W * H), fog = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

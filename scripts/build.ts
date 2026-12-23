@@ -4,7 +4,7 @@ import type { BunPlugin } from "bun";
 const pictures: BunPlugin = {
   name: "pictures",
   setup(build) {
-    build.onLoad({ filter: /\.webp$/ }, async ({ path }) => ({ loader: "js", contents: `export default "data:image/webp;base64,${Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64")}"` }));
+    build.onLoad({ filter: /\.(webp|avif)$/ }, async ({ path }) => ({ loader: "js", contents: `export default "data:image/${path.slice(-4)};base64,${Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64")}"` }));
   },
 };
 for (const [entry, target] of [["src/backend.ts", "bun"], ["src/frontend.ts", "browser"]] as const) {

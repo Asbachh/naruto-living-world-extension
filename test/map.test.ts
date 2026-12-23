@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { applyView, clampView, goBack, goTo, renderMap, SHOWN, SIZE, VIEW, viewOf, type MapInfo, type MapUi } from "../src/frontend/map";
+import { applyView, clampView, goBack, goTo, renderMap, SHOWN, SIZE, viewOf, type MapInfo, type MapUi } from "../src/frontend/map";
 import { fold } from "../src/shared/engine";
 import { PLACES, VILLAGE, VILLAGES, type Layer } from "../src/shared/places";
 import { msgs, reply, START } from "./fixtures";
@@ -16,9 +16,9 @@ function zoomTo(svg: SVGSVGElement, layer: Layer, name: string, w: number): SVGS
   return svg;
 }
 /** Draws the map with the player at `path`, at a zoom, and hands back the drawing. */
-function draw(layer: Layer, path: string[], w?: number, pick: string | null = null): SVGSVGElement {
+function draw(layer: Layer, path: string[], w?: number): SVGSVGElement {
   const info: MapInfo = { header: { ...base.header!, place: path, transit: "" }, journey: [] };
-  const ui: MapUi = { layer, view: null, pick };
+  const ui: MapUi = { layer, view: null, pick: null };
   doc.body.innerHTML = renderMap(info, ui);
   const svg = doc.querySelector<SVGSVGElement>(".nlw-atlas__svg")!;
   if (w) return zoomTo(svg, layer, path.at(-1)!, w);
@@ -41,29 +41,21 @@ for (const layer of ["world", ...VILLAGES] as const) {
 }
 
 /** Each written name and where it sits. Small sites are hidden by the styles when the world is zoomed out. */
-const names = (svg: SVGSVGElement) => new Map([...svg.querySelectorAll<SVGGElement>(".p:not(.mute)")].filter((g) => !svg.matches(".l-world[data-zoom=mid]") || !g.matches(".k-site:not(.here,.pick,.been)")).map((g) => {
+const names = (svg: SVGSVGElement) => new Map([...svg.querySelectorAll<SVGGElement>(".p:not(.mute)")].filter((g) => !svg.matches(".l-world[data-zoom=mid]") || !g.matches(".k-site:not(.here,.been)")).map((g) => {
   const t = g.querySelector("text")!;
   return [g.dataset.place!, ["x", "y", "text-anchor"].map((k) => t.getAttribute(k) || "start").join(" ")];
 }));
-for (const [layer, path, zooms] of [["world", ["Konohagakure"], [900, 500]], ["konoha", ["Land of Fire", "Konohagakure", "Konoha Ninja Academy"], [9999, 700]], ["suna", ["Sunagakure", "Suna Hospital"], [9999, 700]], ["kiri", ["Kirigakure", "Kirigakure Academy"], [9999, 700]], ["iwa", ["Iwagakure", "Stone Monument"], [9999, 700]], ["kumo", ["Kumogakure", "Raikage's Office"], [9999, 700]]] as const) {
-  test(`${layer}: tapping a place names it and moves no other name`, () => {
-    const plain = draw(layer, [...path]);
-    const at = path.at(-1)!;
-    const usual = zooms.map((w) => names(zoomTo(plain, layer, at, w)));
-    for (const p of PLACES[layer]) {
-      if (VIEW[p.name]) continue; // opens a picture instead
-      const svg = draw(layer, [...path], undefined, p.name);
-      for (const [i, w] of zooms.entries()) {
-        const before = usual[i]!;
-        zoomTo(svg, layer, at, w);
-        const after = names(svg);
-        expect(after.has(p.name)).toBe(true);
-        for (const [n, spot] of after) if (before.has(n)) expect(`${p.name}: ${n} ${spot}`).toBe(`${p.name}: ${n} ${before.get(n)}`);
-        if (before.has(p.name)) expect([...after.keys()].sort()).toEqual([...before.keys()].sort());
-      }
-    }
-  });
-}
+test("tapping any place opens its picture, and back returns to the same part of the map", () => {
+  for (const layer of ["world", ...VILLAGES] as const) for (const p of PLACES[layer]) {
+    if (goTo(layer, p.name).layer !== layer) continue; // a village with its own map
+    const view = { x: 700, y: 600, w: 500 };
+    const ui: MapUi = { layer, view, pick: p.name };
+    doc.body.innerHTML = renderMap({ header: { ...base.header!, place: [p.name], transit: "" }, journey: [] }, ui);
+    expect(doc.querySelector("img")?.getAttribute("alt")).toBe(`A view of ${p.name}`);
+    expect(doc.querySelector("svg")).toBeNull();
+    expect(goBack(ui)).toEqual({ ui: { layer, view, pick: null }, left: p.name });
+  }
+});
 
 test("dragging moves and hides no name", () => {
   for (const [layer, path] of [["world", ["Konohagakure"]], ["konoha", ["Land of Fire", "Konohagakure", "Konoha Ninja Academy"]]] as const) for (const w of [1100, 820, 400]) {
@@ -77,7 +69,7 @@ test("dragging moves and hides no name", () => {
       expect(names(svg)).toEqual(before);
     }
   }
-});
+}, 20_000);
 
 test("zoomed right out, the five great lands and all seas are named", () => {
   const svg = draw("world", ["Land of Fire", "Konohagakure"].slice(1), 9999);

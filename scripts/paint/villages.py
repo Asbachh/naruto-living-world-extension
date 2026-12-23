@@ -13,8 +13,15 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 WORK = Path(sys.argv[1])
-W, H, S = 1400, 1300, 3
-BIG, OUT = (W * S, H * S), (1680, 1560)
+S = 3
+
+
+def canvas(w, h, out):
+    global W, H, BIG, OUT
+    W, H, BIG, OUT = w, h, (w * S, h * S), out
+
+
+canvas(1400, 1300, (1680, 1560))
 INK = (46, 34, 26)
 tint = lambda c, k: tuple(max(0, min(255, round(v * k))) for v in c)
 blend = lambda a, b, t: tuple(round(x + (y - x) * t) for x, y in zip(a, b))
@@ -231,8 +238,8 @@ class Town:
         self.im = Image.composite(self.im, Image.blend(self.im, Image.new("RGB", BIG, (24, 20, 20)), .38), edge.filter(ImageFilter.GaussianBlur(12)).resize(BIG, Image.BICUBIC))
         im = self.im.resize(OUT, Image.LANCZOS)
         im.save(WORK / f"{self.name}.png")
-        im.save(WORK / f"{self.name}.webp", quality=56, method=6)
-        print(self.name, (WORK / f"{self.name}.webp").stat().st_size // 1024, "KB")
+        im.save(WORK / f"{self.name}.avif", quality=45, speed=5, max_threads=1)
+        print(self.name, (WORK / f"{self.name}.avif").stat().st_size // 1024, "KB")
 
 
 def box(x, y, w, l, a):
@@ -529,5 +536,6 @@ def kumo():
     t.save()
 
 
-for name in sys.argv[2:] or ["suna", "kiri", "iwa", "kumo"]:
-    {"suna": suna, "kiri": kiri, "iwa": iwa, "kumo": kumo}[name]()
+if __name__ == "__main__":
+    for name in sys.argv[2:] or ["suna", "kiri", "iwa", "kumo"]:
+        {"suna": suna, "kiri": kiri, "iwa": iwa, "kumo": kumo}[name]()

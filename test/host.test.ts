@@ -200,7 +200,9 @@ describe("window", () => {
     expect(root.querySelector(".nlw-atlas__about").textContent).toContain("about 3 days at shinobi pace");
     await click('[data-act="map.in"]');
     await click('[data-place="Suna Hospital"]');
-    expect(root.querySelector('.p.pick').getAttribute('data-place')).toBe('Suna Hospital');
+    expect(root.querySelector('.nlw-atlas__view').getAttribute('alt')).toBe('A view of Suna Hospital');
+    await click('[data-act="map.back"]');
+    expect(root.querySelector('.nlw-atlas__svg').getAttribute('data-shows')).toBe('suna');
     await click('[data-act="map.back"]');
     expect(root.querySelector('.nlw-atlas__svg').getAttribute('data-shows')).toBe('world');
     await click('[data-place="Konohagakure"]');
