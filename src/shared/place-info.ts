@@ -134,4 +134,20 @@ export const INFO: Record<string, PlaceInfo> = {
   "Training Ground 7": { text: "A quiet riverside meadow by a pine forest, with three weathered logs for target practice." },
   "Forest of Death": { text: "Training Ground 44: a round, ten-kilometre reserve of enormous trees behind a locked fence with 44 numbered gates. A tower stands at the centre.", rules: "Locked, and used for the Chūnin Exams.", danger: "Giant leeches, centipedes and serpents, flesh-eating plants, and no rescue." },
   "Nara Clan Forest": { text: "A large forest on the outskirts where the Nara raise deer, whose antlers go into their medicines.", run: "The Nara clan.", rules: "No one outside the clan may enter without permission." },
+
+  /* ---------- inside the other great villages ---------- */
+  "Kazekage's Office": { text: "The large round citadel at the centre of the village, with rows of windows, a flat tiled roof and the character for wind on its side. The council chamber holds statues of past Kazekage.", run: "The Kazekage.", rules: "The council chamber is sacred: no violence inside." },
+  "Suna Hospital": { text: "A large domed building in the middle of the village, with a small clinic, an operating room and a store of medicinal herbs." },
+  "Suna Greenhouse": { text: "A large glass building with a climate of its own, where rare medicinal herbs grow that would never survive the desert. The hospital's medics use it freely." },
+  "Suna Aviary": { text: "Where the village's messenger hawks rest and deliver. Their messages are sealed so that only the right person can read them." },
+  "Eye of the Sand": { text: "The only way in on foot: a narrow natural cleft through the cliffs, heavily guarded.", danger: "Snipers cover the whole length of it." },
+  "Mizukage's Office": { text: "The widest and largest of the village's round buildings, at its centre, with the character for water on the front. The office looks out over the village.", run: "The Mizukage." },
+  "Kirigakure Academy": { text: "Where students train to become shinobi. Its sword training is considered more advanced than Konoha's, and part of it is done while walking on water." },
+  "Memorial Park": { text: "A park at the edge of a cliff, with the village's Memorial Stone." },
+  "Kirigakure Sealing Chamber": { text: "A great stone temple in a forest clearing. A central staircase leads up to its doorway, two towers stand on top, and rings of standing stones surround an altar inside." },
+  "Kirigakure Harbor": { text: "Fog-bound docks where boats come in to the canals. Flat-bottomed skiffs carry people through the village from here." },
+  "Tsuchikage's Office": { text: "The seat of the Tsuchikage. Like the rest of the village's halls, it is cut from the natural stone.", run: "The Tsuchikage." },
+  "Stone Monument": { text: "The symbol of the village, as the Hokage Rock is of Konoha: a plain, smooth stone on an intricate pedestal, standing in a pool full of similar stones." },
+  "Raikage's Office": { text: "A large blue building on the tallest peak, with the character for lightning on the front and open balconies over the sea of clouds.", run: "The Raikage." },
+  "Kumogakure Training Grounds": { text: "Open-air conditioning grounds, boxing gyms and sword dojos. Physical discipline is a point of pride here." },
 };

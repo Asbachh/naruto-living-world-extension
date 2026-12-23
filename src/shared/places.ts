@@ -1,8 +1,13 @@
 /**
  * Places on the map, spelled as the V0.5.2 World book spells them. Positions
- * are pixels of the source maps: 2100×1757 for the world, 1409×1336 for Konoha.
+ * are pixels of the maps: 2100×1757 for the world, 1409×1336 for Konoha and
+ * 1400×1300 for the other four villages, whose layouts are our own. There only
+ * what the book pins down (the middle, the tallest peak) counts as exact.
  */
-export type Layer = "world" | "konoha";
+/** Hidden villages with a map of their own, by the name the ◆ line uses. */
+export const VILLAGE = { konoha: "Konohagakure", suna: "Sunagakure", kiri: "Kirigakure", iwa: "Iwagakure", kumo: "Kumogakure" } as const;
+export type Layer = "world" | keyof typeof VILLAGE;
+export const VILLAGES = Object.keys(VILLAGE) as Array<keyof typeof VILLAGE>;
 export interface Place {
   name: string;
   x: number;
@@ -66,6 +71,22 @@ export const PLACES: Record<Layer, Place[]> = {
       ["Training Ground 3", 1325, 335, "Bell Test Field|Memorial Stone", true], ["Training Ground 7", 1330, 455, "Three Logs", true], ["Forest of Death", 1300, 110, "Training Ground 44|44th Training", true], ["Nara Clan Forest", 1225, 1085, "Nara Forest", true],
     ]),
   ],
+  suna: [
+    ...list("great", [["Kazekage's Office", 700, 600, "Kazekage Office|Kazekage Residence|Citadel|Council Chamber"], ["Suna Hospital", 868, 590, "Hospital"]]),
+    ...list("site", [["Suna Greenhouse", 985, 716, "Greenhouse", true], ["Suna Aviary", 980, 372, "Aviary", true], ["Eye of the Sand", 700, 1018, "Suna no Me|Village Gate|Main Gate", true]]),
+  ],
+  kiri: [
+    ...list("great", [["Mizukage's Office", 700, 738, "Mizukage Office|Mizukage Residence"], ["Kirigakure Academy", 560, 325, "Kiri Academy|Academy", true]]),
+    ...list("site", [["Memorial Park", 1176, 622, "Memorial Stone", true], ["Kirigakure Sealing Chamber", 1120, 1078, "Sealing Chamber", true], ["Kirigakure Harbor", 296, 600, "Harbour|Harbor|Docks", true]]),
+  ],
+  iwa: [
+    ...list("great", [["Tsuchikage's Office", 712, 318, "Tsuchikage Office|Tsuchikage Residence", true]]),
+    ...list("site", [["Stone Monument", 702, 566, "Ishi no Ishi", true]]),
+  ],
+  kumo: [
+    ...list("great", [["Raikage's Office", 705, 550, "Raikage Office|Raikage Tower|Raikage Residence"]]),
+    ...list("site", [["Kumogakure Training Grounds", 945, 704, "Training Grounds|Conditioning Grounds|Kenjutsu Dojo|Boxing Gym", true]]),
+  ],
 };
 
 const plain = (s: string) => ` ${s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
@@ -77,11 +98,16 @@ export const findPlace = (layer: Layer, text: string): Place | null => {
   return INDEX[layer].find((e) => t.includes(e.key))?.p ?? null;
 };
 
+/** Where a map's part of a ◆ path begins, or -1: a village's shops and districts only count when the scene is in that village. */
+function start(layer: Layer, path: string[]): number {
+  if (layer === "world") return 0;
+  return path.findIndex((s) => findPlace("world", s)?.name === VILLAGE[layer]) + 1 || -1;
+}
+
 /** Finest step of a ◆ path that is on this map. `exact` is false when only a larger area is known. */
 export function locate(layer: Layer, path: string[]): { place: Place; exact: boolean } | null {
-  // Konoha's shops and districts only count when the scene is in Konoha.
-  const from = layer === "konoha" ? path.findIndex((s) => findPlace("world", s)?.name === "Konohagakure") + 1 : 0;
-  if (layer === "konoha" && from === 0) return null;
+  const from = start(layer, path);
+  if (from < 0) return null;
   for (let i = path.length - 1; i >= from; i--) {
     const place = findPlace(layer, path[i]!);
     if (place) return { place, exact: i === path.length - 1 };
@@ -91,12 +117,12 @@ export function locate(layer: Layer, path: string[]): { place: Place; exact: boo
 
 /** Every marked place a ◆ path names, largest first: at Ichiraku you are also in Konohagakure and the Land of Fire. */
 export function within(layer: Layer, path: string[]): Place[] {
-  const from = layer === "konoha" ? path.findIndex((s) => findPlace("world", s)?.name === "Konohagakure") + 1 : 0;
-  if (layer === "konoha" && from === 0) return [];
+  const from = start(layer, path);
+  if (from < 0) return [];
   return [...new Set(path.slice(from).flatMap((s) => findPlace(layer, s) ?? []))];
 }
 
-/** Places on both maps whose name, or another name for them, matches; names that start with the words come first. */
+/** Places on every map whose name, or another name for them, matches; names that start with the words come first. */
 export function searchPlaces(words: string): Array<{ layer: Layer; place: Place }> {
   const q = plain(words).trim();
   if (!q) return [];

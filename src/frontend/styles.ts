@@ -186,7 +186,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 
 /* map: marks sit in .s groups that undo the zoom, so they stay readable */
 .nlw-atlas{position:relative;box-sizing:content-box;margin-bottom:8px;border:2px solid #784a18;border-radius:4px;overflow:hidden;background:#8fb0b4;box-shadow:inset 0 0 0 1px var(--gold)}
-.nlw-atlas__svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;background:#2a5f72}.nlw-atlas__svg:active{cursor:grabbing}.nlw-atlas__svg.l-konoha{background:#2c4a20}
+.nlw-atlas__svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;background:#2a5f72}.nlw-atlas__svg:active{cursor:grabbing}.nlw-atlas__svg.l-konoha{background:#2c4a20}.nlw-atlas__svg.l-suna{background:#c08a50}.nlw-atlas__svg.l-kiri{background:#3c5a58}.nlw-atlas__svg.l-iwa{background:#5a5248}.nlw-atlas__svg.l-kumo{background:#c3d0de}
 .nlw-atlas__svg path,.nlw-atlas__svg polyline,.nlw-atlas__svg line{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .nlw-atlas .border{fill:none;stroke:#3a2412;stroke-opacity:.6;stroke-width:1.2;stroke-dasharray:5 4}
 .nlw-atlas .sea{pointer-events:none}.nlw-atlas .sea text{font-size:14px;font-style:italic;letter-spacing:.12em;fill:#d9ecec;stroke:#1d4a5a;stroke-width:2.5px}
@@ -204,10 +204,10 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-atlas .l-world[data-zoom=mid] .k-site:not(.here,.pick,.been){display:none}
 .nlw-atlas .me{pointer-events:none}.nlw-atlas .me path{fill:var(--red);stroke:#fff6e8;stroke-width:1.5}.nlw-atlas .me circle{fill:var(--gold-hi)}
 .nlw-atlas__tools{position:absolute;bottom:6px;right:6px;display:grid;gap:4px}.nlw-atlas__tools .nlw-btn{width:32px;height:32px;padding:0;font-size:17px;line-height:1}
-.nlw-atlas__bar{position:relative;display:flex;gap:6px;margin-bottom:9px}.nlw-atlas__bar .nlw-segs{flex:1.5;margin:0;grid-template-columns:auto auto}.nlw-atlas__bar .nlw-seg{padding:0 6px;font-size:13px}.nlw-atlas__bar input{flex:1;min-width:0;width:auto}
+.nlw-atlas__bar{position:relative;display:grid;gap:6px;margin-bottom:9px}.nlw-atlas__bar .nlw-segs{margin:0;grid-template-columns:repeat(6,1fr)}.nlw-atlas__bar .nlw-seg{padding:0 2px;font-size:13px}.nlw-atlas__bar input{flex:1;min-width:0;width:auto}
 .nlw-atlas__found{position:absolute;z-index:2;top:100%;right:0;left:0;margin-top:3px;border:1px solid #784a18;border-radius:4px;background:var(--paper);box-shadow:0 4px 12px rgba(30,16,6,.45)}.nlw-atlas__found:empty{display:none}
 .nlw-atlas__found button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:5px 10px;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);font:13px Georgia,serif;text-align:left;cursor:pointer}.nlw-atlas__found button:hover{background:#f3e3b8}.nlw-atlas__found button span{color:var(--ink-2)}.nlw-atlas__found p{margin:0;padding:8px 10px}
-.nlw-atlas__about p{margin:5px 0;line-height:1.45}.nlw-atlas__about .nlw-btn{justify-self:start;margin-top:6px}
+.nlw-atlas__view{display:block;width:calc(100% + 20px);height:auto;margin:-6px -10px 6px;aspect-ratio:9/4;border-bottom:1px solid #9e7a38}.nlw-atlas__about p{margin:5px 0;line-height:1.45}.nlw-atlas__about .nlw-btn{justify-self:start;margin-top:6px}
 .nlw-links{display:flex;flex-wrap:wrap;gap:3px 12px}.nlw-link{padding:2px 0;border:0;background:none;color:#8a3a12;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.nlw-link:hover{color:#d95328}
 .nlw-atlas__about{display:grid;gap:1px;margin-bottom:8px;padding:6px 10px;border:1px solid #9e7a38;border-left:4px solid var(--red);background:var(--paper)}.nlw-atlas__about b{font-size:14.5px}
 

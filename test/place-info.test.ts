@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
+import { VIEW } from "../src/frontend/map";
 import { INFO } from "../src/shared/place-info";
 import { PLACES, searchPlaces, within } from "../src/shared/places";
 
-const all = [...PLACES.world, ...PLACES.konoha].map((p) => p.name);
+const all = Object.values(PLACES).flat().map((p) => p.name);
 
 test("every place has info, except the few the World book doesn't describe", () => {
   expect(all.filter((n) => !INFO[n])).toEqual(["Otafuku Gai", "Keishi", "Higurashi Weaponry", "Konoha Travel Supplies"]);
@@ -15,6 +16,10 @@ test("info gives away no story events", () => {
   expect(Object.entries(INFO).filter(([, i]) => spoiler.test(Object.values(i).join(" "))).map(([n]) => n)).toEqual([]);
 });
 
+test("every painted view belongs to a place", () => {
+  expect(Object.keys(VIEW).filter((n) => !all.includes(n))).toEqual([]);
+});
+
 test("a scene counts for every place it is in", () => {
   const path = ["Land of Fire", "Konohagakure", "Market District", "Ichiraku Ramen"];
   expect(within("world", path).map((p) => p.name)).toEqual(["Land of Fire", "Konohagakure"]);
@@ -22,13 +27,14 @@ test("a scene counts for every place it is in", () => {
   expect(within("konoha", ["Land of Fire", "Tanzaku Quarters", "Market District"])).toEqual([]);
 });
 
-test("search finds places on both maps by any of their names", () => {
+test("search finds places on every map by any of their names", () => {
   const first = (q: string) => searchPlaces(q)[0]?.place.name;
   expect(first("ichi")).toBe("Ichiraku Ramen");
   expect(first("hidden sand")).toBe("Sunagakure");
   expect(first("hyuga")).toBe("Hyūga Compound");
   expect(first("waves")).toBe("Land of Waves");
   expect(first("training ground 44")).toBe("Forest of Death");
+  expect(first("raikage")).toBe("Raikage's Office");
   expect(searchPlaces("  ")).toEqual([]);
   expect(searchPlaces("zzz")).toEqual([]);
 });

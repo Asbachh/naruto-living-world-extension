@@ -1,30 +1,47 @@
 import { INFO } from "../shared/place-info";
-import { locate, findPlace, PLACES, searchPlaces, TRAVEL, within, type Layer, type Place } from "../shared/places";
+import { locate, findPlace, PLACES, searchPlaces, TRAVEL, VILLAGE, VILLAGES, within, type Layer, type Place } from "../shared/places";
 import type { Header, Stop } from "../shared/types";
+import ameArt from "./art/ame.webp";
+import bridgeArt from "./art/bridge.webp";
+import deathArt from "./art/death.webp";
+import ironArt from "./art/iron.webp";
+import iwaArt from "./art/iwa.webp";
+import kiriArt from "./art/kiri.webp";
 import konohaArt from "./art/konoha.webp";
+import kumoArt from "./art/kumo.webp";
+import sunaArt from "./art/suna.webp";
+import tanzakuArt from "./art/tanzaku.webp";
+import valleyArt from "./art/valley.webp";
+import wavesArt from "./art/waves.webp";
 import worldArt from "./art/world.webp";
 import { BORDERS } from "./map-data";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const SIZE: Record<Layer, { w: number; h: number }> = { world: { w: 2100, h: 1757 }, konoha: { w: 1409, h: 1336 } };
+const OURS = { w: 1400, h: 1300 };
+export const SIZE: Record<Layer, { w: number; h: number }> = { world: { w: 2100, h: 1757 }, konoha: { w: 1409, h: 1336 }, suna: OURS, kiri: OURS, iwa: OURS, kumo: OURS };
 /** The part shown: inside the source map's frame, so land runs off the edge instead of stopping short. */
-const SHOWN: Record<Layer, { x: number; y: number; w: number; h: number }> = { world: { x: 38, y: 38, w: 2024, h: 1680 }, konoha: { x: 0, y: 0, w: 1409, h: 1336 } };
-const NAME: Record<Layer, string> = { world: "World", konoha: "Konohagakure" };
+export const SHOWN = Object.fromEntries((Object.keys(SIZE) as Layer[]).map((l) => [l, l === "world" ? { x: 38, y: 38, w: 2024, h: 1680 } : { x: 0, y: 0, ...SIZE[l] }])) as Record<Layer, { x: number; y: number; w: number; h: number }>;
+const NAME: Record<Layer, string> = { world: "World", ...VILLAGE };
+/** Short names, so all six fit across a phone. */
+const TAB: Record<Layer, string> = { world: "World", konoha: "Leaf", suna: "Sand", kiri: "Mist", iwa: "Stone", kumo: "Cloud" };
+const ART: Record<Layer, string> = { world: worldArt, konoha: konohaArt, suna: sunaArt, kiri: kiriArt, iwa: iwaArt, kumo: kumoArt };
+/** Views of places that have no map of their own. */
+export const VIEW: Record<string, string> = { Amegakure: ameArt, "Valley of the End": valleyArt, "Great Naruto Bridge": bridgeArt, "Forest of Death": deathArt, "Land of Iron": ironArt, "Tanzaku Quarters": tanzakuArt, "Land of Waves": wavesArt };
 
 /** One address per picture, so repainting the window doesn't handle a megabyte of text. */
-const pictures: Partial<Record<Layer, string>> = {};
-function picture(layer: Layer): string {
-  const data = layer === "world" ? worldArt : konohaArt;
-  if (pictures[layer]) return pictures[layer];
+const pictures = new Map<string, string>();
+function picture(data: string): string {
+  const known = pictures.get(data);
+  if (known) return known;
   const body = data.match(/^data:image\/webp;base64,(.+)$/s)?.[1];
   if (!body) return data;
-  return (pictures[layer] = URL.createObjectURL(new Blob([Uint8Array.from(atob(body), (c) => c.charCodeAt(0))], { type: "image/webp" })));
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(body), (c) => c.charCodeAt(0))], { type: "image/webp" }));
+  pictures.set(data, url);
+  return url;
 }
 export function freePictures(): void {
-  for (const l of Object.keys(pictures) as Layer[]) {
-    URL.revokeObjectURL(pictures[l]!);
-    delete pictures[l];
-  }
+  for (const url of pictures.values()) URL.revokeObjectURL(url);
+  pictures.clear();
 }
 
 const SEAS: Array<[string, number, number]> = [["Hokubu Ocean", 1590, 240], ["Kaijuu Ocean", 1650, 860], ["Kanashii Ocean", 1060, 1190], ["Nanmen Ocean", 390, 1550], ["Kaizoku Sea", 1290, 610]];
@@ -42,7 +59,7 @@ export interface MapUi {
 export interface MapInfo { header: Header; journey: Stop[] }
 
 const here = (i: MapInfo, layer: Layer) => locate(layer, i.header.place);
-export const layerOf = (i: MapInfo, ui: MapUi): Layer => ui.layer ?? (here(i, "konoha") ? "konoha" : "world");
+export const layerOf = (i: MapInfo, ui: MapUi): Layer => ui.layer ?? VILLAGES.find((v) => here(i, v)) ?? "world";
 
 /** Both ends of "[In Transit: A → B]". */
 function road(i: MapInfo): [Place, Place] | null {
@@ -50,7 +67,8 @@ function road(i: MapInfo): [Place, Place] | null {
   return a && b && a !== b ? [a, b] : null;
 }
 
-const START: Record<Layer, number> = { world: 820, konoha: 1409 };
+/** How much is in view at first: part of the world, or a whole village. */
+const START = Object.fromEntries((Object.keys(SIZE) as Layer[]).map((l) => [l, l === "world" ? 820 : SIZE[l].w])) as Record<Layer, number>;
 const MIN = 220;
 
 export function clampView(layer: Layer, v: { x: number; y: number; w: number }) {
@@ -84,7 +102,7 @@ export function applyView(svg: SVGSVGElement, v: { x: number; y: number; w: numb
   // Names are laid out against the whole map, never the part in view, so dragging can't move or hide one.
   if (svg.dataset.unit === String(unit)) return;
   svg.dataset.unit = String(unit);
-  const s = SHOWN[svg.classList.contains("l-world") ? "world" : "konoha"];
+  const s = SHOWN[svg.dataset.shows as Layer];
   declutter(svg, unit, { left: s.x / unit, right: (s.x + s.w) / unit, bottom: (s.y + s.h) / unit }, v.w >= s.w);
 }
 
@@ -164,7 +182,7 @@ function svg(i: MapInfo, ui: MapUi): string {
   const at = here(i, layer)?.place ?? null;
   const steps = trail(i, layer);
   const been = new Set(i.journey.flatMap((s) => within(layer, s.path)));
-  const base = `<image href="${picture(layer)}" width="${SIZE[layer].w}" height="${SIZE[layer].h}" preserveAspectRatio="none"/>`
+  const base = `<image href="${picture(ART[layer])}" width="${SIZE[layer].w}" height="${SIZE[layer].h}" preserveAspectRatio="none"/>`
     + (layer === "world" ? `<path class="border" d="${BORDERS}"/>${SEAS.map(([n, x, y]) => `<g class="sea" data-name="${n}" data-x="${x}" data-y="${y}" transform="translate(${x} ${y})"><g class="s"><text text-anchor="middle" y="4">${n}</text></g></g>`).join("")}` : "");
   const way = layer === "world" ? road(i) : null;
   const line = steps.length > 1 ? `${["trail under", "trail"].map((c) => `<polyline class="${c}" points="${steps.map((s) => `${s.place.x},${s.place.y}`).join(" ")}"/>`).join("")}` : "";
@@ -172,7 +190,7 @@ function svg(i: MapInfo, ui: MapUi): string {
   const me = at ?? (way ? { x: (way[0].x + way[1].x) / 2, y: (way[0].y + way[1].y) / 2 } : null);
   // Drawn last, so your own place and the one you tapped sit on top.
   const order = [...PLACES[layer]].sort((a, b) => Number(a === at || a.name === ui.pick) - Number(b === at || b.name === ui.pick));
-  return `<svg class="nlw-atlas__svg l-${layer}" role="group" aria-label="Map: ${NAME[layer]}">${base}${line}${going}
+  return `<svg class="nlw-atlas__svg l-${layer}" data-shows="${layer}" role="group" aria-label="Map: ${NAME[layer]}">${base}${line}${going}
     ${order.map((p) => mark(p, layer, `${been.has(p) ? "been" : ""}${p === at || way?.includes(p) ? " here" : ""}${p.name === ui.pick ? " pick" : ""}`)).join("")}
     ${me ? `<g class="me" data-x="${me.x}" data-y="${me.y}" transform="translate(${me.x} ${me.y})"><g class="s"><path d="M0 -2C-9 -14 -12 -18 -12 -25a12 12 0 0 1 24 0c0 7-3 11-12 23z"/><circle cy="-25" r="5"/></g></g>` : ""}</svg>`;
 }
@@ -193,12 +211,16 @@ function about(i: MapInfo, layer: Layer, name: string): string {
   const go = (names: string[], to: Layer = layer) => names.map((n) => `<button type="button" class="nlw-link" data-act="map.go" data-layer="${to}" data-name="${esc(n)}">${esc(n)}</button>`).join("");
   const links = (label: string, html: string) => (html ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v nlw-links">${html}</span></div>` : "");
   const parent = Object.keys(INFO).filter((n) => INFO[n]!.inside?.includes(p.name));
-  const near = layer === "konoha" ? PLACES.konoha.filter((x) => x !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3).map((x) => x.name) : [];
-  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
+  const near = layer !== "world" ? PLACES[layer].filter((x) => x !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3).map((x) => x.name) : [];
+  const map = layer === "world" ? VILLAGES.find((v) => VILLAGE[v] === p.name) : undefined;
+  // A village shows the middle of its own map; other places a painted view, where there is one.
+  const view = map ? `<svg class="nlw-atlas__view" viewBox="0 ${SIZE[map].h * .27} ${SIZE[map].w} ${SIZE[map].w * 4 / 9}" aria-hidden="true"><image href="${picture(ART[map])}" width="${SIZE[map].w}" height="${SIZE[map].h}" preserveAspectRatio="none"/></svg>`
+    : VIEW[p.name] ? `<img class="nlw-atlas__view" src="${picture(VIEW[p.name]!)}" width="900" height="400" alt="">` : "";
+  return `<div class="nlw-atlas__about" role="status">${view}<b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
     <p>${esc(info?.text ?? "The World book doesn't describe this place.")}</p>
     ${row("Run by", info?.run)}${row("Prices", info?.prices)}${row("Rules", info?.rules)}${row("Dangers", info?.danger)}
     ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}
-    ${p.name === "Konohagakure" ? `<button type="button" class="nlw-btn" data-act="map.layer" data-layer="konoha">Open the village map</button>` : ""}</div>`;
+    ${map ? `<button type="button" class="nlw-btn" data-act="map.layer" data-layer="${map}">Open the village map</button>` : ""}</div>`;
 }
 
 /** The place's map, centred on it and open. */
@@ -210,7 +232,7 @@ export function goTo(layer: Layer, name: string): MapUi {
 export function searchResults(query: string): string {
   if (!query.trim()) return "";
   const found = searchPlaces(query).slice(0, 7);
-  return found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(place.name)}</b><span>${layer === "konoha" ? "in Konohagakure" : ""}</span></button>`).join("")
+  return found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(place.name)}</b><span>${layer === "world" ? "" : `in ${NAME[layer]}`}</span></button>`).join("")
     || `<p>No place by that name is on the maps.</p>`;
 }
 
@@ -219,13 +241,13 @@ export function renderMap(i: MapInfo, ui: MapUi): string {
   const h = i.header;
   const found = here(i, layer);
   const step = (act: string, label: string, text: string) => `<button type="button" class="nlw-btn" data-act="${act}" aria-label="${label}" title="${label}">${text}</button>`;
-  const seg = (l: Layer) => `<button type="button" class="nlw-seg" data-act="map.layer" data-layer="${l}" aria-pressed="${layer === l}">${NAME[l]}</button>`;
+  const seg = (l: Layer) => `<button type="button" class="nlw-seg" data-act="map.layer" data-layer="${l}" aria-pressed="${layer === l}" aria-label="${NAME[l]}" title="${NAME[l]}">${TAB[l]}</button>`;
   const finest = h.place.at(-1) ?? "";
   const note = h.transit ? (layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "")
-    : !found ? (layer === "konoha" ? (here(i, "world")?.place.name === "Konohagakure" ? `${finest} isn't marked on this map.` : "You're not in Konohagakure.") : finest ? `${finest} isn't marked on this map.` : "")
+    : !found ? (layer !== "world" ? (here(i, "world")?.place.name === VILLAGE[layer] ? `${finest} isn't marked on this map.` : `You're not in ${VILLAGE[layer]}.`) : finest ? `${finest} isn't marked on this map.` : "")
     : found.exact ? "" : `${finest} isn't marked, so the pin shows ${found.place.name}.`;
   const stops = [...i.journey].reverse().slice(0, 30);
-  return `<div class="nlw-atlas__bar"><div class="nlw-segs">${seg("world")}${seg("konoha")}</div>
+  return `<div class="nlw-atlas__bar"><div class="nlw-segs">${(Object.keys(SIZE) as Layer[]).map(seg).join("")}</div>
       <input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
       <div class="nlw-atlas__found">${searchResults(ui.query ?? "")}</div></div>
     <div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>

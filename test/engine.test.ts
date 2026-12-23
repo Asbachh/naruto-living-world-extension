@@ -9,7 +9,7 @@ import { renderTracker } from "../src/shared/prompt";
 import { chakraMax, costOf } from "../src/shared/rules";
 import { buildSave, RESUME } from "../src/shared/save";
 import { parseCombat, parseRecord } from "../src/shared/records";
-import { locate, PLACES, TRAVEL } from "../src/shared/places";
+import { locate, PLACES, TRAVEL, VILLAGE, VILLAGES, type Layer } from "../src/shared/places";
 import { COMBAT, header, msgs, reply, START } from "./fixtures";
 
 const run = (...t: string[]) => fold(msgs(...t)).state;
@@ -228,7 +228,7 @@ describe("saves", () => {
 });
 
 describe("map", () => {
-  const spot = (layer: "world" | "konoha", line: string) => { const r = locate(layer, line.split(" → ")); return r && [r.place.name, r.exact]; };
+  const spot = (layer: Layer, line: string) => { const r = locate(layer, line.split(" → ")); return r && [r.place.name, r.exact]; };
   const at = (day: number, line: string) => reply({ day }).replace(/^◆.*$/m, `◆ ${line}`);
   test("places the finest step of the ◆ line that is marked", () => {
     expect(spot("world", "Land of Fire → Konohagakure → Training Ground 3")).toEqual(["Konohagakure", false]);
@@ -268,7 +268,10 @@ describe("map", () => {
   });
   test("every marked place finds itself, and every travel time has a place", () => {
     for (const p of PLACES.world) expect(locate("world", [p.name])?.place.name).toBe(p.name);
-    for (const p of PLACES.konoha) expect(locate("konoha", ["Konohagakure", p.name])?.place.name).toBe(p.name);
+    for (const v of VILLAGES) for (const p of PLACES[v]) expect(locate(v, [VILLAGE[v], p.name])?.place.name).toBe(p.name);
+    // one village's office is never found on another's map
+    expect(spot("suna", "Land of Water → Kirigakure → Mizukage's Office")).toBeNull();
+    expect(spot("kiri", "Land of Water → Kirigakure → Mizukage's Office → Waiting Area")).toEqual(["Mizukage's Office", false]);
     for (const n of Object.keys(TRAVEL)) expect(PLACES.world.some((p) => p.name === n)).toBe(true);
   });
   test("the journey keeps each move once, and a reroll takes it back", () => {

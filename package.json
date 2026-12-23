@@ -1,13 +1,13 @@
 {
   "name": "naruto-living-world",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "bun scripts/build.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "paint": "bun scripts/paint/world.ts art && python scripts/paint/finish.py art && python scripts/paint/konoha.py art",
+    "paint": "bun scripts/paint/world.ts art && python scripts/paint/finish.py art && python scripts/paint/konoha.py art && bun scripts/paint/villages.ts art && python scripts/paint/villages.py art && python scripts/paint/scenes.py art",
     "catalog": "python -I scripts/build-catalog.py"
   },
   "devDependencies": {

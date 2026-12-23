@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { applyView, clampView, renderMap, viewOf, type MapInfo, type MapUi } from "../src/frontend/map";
+import { applyView, clampView, layerOf, renderMap, SHOWN, SIZE, viewOf, type MapInfo, type MapUi } from "../src/frontend/map";
 import { fold } from "../src/shared/engine";
-import { PLACES, type Layer } from "../src/shared/places";
+import { PLACES, VILLAGE, VILLAGES, type Layer } from "../src/shared/places";
 import { msgs, reply, START } from "./fixtures";
 
 const base = fold(msgs(START, reply())).state;
@@ -26,11 +26,11 @@ function draw(layer: Layer, path: string[], w?: number, pick: string | null = nu
   return svg;
 }
 
-for (const layer of ["world", "konoha"] as const) {
+for (const layer of ["world", ...VILLAGES] as const) {
   test(`${layer}: where you are is named at every zoom`, () => {
     const unnamed: string[] = [];
     for (const p of PLACES[layer]) {
-      const svg = draw(layer, layer === "world" ? [p.name] : ["Land of Fire", "Konohagakure", p.name]);
+      const svg = draw(layer, layer === "world" ? [p.name] : [VILLAGE[layer], p.name]);
       for (const w of [9999, 900, 300]) {
         const g = zoomTo(svg, layer, p.name, w).querySelector(".here");
         if (!g || g.classList.contains("mute")) unnamed.push(`${p.name} at ${w}`);
@@ -45,7 +45,7 @@ const names = (svg: SVGSVGElement) => new Map([...svg.querySelectorAll<SVGGEleme
   const t = g.querySelector("text")!;
   return [g.dataset.place!, ["x", "y", "text-anchor"].map((k) => t.getAttribute(k) || "start").join(" ")];
 }));
-for (const [layer, path, zooms] of [["world", ["Konohagakure"], [900, 500]], ["konoha", ["Land of Fire", "Konohagakure", "Konoha Ninja Academy"], [9999, 700]]] as const) {
+for (const [layer, path, zooms] of [["world", ["Konohagakure"], [900, 500]], ["konoha", ["Land of Fire", "Konohagakure", "Konoha Ninja Academy"], [9999, 700]], ["suna", ["Sunagakure", "Suna Hospital"], [9999, 700]], ["kiri", ["Kirigakure", "Kirigakure Academy"], [9999, 700]], ["iwa", ["Iwagakure", "Stone Monument"], [9999, 700]], ["kumo", ["Kumogakure", "Raikage's Office"], [9999, 700]]] as const) {
   test(`${layer}: tapping a place names it and moves no other name`, () => {
     const plain = draw(layer, [...path]);
     const at = path.at(-1)!;
@@ -84,11 +84,20 @@ test("zoomed right out, the five great lands and all seas are named", () => {
   expect(muted).toEqual([]);
 });
 
+test("at rest, every place in the small villages is named and the scene opens its village", () => {
+  for (const v of VILLAGES.filter((x) => x !== "konoha")) {
+    const home = PLACES[v][0]!.name;
+    expect([...draw(v, [VILLAGE[v], home]).querySelectorAll<SVGGElement>(".mute")].map((g) => g.dataset.place)).toEqual([]);
+    expect(layerOf({ header: { ...base.header!, place: [VILLAGE[v], home], transit: "" }, journey: [] }, { layer: null, view: null, pick: null })).toBe(v);
+  }
+});
+
 test("the view never leaves the painting", () => {
-  for (const [layer, wide, tall] of [["world", 2100, 1757], ["konoha", 1409, 1336]] as const)
+  for (const layer of ["world", ...VILLAGES] as const)
     for (const w of [100, 600, 9999]) for (const x of [-500, 700, 5000]) for (const y of [-500, 700, 5000]) {
       const v = clampView(layer, { x, y, w });
-      const h = v.w * (layer === "world" ? 1680 / 2024 : 1336 / 1409);
+      const { w: wide, h: tall } = SIZE[layer];
+      const h = (v.w * SHOWN[layer].h) / SHOWN[layer].w;
       expect(v.x - v.w / 2).toBeGreaterThanOrEqual(-0.01);
       expect(v.y - h / 2).toBeGreaterThanOrEqual(-0.01);
       expect(v.x + v.w / 2).toBeLessThanOrEqual(wide + 0.01);
