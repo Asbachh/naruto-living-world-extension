@@ -105,26 +105,26 @@ var STYLES = `
 .nlw-pows{display:grid;gap:10px}
 .nlw-pow{overflow:hidden;padding-bottom:8px;border:1.5px solid var(--gold);border-radius:4px;background:#1d110c;color:#f3e6c6;font-size:12.5px}
 .nlw-art{display:block;width:100%;background:radial-gradient(ellipse at 50% 80%,#4a1d12,#160b09 72%)}
-.p-eyes .nlw-art{background:radial-gradient(ellipse at 50% 50%,#3a2019,#120908 76%)}.p-sage .nlw-art{background:radial-gradient(ellipse at 50% 50%,#33401c,#10140a 76%)}.p-gates .nlw-art{background:linear-gradient(180deg,#17201c,#0b0f0e)}
+.p-eyes .nlw-art{background:radial-gradient(ellipse at 50% 50%,#3a2019,#120908 76%)}.p-sage .nlw-art{background:radial-gradient(ellipse at 50% 50%,#33401c,#10140a 76%)}.p-gates .nlw-art{background:radial-gradient(ellipse at 18% 60%,#241510,#090605 70%)}
 .nlw-pow__t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 10px 0;border-top:1px solid var(--gold)}
 .nlw .nlw-pow__t h4{margin:0;color:#f7cf60;font-size:15px;line-height:1.3}.nlw-pow__t span{flex:none;color:#ffb48a;font-weight:700}
 .nlw .nlw-pow p{margin:4px 10px 0}
 .nlw-pow__m{display:flex;align-items:center;gap:8px;margin:5px 10px 0;font-variant-numeric:lining-nums tabular-nums}.nlw-pow__m b{color:var(--gold-hi)}
 .nlw-pow__bar{flex:1;height:10px;padding:1px;border:1px solid #8a7846;border-radius:2px;background:#0a0d10}.nlw-pow__bar i{display:block;height:100%;background:linear-gradient(180deg,#ffd08a,#f07a22 45%,#a8380c)}.p-sage .nlw-pow__bar i{background:linear-gradient(180deg,#fff0a8,#e9b62c 45%,#9a6a0c)}
 .nlw-pips{display:flex;flex:1;gap:3px}.nlw-pips i{flex:1;max-width:34px;height:9px;border:1px solid #8a7846;border-radius:2px;background:#0a0d10}.nlw-pips i.on{border-color:#ff9d8c;background:#d5301f}
-.nlw-art .glow{filter:drop-shadow(0 0 3px #ffb060)}.nlw-art .halo{fill:var(--glow);opacity:.3;filter:blur(16px)}
-.nlw-art.dim>g{filter:blur(1.6px) saturate(.45)}
-.nlw-art.asleep>g:not(:last-child){filter:brightness(.42) saturate(.5)}.nlw-art.asleep .halo{opacity:.1}
+.nlw-art .halo{fill:var(--glow);opacity:.34;filter:blur(20px)}.nlw-beast{background:#0a0605}.nlw-beast .hd{filter:brightness(.74) contrast(1.12) drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 55%,transparent))}.nlw-beast .eyes{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 60%,#ff6a30))}.nlw-beast .embers{fill:color-mix(in srgb,var(--glow) 60%,#ffd9a0)}
+.nlw-eyes .cast{opacity:.34;filter:blur(9px)}.nlw-eyes .lit{filter:drop-shadow(0 0 3px rgba(255,90,60,.55))}.nlw-eyes.dim .look{filter:blur(1.6px) saturate(.4)}
+.nlw-beast.asleep .hd{filter:brightness(.3) saturate(.6)}.nlw-beast.asleep .halo{opacity:.16}.nlw-beast.asleep .embers{opacity:.2}.nlw-beast.asleep .eyes{opacity:.8}.nlw-beast .cage{fill:#2e230f}.nlw-beast .cage .hi{fill:#7d6630}
 .nlw-gates .aura,.nlw-body .aura{fill:var(--glow);stroke:var(--glow);stroke-width:11;stroke-linejoin:round;opacity:.6;filter:blur(5px)}
-.nlw-gates .man{fill:#d8c596;stroke:#2a1c10;stroke-width:1.5}.nlw-gates .man.red{fill:#d9543f}
-.nlw-gates circle{fill:#4d4536;stroke:#14100a;stroke-width:1.2}.nlw-gates circle.on{fill:#fff6d0;stroke:var(--glow);stroke-width:2.4}
-.nlw-gates .door{fill:#4a4336}.nlw-gates .door rect{fill:#14110d}.nlw-gates .door text{fill:#8d8168;font:700 19px Georgia,serif}.nlw-gates .door .en{font-size:11px;fill:#a4977a}
-.nlw-gates .door.on{fill:#c8402c}.nlw-gates .door.on rect{fill:var(--glow)}.nlw-gates .door.on text{fill:#160b05}.nlw-gates .door.on .en{fill:#fff0cf}
-.nlw-curse .halo{opacity:.75;filter:blur(7px)}
+.nlw-gates .man{fill:url(#nlw-man);stroke:var(--glow);stroke-width:1.1;stroke-opacity:.75}.nlw-gates .steam{opacity:.42;filter:blur(3.5px)}
+.nlw-gates circle{fill:#2b211a;stroke:#6e5b45;stroke-width:1}.nlw-gates circle.on{fill:#fffbe6;stroke:none}.nlw-gates circle.burn{fill:var(--glow);stroke:none;opacity:.75;filter:blur(2.5px)}
+.nlw-gates .spill{fill:var(--glow);opacity:.42;filter:blur(8px)}.nlw-gates .door text{fill:#8d8168;font:700 18px Georgia,serif}.nlw-gates .door .en{font-size:11px;fill:#a4977a}
+.nlw-gates .door.on text{fill:#1a0705}.nlw-gates .door.on .en{fill:#fff0cf}
+.nlw-curse .halo{opacity:.7;filter:blur(13px)}.nlw-curse .spread{filter:drop-shadow(0 0 2px var(--glow))}
 .nlw-body.beast{--glow:#f0641c}.nlw-body.b1{--glow:#d8a04a}.nlw-body.b2{--glow:#3a9cff}.nlw-body.sage{--glow:#f0b42c}.nlw-body.g1{--glow:#d9b04a}.nlw-body.g3{--glow:#ff5a3c}.nlw-body.g6{--glow:#2fc858}.nlw-body.g7{--glow:#2f98ff}.nlw-body.g8{--glow:#f01c10}.nlw-body.curse{--glow:#7d5a9c}
 .nlw-body svg{overflow:visible}.nlw-body .aura,.nlw-body .marks{pointer-events:none}.nlw-body .marks{fill:#1a0a0c}.nlw-body .marks .more{display:none}.nlw-body.m2 .marks .more{display:inline}
-@media (prefers-reduced-motion:no-preference){.nlw-art .spin{animation:nlw-spin 16s linear infinite}.nlw-art .tail.lit{animation:nlw-sway 5s ease-in-out infinite alternate}.nlw-gates .aura,.nlw-body .aura,.nlw-curse .halo{animation:nlw-aura 1.8s ease-in-out infinite alternate}}
-@keyframes nlw-spin{to{transform:rotate(-360deg)}}@keyframes nlw-sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}@keyframes nlw-aura{from{opacity:.35}}
+@media (prefers-reduced-motion:no-preference){.nlw-eyes .cast{animation:nlw-cast 3s ease-in-out infinite alternate}.nlw-gates .aura,.nlw-body .aura,.nlw-curse .halo{animation:nlw-aura 1.8s ease-in-out infinite alternate}}
+@keyframes nlw-cast{from{opacity:.2}}@keyframes nlw-aura{from{opacity:.35}}
 
 /* body */
 .nlw-body{display:grid;grid-template-columns:minmax(112px,38%) minmax(0,1fr);gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:radial-gradient(circle at 19% 46%,#fffaf0,var(--paper) 45%)}
@@ -1407,63 +1407,291 @@ function powersOf(h) {
   };
 }
 
-// src/frontend/powers.ts
+// src/frontend/draw.ts
 var n1 = (n) => n.toFixed(1);
 var turn = (deg, inner) => `<g transform="rotate(${deg})">${inner}</g>`;
 var ring = (times, inner, from = 0) => Array.from({ length: times }, (_, i) => turn(from + 360 / times * i, inner)).join("");
 var mirror = (inner) => `${inner}<g transform="scale(-1 1)">${inner}</g>`;
 var path = (d, fill, more = "") => `<path d="${d}" fill="${fill}"${more}/>`;
-var ink = (d, color, width = 2) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-var plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-var num = (n) => n.toLocaleString("en-US");
-var NIGHT = "#140303";
-var TOMOE = `<g transform="translate(0 -14.5)"><circle r="4.1" fill="${NIGHT}"/>${path("M-4.1 .2C-4.6-5 -.6-8.4 5-8 1.6-6.6 1.2-4.6 2.6-2.8z", NIGHT)}</g>`;
-var red = (r = 25) => `<circle r="${r}" fill="#c9141b" stroke="${NIGHT}" stroke-width="3"/><circle r="${r - 6}" fill="#e2242a" opacity=".55"/>`;
+var ink = (d, color, width = 2, more = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${more}/>`;
+var stopsOf = (stops) => stops.map((s) => {
+  const [at, color, o] = s.split(" ");
+  return `<stop offset="${at}" stop-color="${color}"${o ? ` stop-opacity="${o}"` : ""}/>`;
+}).join("");
+var radial = (id, at, ...stops) => `<radialGradient id="${id}" ${at}>${stopsOf(stops)}</radialGradient>`;
+var linear = (id, at, ...stops) => `<linearGradient id="${id}" ${at}>${stopsOf(stops)}</linearGradient>`;
+function dice(seed) {
+  let s = seed;
+  return () => {
+    s = s + 1831565813 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// src/frontend/beasts.ts
+var K = "#0b0605";
+var teeth = (list, color = "#e9dcc0") => list.split(";").map((t) => path(`M${t}z`, color)).join("");
+var SHOULDERS = "M0-14C30-20 52-8 72 6 98 18 116 44 124 90L0 90z";
+var BEASTS2 = {
+  1: {
+    name: "One-Tail",
+    tail: "sand",
+    color: "#b8935a",
+    dark: "#5e4522",
+    tip: "#1d2a63",
+    head: mirror(`${path("M24-34L40-62 58-34 50-14z", "#a07c47")}${path("M35-36L41-53 52-33 47-22z", "#1b2654")}${path("M0-44L22-44 44-34 58-12 64 14 58 38 42 54 20 62 0 64z", "#b8935a")}${path("M44-34L58-12 64 14 58 38 42 54 20 62 0 64 0 56 26 48 44 26 48-2z", "#7d5f34")}
+      ${path("M4-4L20-9 48-22 46-2 30 8 10 6z", K)}${path("M0 21L9 20 14 26 22 20 29 27 37 23 43 31 51 32 50 42 40 54 20 60 0 61z", "#1a0806")}${teeth("2 61,8 40,15 61;17 60,24 38,31 57;33 56,39 37,46 49;10 20,14 31,18 21;25 23,30 35,34 25", "#bda06a")}${path("M0 11L8 9 6 15 0 17z", K)}
+      ${ink("M5-40Q14-36 10-27 18-24 14-17M24-40Q32-36 28-28 38-28 36-21M50-14Q44-8 52-3M56 4Q50 10 57 16M50 30Q42 30 40 38M0-32Q5-30 3-22M34 46Q28 44 24 52", "#1b2654", 3)}`),
+    eyes: mirror(`<circle cx="28" cy="-5" r="6.600" fill="#ffcf33"/>${path("M28-10.500L29.300-6.300 33.500-5 29.300-3.700 28 .5 26.700-3.700 22.500-5 26.700-6.300z", K)}${path("M2-10L22-15 50-29 48-19 26-8 4-4z", "#8e6d3d")}`)
+  },
+  2: {
+    name: "Two-Tails",
+    tail: "flame",
+    color: "#2c7fe6",
+    dark: "#0c2c78",
+    tip: "#9fe0ff",
+    head: mirror(`${path("M10-36L30-60 32-78 42-64 52-74 52-52 60-22 40-10z", "#2368c9")}${path("M24-40L37-64 46-34z", "#071026")}${path("M0-40L20-40 40-30 58-40 54-18 74-20 60 0 78 8 60 16 66 36 48 34 40 50 22 60 0 64z", "#2c7fe6")}${path("M58-40L54-18 74-20 60 0 78 8 60 16 66 36 48 34 40 50 22 60 0 64 0 58 20 50 36 26 40-4z", "#1549a4")}
+      ${path("M4-2L20-7 44-23 40-3 24 7 9 6z", "#050a1a")}${path("M0 13L8 11 6 18 0 21z", "#050a1a")}${path("M0 25L12 24 28 13 31 34 20 53 0 57z", "#23040f")}${path("M0 41Q10 38 14 49L0 54z", "#a8405c")}${teeth("3 25,6 31,8 25;10 25,15 41,19 20;22 18,25 27,28 14;9 56,13 42,18 53;3 57,5 50,8 56")}
+      ${ink("M4-34Q14-28 7-18M20-36Q30-32 24-22 34-24 34-16M50-8Q42-2 50 6M54 22Q46 18 44 28M34 38Q28 34 27 44M6 8Q14 12 22 10", "#071026", 3)}${ink("M62-30Q68-42 62-52M72 14Q84 14 86 4", "#58b2ff", 2.4)}`),
+    eyes: `${path("M-11 0L-38-15-33-2Q-22 5-11 0z", "#ffe14d")}${path("M11 0L38-15 33-2Q22 5 11 0z", "#58f07a")}`
+  },
+  3: {
+    name: "Three-Tails",
+    tail: "shrimp",
+    color: "#7f8791",
+    dark: "#3a4049",
+    tip: "#8e2a36",
+    head: `${mirror(`${path("M3-42L9-74 17-41zM22-39L36-68 38-32zM44-28L68-46 58-14zM56-8L84-10 60 4z", "#9aa1aa")}${path("M0-12L24-14 48-6 54 16 30 26 0 26z", "#5e1720")}${ink("M6-4Q14 4 10 18M20-6Q28 6 22 20M34-4Q42 6 38 18", "#34090f", 2.4)}${path("M0-46L16-44 38-36 56-18 74-20 60-3 40-2 22-10 0-6z", "#7f8791")}${path("M38-36L56-18 74-20 60-3 40-2 22-10 0-6 0-13 22-18 40-12z", "#4b525c")}
+      ${path("M0 24L16 23 34 15 50 6 72 18 58 25 68 42 48 42 38 58 26 50 16 68 7 56 0 62z", "#737a85")}${path("M50 6L72 18 58 25 68 42 48 42 38 58 26 50 16 68 7 56 0 62 0 52 24 42 42 26z", "#414750")}${ink("M10-38L14-20M28-34L30-18M44-24L42-12M12 32L10 44M28 28L30 40", "#2c3139", 1.8)}${path("M0 23L16 22 34 14 32 20 16 28 0 29z", K)}`)}
+      ${ink("M-38-2Q-26 6-12 5", "#1b0306", 4)}${path("M8 1L38-8 33 6 16 10z", "#120203")}`,
+    eyes: `${path("M13 2L34-4 30 5Q21 9 13 2z", "#ff2d22")}${path("M24-2L25.800 2 24 6 22.200 2z", "#ffe14d")}`
+  },
+  4: {
+    name: "Four-Tails",
+    tail: "spike",
+    color: "#b3261a",
+    dark: "#4d0a08",
+    tip: "#e6c393",
+    head: mirror(`${path("M9-40Q-2-66 20-94 15-68 28-40z", "#d9c596")}${path("M20-94Q8-79 6.500-63L17-65Q16-78 20-94z", "#2a1711")}${path("M0-48L9-56 14-47 26-54 30-43 45-46 44-32 60-29 53-16 69-5 57 4 70 18 55 22 60 40 45 39 44 56 30 51 20 66 10 58 0 66z", "#b3261a")}${path("M45-46L44-32 60-29 53-16 69-5 57 4 70 18 55 22 60 40 45 39 44 56 30 51 20 66 10 58 0 66 0 50 24 46 36 22 40-8z", "#6e120d")}
+      ${path("M0-16L18-20 34-12 37 6 33 28 22 47 0 51z", "#66785a")}${path("M34-12L37 6 33 28 22 47 0 51 0 45 18 38 28 14z", "#414f38")}${path("M4 0L16-3 36-11 31 5 14 9z", K)}${path("M2 13L10 10 9 16z", K)}${ink("M12 8Q18 14 16 20M22 10Q28 14 27 20M4-14L2-4", "#2c3826", 1.8)}
+      ${path("M0 21L15 20 31 11 31 32 18 45 0 48z", "#210506")}<ellipse cx="0" cy="38" rx="9" ry="7" fill="#ff7a1c"/>${teeth("11 46,17 9,24 41;1 21,4 28,8 21;22 17,25 25,28 13")}`),
+    eyes: mirror(`<ellipse cx="22" cy="-1" rx="6.400" ry="4.600" fill="#ffc928"/><circle cx="22" cy="-1" r="1.900" fill="#fff"/>${path("M0-14L12-11 42-25 42-10 24-5 8-1 0-4z", "#7f160f")}`)
+  },
+  5: {
+    name: "Five-Tails",
+    tail: "silk",
+    color: "#dfe5f0",
+    dark: "#5f6d8c",
+    tip: "#c49a68",
+    head: mirror(`${path("M9-36Q15-72 46-100 35-66 24-28z", "#dfe5f0")}${path("M46-100Q32-87 23.500-72L33-65Q39-82 46-100z", "#c49a68")}${path("M20-26L58-44 34-6z", "#aab6cc")}${path("M0-44L12-42 25-27 32-6 28 16 20 40 13 58 0 65z", "#dfe5f0")}${path("M25-27L32-6 28 16 20 40 13 58 0 65 0 57 8 48 14 22 18-2z", "#8b99b5")}${path("M0-42L5-42 0-68zM8-40L15-38 21-62z", "#c49a68")}
+      ${path("M7-3L30-15 28-1 17 6z", "#071820")}${path("M8 1L17 8 28 2 19 21z", "#a81f2c")}${ink("M0 51L8 47 16 36M4 40L7 34", "#46536e", 2)}${ink("M6-30L10-14M0-24L2 0M16-24L20-14", "#a3b0c8", 1.6)}`),
+    eyes: mirror(`${path("M11-3L28-11 26-3Q19 2 11-3z", "#35d0cc")}<ellipse cx="20.500" cy="-5.500" rx="1.700" ry="3" fill="${K}"/>`)
+  },
+  6: {
+    name: "Six-Tails",
+    tail: "slug",
+    color: "#9f9bcb",
+    dark: "#3c3763",
+    tip: "#dcdcf5",
+    head: mirror(`${path("M10-18Q4-46 17-64 31-68 31-54 21-40 27-10z", "#c3c4e4")}${path("M0-24L15-25Q32-18 36 4 48 24 52 74L0 74z", "#c3c4e4")}${path("M15-25Q32-18 36 4 48 24 52 74L22 74Q32 36 20-4z", "#7d79ac")}${path("M36 10Q41 30 39 46 44 50 43 34zM22 40Q25 58 22 68 29 66 27 48z", "#e8e8fa")}
+      ${path("M-4 6C-4 0 4 0 4 6 4 14-4 14-4 6zM8 5C8 0 14-1 14 4 15 10 9 12 8 5zM18 3C18-1 23-2 23 2 24 7 19 8 18 3zM3 20C3 17 8 17 8 20 8 24 3 24 3 20zM13 17C13 14 17 14 17 17 17 20 13 20 13 17z", "#0d0920")}${path("M-34-20L34-20 30-10 0-16-30-10z", "#4d4878", ` opacity=".35"`)}${path("M13-62C15-68 30-70 31-58 31-48 16-46 13-62z", "#1a1535")}${ink("M27 2Q31 16 31 30M12 30Q18 36 18 46", "#ecebfb", 1.6, ` opacity=".45"`)}`),
+    eyes: mirror(path("M16-63L28-56 25-53 18-57z", "#a892ff"))
+  },
+  7: {
+    name: "Seven-Tails",
+    tail: "wing",
+    color: "#a85c14",
+    dark: "#2c1204",
+    tip: "#6fae4c",
+    body: "M0 0L28 8 50-4 54 12 76 4 72 20 94 22 82 38 100 48 88 90 0 90z",
+    head: mirror(`${path("M0-30L9-32 6-56 9-68 20-98 21-78 34-90 27-66 15-52 13-34z", "#34517f")}${path("M0-30L4-31 2-56 0-60z", "#7a9acb")}${path("M9-68L20-98 21-78 15-60z", "#1b2b4d")}${path("M34 24L54 34 62 56 50 78 50 56 38 42z", "#2a4270")}
+      ${path("M0-38L13-38 34-28 47-10 62-18 53 8 42 27 27 40 11 50 0 45z", "#3f5f96")}${path("M34-28L47-10 62-18 53 8 42 27 27 40 11 50 0 45 0 34 26 26 40 6z", "#1c2c50")}${path("M0-30L14-30 32-20 43-9 14 1 0 5z", "#5a7bb3")}${ink("M8-30L9 1M20-27L23-3M33-19L34-6", "#24396a", 1.6)}
+      ${path("M7 10L45-13 44 5 38 13 12 17z", "#020409")}${path("M0 0L6 4 49-21 47-13 7 11 0 30z", "#4a6aa3")}${path("M0 30L7 11 12 17 9 30 4 38 0 38z", "#24396a")}${ink("M14 24L36 20M12 31L30 28", "#0b1328", 1.8)}${path("M7 48L22 40 35 47 31 67 13 86 20 66 11 57z", "#34517f")}${path("M22 40L35 47 31 67 13 86 25 62z", "#162342")}${path("M0 45L7 48 4 60 0 64z", "#24396a")}`),
+    eyes: mirror([[12.5, 8.6, 15.2], [19, 4.6, 14.4], [25.5, 0.7, 13.4], [32, -3.2, 12.4], [38.5, -7, 10]].map(([x, t, b]) => path(`M${x} ${t}L${x + 3.6} ${t - 2.2} ${x + 3.6} ${b - 0.5} ${x} ${b}z`, "#ff7a14")).join(""))
+  },
+  8: {
+    name: "Eight-Tails",
+    tail: "tentacle",
+    color: "#9a7080",
+    dark: "#3b222d",
+    tip: "#d6b4c0",
+    head: `${mirror(`${path("M20-36Q26-72 66-86 50-64 46-22z", "#bda996")}${path("M66-86Q46-79 35-62L49-53Q54-72 66-86z", "#6d5750")}${path("M0-46L12-52 16-43 32-38 46-22 50 0 44 24 34 46 18 60 0 62z", "#9a7080")}${path("M46-22L50 0 44 24 34 46 18 60 0 62 0 54 20 46 34 18 38-6z", "#5a3b48")}${path("M6 0L24-3 44-13 38 5 20 10z", K)}${path("M0 9L13 9 20 18 14 22 0 22z", "#6f4b59")}${path("M5 14L13 13 11 19z", K)}
+      ${path("M0 25L16 25 31 31 36 42 28 50 14 53 0 53z", "#140509")}${path("M0 27L7 27 7 37.500 0 38zM8.500 27L15 27.500 15 37 8.500 37.500zM16.500 28L22 30 22 37.500 16.500 37zM23.500 31L29 33.500 28.500 39 23.500 38zM0 40.500L7 40 7 51 0 51.500zM8.500 40L15 39.500 14.500 50.500 8.500 51zM16.500 39.500L22 40 21 48.500 16.500 50zM23.500 40.500L28 41.500 26.500 47 23.500 48z", "#b8a98c")}${ink("M16 24L32 30 38 42M20 20L36 27", "#3b222d", 2)}${ink("M2-34L4-16M14-36L16-20M28-30L28-20M36 8L30 14M40 18L34 24", "#4a2d39", 2)}${path("M0 60L12 59 5 82 0 84z", "#4a2d39")}`)}
+      ${path("M-44-16Q-76-28-88 8-68-8-46 8z", "#bda996")}${path("M-88 8Q-84-10-72-18L-66-7Q-78-4-88 8z", "#6d5750")}${path("M44-16L60-19 56-11 63-7 54-2 46 8z", "#bda996")}`,
+    eyes: mirror(`${path("M13 3L36-6 31 4Q22 9 13 3z", "#fff1d0")}<circle cx="26" cy="1.200" r="1.900" fill="${K}"/>${path("M0-12L16-9 47-26 46-12 26-3 8 2 0 1z", "#6a4656")}`)
+  },
+  9: {
+    name: "Nine-Tails",
+    tail: "fur",
+    color: "#e25f16",
+    dark: "#5a1604",
+    tip: "#ffb066",
+    head: mirror(`${path("M12-30L34-94 46-76 54-46 44-16z", "#c9500f")}${path("M23-34L37-78 47-48 39-24z", "#120605")}${path("M0-40L14-37 36-28 52-10 70 6 56 8 66 24 50 22 54 38 39 34 33 46 21 58 10 66 0 68z", "#e25f16")}${path("M36-28L52-10 70 6 56 8 66 24 50 22 54 38 39 34 33 46 21 58 10 66 0 68 0 60 18 48 27 24 40 2z", "#8c2f07")}${path("M0-6L7 6 10 27 0 30z", "#f58a3c")}
+      ${path("M5 3L14-7 32-17 47-36 45-15 36 0 21 10 10 10z", "#120605")}${path("M0 29L10 26 8 34 0 38z", "#120605")}${path("M0 42Q11 38 20 33L36 21 32 40 19 53 8 60 0 61z", "#240504")}${teeth("4 41,7 49,10 39;12 38,17 54,22 31;24 30,27 39,31 24;4 60,7 51,11 58;13 56,17 46,21 51")}
+      ${ink("M5-32L10-15M0-24L4-10M16-32L22-20M12 14L15 24", "#8c2f07", 2)}${ink("M30 12L66 2M32 17L70 16M31 22L62 32", "#120605", 1.3)}`),
+    eyes: mirror(`${path("M12 4L34-10 29 2Q21 8 12 4z", "#ff2416")}${path("M23-5L24.600 0 23 6 21.400 0z", "#160302")}`)
+  }
+};
+function tail(kind, a, bend, len, b, id, wave) {
+  const N = 22;
+  const wide = { fur: 13, sand: 40, flame: 13, shrimp: 12, spike: 13, silk: 10, slug: 11, wing: 40, tentacle: 14 }[kind];
+  const width = (t) => {
+    if (kind === "fur" || kind === "silk")
+      return wide * (0.5 + 0.8 * Math.sin(Math.PI * Math.min(1, t + 0.1))) * (1 - t ** 4);
+    if (kind === "wing")
+      return 2.5 + (wide - 2.5) * t ** 0.95;
+    if (kind === "slug")
+      return wide * (1 - 0.4 * t) * Math.sqrt(Math.max(0, 1 - t ** 9));
+    if (kind === "shrimp")
+      return t > 0.86 ? wide * (0.5 + (t - 0.86) * 7) : wide * (1 - 0.5 * t);
+    return wide * (1 - t * 0.97);
+  };
+  const L = [], R = [], C = [];
+  let [x, y] = [0, 0];
+  for (let i = 0;i <= N; i++) {
+    const t = i / N;
+    const h = (a + bend * t * t + wave * Math.sin(t * Math.PI * 2)) * Math.PI / 180;
+    const w = width(t) * (kind === "flame" && i % 3 === 1 && i < N ? 1.5 : 1);
+    C.push([x, y, h]);
+    L.push([x - w * Math.cos(h), y - w * Math.sin(h)]);
+    R.push([x + w * Math.cos(h), y + w * Math.sin(h)]);
+    x += len / N * Math.sin(h);
+    y -= len / N * Math.cos(h);
+  }
+  const at = (p) => `${n1(p[0])} ${n1(p[1])}`;
+  const line = (pts) => pts.map(at).join("L");
+  const shape = (left, from = 0) => `M${line(left.slice(from))}L${line([...R.slice(from)].reverse())}z`;
+  const side = (i, s, share) => {
+    const [cx, cy, h] = C[i], w = width(i / N) * share;
+    return [cx + s * w * Math.cos(h), cy + s * w * Math.sin(h)];
+  };
+  const strand = (share, from, to) => `M${line(C.slice(from, to).map((_, i) => side(i + from, Math.sign(share), Math.abs(share))))}`;
+  const steps = (from, step, to = N) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
+  const more = {
+    fur: `${ink(strand(-0.45, 5, 19), b.tip, 1.1, ` opacity=".5"`)}${ink(strand(0.2, 3, 17), b.dark, 1.4, ` opacity=".7"`)}${ink(strand(-0.1, 9, 21), b.tip, 0.9, ` opacity=".45"`)}`,
+    silk: `${path(shape(L, 17), b.tip)}${ink(strand(-0.4, 4, 18), "#fff", 1, ` opacity=".5"`)}${ink(strand(0.2, 4, 18), b.dark, 1.2, ` opacity=".6"`)}`,
+    flame: `${ink(strand(-0.35, 3, 20), b.tip, 1.6, ` opacity=".75"`)}${ink(strand(0.3, 2, 16), "#050d26", 2.2, ` opacity=".8"`)}`,
+    slug: `${ink(strand(-0.5, 3, 20), b.tip, 2, ` opacity=".65"`)}`,
+    sand: ink(steps(3, 3).map((i) => `M${at(side(i, -1, 1))}Q${at(side(Math.min(N, i + 1), 0, 0))} ${at(side(i, 1, 0.5))}`).join(""), b.tip, 2.6),
+    shrimp: `${ink(steps(2, 2, 19).map((i) => `M${at(L[i])}Q${at(C[i - 1])} ${at(R[i])}`).join(""), "#1d2127", 1.8)}${path(shape(L, 18), b.tip)}`,
+    spike: steps(4, 2, 21).map((i) => [-1, 1].map((s) => path(`M${at(side(i - 1, s, 0.7))}L${at(side(Math.min(N, i + 1), s, 1).map((v, k) => v + (k ? -s * -Math.sin(C[i][2]) : s * Math.cos(C[i][2])) * 6))}L${at(side(i + 1, s, 0.7))}z`, b.tip)).join("")).join(""),
+    wing: `${ink([-0.72, -0.44, -0.18, 0.18, 0.44, 0.72].map((s) => strand(s, 5, 23)).join(""), "#4a1e05", 0.9, ` opacity=".75"`)}${ink(strand(a < 0 ? 1 : -1, 0, 23), b.tip, 2.4)}`,
+    tentacle: steps(3, 2, 21).map((i) => {
+      const w = width(i / N), [px, py] = side(i, a < 0 ? 1 : -1, 0.5);
+      return `<ellipse cx="${n1(px)}" cy="${n1(py)}" rx="${n1(w * 0.3 + 0.4)}" ry="${n1(w * 0.24 + 0.4)}" fill="${b.tip}" stroke="${b.dark}" stroke-width=".8"/>`;
+    }).join("")
+  }[kind];
+  return `${path(shape(L), `url(#${id})`, kind === "wing" ? ` opacity=".88"` : ` stroke="${K}" stroke-width=".8"`)}${kind === "wing" ? "" : path(shape(C), "#000", ` opacity=".28"`)}${more}`;
+}
+var SHAPE = {
+  fur: { spread: 88, bend: (s) => s * -30, wave: 11, len: 150 },
+  silk: { spread: 80, bend: (s) => s * 34, wave: 16, len: 148 },
+  slug: { spread: 88, bend: (s) => s * -58, wave: 10, len: 146 },
+  tentacle: { spread: 84, bend: (s) => Math.sign(s) * (Math.abs(s) > 0.6 ? -150 : 130), wave: 16, len: 168 },
+  wing: { spread: 82, bend: (s) => s * 8, wave: 0, len: 220 },
+  spike: { spread: 74, bend: (s) => s * -52, wave: 12, len: 156 },
+  shrimp: { spread: 66, bend: (s) => s * -46, wave: 6, len: 142 },
+  flame: { spread: 54, bend: (s) => s * -40, wave: 20, len: 152 },
+  sand: { spread: 0, bend: () => -100, wave: 0, len: 176 }
+};
+function beastArt(n, pool) {
+  const art = BEASTS2[n];
+  const per = pool ? pool.max / n : 1;
+  const form = SHAPE[art.tail];
+  const order = [...Array(n).keys()].sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
+  const gid = `nlw-t${n}`;
+  const tails = Array.from({ length: n }, (_, i) => {
+    const s = n === 1 ? 0 : i / (n - 1) * 2 - 1;
+    const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
+    const last = art.tail === "wing" && s === 0;
+    const a = n === 1 ? 74 : s * form.spread;
+    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(170 + s * 22)} 156)" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("tentacle", 97, -70, 150, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + 16 * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
+  }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
+  const roll = dice(n);
+  const embers = Array.from({ length: 26 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(20 + roll() * 170)}" r="${n1(0.4 + roll() * 1.3)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
+  const at = `translate(170 122) scale(.98)`;
+  const cage = pool ? "" : n === 9 ? `<g class="cage">${[20, 63, 106, 149, 191, 234, 277, 320].map((x) => `<rect x="${x - 4}" y="0" width="8" height="206"/><rect x="${x - 2.5}" y="0" width="1.600" height="206" class="hi"/>`).join("")}<rect x="0" y="22" width="340" height="7"/><rect x="0" y="178" width="340" height="7"/></g>` : "";
+  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="168"`, "0 #0a0504", `.38 ${art.dark}`, `.78 ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${n === 7 ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
+    ${linear(`nlw-b${n}`, `x1="0" y1="0" x2="0" y2="1"`, `0 ${art.dark}`, "1 #050303")}${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".5 #050303 0", "1 #050303 .92")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}</defs>
+    <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
+    <g transform="translate(170 140)">${mirror(path(art.body ?? SHOULDERS, `url(#nlw-b${n})`))}</g><g class="hd" transform="${at}">${art.head}</g><ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/><rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
+    <g class="eyes" transform="${at}">${art.eyes}</g>${cage}${pool ? "" : `<g transform="translate(170 ${n === 9 ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
+}
+
+// src/frontend/eyes.ts
+var INK = "#0a0405";
+var TOMOE = `<g transform="translate(0 -13.6)"><circle r="3.5" fill="${INK}"/>${path("M-3.5.2C-4-4.4-.8-7.6 4.6-7.4 1.6-6.2 1.4-4.2 2.4-2.4z", INK)}</g>`;
 function mangekyo(name, eternal) {
+  const dot = `<circle r="3.4" fill="#c8141a"/>`;
   if (/sasuke/i.test(name)) {
-    return `${ring(3, path("M0-24C9-13 9 13 0 24-9 13-9-13 0-24z", NIGHT))}${ring(3, path("M0-17C4-9 4 9 0 17-4 9-4-9 0-17z", "#d61b21"))}${eternal ? ring(3, path("M0-24L3.4-15 0-11-3.4-15z", NIGHT), 30) : ""}<circle r="4" fill="${NIGHT}"/>`;
+    const petals = [0, 60, 120];
+    return `<circle r="25" fill="${INK}"/>${petals.map((a) => turn(a, path("M0-24C8.6-12 8.6 12 0 24-8.6 12-8.6-12 0-24z", "url(#nlw-red)"))).join("")}${petals.map((a) => turn(a, ink("M0-24C8.6-12 8.6 12 0 24-8.6 12-8.6-12 0-24z", INK, 1))).join("")}
+      ${eternal ? `${ring(3, path("M0 22C3 12 3.500 6 7-2L-7-2C-3.500 6-3 12 0 22z", INK))}<circle r="6" fill="${INK}"/>${dot}` : `<circle r="4.4" fill="${INK}"/>`}`;
   }
   if (/kakashi|obito|tobi\b/i.test(name))
-    return `${ring(3, path("M-4-5C-13-13-7-23 7-23 1-18 2-11 7-4z", NIGHT))}<circle r="8" fill="${NIGHT}"/><circle r="4.4" fill="#d61b21"/>`;
+    return `<circle r="16.500" fill="none" stroke="${INK}" stroke-width="1.700"/>${ring(3, path("M.5-24.500C-5-18-7.500-10-7 0L7 0C6.500-7 7-11 11-15 6-16 3-19 .5-24.500z", INK))}<circle r="7.500" fill="${INK}"/><circle r="4.400" fill="#c8141a"/>`;
   if (/itachi/i.test(name))
-    return `${ring(3, path("M-6-3C-9-12-3-20 11-22 5-15 5-8 7-1z", NIGHT))}<circle r="7" fill="${NIGHT}"/><circle r="2.6" fill="#d61b21"/>`;
-  return `${ring(3, path("M0-23.5L6-7 0 0-6-7z", NIGHT))}${eternal ? ring(3, `<circle cy="-17" r="3.6" fill="${NIGHT}"/>`, 60) : ""}<circle r="6.5" fill="${NIGHT}"/><circle r="2.8" fill="#d61b21"/>`;
+    return `${ring(3, path("M4.500-24.400C-6-20-9-9-7.500 2L6.500-3C3.500-10 2-17 4.500-24.400z", INK))}<circle r="7.500" fill="${INK}"/>${dot}`;
+  if (/madara/i.test(name))
+    return `${eternal ? ring(3, path("M-6-25L6-25 5-19-5-19z", INK), 60) : ""}<circle r="15.500" fill="none" stroke="${INK}" stroke-width="3.600"/>${ring(3, `<circle cy="-15" r="6.600" fill="${INK}"/><circle cy="-15" r="3.700" fill="#d0181d"/>`)}<circle r="4.800" fill="${INK}"/>`;
+  if (/shisui/i.test(name))
+    return `${ring(4, path("M4-24.500L-2-16-8-12-6 0 6 0C5-6 3-15 4-24.500z", INK))}<circle r="8" fill="${INK}"/><circle r="5" fill="#c8141a"/><circle r="2" fill="${INK}"/>`;
+  return `<circle r="13" fill="none" stroke="${INK}" stroke-width="1.500"/>${ring(3, path("M0-24.500C4-17 9-13.500 12.500-13 7-9.500 4-5 3.500 0L-3.500 0C-4-6-3-15 0-24.500z", INK))}${eternal ? ring(3, path("M0-24.500L3-17 0-13-3-17z", INK), 60) : ""}<circle r="5" fill="${INK}"/><circle r="1.900" fill="#d0181d"/>`;
 }
-var SCLERA = { rinnegan: "#a598c8", byakugan: "#f4f2fb" };
-function iris(kind, tomoe, name) {
+var RED = (inner) => `<circle r="25" fill="url(#nlw-red)"/>${inner}<circle r="25" fill="none" stroke="${INK}" stroke-width="2.600"/>`;
+function iris({ kind, tomoe }, name) {
   switch (kind) {
     case "sharingan":
-      return `${red()}<g class="spin"><circle r="14.5" fill="none" stroke="${NIGHT}" stroke-width="1.3"/>${tomoe ? ring(tomoe, TOMOE) : ""}</g><circle r="4.6" fill="${NIGHT}"/>`;
+      return RED(`<circle r="13.600" fill="none" stroke="${INK}" stroke-width="1.100" opacity=".85"/>${tomoe ? ring(tomoe, TOMOE, tomoe === 1 ? 140 : tomoe === 2 ? 50 : 0) : ""}<circle r="4.300" fill="${INK}"/>`);
     case "mangekyo":
-      return `${red()}<g class="spin">${mangekyo(name, false)}</g>`;
+      return RED(mangekyo(name, false));
     case "eternal":
-      return `${red()}<g class="spin">${mangekyo(name, true)}</g>`;
+      return RED(mangekyo(name, true));
     case "byakugan":
-      return `<circle r="28" fill="#e6e2f4" stroke="#a9a3c6" stroke-width="1.6"/><circle r="12" fill="#d5d0ea" stroke="#b5aed2" stroke-width="1.2"/><circle r="22" fill="none" stroke="#cfcae4" stroke-width="1"/>`;
+      return `<circle r="28" fill="url(#nlw-pearl)" stroke="#3d3850" stroke-width="1.500"/>${ring(40, ink("M0-17L0-14.400", "#8f89a8", 0.8))}<circle r="6.500" fill="#dcd7ea" stroke="#5c5675" stroke-width="1.200"/>`;
     case "rinnegan":
-      return `${[52, 43, 34.5, 26.5, 19, 12].map((r) => `<circle r="${r}" fill="none" stroke="#2c2440" stroke-width="1.7"/>`).join("")}<circle r="3.6" fill="#1a1428"/>${tomoe ? ring(3, `<g transform="translate(0 -4.5)">${TOMOE}</g>`) + (tomoe > 3 ? ring(3, `<g transform="translate(0 2.5) scale(.8)">${TOMOE}</g>`, 60) : "") : ""}`;
+      return `${[62, 53, 44, 35.5, 27.5, 20, 13, 7].map((r) => `<circle r="${r}" fill="none" stroke="#1c1630" stroke-width="1.200"/>`).join("")}<circle r="2.800" fill="#120d20"/>${tomoe ? ring(3, `<g transform="translate(0 .600) scale(.95)">${TOMOE}</g>`) + (tomoe > 3 ? ring(3, `<g transform="translate(0 -6.500)">${TOMOE}</g>`, 60) : "") : ""}`;
     case "tenseigan":
-      return `<circle r="26" fill="#2aa7dd" stroke="#0a3b5c" stroke-width="2.4"/>${ring(8, path("M0-23L3.6-10 0-5-3.6-10z", "#e9fbff"))}${ring(8, path("M0-16L2-8 0-5-2-8z", "#8fe4ff"), 22.5)}<circle r="5.4" fill="#062338"/>`;
+      return `<circle r="25" fill="url(#nlw-moon)" stroke="#06263a" stroke-width="2.200"/>${ring(12, path("M0-23L2.200-11 0-6-2.200-11z", "#f4ffff", ` opacity=".85"`))}${ring(12, path("M0-17L1.500-9 0-6-1.500-9z", "#bdf3ff"), 15)}<circle r="6" fill="#0f5f86"/><circle r="3" fill="#042235"/>`;
     case "toad":
-      return `<circle r="25" fill="#f0b92b" stroke="#5a3306" stroke-width="2.6"/><circle r="18" fill="#ffd95a" opacity=".6"/><rect x="-16" y="-4.6" width="32" height="9.2" rx="3.4" fill="#1a0f04"/>`;
+      return `<circle r="24" fill="url(#nlw-gold)" stroke="#2b1503" stroke-width="2.200"/><rect x="-14.500" y="-4" width="29" height="8" rx="2.600" fill="#140a02"/>`;
     case "snake":
-      return `<circle r="25" fill="#e6c229" stroke="#3a2a06" stroke-width="2.6"/>${path("M0-21C6-8 6 8 0 21-6 8-6-8 0-21z", "#120d04")}`;
+      return `<circle r="24" fill="url(#nlw-gold)" stroke="#1c1203" stroke-width="2.200"/>${path("M0-21C4.400-8 4.400 8 0 21-4.400 8-4.400-8 0-21z", "#0c0702")}`;
     default:
-      return `<circle r="23" fill="#33261d" stroke="#120c08" stroke-width="2.6"/><circle r="9" fill="#0d0805"/><circle cx="-7" cy="-8" r="4" fill="#fff" opacity=".85"/>`;
+      return `<circle r="23" fill="url(#nlw-dark)" stroke="#070403" stroke-width="2.200"/><circle r="8" fill="#050303"/>`;
   }
 }
-var LID = "M-62 2C-42-27-10-37 18-31 40-26 54-10 60 13 42 25 14 31-14 27-38 23-54 13-62 2z";
+var CAST = { sharingan: "#e0201c", mangekyo: "#e0201c", eternal: "#e0201c", byakugan: "#cfc8ee", rinnegan: "#8d76c9", tenseigan: "#3fc4ff", toad: "#e08a1c", snake: "#8b52b0", plain: "#000" };
+var GLOWS = new Set(["sharingan", "mangekyo", "eternal", "tenseigan", "toad", "snake"]);
+var OPEN = "M-47-3C-36-13-18-17.500 2-16.500 20-14.500 34 1 45 15 34 20 18 23 2 21-18 19-36 10-47-3z";
+var LID = "M-62-13C-47-15-24-27 2-24.500 25-21.500 39-3 50 18L45 15C34 1 20-13 2-14.500-18-16-36-11.500-47-2-52-3-57-6-62-13z";
+var BROW = "M-68-36C-44-55-12-52 50-24L56-11C22-31-18-44-68-36z";
+var VEINS = ["M-30-22C-46-26-50-38-66-42M-44-6C-58-8-62-20-80-22M-52-13C-62-28-72-28-84-38M-42 6C-56 8-60 20-78 20M-52 12C-60 24-68 28-82 40M-24 21C-34 28-38 40-54 46M-8 26C-12 36-20 40-26 50", "M-60-30C-60-42-56-46-58-56M-68-21C-74-16-78-16-88-14M-66 18C-72 12-80 12-88 8M-62 28C-62 38-68 42-70 52M-38 36C-30 42-32 48-36 54M-14 38C-6 42-4 46-4 52"];
+var DEFS = `<defs>${radial("nlw-red", `cx=".5" cy=".68" r=".62"`, "0 #ff4a35", ".45 #d3141a", "1 #5f0508")}${radial("nlw-pearl", `cx=".5" cy=".62" r=".6"`, "0 #fbfaff", ".7 #e2ddef", "1 #b3abc9")}${radial("nlw-moon", `cx=".5" cy=".5" r=".5"`, "0 #e9ffff", ".5 #55d0f5", "1 #0c5f95")}${radial("nlw-gold", `cx=".5" cy=".7" r=".62"`, "0 #ffe27a", ".5 #eba61f", "1 #7a3d06")}${radial("nlw-dark", `cx=".5" cy=".75" r=".6"`, "0 #6b4a36", "1 #150c08")}
+  ${linear("nlw-white", `x1="0" y1="0" x2="0" y2="1"`, "0 #8d817d", ".5 #d8cfc8", "1 #efe8e0")}${linear("nlw-violet", `x1="0" y1="0" x2="0" y2="1"`, "0 #5f5288", ".55 #a497cb", "1 #c3b9de")}
+  ${linear("nlw-skin", `x1="0" y1="0" x2="0" y2="1"`, "0 #1a0f0d", ".42 #5b3b2f", ".7 #6d4839", "1 #2a1914")}${radial("nlw-vig", `cx=".5" cy=".58" r=".62"`, ".3 #000 0", "1 #000 .82")}<clipPath id="nlw-open"><path d="${OPEN}"/></clipPath></defs>`;
 function eyePair(right, left, name, o = {}) {
   const one = (look, x, flip) => {
-    const id = `nlw-lid-${flip ? "l" : "r"}`;
-    const f = flip ? `scale(-1 1)` : "";
-    const veins = look.kind === "byakugan" ? `${ink("M-54 3C-70 0-74-10-90-13M-52 8C-68 14-72 24-88 26M-46-16C-58-24-62-36-78-40M-70-2C-78 4-84 2-94 7", "#8d84ad", 3.4)}${ink("M-76-9C-80-18-86-20-92-26M-60-30C-68-28-74-24-84-26M-68 14C-76 12-82 15-92 14M-36 24C-46 32-50 40-62 44M-30-30C-36-38-36-44-46-50", "#8d84ad", 2)}` : "";
-    return `<g transform="translate(${x} 64) rotate(${flip ? -7 : 7})"><g transform="${f}">${o.pigment ? path("M-72-2C-50-40-8-52 24-43 50-36 66-14 70 18 46 38 10 42-20 38-48 32-64 16-72-2z", o.pigment) : ""}${veins}<clipPath id="${id}"><path d="${LID}"/></clipPath><path d="${LID}" fill="${o.blind ? "#c9c6c0" : SCLERA[look.kind] ?? "#f3ece0"}"/></g>
-      <g clip-path="url(#${id})"${flip ? ` transform="scale(-1 1)"` : ""}><g transform="translate(3 -3) scale(${look.kind === "rinnegan" || look.kind === "byakugan" ? 1.05 : 1.2})${flip ? " scale(-1 1)" : ""}"${o.blind ? ` opacity=".28"` : ""}>${iris(look.kind, look.tomoe, name)}<circle cx="-8" cy="-10" r="3.4" fill="#fff" opacity=".8"/></g><path d="M-64-2C-42-32-8-42 20-35 42-30 56-12 62 13L62-46-64-46z" fill="#000" opacity=".22" transform="translate(0 5)"/></g>
-      <g transform="${f}">${ink("M-64 3C-42-27-10-38 19-32 41-26 55-10 61 14", "#0d0705", 6)}${ink("M-62 2C-52 13-38 23-14 27 14 31 42 25 60 13", "#0d0705", 2.4)}${ink("M-52-26C-30-44 2-52 36-42", "#6d4a36", 2)}</g></g>`;
+    const f = flip ? ` transform="scale(-1 1)"` : "";
+    const veins = look.kind !== "byakugan" ? "" : VEINS.map((d, i) => `${ink(d, "#24140f", i ? 3 : 5)}${ink(d, "#7a5444", i ? 1.9 : 3.6)}${ink(d, "#c79d88", i ? 0.5 : 0.9, ` transform="translate(-.4 -.9)" opacity=".7"`)}`).join("");
+    return `<g transform="translate(${x} 88) scale(1.26)"><ellipse class="cast" cx="0" cy="12" rx="56" ry="30" fill="${CAST[look.kind]}"/><g${f}>
+      ${path("M-60-10C-40-32 0-36 30-20 44-10 54 4 58 20 40 2 20-22 0-24-24-26-46-14-60-10z", "#120908", ` opacity=".6"`)}${o.pigment ? path("M-68-15C-42-38 6-40 34-20 46-10 54 4 57 21 40 28 14 31-8 27-34 22-54 6-68-15z", o.pigment) : ""}${veins}
+      <path d="${OPEN}" fill="url(#${o.blind ? "nlw-white" : look.kind === "rinnegan" ? "nlw-violet" : "nlw-white"})"/></g>
+      <g clip-path="url(#nlw-open)"${f}><g class="${GLOWS.has(look.kind) ? "lit" : ""}" transform="translate(1 1.500)${flip ? " scale(-1 1)" : ""} scale(.9)"${o.blind ? ` opacity=".22"` : ""}>${iris(look, name)}</g>
+        <path d="M-60-20L60-20 60 24 45 15C34 6 20-6 2-8-18-9.500-36-6-47-3z" fill="#050102" opacity=".3"/>${o.blind ? "" : `<ellipse cx="${flip ? 9 : -7}" cy="-4.500" rx="2.600" ry="2" fill="#fff" opacity=".9"/>`}</g>
+      <g${f}>${path(LID, INK)}${path("M-50-9L-70-9-51-4zM-44-14L-60-24-37-17z", INK)}${ink("M-46-1C-36 10-18 19.500 2 21.800 14 23 26 21.500 36 18.500", "#1a0b0a", 1.8)}${ink("M-46-25C-26-37 6-36 28-22", "#1a0d0b", 1.5, ` opacity=".75"`)}${ink("M-14 30C4 35 24 33 40 25", "#1a0d0b", 1.3, ` opacity=".55"`)}${path(BROW, "#0b0607")}</g></g>`;
   };
-  return `<svg viewBox="0 0 340 126" class="nlw-art${o.dim ? " dim" : ""}" aria-hidden="true">${one(right, 92, false)}${one(left, 248, true)}</svg>`;
+  return `<svg viewBox="0 0 340 156" class="nlw-art nlw-eyes${o.dim ? " dim" : ""}" aria-hidden="true">${DEFS}<rect width="340" height="156" fill="url(#nlw-skin)"/>
+    ${path("M156 74C163 66 177 66 184 74L190 156 150 156z", "#8d614d", ` opacity=".28"`)}${path("M150 60C158 84 154 120 146 156L132 156C146 120 148 90 142 66zM190 60C182 84 186 120 194 156L208 156C194 120 192 90 198 66z", "#0d0605", ` opacity=".45"`)}
+    <g class="look">${one(right, 88, false)}${one(left, 252, true)}</g><rect width="340" height="156" fill="url(#nlw-vig)"/>
+    ${path("M0 0L340 0 340 60 331 96 325 48 312 30 303 58 294 24 262 14 236 40 226 12 196 10 184 62 172 98 169 52 158 16 128 10 112 34 100 10 66 14 48 46 40 20 24 34 13 92 9 50 0 66z", "#070405")}</svg>`;
 }
+
+// src/frontend/powers.ts
+var plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var num = (n) => n.toLocaleString("en-US");
 var EYE_NAME = { sharingan: "Sharingan", mangekyo: "Mangekyō Sharingan", eternal: "Eternal Mangekyō", byakugan: "Byakugan", rinnegan: "Rinnegan", tenseigan: "Tenseigan" };
 var TOMOE_RULE = ["", "Tracks fast movement.", "Reads hand seals, predicts the next move and sees through genjutsu.", "Copies techniques your body, natures and chakra allow, and casts eye genjutsu."];
 var pips = (now, max, label) => `<span class="nlw-pips" role="img" aria-label="${esc2(`${label}: ${now} of ${max}`)}">${Array.from({ length: max }, (_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("")}</span>`;
@@ -1485,100 +1713,8 @@ function eyes(p, name) {
   const tomoe = shown.find((e) => e.kind === "sharingan" && e.tomoe);
   const tag = [tomoe ? `${tomoe.tomoe} tomoe` : "", !left ? "Right eye" : !right ? "Left eye" : "", shown.some((e) => e.transplant) ? "Transplanted" : ""].filter(Boolean).map((t, i) => i ? t.toLowerCase() : t).join(", ");
   const rule = (e) => e.kind === "sharingan" ? TOMOE_RULE[e.tomoe] : e.kind === "byakugan" ? "Sees almost all round, through walls and into the chakra network. One blind spot sits behind the upper spine." : e.kind === "mangekyo" ? "Each use costs 1 Sight, a long or forced one 2. Sight never comes back." : e.kind === "eternal" ? "Its Sight was restored to 10 for good." : "";
-  return card("eyes", eyePair(right ?? plain, left ?? plain, name, { dim: sight && sight.now <= 3 ? 1 : 0, blind }), shown.map((e) => EYE_NAME[e.kind]).join(" and "), tag, `${sight ? `<div class="nlw-pow__m"><b>Sight</b>${pips(Math.min(sight.now, sight.max), Math.min(20, sight.max), "Sight")}<span>${sight.now}/${sight.max}</span></div>` : tomoe ? `<div class="nlw-pow__m"><b>Tomoe</b>${pips(tomoe.tomoe, 3, "Tomoe")}</div>` : ""}
+  return card("eyes", eyePair(right ?? plain, left ?? plain, name, { dim: !!sight && sight.now <= 3, blind }), shown.map((e) => EYE_NAME[e.kind]).join(" and "), tag, `${sight ? `<div class="nlw-pow__m"><b>Sight</b>${pips(Math.min(sight.now, sight.max), Math.min(20, sight.max), "Sight")}<span>${sight.now}/${sight.max}</span></div>` : tomoe ? `<div class="nlw-pow__m"><b>Tomoe</b>${pips(tomoe.tomoe, 3, "Tomoe")}</div>` : ""}
     ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`);
-}
-var glow = (inner) => `<g class="glow">${inner}</g>`;
-var BEASTS2 = {
-  1: { name: "One-Tail", en: "tanuki", tail: "sand", color: "#cda768", dark: "#8d6a35", tip: "#23306e", head: mirror(`${path("M18-24L36-46 42-12z", "#b38c4e")}${path("M25-25L35-38 38-18z", "#23306e")}${path("M-.5-32Q22-34 35-20 47-4 43 14 36 36-.5 40z", "#cda768")}${path("M35-20Q47-4 43 14 36 36-.5 40L-.5 34Q28 30 35 8 38-6 35-20z", "#a27d42")}
-      ${path("M5-7Q15-17 29-13 29-1 15 1 7-1 5-7z", "#0b0909")}${glow(`<circle cx="17" cy="-6.6" r="5" fill="#ffd53d"/>`)}${path("M17-10.4L18-7.6 20.8-6.6 18-5.6 17-2.8 16-5.6 13.2-6.6 16-7.6z", "#0b0909")}
-      ${path("M-.5 13L6 9 11 16 17 8 23 15 32 6Q31 30-.5 33z", "#2b120e")}${path("M4 32L8 25 13 31zM17 29L20 21 25 25z", "#e8d9b0")}${ink("M4-29Q12-26 9-19M20-28Q26-24 22-18M38-6Q32-2 37 5M31 14Q38 16 35 24M3-14Q7-16 5-21", "#23306e", 2.6)}`) },
-  2: { name: "Two-Tails", en: "flaming cat", tail: "flame", color: "#2f86ea", dark: "#123f97", tip: "#8fd8ff", head: `${mirror(`${path("M28-14L50-28 42-6 58-6 43 10 52 22 30 24 26 40 10 32z", "#1a55b8")}${path("M9-22L25-54Q36-38 34-10z", "#2f86ea")}${path("M17-24L25-44 30-20z", "#0a1534")}${path("M-.5-25Q16-28 27-20 39-6 34 11 27 28 12 34L-.5 36z", "#2f86ea")}${path("M27-20Q39-6 34 11 27 28 12 34 26 14 27-20z", "#1f63c6")}
-      ${ink("M3-20Q8-12 4-6M16-23Q15-16 21-13M31 2Q25 6 29 13M20 22Q17 17 23 13", "#0a1534", 2.4)}${path("M-.5 13L5 12 3 16-.5 18zM-.5 19Q9 21 13 16 14 32-.5 34z", "#0a1534")}${path("M4 21L7 28 10 19zM3 33L6 27 8 32z", "#f2f6ff")}`)}
-      ${glow(`${path("M-28-9L-8-1Q-14 6-23 3z", "#ffe04a")}${path("M28-9L8-1Q14 6 23 3z", "#5ff07c")}`)}` },
-  3: { name: "Three-Tails", en: "armoured turtle", tail: "shrimp", color: "#8b9199", dark: "#565c66", tip: "#a3323c", head: `${mirror(`${path("M-.5-8L36-10 36 14-.5 16z", "#8c2632")}${ink("M4-2Q12 2 10 12M24-4Q20 4 26 12", "#5d141e", 2)}${path("M5-34L10-54 17-33zM22-31L38-48 36-22zM36-20L56-22 41-7z", "#a9aeb5")}${path("M-.5-37Q24-38 37-22 43-14 41-4 28-7 20 0 10-6-.5-5z", "#8b9199")}${path("M37-22Q43-14 41-4 28-7 20 0 30-16 30-28z", "#666c76")}${path("M35 22L54 26 38 34zM18 38L26 54 30 34z", "#a9aeb5")}${path("M-.5 12Q22 15 38 6 45 20 32 34 18 44-.5 45z", "#7a808a")}${path("M38 6Q45 20 32 34 18 44-.5 45L-.5 40Q30 36 38 6z", "#565c66")}`)}
-      ${ink("M-24 4Q-17 8-9 5", "#1c0508", 3)}${path("M8 1Q17-5 27 2 18 10 8 1z", "#1c0508")}${glow(`<circle cx="17.5" cy="2.4" r="4.2" fill="#ff2f2a"/>`)}<circle cx="17.5" cy="2.4" r="1.6" fill="#ffd53d"/>` },
-  4: { name: "Four-Tails", en: "great ape", tail: "spike", color: "#c02c1b", dark: "#7c140e", tip: "#2a1410", head: mirror(`${path("M9-28Q4-54 25-70 19-50 24-26z", "#ead9ae")}${path("M25-70Q13-61 9.6-47 15-50 20.600-50 21-60 25-70z", "#3a241a")}${path("M-.5-32L8-38 14-31 24-34 28-25 38-22 38-10 46-2 41 8 45 18 36 26 34 36 22 38 14 46-.5 45z", "#c02c1b")}${path("M38-22L38-10 46-2 41 8 45 18 36 26 34 36 22 38 14 46-.5 45-.5 38Q30 34 32 4 33-10 38-22z", "#8e1a12")}
-      ${path("M-.5-14Q18-18 27-5 29 14 22 29 12 38-.5 38z", "#93a884")}${path("M-.5-14Q18-18 29-9L27 0Q14-7-.5-3z", "#6e1610")}${path("M6 1Q14-4 24 1 16 8 6 1z", "#1a0a08")}${glow(`<circle cx="15" cy="1.400" r="4" fill="#ffd22e"/>`)}<circle cx="15" cy="1.400" r="1.5" fill="#fff"/>
-      ${path("M1 11L6 9 5 14z", "#33402c")}${path("M-.5 18L20 16Q19 32-.5 34z", "#3a0b0d")}${path("M9 33L11.500 19 15.500 31z", "#efe3c2")}${path("M-.5 18L5 18 3 22-.5 22z", "#efe3c2")}`) },
-  5: { name: "Five-Tails", en: "dolphin-horse", tail: "silk", color: "#eef2fa", dark: "#a9b6cf", tip: "#d3aa78", head: mirror(`${path("M7-26Q12-52 30-72 25-48 18-22z", "#eef2fa")}${path("M30-72Q22-62 17-52L25-50Q28-60 30-72z", "#d3aa78")}${path("M14-18L40-30 24-4z", "#cfd8e8")}${path("M-.5-30Q14-31 19-17 26 0 17 20 12 42-.5 45z", "#eef2fa")}${path("M19-17Q26 0 17 20 12 42-.5 45L-.5 40Q8 34 11 18 19 0 19-17z", "#b9c5da")}${path("M-.5-28L3.500-28-.5-46z", "#d3aa78")}${path("M6-27L10-26 10-40z", "#d3aa78")}
-      ${path("M8-4L20-10 18 1Q12 3 8-4z", "#0c2430")}${glow(`<ellipse cx="14.800" cy="-3.400" rx="2.900" ry="3.200" fill="#2fb3b0"/>`)}${path("M9 0Q14 5 19 3L14 12z", "#c9303c")}${ink("M4 32Q6 30 6 27M0 38Q6 38 9 33", "#7f8ca6", 1.8)}`) },
-  6: { name: "Six-Tails", en: "slug", tail: "slug", color: "#a9a5d6", dark: "#77709f", tip: "#d9d8f2", head: mirror(`${path("M26 20Q40 4 52 12 56 24 42 32L28 40z", "#cfd3ee")}${path("M7-8Q5-32 13-46 25-52 27-40 19-26 21-4z", "#dfe4f7")}${path("M-.5-16Q19-17 25 2 36 20 36 48L-.5 48z", "#dfe4f7")}${path("M25 2Q36 20 36 48L22 48Q28 24 18-6z", "#b9b8e0")}<circle cx="19" cy="-43" r="6" fill="#eef1fd"/>${glow(`<circle cx="19" cy="-43" r="2.800" fill="#6a63b8"/>`)}
-      ${[0, 6, 12].map((x) => `<ellipse cx="${x}" cy="${6 - x * 0.2}" rx="1.900" ry="2.900" fill="#4b4580"/>`).join("")}${ink("M8 24Q18 22 22 30M4 38Q12 34 20 40", "#fff", 2.4)}`) },
-  7: { name: "Seven-Tails", en: "rhinoceros beetle", tail: "wing", color: "#e08a2a", dark: "#8a4a12", tip: "#66b04a", head: mirror(`${path("M20 2L46-14 56 6 46 34 18 30z", "#1f4a8c")}${ink("M36 0L42 18M42-4L48 14M30 4L36 22", "#0a1c3c", 2.4)}${path("M46-14L58-26 56 6z", "#66b04a")}${path("M-.5-20L6-20 6-46Q10-58 24-66 20-54 11-49L-.5-46z", "#3a74c4")}${path("M-.5-24Q19-26 27-9 32 8 19 22L-.5 28z", "#2f66b4")}${path("M27-9Q32 8 19 22L-.5 28-.5 23Q20 16 27-9z", "#1b3f7c")}
-      ${path("M5 1L25-9 23 4Q14 8 5 1z", "#0a1220")}${glow(path("M8 1L23-6 21 3Q14 5 8 1z", "#ff9a2e"))}${path("M-.5 16L12 13 10 24-.5 27z", "#0a1220")}${path("M1 16L4 22 7 15zM2 27L5 21 8 25z", "#eef2fa")}${path("M12 22L24 28Q22 44 8 48 14 38 9 28z", "#3a74c4")}`) },
-  8: { name: "Eight-Tails", en: "ox-octopus", tail: "tentacle", color: "#a77f8f", dark: "#6b4657", tip: "#d9bcc6", head: `${mirror(`${path("M15-22Q24-54 52-56 38-42 34-14z", "#e0cfc0")}${path("M52-56Q36-54 26-44L35-38Q42-50 52-56z", "#8f6f6a")}${path("M-.5-26L8-32 12-25Q22-27 30-14 35 6 25 26 14 42-.5 43z", "#a77f8f")}${path("M30-14Q35 6 25 26 14 42-.5 43L-.5 38Q26 30 30-14z", "#805a6b")}${path("M-.5-8Q12-10 28-9L26-1Q12-2-.5 2z", "#6b4657")}
-      ${path("M7 1L24-1Q18 8 7 1z", "#1d0f16")}${glow(`<circle cx="16" cy="1.800" r="2.600" fill="#fff4e4"/>`)}${path("M2 11L8 9 7 14z", "#3c222d")}${path("M-.5 18L21 16 19 29-.5 31z", "#2a121b")}${path("M0 19L6 18.600 6 24-.4 24zM7 18.500L13 18 13 23.500 7 24zM14 18L19.500 17.500 18.500 23 14 23.400zM0 25L6 25 6 30 0 30.400zM7 25L13 24.500 13 29.500 7 30z", "#f6eee0")}`)}
-      ${path("M-29-8Q-52-18-60 6-46-2-29 7z", "#e0cfc0")}${path("M29-8Q38-13 45-10L43-2Q36-1 29 7z", "#e0cfc0")}${path("M45-10L43-2 47-5z", "#8f6f6a")}` },
-  9: { name: "Nine-Tails", en: "fox", tail: "fur", color: "#ea6a1c", dark: "#a33a0c", tip: "#ffa04a", head: mirror(`${path("M6-20Q14-52 34-74 44-46 34-12z", "#ea6a1c")}${path("M18-24Q22-46 32-62 37-42 30-16z", "#1a0c08")}${path("M-.5-25Q14-29 27-19L46 2 37 6 42 16 28 20Q20 34 9 43L-.5 47z", "#ea6a1c")}${path("M27-19L46 2 37 6 42 16 28 20Q20 34 9 43 20 20 24 6z", "#b8480f")}${path("M3 10L10-2 24-12 31-22 35-13 27 3 15 11z", "#1a0c08")}
-      ${glow(path("M9 6L25-5 21 5Q15 9 9 6z", "#ff2a1c"))}${path("M17-1.500L18.300 2 17 6 15.700 2z", "#1a0c08")}${path("M-.5 20L6 18 4 25-.5 27z", "#1a0c08")}${path("M-.5 30Q12 29 23 17 20 32 9 39L-.5 42z", "#3a0b08")}${path("M3 30L5.500 36 8 29zM11 27.500L13.500 33 16 24zM4 41L6 35 9 39z", "#fff3dc")}${ink("M26 12L52 10M26 16L50 22", "#1a0c08", 1.5)}`) }
-};
-function tail(kind, a, bend, len, b) {
-  const N = 16;
-  const wide = { fur: 11, sand: 34, flame: 12, shrimp: 10, spike: 11, silk: 8, slug: 9, wing: 17, tentacle: 12 }[kind];
-  const width = (t) => {
-    if (kind === "fur" || kind === "silk")
-      return wide * (0.45 + 0.9 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.12))) * (1 - t ** 5);
-    if (kind === "wing")
-      return wide * Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94)) ** 0.7;
-    if (kind === "slug")
-      return wide * (1 - 0.35 * t) * Math.sqrt(Math.max(0, 1 - t ** 8));
-    if (kind === "shrimp")
-      return t > 0.86 ? wide * (0.6 + (t - 0.86) * 6) : wide * (1 - 0.5 * t);
-    return wide * (1 - t * 0.96);
-  };
-  const L = [], R = [], C = [];
-  let [x, y] = [0, 0];
-  for (let i = 0;i <= N; i++) {
-    const t = i / N;
-    const h = (a + bend * t * t) * Math.PI / 180;
-    const w = width(t) * (kind === "flame" && i % 2 && i < N ? 1.35 : 1);
-    C.push([x, y, h]);
-    L.push([x - w * Math.cos(h), y - w * Math.sin(h)]);
-    R.push([x + w * Math.cos(h), y + w * Math.sin(h)]);
-    x += len / N * Math.sin(h);
-    y -= len / N * Math.cos(h);
-  }
-  const at = (p) => `${n1(p[0])} ${n1(p[1])}`;
-  const outline = `M${L.map(at).join("L")}L${[...R].reverse().map(at).join("L")}z`;
-  const half = (from) => `M${C.slice(from).map(at).join("L")}L${R.slice(from).reverse().map(at).join("L")}z`;
-  const end = (from) => `M${L.slice(from).map(at).join("L")}L${R.slice(from).reverse().map(at).join("L")}z`;
-  const on = (i, side, out) => {
-    const [cx, cy, h] = C[i];
-    return [cx + side * out * Math.cos(h), cy + side * out * Math.sin(h)];
-  };
-  const across = (from, step) => C.map((_, i) => i).filter((i) => i >= from && i < N && (i - from) % step === 0).map((i) => `M${at(L[i])}L${at(R[i])}`).join("");
-  const more = {
-    fur: path(end(12), b.tip),
-    silk: path(end(12), b.tip),
-    flame: path(end(11), b.tip),
-    slug: ink(`M${C.slice(3, 13).map((p) => at([p[0] - 3, p[1]])).join("L")}`, b.tip, 2.2),
-    sand: ink(across(2, 3), b.tip, 2.4),
-    shrimp: `${ink(across(2, 2), b.dark, 1.8)}${path(end(13), b.tip)}`,
-    spike: C.map((_, i) => i).filter((i) => i > 4 && i < N && i % 2 === 0).map((i) => [-1, 1].map((s) => path(`M${at(on(i - 1, s, width((i - 1) / N) - 2.5))}L${at(on(i + 1, s, width(i / N) + 7))}L${at(on(i + 1, s, width((i + 1) / N) - 2.5))}z`, "#e8c49a")).join("")).join("") + path(end(13), b.tip),
-    wing: `${ink(`M${C.map(at).join("L")}`, b.tip, 3)}${ink([4, 7, 10].map((i) => `M${at(C[i])}L${at(on(i + 3, 1, width((i + 3) / N) * 0.8))}M${at(C[i])}L${at(on(i + 3, -1, width((i + 3) / N) * 0.8))}`).join(""), b.dark, 1.2)}`,
-    tentacle: C.filter((_, i) => i > 2 && i < 15 && i % 2 === 0).map((p, k) => {
-      const w = width((k * 2 + 4) / N) * 0.45;
-      return `<circle cx="${n1(p[0] - w * Math.cos(p[2]))}" cy="${n1(p[1] - w * Math.sin(p[2]))}" r="${n1(Math.max(0.8, w * 0.62))}" fill="${b.tip}"/>`;
-    }).join("")
-  }[kind];
-  return `${path(outline, b.color)}${path(half(0), b.dark, ` opacity=".5"`)}${more}`;
-}
-function beastArt(b) {
-  const art = BEASTS2[b.tails];
-  const n = b.tails;
-  const per = b.pool ? b.pool.max / n : 1;
-  const tails = Array.from({ length: n }, (_, i) => {
-    const spread = n === 1 ? 0 : i / (n - 1) * 2 - 1;
-    const rank = [...Array(n).keys()].sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q).indexOf(i);
-    const lit = b.pool ? Math.max(0, Math.min(1, b.pool.now / per - rank)) : 0;
-    const a = n === 1 ? 62 : spread * (n < 4 ? 56 : 82);
-    const bend = n === 1 ? -95 : art.tail === "wing" ? spread * 8 : art.tail === "tentacle" ? (Math.abs(spread) > 0.6 ? -1 : 1) * Math.sign(spread) * 150 * (0.55 + 0.45 * Math.abs(spread)) : spread * -34;
-    const last = art.tail === "wing" && i === (n - 1) / 2;
-    const len = (art.tail === "tentacle" ? 132 : n === 1 ? 150 : 112) + 38 * Math.abs(Math.sin(a * Math.PI / 180));
-    return { z: -Math.abs(spread), svg: `<g transform="translate(170 142)"><g class="tail${lit ? " lit" : ""}" style="opacity:${(0.16 + 0.84 * lit).toFixed(2)};animation-delay:-${(i * 0.7).toFixed(1)}s">${tail(last ? "silk" : art.tail, a, bend, len, last ? { ...art, color: "#66b04a", dark: "#2f6a24", tip: "#a6e07c" } : art)}</g></g>` };
-  }).sort((p, q) => p.z - q.z).map((t) => t.svg).join("");
-  return `<svg viewBox="0 0 340 178" class="nlw-art${b.pool ? "" : " asleep"}" style="--glow:${art.color}" aria-hidden="true"><ellipse class="halo" cx="170" cy="120" rx="120" ry="62"/>${tails}<g transform="translate(170 124) scale(1.08)">${art.head}</g>${b.pool ? "" : `<g transform="translate(170 118)"><rect x="-15" y="-24" width="30" height="48" rx="1.500" fill="#f5e9c8" stroke="#7c5a28" stroke-width="1.500"/><text y="9" text-anchor="middle" font-size="25" font-weight="700" fill="#8c1d16">封</text></g>`}</svg>`;
 }
 function beast(b) {
   if (!b)
@@ -1586,9 +1722,9 @@ function beast(b) {
   const art = BEASTS2[b.tails];
   const cloak = b.cloak ? b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak" : "";
   if (!b.pool)
-    return card("beast", beastArt(b), art.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."));
+    return card("beast", beastArt(b.tails, null), art.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."));
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, b.pool.now / Math.max(1, b.pool.max) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
-  return card("beast", art ? beastArt(b) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(art ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "", "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`);
+  return card("beast", art ? beastArt(b.tails, b.pool) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(art ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "", "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`);
 }
 var GATES = [
   ["開", "Opening", 55, 13, "Lifts the mind's limit on the muscles."],
@@ -1605,29 +1741,46 @@ function gates(open, figure) {
   if (!open)
     return "";
   const hue = gateHue(open);
-  const nodes = GATES.map(([, , x, y], i) => `<circle cx="${x}" cy="${y}" r="${i < open ? 4.2 : 2.6}" class="${i < open ? "on" : ""}"/>`).join("");
-  const doors = GATES.map(([kanji, name], i) => `<g transform="translate(${132 + i % 4 * 51} ${i < 4 ? 14 : 82})" class="door${i < open ? " on" : ""}">
-    <path d="M-3 9Q21 1 45 9L43 14Q21 7-1 14zM3 14h5v43H3zM34 14h5v43h-5zM1 20h40v3H1z"/><rect x="9" y="24" width="24" height="33" rx="1"/><text x="21" y="47" text-anchor="middle">${kanji}</text><text class="en" x="21" y="68" text-anchor="middle">${name}</text></g>`).join("");
-  const art = `<svg viewBox="0 0 340 158" class="nlw-art nlw-gates" style="--glow:${hue}" aria-hidden="true"><g transform="translate(16 6) scale(.68)"><g class="aura">${figure}</g><g class="man${open >= 3 ? " red" : ""}">${figure}</g>${nodes}</g>${doors}</svg>`;
+  const nodes = GATES.map(([, , x, y], i) => i < open ? `<circle cx="${x}" cy="${y}" r="7" class="burn"/><circle cx="${x}" cy="${y}" r="2.600" class="on"/>` : `<circle cx="${x}" cy="${y}" r="1.500"/>`).join("");
+  const roll = dice(open);
+  const steam = open < 6 ? "" : `<g class="steam">${Array.from({ length: 9 }, (_, i) => {
+    const x = 14 + i * 11 + roll() * 6, y = 96 - roll() * 60, h = 46 + roll() * 40;
+    return ink(`M${n1(x)} ${n1(y)}q-9 ${n1(-h * 0.3)} 0 ${n1(-h * 0.55)}t2 ${n1(-h * 0.45)}`, "var(--glow)", 4 + roll() * 5);
+  }).join("")}</g>`;
+  const doors = GATES.map(([kanji, name], i) => {
+    const on = i < open;
+    return `<g transform="translate(${130 + i % 4 * 52} ${i < 4 ? 10 : 84})" class="door${on ? " on" : ""}">
+    ${on ? `<ellipse class="spill" cx="21" cy="42" rx="25" ry="27"/>` : ""}<rect x="8" y="20" width="26" height="38" fill="${on ? "url(#nlw-light)" : "#0d0a08"}"/>${on ? path("M8 20L11.500 23 11.500 56 8 58zM34 20L30.500 23 30.500 56 34 58z", "#120a07") : `${path("M8.500 20h12v38h-12zM21.500 20h12v38h-12z", "url(#nlw-wood)")}${ink("M9 29h24M9 49h24", "#0a0705", 1.4)}`}
+    ${path("M-5 5Q21 11 47 5L45 12Q21 16-3 12zM3 12h6v47H3zM33 12h6v47h-6zM0 17h42v4H0z", "url(#nlw-post)")}${ink("M-4 5.500Q21 11.500 46 5.500", on ? "var(--glow)" : "#5a4a38", 0.9)}<text x="21" y="45.500" text-anchor="middle">${kanji}</text><text class="en" x="21" y="70" text-anchor="middle">${name}</text></g>`;
+  }).join("");
+  const art = `<svg viewBox="0 0 340 164" class="nlw-art nlw-gates" style="--glow:${hue}" aria-hidden="true"><defs>${radial("nlw-light", `cx=".5" cy=".55" r=".75"`, "0 #fffbe6", `.45 ${hue}`, "1 #1a0806")}${linear("nlw-wood", `x1="0" y1="0" x2="0" y2="1"`, "0 #3a2c20", "1 #1c140e")}${linear("nlw-post", `x1="0" y1="0" x2="0" y2="1"`, "0 #54231a", "1 #1f0c09")}${linear("nlw-man", `x1="0" y1="0" x2="0" y2="1"`, `0 ${open >= 3 ? "#6b1c14" : "#40301f"}`, "1 #0d0705")}</defs><g transform="translate(16 12) scale(.68)"><g class="aura">${figure}</g>${steam}<g class="man">${figure}</g>${nodes}</g>${doors}</svg>`;
   return card("gates", art, "Eight Gates", `${plural(open, "gate")} open`, text(GATES[open - 1][4], "The price is HP and injuries, never chakra."));
 }
 function sage(s) {
   if (!s)
     return "";
   const eye = { kind: s.kind === "snake" ? "snake" : "toad", tomoe: 0 };
-  const art = eyePair(eye, eye, "", { pigment: s.kind === "snake" ? "#6b3d86" : "#d8641c" });
+  const art = eyePair(eye, eye, "", { pigment: s.kind === "snake" ? "#4d2766" : "#b8470f" });
   return card("sage", art, "Sage Mode", s.now <= 0 ? "Spent" : "", `<div class="nlw-pow__m"><b>Nature</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, s.now / Math.max(1, s.max) * 100)).toFixed(1)}%"></i></span><span>${s.now}/${s.max}</span></div>
     ${text("Holding it costs 10 an exchange. A senjutsu technique costs 50 at S rank, 25 at A and 10 below. At 0 it ends.")}`);
 }
-var FLAME = "M0-15C-7-25 2-31-5-43-14-55 0-60-3-74 7-63 11-55 5-45 1-36 13-31 6-16z";
-var LICK = "M0-17C6-24 0-32 8-38 5-47 13-50 14-60 19-49 16-42 11-36 9-27 10-22 5-15z";
+var FLAME = ["M-5-16C-10-27 2-33-4-46-9-58 3-66 1-84 9-69 9-60 5-49 2-39 11-32 5-16z", "M-3.500-16C1-27-6-36 1-47 6-57 3-62 12-74 11-60 13-54 7-44 3-35 8-26 4-16z", "M-4-16C-8-25-2-31-7-41-10-49-5-54-9-64 0-56 0-50-1-42 0-33 6-26 4-16z"];
 function seal(s) {
   if (!s)
     return "";
   const two = s.level >= 2;
-  const mark = s.name === "Earth" ? ring(3, path("M-2.500-3L-2.500-15 2.500-15 2.500-3Q0-1-2.500-3zM-2.500-15L6-15 6-11 2.500-11z", "#170707")) : ring(3, `<g transform="scale(1.1)">${TOMOE.replaceAll(NIGHT, "#170707")}</g>`);
-  const spread = Array.from({ length: two ? 14 : 7 }, (_, i, all = two ? 14 : 7) => `<g transform="rotate(${360 / all * i + 8}) scale(${i % 2 ? 1 : 1.3} ${n1((two ? 1.5 : 0.95) + i % 3 * 0.17)})">${path(i % 2 ? LICK : FLAME, "#170707")}</g>`).join("");
-  const art = `<svg viewBox="0 0 340 126" class="nlw-art nlw-curse" style="--glow:#ff5a1c" aria-hidden="true"><rect width="340" height="126" fill="${two ? "#6d6474" : "#d9ab86"}"/><path d="M0 98Q90 74 170 96T340 84V126H0z" fill="#000" opacity=".12"/><g transform="translate(170 63)"><g class="spread">${spread}${two ? [-104, 104].map((x) => `<g transform="translate(${x} 4) scale(.8)">${ring(7, path(LICK, "#170707"), 20)}</g>`).join("") : ""}</g><circle class="halo" r="31"/><circle r="26" fill="${two ? "#6d6474" : "#d9ab86"}"/><g class="mark">${mark}</g></g></svg>`;
+  const N = "#0a0304";
+  const mark = s.name === "Earth" ? ring(3, path("M-2.500-3L-2.500-15 2.500-15 2.500-3Q0-1-2.500-3zM-2.500-15L6-15 6-11 2.500-11z", N)) : ring(3, `<g transform="scale(1.1)">${TOMOE}</g>`);
+  const roll = dice(two ? 5 : 3);
+  const all = two ? 15 : 9;
+  const spread = Array.from({ length: all }, (_, i) => {
+    const tall = (two ? 1.5 : 0.75) + roll() * 0.6;
+    return `<g transform="rotate(${n1(360 / all * i + roll() * 14)}) translate(0 ${n1(16 * tall - 23)}) scale(${n1((roll() > 0.5 ? 1 : -1) * (1 + roll() * 0.4))} ${n1(tall)})">${path(FLAME[i % 3], N)}</g>`;
+  }).join("");
+  const skin = two ? ["#8b8296", "#4a4356", "#14101a"] : ["#a9785a", "#5f3b2c", "#160b08"];
+  const art = `<svg viewBox="0 0 340 150" class="nlw-art nlw-curse" style="--glow:#ff5a1c" aria-hidden="true"><defs>${radial("nlw-hide", `gradientUnits="userSpaceOnUse" cx="170" cy="70" r="190"`, `0 ${skin[0]}`, `.42 ${skin[1]}`, `1 ${skin[2]}`)}${radial("nlw-cvig", `cx=".5" cy=".5" r=".6"`, ".42 #000 0", "1 #000 .85")}</defs><rect width="340" height="150" fill="url(#nlw-hide)"/>
+    ${path("M0 0H104C98 40 74 72 0 88z", "#080404", ` opacity=".6"`)}${ink("M108 0C102 44 78 78 0 96M340 112C280 104 236 116 206 150", "#080404", 2.4, ` opacity=".55"`)}${path("M340 116C284 108 242 120 212 150H340z", "#080404", ` opacity=".45"`)}
+    <g transform="translate(170 74)"><circle class="halo" r="40"/><g class="spread">${spread}</g><g class="mark">${mark}</g></g><rect width="340" height="150" fill="url(#nlw-cvig)"/></svg>`;
   return card("seal", art, s.name ? `Cursed Seal of ${s.name}` : "Cursed Seal", `Level ${s.level}`, text(two ? "Jutsu cost a tenth of the usual chakra." : "Jutsu cost half the usual chakra.", "It takes 5 HP each scene and erodes the body while it stays active."));
 }
 function auraOf(h) {
@@ -1864,7 +2017,7 @@ function wheel(h, effective) {
   }).join("")}
     <polygon class="base" points="${shape(base)}"/><polygon class="now" points="${shape(now)}"/>${labels}</svg>`;
 }
-function dice(msg) {
+function dice2(msg) {
   const { dice: on, rolls } = msg.view.state;
   const say = (text, label) => btn("say", label, { text });
   if (!on)
@@ -1884,10 +2037,10 @@ function sheet(msg, ui) {
   }).join("");
   const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
   return `${stats}
-    ${state.dice ? dice(msg) : ""}
+    ${state.dice ? dice2(msg) : ""}
     ${head("Styles")}${styles || empty("No styles listed.")}
     ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0].split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}
-    ${state.dice ? "" : dice(msg)}`;
+    ${state.dice ? "" : dice2(msg)}`;
 }
 function jutsuForm(j, shelf) {
   const opt = (list, v) => list.map((x) => `<option${x === v ? " selected" : ""}>${x}</option>`).join("");
@@ -2028,7 +2181,7 @@ function renderFoot(msg, checksOpen = false) {
 
 // src/frontend.ts
 var UI_KEY = "naruto_living_world.ui.v1";
-var OPEN = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
+var OPEN2 = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
 var PILL = { width: 260, height: 42 };
 function loadPrefs() {
   try {
@@ -2042,7 +2195,7 @@ var whereabouts = (m) => [m?.view.state.header?.transit, ...m?.view.state.header
 var viewport = () => ({ w: window.innerWidth || 1024, h: window.innerHeight || 768 });
 function sizeFor(collapsed, size) {
   const { w, h } = viewport();
-  return collapsed ? PILL : { width: Math.min(OPEN[size].width, w - 16), height: Math.min(OPEN[size].height, h - 96) };
+  return collapsed ? PILL : { width: Math.min(OPEN2[size].width, w - 16), height: Math.min(OPEN2[size].height, h - 96) };
 }
 function clampPos(x, y, size) {
   const { w, h } = viewport();
