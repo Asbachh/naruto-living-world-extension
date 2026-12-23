@@ -39,8 +39,13 @@ const SEEDS: Array<[number, number, keyof typeof B]> = [
   [1240, 740, "isle"], [1210, 790, "rain"], [1160, 700, "isle"], [1000, 830, "grass"], [900, 870, "wood"],
   [760, 950, "rock"], [720, 1080, "rock"], [780, 1050, "wood"], [730, 1200, "grass"], [800, 1300, "grass"],
   [1150, 950, "isle"], [1220, 970, "rock"], [1320, 1080, "isle"], [1340, 1200, "isle"],
-  [1000, 1540, "isle"], [1080, 1510, "isle"], [820, 1480, "grass"], [1390, 1590, "isle"], [1140, 1690, "isle"],
+  [1000, 1540, "isle"], [1080, 1510, "isle"], [820, 1480, "grass"], [1390, 1590, "isle"], [1310, 1458, "isle"], [938, 792, "wood"], [1360, 230, "cold"],
   [1400, 470, "grass"], [1530, 470, "wood"], [1480, 600, "wood"], [1460, 720, "grass"], [1640, 480, "forest"], [1640, 600, "marsh"], [1580, 560, "marsh"], [1700, 640, "marsh"], [1640, 680, "marsh"], [1770, 460, "grass"], [1790, 640, "wood"], [1770, 700, "grass"], [1850, 740, "forest"], [1920, 560, "rock"], [1960, 650, "high"], [2030, 730, "grass"], [2030, 540, "rock"],
+];
+/** Mountains the World book places: the Three Wolves, the Cemetery's, and Kirigakure's ridges. x, y, size, snow. */
+const PEAKS: Array<[number, number, number, number]> = [
+  [694, 412, 44, 1], [752, 412, 44, 1], [722, 452, 48, 1], [682, 368, 24, 0.8], [730, 350, 27, 0.8], [755, 366, 24, 0.8],
+  [1206, 742, 27, 0], [1240, 764, 30, 0], [1226, 802, 28, 0], [1266, 790, 28, 0], [1268, 742, 26, 0], [1150, 706, 22, 0], [1184, 798, 20, 0],
 ];
 const RIVERS: Array<Array<[number, number]>> = [
   [[640, 505], [622, 560], [606, 600], [612, 650], [592, 700], [600, 760], [585, 820], [596, 880], [590, 925]],
@@ -164,8 +169,8 @@ await Bun.write(`${out}/world.rgb`, rgb);
 
 /* marks, thinned so none crowd a town */
 const towns = PLACES.world.filter((p) => p.kind === "hidden" || p.kind === "site");
-const clear = (x: number, y: number, r: number) => towns.every((p) => Math.hypot(p.x - x, p.y - y) > r);
-const marks: Array<[string, number, number, number, number]> = [];
+const clear = (x: number, y: number, r: number) => towns.every((p) => Math.hypot(p.x - x, p.y - y) > r) && PEAKS.every(([px, py, s]) => Math.hypot(px - x, py - s * 0.35 - y) > s * 0.55);
+const marks: Array<[string, number, number, number, number]> = PEAKS.map((p) => ["peak", ...p]);
 function scatter(kind: string, gap: number, col: number, size: [number, number], margin: number, keep: (x: number, y: number) => number = () => 1): void {
   const s = gap / 1.42, cw = Math.ceil(W / s), cells = new Map<number, [number, number]>();
   for (let n = 0; n < (W * H) / (gap * gap) * 9; n++) {

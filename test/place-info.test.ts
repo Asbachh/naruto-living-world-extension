@@ -6,7 +6,7 @@ import { PLACES, searchPlaces, VILLAGE, within } from "../src/shared/places";
 const all = Object.values(PLACES).flat().map((p) => p.name);
 
 test("every place has info, except the few the World book doesn't describe", () => {
-  expect(all.filter((n) => !INFO[n])).toEqual(["Otafuku Gai", "Keishi", "Higurashi Weaponry", "Konoha Travel Supplies"]);
+  expect(all.filter((n) => !INFO[n])).toEqual(["Otafuku Gai", "Higurashi Weaponry", "Konoha Travel Supplies"]);
   expect(Object.keys(INFO).filter((n) => !all.includes(n))).toEqual([]);
   expect(Object.values(INFO).flatMap((i) => i.inside ?? []).filter((n) => !all.includes(n))).toEqual([]);
 });

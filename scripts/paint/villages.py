@@ -264,10 +264,9 @@ def suna():
     # the citadel, the hospital with its greenhouse, the aviary under the north-eastern cliff
     t.take(*C, 84)
     t.drum(700, 632, 66, 20, (204, 160, 108), (226, 192, 140), order=600)
-    t.drum(700, 624, 50, 62, (226, 184, 130), (206, 160, 112), rows=4)
+    t.drum(700, 624, 50, 62, (226, 184, 130), (214, 168, 118), "dome", 4)
     for a in (25, 155, 205, 335):
         t.drum(700 + 72 * math.cos(math.radians(a)), 628 + 54 * math.sin(math.radians(a)), 10, 34, (216, 174, 122), (178, 92, 56), "dome")
-    t.drum(722, 566, 8, 13, (150, 104, 72), (170, 74, 48), "cone", 0, order=624.5)  # the water tower on its roof
     t.sign(700, 634, "風", 22, (150, 40, 26), (240, 212, 164))
     t.take(868, 588, 44); t.drum(868, 596, 31, 13, (234, 206, 162), (236, 206, 160), "dome", 2)
     t.sign(868, 602, "医", 13, (150, 40, 26), (248, 232, 200))
@@ -386,16 +385,15 @@ def kiri():
     # bridges over the canals
     for a, b in (((745, 594), (745, 634)), ((597, 628), (600, 674)), ((900, 616), (902, 664)), ((478, 610), (482, 662)), ((1020, 588), (1030, 622)), ((590, 560), (612, 556)), ((786, 720), (812, 714)), ((640, 884), (642, 906)), ((458, 716), (478, 712)), ((930, 540), (956, 546)), ((770, 372), (772, 394)), ((950, 784), (950, 808)), ((748, 948), (776, 944))):
         t.bridge(a, b, 9, -5, (150, 66, 52), True)
-    # docks and skiffs on the sea side
-    for y in (560, 600, 640, 752, 792):
-        x = next((u for u in range(60, 520) if not wet[u, y]), 300)
-        for w, l, dy in ((66, 7, 0), (6, 18, 0)):
-            t.block(box(x - 33 + (0 if w > 9 else -30), y + dy, w, l, 0), 2, (112, 82, 58), (150, 116, 84), 0, False)
-        for k in (-1, 1): boat(t, x - R(26, 48), y + 13 * k, R(18, 26), R(-.1, .1), random.random() < .5)
+    # docks and skiffs in the boat basin
+    for y in (656, 684, 712):
+        x = next((u for u in range(200, 420) if wet[u, y]), 280)
+        t.block(box(x + 17, y, 40, 7, 0), 2, (112, 82, 58), (150, 116, 84), 0, False)
+        boat(t, x + R(24, 34), y + 11, R(15, 18), R(-.1, .1), False)
+    for x, y in ((372, 668), (384, 704), (350, 722)): boat(t, x, y, 16, R(-.5, .5), False)
     for c in t.data["canals"]:
         for _ in range(3):
             x, y = random.choice(c[4:-3]); boat(t, x, y, 11, R(-.6, .6), False)
-    for _ in range(3): boat(t, R(60, 180), R(420, 900), 26, R(-.4, .4), True)
     # forest on the slopes
     px = t.im.resize((W, H)).load(); wet = t.wet.load()
     for y in range(6, H, 11):

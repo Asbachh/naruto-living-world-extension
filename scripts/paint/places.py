@@ -247,7 +247,7 @@ def ichiraku():
     im = leaf(300, 0)
     def wares(l, x, y, w, h):
         l.rect(x - w * .45, y - h * .3, x + w * .45, y - h * .22, (186, 134, 86)); l.rect(x - w * .45, y - h * .22, x + w * .45, y, (128, 86, 58))
-        for i in range(5): u = x - w * .34 + i * w * .17; l.oval(u, y + 2, 12, 4, (170, 120, 78)); l.rect(u - 2, y + 2, u + 2, y + 34, (96, 66, 46)); l.poly([(u - 12, y - h * .37), (u + 12, y - h * .37), (u + 7, y - h * .3), (u - 7, y - h * .3)], (208, 70, 50)); l.oval(u, y - h * .37, 12, 3, (244, 214, 140))
+        for i in range(4): u = x - w * .3 + i * w * .2; l.oval(u, y + 2, 12, 4, (170, 120, 78)); l.rect(u - 2, y + 2, u + 2, y + 34, (96, 66, 46)); l.poly([(u - 12, y - h * .37), (u + 12, y - h * .37), (u + 7, y - h * .3), (u - 7, y - h * .3)], (208, 70, 50)); l.oval(u, y - h * .37, 12, 3, (244, 214, 140))
     return shop(im, 450, 340, 330, (206, 178, 136), (128, 86, 66), (246, 242, 230), "一楽", wares, (184, 44, 34))
 
 
@@ -366,7 +366,7 @@ def big_hall(sign, wall, top, kind="gable", ring=(250, 240, 214), ink=(120, 40, 
 library = lambda: big_hall("本", (224, 204, 168), (92, 120, 112))
 research = lambda: big_hall("研", (206, 216, 216), (110, 130, 146), "flat", rows=3, extra=lambda l: [(l.rect(x - 9, 180, x + 9, 222, (170, 180, 184)), l.oval(x, 180, 9, 3, (214, 222, 222))) for x in (380, 520)])
 police = lambda: big_hall("警", (196, 190, 186), (62, 70, 98), "gable", ink=(40, 52, 96), rock=0, extra=lambda l: (fence(l, -5, 330, 366, 24, (206, 200, 190), (62, 70, 98)), fence(l, 570, W + 5, 366, 24, (206, 200, 190), (62, 70, 98))))
-standby = lambda: big_hall("上", (222, 198, 154), (112, 140, 104), "drum", rock=.6, at=250, w=290, extra=lambda l: [(l.rect(x - 24, 356, x + 24, 361, WOOD), l.rect(x - 20, 361, x - 16, 372, BROWN), l.rect(x + 16, 361, x + 20, 372, BROWN)) for x in (290, 610)])
+standby = lambda: big_hall("上", (222, 198, 154), (112, 140, 104), "drum", ring=(74, 132, 78), ink=(250, 246, 226), rock=.6, at=250, w=290, extra=lambda l: (l.rect(414, 252, 486, 270, (112, 74, 48)), [l.rect(422 + 16 * i, 257, 432 + 16 * i, 265, (238, 224, 190)) for i in range(4)]) and [(l.rect(x - 24, 356, x + 24, 361, WOOD), l.rect(x - 20, 361, x - 16, 372, BROWN), l.rect(x + 16, 361, x + 20, 372, BROWN)) for x in (290, 610)])
 
 
 def archive():
@@ -509,7 +509,7 @@ def suna(y=292, rock=True):
 def kazekage():
     im = suna(); l = Layer()
     for x in (300, 600): house(l, x, 330, 62, 120, SANDY, (190, 84, 58), "cone", 3, 4, False)
-    house(l, 450, 340, 250, 150, tint(SANDY, 1.04), (196, 150, 108), "drum", 12, 5); text(l, 450, 262, "風", 44, (184, 48, 38), (250, 238, 212)); l.onto(im); return im
+    house(l, 450, 340, 250, 150, tint(SANDY, 1.04), (214, 170, 122), "dome", 12, 5); text(l, 450, 262, "風", 44, (184, 48, 38), (250, 238, 212)); l.onto(im); return im
 
 
 def suna_hospital():
@@ -571,7 +571,7 @@ def kiri_academy():
 
 def memorial_park():
     im = sky((146, 164, 174), (196, 208, 208), (216, 222, 216)); haze(im, 210, 60, (220, 228, 226), 200); land(im, 240, 30, 95, (150, 168, 168)); haze(im, 262, 34, (224, 230, 228), 240); l = Layer(); l.poly([(-5, 290), (560, 290), (640, 306), (690, 340), (676, H + 5), (-5, H + 5)], (118, 144, 100)); l.poly([(640, 306), (690, 340), (676, H + 5), (610, H + 5), (640, 350)], (112, 108, 104)); [tree(l, x, 306 + R(-6, 6), R(90, 130), (92, 124, 98)) for x in (40, 120, 210, 560)]
-    l.rect(340, 344, 470, 354, STONE); l.poly([(362, 344), (366, 270), (384, 252), (426, 252), (444, 270), (448, 344)], (126, 136, 146)); l.poly([(420, 252), (444, 270), (448, 344), (430, 344)], (96, 104, 116)); [l.line([(376, 276 + k * 8), (416, 276 + k * 8)], (88, 98, 108), 1.4) for k in range(8)]; flowers(l, 40, 344, 466, 346, 362, [(246, 246, 242), (190, 150, 206)], 3.4); l.onto(im); haze(im, 380, 26, (220, 228, 226), 110); return im
+    l.rect(340, 344, 470, 354, STONE); l.poly([(362, 344), (366, 270), (384, 252), (426, 252), (444, 270), (448, 344)], (126, 136, 146)); l.poly([(420, 252), (444, 270), (448, 344), (430, 344)], (96, 104, 116)); [l.line([(376, 276 + k * 8), (416, 276 + k * 8)], (88, 98, 108), 1.4) for k in range(8)]; flowers(l, 40, 344, 466, 346, 362, [(246, 246, 242), (190, 150, 206)], 3.4); [l.rect(x, 246, x + 14, 330, (134, 140, 142)) for x in (478, 532)]; l.rect(466, 238, 558, 252, (150, 156, 156)); l.rect(466, 248, 558, 252, (98, 106, 110)); l.onto(im); haze(im, 380, 26, (220, 228, 226), 110); return im
 
 
 def sealing():
@@ -590,12 +590,12 @@ def skiff(l, x, y, s, sail=False):
     l.line([(x - s, y + s * .24), (x + s, y + s * .24)], (230, 238, 238), 1, 150)
 
 
-def kiri_harbor():
+def canal_docks():
     im = kiri(270, True); water(im, 280, H + 10, (100, 134, 146)); l = Layer()
     for x, w, y in ((150, 190, 318), (480, 230, 306), (770, 170, 322)):
         for u in range(int(x - w / 2) + 8, int(x + w / 2), 30): l.rect(u - 3, y, u + 3, y + 28, (74, 58, 48))
         l.rect(x - w / 2, y - 7, x + w / 2, y + 3, (150, 118, 88)); l.rect(x - w / 2, y + 1, x + w / 2, y + 4, (98, 74, 56)); lantern(l, x + w / 2 - 6, y - 24, 6, (240, 170, 80))
-    for x, y, s, q in ((300, 340, 40, True), (620, 350, 46, True), (420, 382, 34, False), (190, 380, 30, False), (800, 380, 36, False)): skiff(l, x, y, s, q)
+    for x, y, s, q in ((300, 344, 38, False), (620, 354, 44, False), (420, 382, 34, False), (190, 380, 30, False), (800, 380, 36, False)): skiff(l, x, y, s, q)
     l.onto(im); haze(im, 290, 26, (208, 218, 216), 170); haze(im, 360, 18, (208, 218, 216), 80); return im
 
 
@@ -660,7 +660,7 @@ ALL = {
     "dango": dango, "cemetery": cemetery, "intelligence": intelligence, "police": police, "weaponry": weaponry, "supplies": supplies, "lake-park": lake_park, "river-park": river_park,
     "ground-3": ground3, "ground-7": ground7, "nara-forest": nara_forest,
     "kazekage": kazekage, "suna-hospital": suna_hospital, "greenhouse": greenhouse, "aviary": aviary, "eye-of-the-sand": cleft,
-    "mizukage": mizukage, "kiri-academy": kiri_academy, "memorial-park": memorial_park, "sealing-chamber": sealing, "kiri-harbor": kiri_harbor,
+    "mizukage": mizukage, "kiri-academy": kiri_academy, "memorial-park": memorial_park, "sealing-chamber": sealing, "canal-docks": canal_docks,
     "tsuchikage": tsuchikage, "stone-monument": stone_monument, "raikage": raikage, "kumo-training": kumo_training,
 }
 if __name__ == "__main__":

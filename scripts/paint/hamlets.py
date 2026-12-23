@@ -162,20 +162,20 @@ def takigakure():
     t = town("takigakure")
     def fall():
         for _ in range(420):
-            x = 450 + random.gauss(0, 27)
-            if abs(x - 450) < 62: y = R(66, 110); t.d.line(up([(x, y), (x + R(-1, 1), y + R(18, 52))]), fill=random.choice([(255, 255, 255), (222, 238, 244), (160, 200, 214)]) + (230,), width=round(R(1, 2.6) * S))
+            x = 457 + random.gauss(0, 14)
+            if abs(x - 457) < 29: y = R(404, 448); t.d.line(up([(x, y), (x + R(-1, 1), y + R(18, 52))]), fill=random.choice([(255, 255, 255), (222, 238, 244), (160, 200, 214)]) + (230,), width=round(R(1, 2.6) * S))
     t.todo.append((0, fall))
     def giant():
-        x, y = 450, 322
-        t.sd.ellipse([400 * S, 280 * S, 560 * S, 374 * S], fill=150)
+        x, y = 450, 300
+        t.sd.ellipse([400 * S, 258 * S, 560 * S, 352 * S], fill=150)
         for a in range(-60, 61, 20): t.d.polygon(up([(x - 9, y - 26), (x + 9, y - 26), (x + a * .8 + 5, y + 6 - abs(a) * .1), (x + a * .8 - 5, y + 8 - abs(a) * .1)]), fill=(112, 82, 56, 255), outline=INK + (255,))
         t.d.polygon(up([(x - 14, y), (x - 9, y - 60), (x + 9, y - 60), (x + 14, y)]), fill=(132, 98, 66, 255), outline=INK + (255,))
         for _ in range(170):
             a, q = R(0, math.tau), math.sqrt(R(0, 1)); u, w, r = x + 78 * q * math.cos(a), y - 88 + 46 * q * math.sin(a), R(8, 16)
             t.d.ellipse([(u - r) * S, (w - r * .8) * S, (u + r) * S, (w + r * .8) * S], fill=tint((72, 116, 62), 1.32 - .55 * (w - y + 134) / 92 - .2 * (u - x) / 78) + (255,))
-    t.todo.append((326, giant))
+    t.todo.append((304, giant))
     homes(t, [PLASTER, (206, 192, 160), WOOD], [(84, 116, 104), (106, 128, 86), (122, 96, 70)])
-    t.bridge((318, 340), (384, 318), 8, -6, WOOD, True); t.bridge((516, 318), (586, 340), 8, -6, WOOD, True)
+    t.bridge((312, 316), (384, 296), 8, -6, WOOD, True); t.bridge((516, 296), (592, 316), 8, -6, WOOD, True)
     woods(t, 13, 14, 22, [(58, 92, 48), (70, 106, 54), (50, 82, 50)], lambda x, y: y > 128 and (abs(x - 450) > 95 or y > 350))
     t.save()
 
@@ -210,7 +210,7 @@ def hoshigakure():
     t.drum(545, 245, 34, 26, (206, 196, 178), (92, 84, 124), "cone", 2); t.take(545, 245, 42)
     t.sign(545, 250, "星", 13, (92, 60, 130), (244, 236, 216))
     homes(t, [PLASTER, (198, 182, 158)], [(92, 84, 124), (112, 96, 132), (132, 104, 92)])
-    t.bridge((236, 330), (286, 318), 8, 3, WOOD, True)
+    t.road([(420, 330), (290, 352)], 9, DIRT, EDGE); t.bridge((206, 360), (292, 350), 8, 3, WOOD, True)
     woods(t, 13, 14, 22, [(56, 88, 52), (68, 102, 56), (50, 80, 58)], lambda x, y: t.im.getpixel((int(x * S), int(y * S)))[2] < 105 and math.hypot((x - 640) / 1.35, y - 190) > 66)
     t.save()
 
@@ -355,12 +355,15 @@ def otafuku():
     t.save()
 
 
-def keishi():
-    t = town("keishi")
+def fire_capital():
+    t = town("fire-capital")
     for x in (400, 560, 680): t.road([(x, 60), (x, 460)], 9, DIRT, EDGE)
     for y in (150, 255, 360): t.road([(150, y), (750, y)], 10, DIRT, EDGE)
     for p, c in (([(20, 40), (170, 30), (180, 110), (30, 120)], (150, 164, 84)), ([(760, 380), (890, 370), (895, 480), (770, 490)], (196, 176, 96)), ([(760, 30), (890, 40), (885, 130), (750, 120)], (164, 172, 92)), ([(20, 400), (150, 410), (140, 500), (20, 495)], (188, 170, 92))): field(t, p, c)
-    keep(t, 480, 205, 60, 18, 3, PLASTER, (74, 88, 110))
+    # the Daimyō's palace, in a walled court of its own
+    t.rampart([(388, 116), (612, 116), (612, 262), (388, 262), (388, 116)], 8, 12, (206, 194, 168))
+    for x in (424, 576): keep(t, x, 226, 44, 15, 2, PLASTER, (150, 66, 50))
+    keep(t, 500, 216, 96, 22, 4, (232, 220, 192), (158, 62, 46))
     homes(t, [PLASTER, (208, 192, 164), WOOD], [(112, 104, 100), (158, 92, 72), (92, 104, 124)])
     t.bridge((312, 150), (346, 150), 10, -4, WOOD, True); t.bridge((330, 255), (368, 255), 10, -4, WOOD, True); t.bridge((312, 360), (350, 360), 10, -4, WOOD, True)
     woods(t, 19, 13, 20, [LEAF, (92, 122, 60)], lambda x, y: random.random() < .6 and not (x < 185 and (y < 125 or y > 395)) and not (x > 745 and (y < 135 or y > 365)))
@@ -376,6 +379,6 @@ def kisaragi():
     t.save()
 
 
-ALL = dict(otogakure=otogakure, kusagakure=kusagakure, takigakure=takigakure, yugakure=yugakure, shimogakure=shimogakure, hoshigakure=hoshigakure, tanigakure=tanigakure, tsukigakure=tsukigakure, jomae=jomae, ishigakure=ishigakure, uzushiogakure=uzushiogakure, takumi=takumi, ceramic=ceramic, bamboo=bamboo, nadeshiko=nadeshiko, roran=roran, degarashi=degarashi, otafuku=otafuku, keishi=keishi, kisaragi=kisaragi)
+ALL = dict(otogakure=otogakure, kusagakure=kusagakure, takigakure=takigakure, yugakure=yugakure, shimogakure=shimogakure, hoshigakure=hoshigakure, tanigakure=tanigakure, tsukigakure=tsukigakure, jomae=jomae, ishigakure=ishigakure, uzushiogakure=uzushiogakure, takumi=takumi, ceramic=ceramic, bamboo=bamboo, nadeshiko=nadeshiko, roran=roran, degarashi=degarashi, otafuku=otafuku, **{"fire-capital": fire_capital}, kisaragi=kisaragi)
 for name in sys.argv[2:] or ALL:
     ALL[name]()

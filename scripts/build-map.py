@@ -6,6 +6,7 @@ Only a simplified outline is taken from the world picture; no artwork is copied.
 Needs Pillow. Place names and aliases live in src/shared/places.ts.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -21,6 +22,15 @@ LAND = [(1490, 450, 1576, 500), (150, 985, 260, 1070), (292, 608, 418, 686), (17
 PATCH = [
     [(1182, 745), (1250, 745), (1250, 815), (1228, 812), (1207, 792), (1184, 775)], [(1108, 772), (1150, 772), (1150, 794), (1112, 798)],
     [(1066, 965), (1170, 965), (1170, 1012), (1142, 1008), (1100, 996), (1078, 988)],
+]
+# Where the World book contradicts the picture, the book wins: Waves is an island behind a strait, only a bridge
+# joins Nagi to Ouza, the Moon lies east-north-east of the Sea, and a long barrier island guards Lightning's coast.
+CUT = [[(906, 758), (925, 752), (965, 752), (965, 815), (894, 815), (901, 785)], [(1251, 954), (1267, 958), (1252, 1032), (1236, 1028)], [(1100, 1640), (1196, 1640), (1196, 1722), (1100, 1722)]]
+arc = lambda x, y, r, a, b, n=14: [(x + r * math.cos(math.radians(a + (b - a) * i / n)), y + r * math.sin(math.radians(a + (b - a) * i / n))) for i in range(n + 1)]
+RAISE = [
+    [(917, 795), (921, 783), (931, 775), (944, 772), (956, 780), (959, 794), (951, 806), (936, 812), (923, 806)],
+    arc(1308, 1458, 44, -128, 150) + arc(1292, 1452, 33, 128, -108),
+    [(1346, 150), (1356, 152), (1372, 200), (1369, 250), (1345, 300), (1306, 336), (1300, 330), (1332, 294), (1354, 248), (1358, 202)],
 ]
 LAKES = [(122, 1175), (280, 222)]
 SEA = ("ocean", "sea", "gulf", "bay", "strai")
@@ -62,6 +72,9 @@ def coast():
         draw.rectangle(box, fill=255)
     for shape in PATCH:
         draw.polygon(shape, fill=255)
+    for shapes, fill in ((CUT, 0), (RAISE, 255)):
+        for shape in shapes:
+            draw.polygon(shape, fill=fill)
     mask = mask.filter(ImageFilter.MedianFilter(7))
     dots = mask.load()
     on = lambda x, y: 0 <= x < w and 0 <= y < h and dots[x, y] > 127

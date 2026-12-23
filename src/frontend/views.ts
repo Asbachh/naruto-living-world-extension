@@ -17,7 +17,7 @@ import nadeshiko from "./art/nadeshiko.avif";
 import roran from "./art/roran.avif";
 import degarashi from "./art/degarashi.avif";
 import otafuku from "./art/otafuku.avif";
-import keishi from "./art/keishi.avif";
+import fireCapital from "./art/fire-capital.avif";
 import kisaragi from "./art/kisaragi.avif";
 import ame from "./art/ame.avif";
 import valley from "./art/valley.avif";
@@ -72,7 +72,7 @@ import mizukage from "./art/mizukage.avif";
 import kiriAcademy from "./art/kiri-academy.avif";
 import memorialPark from "./art/memorial-park.avif";
 import sealingChamber from "./art/sealing-chamber.avif";
-import kiriHarbor from "./art/kiri-harbor.avif";
+import canalDocks from "./art/canal-docks.avif";
 import tsuchikage from "./art/tsuchikage.avif";
 import stoneMonument from "./art/stone-monument.avif";
 import raikage from "./art/raikage.avif";
@@ -143,7 +143,7 @@ export const TOWNS: Record<string, string> = {
   "Rōran": roran,
   "Degarashi Port": degarashi,
   "Otafuku Gai": otafuku,
-  Keishi: keishi,
+  "Fire Capital": fireCapital,
   "Kisaragi Village": kisaragi,
 };
 const SCENES: Record<string, string> = {
@@ -200,7 +200,7 @@ const SCENES: Record<string, string> = {
   "Kirigakure Academy": kiriAcademy,
   "Memorial Park": memorialPark,
   "Kirigakure Sealing Chamber": sealingChamber,
-  "Kirigakure Harbor": kiriHarbor,
+  "Canal Docks": canalDocks,
   "Tsuchikage's Office": tsuchikage,
   "Stone Monument": stoneMonument,
   "Raikage's Office": raikage,

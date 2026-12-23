@@ -90,11 +90,11 @@ const suna = (): Village => {
   };
 };
 
-/* ---------- Kirigakure: a volcanic caldera, canals and sea fog ---------- */
+/* ---------- Kirigakure: an inland caldera, canals and fog ---------- */
 const kiri = (): Village => {
   const [cx, cy] = [745, 655];
   const canals: P[][] = [
-    [[120, 700], [330, 690], [450, 640], [590, 655], [760, 610], [905, 640], [1090, 575]],
+    [[345, 684], [400, 670], [450, 640], [590, 655], [760, 610], [905, 640], [1090, 575]],
     [[590, 655], [600, 520], [690, 400], [700, 330]], [[760, 610], [800, 760], [740, 890], [790, 1010]], [[450, 640], [470, 800], [590, 900], [740, 890]], [[905, 640], [960, 480], [860, 370], [690, 400]],
     [[800, 760], [960, 800], [1060, 740]],
   ].map((c) => bend(c as P[]));
@@ -103,21 +103,19 @@ const kiri = (): Village => {
     const wob = 7 * (noise(x / 22, y / 22, 31) - .5);
     let d = Math.hypot((x - 700) / 1.35, y - 325) - 50 + wob * 2; // the lake
     canals.forEach((c, i) => { d = Math.min(d, toLine(c, x, y) - width[i]! + wob * .6); });
-    const coast = 232 + 90 * (fbm(x / 130, y / 130, 33) - .5) + (Math.abs(y - 700) / 470) ** 2 * -330 + 60;
-    return Math.min(d, x - coast);
+    return Math.min(d, Math.hypot((x - 350) / 1.3, y - 684) - 56 + wob * 2); // the boat basin
   };
   const ring = (x: number, y: number) => {
     const a = Math.atan2(y - cy, x - cx);
     return Math.hypot((x - cx) / 1.13, y - cy) - 440 - 60 * (fbm(x / 110, y / 110, 34) - .5) - 18 * Math.cos(4 * a);
   };
-  const gap = (x: number, y: number) => 1 - step(300, 440, x) * 1 + 0 * y; // the sea side is open
   return {
     relief: 1, data: { canals, width },
     height(x, y) {
       const w = wet(x, y), d = ring(x, y);
       if (w < 0) return -4;
       const base = 3 + 3 * step(0, 8, w) + 3 * fbm(x / 60, y / 60, 35);
-      const hill = step(0, 120, d) * (45 + 210 * ridge(x / 150, y / 150, 36) ** 1.6) * (.35 + .65 * (1 - gap(x, y))) + step(-6, 5, d) * 13;
+      const hill = step(0, 120, d) * (45 + 210 * ridge(x / 150, y / 150, 36) ** 1.6) + step(-6, 5, d) * 13;
       return base + hill * step(0, 40, w);
     },
     colour(x, y, h, slope) {
@@ -129,7 +127,7 @@ const kiri = (): Village => {
     },
     build: (x, y) => ring(x, y) < -14 && wet(x, y) > 5,
     water: (_x, _y, h) => h < 0,
-    fog: (x, y, h) => clamp((fbm(x / 210 + 2 * fbm(x / 300, y / 300, 45), y / 120, 44) - .43) * 2.5) * (.42 + .4 * step(60, 330, Math.hypot(x - 745, y - 655) - 210)) + .5 * step(330, 40, x) * fbm(x / 100, y / 70, 46) - (h > 130 ? .1 : 0),
+    fog: (x, y, h) => clamp((fbm(x / 210 + 2 * fbm(x / 300, y / 300, 45), y / 120, 44) - .43) * 2.5) * (.42 + .4 * step(60, 330, Math.hypot(x - 745, y - 655) - 210)) - (h > 130 ? .1 : 0),
   };
 };
 

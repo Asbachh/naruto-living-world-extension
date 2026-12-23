@@ -15,6 +15,7 @@ export interface PlaceInfo {
 
 export const INFO: Record<string, PlaceInfo> = {
   /* ---------- the five great nations ---------- */
+  "Fire Capital": { text: "The seat of the Fire Daimyō's court: a rich city around a lavish royal palace, known for its ceremony and prestige.", run: "The Fire Daimyō, guarded by the Twelve Guardian Shinobi." },
   "Land of Fire": { text: "The wealthiest and most populous nation: old hardwood forest, green plains, clear rivers and rich farmland, with mild weather all year. Its central position makes it the hub of world trade.", danger: "Border patrols, and ambush spots under the dense canopy.", inside: ["Konohagakure", "Tanzaku Quarters", "Valley of the End", "Kisaragi Village"] },
   "Land of Wind": { text: "A vast southwestern desert of shifting dunes and sandstone canyons. Days are lethally hot and nights freeze, so people live around underground oases and in fortified rock.", run: "The Wind Daimyō; defended by Sunagakure.", danger: "Blinding sandstorms, quicksand, scorpions and very little water.", inside: ["Sunagakure", "Ceramic Village", "Rōran"] },
   "Land of Earth": { text: "A rugged northwestern land of stone plateaus, granite canyons and dry, howling winds. Natural ramparts and guarded canyon passes make it very hard to invade.", danger: "Rockslides and ambushes in steep canyons.", inside: ["Iwagakure"] },
@@ -145,7 +146,7 @@ export const INFO: Record<string, PlaceInfo> = {
   "Kirigakure Academy": { text: "Where students train to become shinobi. Its sword training is considered more advanced than Konoha's, and part of it is done while walking on water." },
   "Memorial Park": { text: "A park at the edge of a cliff, with the village's Memorial Stone." },
   "Kirigakure Sealing Chamber": { text: "A great stone temple in a forest clearing. A central staircase leads up to its doorway, two towers stand on top, and rings of standing stones surround an altar inside." },
-  "Kirigakure Harbor": { text: "Fog-bound docks where boats come in to the canals. Flat-bottomed skiffs carry people through the village from here." },
+  "Canal Docks": { text: "Fog-bound landings on the canals that wind between the districts. Flat-bottomed wooden skiffs carry people through the village from here." },
   "Tsuchikage's Office": { text: "The seat of the Tsuchikage. Like the rest of the village's halls, it is cut from the natural stone.", run: "The Tsuchikage." },
   "Stone Monument": { text: "The symbol of the village, as the Hokage Rock is of Konoha: a plain, smooth stone on an intricate pedestal, standing in a pool full of similar stones." },
   "Raikage's Office": { text: "A large blue building on the tallest peak, with the character for lightning on the front and open balconies over the sea of clouds.", run: "The Raikage." },

@@ -34,7 +34,7 @@ export function freePictures(): void {
   pictures.clear();
 }
 
-const SEAS: Array<[string, number, number]> = [["Hokubu Ocean", 1590, 240], ["Kaijuu Ocean", 1650, 860], ["Kanashii Ocean", 1060, 1190], ["Nanmen Ocean", 390, 1550], ["Kaizoku Sea", 1290, 610]];
+const SEAS: Array<[string, number, number]> = [["Northern Ocean", 1590, 240], ["Eastern Sea", 1080, 690], ["Southern Sea", 1060, 1190], ["Southern Ocean", 390, 1550]];
 
 export interface MapUi {
   layer: Layer;

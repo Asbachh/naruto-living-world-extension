@@ -39,8 +39,17 @@ for r in art["rivers"]:
     for i in range(n - 1):
         w = 1.4 + 2.6 * i / n
         d.line(up(r[i:i + 2]), fill=(122, 176, 184, 255), width=round(w * S))
-for p in art["shapes"]:
-    d.line(up(p + p[:1]), fill=INK + (235,), width=round(1.7 * S), joint="curve")
+for p in art["shapes"]:  # where land runs off the source map's frame there is no coast to ink
+    run = []
+    for a, b in zip(p, p[1:] + p[:1]):
+        run = run or [a]
+        if any(a[k] == b[k] and (a[k] <= 36 or a[k] >= far - 36) for k, far in ((0, W), (1, H))):
+            d.line(up(run), fill=INK + (235,), width=round(1.7 * S), joint="curve")
+            run = []
+        else:
+            run.append(b)
+    if run:
+        d.line(up(run), fill=INK + (235,), width=round(1.7 * S), joint="curve")
 im.paste(top, (0, 0), top)
 
 # soft shadows under the marks
@@ -93,6 +102,20 @@ for kind, x, y, s, snow in sorted(art["marks"], key=lambda m: m[2]):
         for k in (-.35, 0, .35):
             d.line(up([(x + k * s, y), (x + k * s * 1.7, y - s * (1 - abs(k)))]), fill=(64, 88, 48, 230), width=S)
         d.line(up([(x - s * .7, y + 1.5), (x + s * .7, y + 1.5)]), fill=(120, 170, 168, 220), width=S)
+im.paste(top, (0, 0), top)
+
+# the two bridges the World book names: Waves to the mainland, Nagi to Ouza
+top = layer()
+d = ImageDraw.Draw(top)
+for (ax, ay), (bx, by) in (((897, 780), (921, 787)), ((1239, 988), (1266, 1000))):
+    n = math.hypot(bx - ax, by - ay)
+    ox, oy = -(by - ay) / n * 2.4, (bx - ax) / n * 2.4
+    d.line(up([(ax, ay + 3), (bx, by + 3)]), fill=(20, 40, 50, 90), width=5 * S)
+    d.line(up([(ax, ay), (bx, by)]), fill=INK + (255,), width=round(5.4 * S))
+    d.line(up([(ax, ay), (bx, by)]), fill=(196, 104, 66, 255), width=round(3.4 * S))
+    for k in range(1, 8):
+        x, y = ax + (bx - ax) * k / 8, ay + (by - ay) * k / 8
+        d.line(up([(x - ox * .7, y - oy * .7), (x + ox * .7, y + oy * .7)]), fill=(120, 58, 38, 255), width=S)
 im.paste(top, (0, 0), top)
 
 # compass rose, in open sea

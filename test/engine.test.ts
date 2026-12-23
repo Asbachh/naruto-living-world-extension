@@ -9,6 +9,7 @@ import { renderTracker } from "../src/shared/prompt";
 import { chakraMax, costOf } from "../src/shared/rules";
 import { buildSave, RESUME } from "../src/shared/save";
 import { parseCombat, parseRecord } from "../src/shared/records";
+import { MAP_PATHS } from "../src/frontend/map-data";
 import { locate, PLACES, TRAVEL, VILLAGE, VILLAGES, type Layer } from "../src/shared/places";
 import { COMBAT, header, msgs, reply, START } from "./fixtures";
 
@@ -252,9 +253,9 @@ describe("map", () => {
       ["Land of Hot Water", "NE", "Land of Fire"], ["Land of Frost", "N", "Land of Hot Water"], ["Land of Frost", "SW", "Land of Lightning"], ["Land of Snow", "W", "Land of Lightning"],
       ["Land of Rivers", "E", "Land of Wind"], ["Land of Rivers", "W", "Land of Fire"], ["Land of Birds", "N", "Land of Wind"], ["Land of Birds", "S", "Land of Earth"], ["Land of Stone", "S", "Land of Earth"], ["Land of Stone", "N", "Land of Wind"],
       ["Land of Mountain Streams", "S", "Land of Bears"], ["Land of Mountain Streams", "N", "Land of Wind"], ["Land of Bears", "W", "Land of Earth"], ["Land of Valleys", "NW", "Land of Bears"], ["Land of Valleys", "S", "Land of Silence"],
-      ["Land of Silence", "N", "Land of Haze"], ["Land of Haze", "N", "Land of Earth"], ["Land of Vegetables", "N", "Land of Earth"], ["Land of Flowers", "NE", "Land of Earth"],
+      ["Land of Silence", "NW", "Land of Haze"], ["Land of Haze", "N", "Land of Earth"], ["Land of Vegetables", "NE", "Land of Earth"], ["Land of Flowers", "NE", "Land of Earth"],
       ["Land of Mountains", "S", "Land of Wind"], ["Land of Mountains", "W", "Land of Tea"], ["Land of Neck", "E", "Land of Bean Jam"], ["Land of Honey", "E", "Land of Neck"], ["Land of Noodles", "E", "Land of Honey"],
-      ["Land of Tea", "S", "Land of Fire"], ["Land of the Sea", "S", "Land of Tea"], ["Land of the Moon", "SE", "Land of Tea"], ["Land of the Moon", "E", "Land of the Sea"], ["Land of Bamboo", "NE", "Land of Water"], ["Land of Fangs", "S", "Land of Lightning"], ["Land of Fangs", "N", "Land of Water"],
+      ["Land of Tea", "S", "Land of Fire"], ["Land of the Sea", "S", "Land of Tea"], ["Land of the Moon", "SE", "Land of Tea"], ["Land of the Moon", "NE", "Land of the Sea"], ["Land of the Sky", "E", "Land of Swamps"], ["Cemetery of the Mountains", "NE", "Takigakure"], ["Cemetery of the Mountains", "N", "Otogakure"], ["Great Naruto Bridge", "W", "Land of Waves"], ["Fire Capital", "SE", "Konohagakure"], ["Land of Rivers", "S", "Land of Rain"], ["Land of Bamboo", "NE", "Land of Water"], ["Land of Fangs", "S", "Land of Lightning"], ["Land of Fangs", "N", "Land of Water"],
       ["Tanzaku Quarters", "SW", "Konohagakure"], ["Valley of the End", "N", "Konohagakure"], ["Kisaragi Village", "S", "Konohagakure"], ["Nagi Island", "E", "Land of Tea"], ["Nagi Island", "S", "Land of Water"], ["Ouza Island", "S", "Nagi Island"], ["Modoroki Shrine", "S", "Nagi Island"], ["Todoroki Great Shrine", "S", "Ouza Island"], ["Degarashi Port", "E", "Land of Tea"],
       ["Hokage Monument", "N", "Hokage Tower"], ["Fire Plaza", "S", "Hokage Tower"], ["Konoha Ninja Academy", "W", "Hokage Tower"], ["Konoha Hot Springs", "W", "Konoha Ninja Academy"], ["Konoha Hospital", "S", "Fire Plaza"], ["Konoha Hospital", "W", "Research Facility"],
       ["Konoha Library", "SE", "Kaguraoka Zoo"], ["Chūnin Exam Stadium", "NW", "Market Square II"], ["Uchiha Compound", "E", "Market Square II"], ["Hyūga Compound", "NE", "Market Square II"], ["Inuzuka Compound", "S", "Hyūga Compound"], ["Akimichi Compound", "S", "East Gate"],
@@ -265,6 +266,17 @@ describe("map", () => {
       const ok = { N: p.y < q.y, S: p.y > q.y, E: p.x > q.x, W: p.x < q.x };
       expect(`${a} ${[...dir].filter((d) => ok[d as "N"]).join("")} of ${b}`).toBe(`${a} ${dir} of ${b}`);
     }
+  });
+  test("every marked place stands on land, and the islands are islands", () => {
+    const shapes = MAP_PATHS.world.land.split("M").filter(Boolean).map((s) => s.replace("Z", "").split("L").map((p) => p.split(" ").map(Number) as [number, number]));
+    const holds = (shape: Array<[number, number]>, x: number, y: number) => shape.reduce((in_, [ax, ay], i) => {
+      const [bx, by] = shape[(i + 1) % shape.length]!;
+      return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !in_ : in_;
+    }, false);
+    const under = (n: string) => { const p = PLACES.world.find((q) => q.name === n)!; return shapes.findIndex((s) => holds(s, p.x, p.y)); };
+    expect(PLACES.world.map((p) => p.name).filter((n) => under(n) < 0)).toEqual(["Great Naruto Bridge"]);
+    for (const [a, b] of [["Land of Waves", "Land of Fire"], ["Uzushiogakure", "Land of Fire"], ["Nagi Island", "Ouza Island"], ["Land of the Moon", "Land of the Sea"], ["Jiro Island", "Land of the Sea"]] as const) expect(under(a)).not.toBe(under(b));
+    expect(under("Tsukigakure")).toBe(under("Land of the Moon"));
   });
   test("every marked place finds itself, and every travel time has a place", () => {
     for (const p of PLACES.world) expect(locate("world", [p.name])?.place.name).toBe(p.name);
