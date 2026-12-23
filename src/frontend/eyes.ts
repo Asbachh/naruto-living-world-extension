@@ -50,22 +50,22 @@ const VEINS = ["M-30-22C-46-26-50-38-66-42M-44-6C-58-8-62-20-80-22M-52-13C-62-28
 
 const DEFS = `<defs>${radial("nlw-red", `cx=".5" cy=".68" r=".62"`, "0 #ff4a35", ".45 #d3141a", "1 #5f0508")}${radial("nlw-pearl", `cx=".5" cy=".62" r=".6"`, "0 #fbfaff", ".7 #e2ddef", "1 #b3abc9")}${radial("nlw-moon", `cx=".5" cy=".5" r=".5"`, "0 #e9ffff", ".5 #55d0f5", "1 #0c5f95")}${radial("nlw-gold", `cx=".5" cy=".7" r=".62"`, "0 #ffe27a", ".5 #eba61f", "1 #7a3d06")}${radial("nlw-dark", `cx=".5" cy=".75" r=".6"`, "0 #6b4a36", "1 #150c08")}
   ${linear("nlw-white", `x1="0" y1="0" x2="0" y2="1"`, "0 #8d817d", ".5 #d8cfc8", "1 #efe8e0")}${linear("nlw-violet", `x1="0" y1="0" x2="0" y2="1"`, "0 #5f5288", ".55 #a497cb", "1 #c3b9de")}
-  ${linear("nlw-skin", `x1="0" y1="0" x2="0" y2="1"`, "0 #1a0f0d", ".42 #5b3b2f", ".7 #6d4839", "1 #2a1914")}${radial("nlw-vig", `cx=".5" cy=".58" r=".62"`, ".3 #000 0", "1 #000 .82")}<clipPath id="nlw-open"><path d="${OPEN}"/></clipPath></defs>`;
+  ${linear("nlw-skin", `x1="0" y1="0" x2="0" y2="1"`, "0 #6f5c39", ".4 #c9b585", ".7 #d8c596", "1 #9c8554")}${radial("nlw-vig", `cx=".5" cy=".58" r=".62"`, ".42 #1a1008 0", "1 #1a1008 .62")}<clipPath id="nlw-open"><path d="${OPEN}"/></clipPath></defs>`;
 
 /** `right` is the character's right eye, which is on the viewer's left. */
 export function eyePair(right: Look, left: Look, name: string, o: { dim?: boolean; blind?: boolean; pigment?: string } = {}): string {
   const one = (look: Look, x: number, flip: boolean) => {
     const f = flip ? ` transform="scale(-1 1)"` : "";
-    const veins = look.kind !== "byakugan" ? "" : VEINS.map((d, i) => `${ink(d, "#24140f", i ? 3 : 5)}${ink(d, "#7a5444", i ? 1.900 : 3.600)}${ink(d, "#c79d88", i ? 0.5 : 0.9, ` transform="translate(-.4 -.9)" opacity=".7"`)}`).join("");
+    const veins = look.kind !== "byakugan" ? "" : VEINS.map((d, i) => `${ink(d, "#6b4d22", i ? 2.800 : 4.600)}${ink(d, "#c4ae7c", i ? 1.900 : 3.600)}${ink(d, "#f3e7c4", i ? 0.5 : 0.9, ` transform="translate(-.4 -.9)" opacity=".7"`)}`).join("");
     return `<g transform="translate(${x} 88) scale(1.26)"><ellipse class="cast" cx="0" cy="12" rx="56" ry="30" fill="${CAST[look.kind]}"/><g${f}>
-      ${path("M-60-10C-40-32 0-36 30-20 44-10 54 4 58 20 40 2 20-22 0-24-24-26-46-14-60-10z", "#120908", ` opacity=".6"`)}${o.pigment ? path("M-68-15C-42-38 6-40 34-20 46-10 54 4 57 21 40 28 14 31-8 27-34 22-54 6-68-15z", o.pigment) : ""}${veins}
+      ${path("M-60-10C-40-32 0-36 30-20 44-10 54 4 58 20 40 2 20-22 0-24-24-26-46-14-60-10z", "#6b4d22", ` opacity=".5"`)}${o.pigment ? path("M-68-15C-42-38 6-40 34-20 46-10 54 4 57 21 40 28 14 31-8 27-34 22-54 6-68-15z", o.pigment) : ""}${veins}
       <path d="${OPEN}" fill="url(#${o.blind ? "nlw-white" : look.kind === "rinnegan" ? "nlw-violet" : "nlw-white"})"/></g>
       <g clip-path="url(#nlw-open)"${f}><g class="${GLOWS.has(look.kind) ? "lit" : ""}" transform="translate(1 1.500)${flip ? " scale(-1 1)" : ""} scale(.9)"${o.blind ? ` opacity=".22"` : ""}>${iris(look, name)}</g>
         <path d="M-60-20L60-20 60 24 45 15C34 6 20-6 2-8-18-9.500-36-6-47-3z" fill="#050102" opacity=".3"/>${o.blind ? "" : `<ellipse cx="${flip ? 9 : -7}" cy="-4.500" rx="2.600" ry="2" fill="#fff" opacity=".9"/>`}</g>
-      <g${f}>${path(LID, INK)}${path("M-50-9L-70-9-51-4zM-44-14L-60-24-37-17z", INK)}${ink("M-46-1C-36 10-18 19.500 2 21.800 14 23 26 21.500 36 18.500", "#1a0b0a", 1.800)}${ink("M-46-25C-26-37 6-36 28-22", "#1a0d0b", 1.500, ` opacity=".75"`)}${ink("M-14 30C4 35 24 33 40 25", "#1a0d0b", 1.300, ` opacity=".55"`)}${path(BROW, "#0b0607")}</g></g>`;
+      <g${f}>${path(LID, INK)}${path("M-50-9L-70-9-51-4zM-44-14L-60-24-37-17z", INK)}${ink("M-46-1C-36 10-18 19.500 2 21.800 14 23 26 21.500 36 18.500", "#1a0b0a", 1.800)}${ink("M-46-25C-26-37 6-36 28-22", "#4a3416", 1.500, ` opacity=".8"`)}${ink("M-14 30C4 35 24 33 40 25", "#4a3416", 1.300, ` opacity=".6"`)}${path(BROW, "#0b0607")}</g></g>`;
   };
   return `<svg viewBox="0 0 340 156" class="nlw-art nlw-eyes${o.dim ? " dim" : ""}" aria-hidden="true">${DEFS}<rect width="340" height="156" fill="url(#nlw-skin)"/>
-    ${path("M156 74C163 66 177 66 184 74L190 156 150 156z", "#8d614d", ` opacity=".28"`)}${path("M150 60C158 84 154 120 146 156L132 156C146 120 148 90 142 66zM190 60C182 84 186 120 194 156L208 156C194 120 192 90 198 66z", "#0d0605", ` opacity=".45"`)}
+    ${path("M156 74C163 66 177 66 184 74L190 156 150 156z", "#f0e2ba", ` opacity=".5"`)}${path("M150 60C158 84 154 120 146 156L132 156C146 120 148 90 142 66zM190 60C182 84 186 120 194 156L208 156C194 120 192 90 198 66z", "#6b4d22", ` opacity=".34"`)}
     <g class="look">${one(right, 88, false)}${one(left, 252, true)}</g><rect width="340" height="156" fill="url(#nlw-vig)"/>
     ${path("M0 0L340 0 340 60 331 96 325 48 312 30 303 58 294 24 262 14 236 40 226 12 196 10 184 62 172 98 169 52 158 16 128 10 112 34 100 10 66 14 48 46 40 20 24 34 13 92 9 50 0 66z", "#070405")}</svg>`;
 }

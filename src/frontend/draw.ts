@@ -2,7 +2,8 @@
 export const n1 = (n: number) => n.toFixed(1);
 export const turn = (deg: number, inner: string) => `<g transform="rotate(${deg})">${inner}</g>`;
 export const ring = (times: number, inner: string, from = 0) => Array.from({ length: times }, (_, i) => turn(from + (360 / times) * i, inner)).join("");
-export const mirror = (inner: string) => `${inner}<g transform="scale(-1 1)">${inner}</g>`;
+/** Draws the half figure twice; the halves overlap a little so no seam shows. */
+export const mirror = (inner: string) => `${inner}<g transform="matrix(-1 0 0 1 .5 0)">${inner}</g>`;
 export const path = (d: string, fill: string, more = "") => `<path d="${d}" fill="${fill}"${more}/>`;
 export const ink = (d: string, color: string, width = 2, more = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${more}/>`;
 /** `stops` are "offset colour" or "offset colour opacity". */
