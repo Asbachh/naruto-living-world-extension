@@ -7,28 +7,76 @@ import { msgs, reply, START } from "./fixtures";
 
 const base = fold(msgs(START, reply())).state;
 const box = { width: 366, height: 304 };
+const doc = new Window().document as unknown as Document;
+/** Zooms a drawn map to a place, laying its names out afresh. */
+function zoomTo(svg: SVGSVGElement, layer: Layer, name: string, w: number): SVGSVGElement {
+  const p = PLACES[layer].find((x) => x.name === name)!;
+  svg.removeAttribute("data-unit");
+  applyView(svg, clampView(layer, { x: p.x, y: p.y, w }), box);
+  return svg;
+}
 /** Draws the map with the player at `path`, at a zoom, and hands back the drawing. */
-function draw(layer: Layer, path: string[], w?: number): SVGSVGElement {
+function draw(layer: Layer, path: string[], w?: number, pick: string | null = null): SVGSVGElement {
   const info: MapInfo = { header: { ...base.header!, place: path, transit: "" }, journey: [] };
-  const ui: MapUi = { layer, view: null, pick: null };
-  const doc = new Window().document as unknown as Document;
+  const ui: MapUi = { layer, view: null, pick };
   doc.body.innerHTML = renderMap(info, ui);
   const svg = doc.querySelector<SVGSVGElement>(".nlw-atlas__svg")!;
-  const p = PLACES[layer].find((x) => x.name === path.at(-1))!;
-  applyView(svg, w ? clampView(layer, { x: p.x, y: p.y, w }) : viewOf(info, ui), box);
+  if (w) return zoomTo(svg, layer, path.at(-1)!, w);
+  applyView(svg, viewOf(info, ui), box);
   return svg;
 }
 
 for (const layer of ["world", "konoha"] as const) {
   test(`${layer}: where you are is named at every zoom`, () => {
     const unnamed: string[] = [];
-    for (const p of PLACES[layer]) for (const w of [9999, 900, 300]) {
-      const g = draw(layer, layer === "world" ? [p.name] : ["Land of Fire", "Konohagakure", p.name], w).querySelector(".here");
-      if (!g || g.classList.contains("mute")) unnamed.push(`${p.name} at ${w}`);
+    for (const p of PLACES[layer]) {
+      const svg = draw(layer, layer === "world" ? [p.name] : ["Land of Fire", "Konohagakure", p.name]);
+      for (const w of [9999, 900, 300]) {
+        const g = zoomTo(svg, layer, p.name, w).querySelector(".here");
+        if (!g || g.classList.contains("mute")) unnamed.push(`${p.name} at ${w}`);
+      }
     }
     expect(unnamed).toEqual([]);
   });
 }
+
+/** Each written name and where it sits. Small sites are hidden by the styles when the world is zoomed out. */
+const names = (svg: SVGSVGElement) => new Map([...svg.querySelectorAll<SVGGElement>(".p:not(.mute)")].filter((g) => !svg.matches(".l-world[data-zoom=mid]") || !g.matches(".k-site:not(.here,.pick,.been)")).map((g) => {
+  const t = g.querySelector("text")!;
+  return [g.dataset.place!, ["x", "y", "text-anchor"].map((k) => t.getAttribute(k) || "start").join(" ")];
+}));
+for (const [layer, path, zooms] of [["world", ["Konohagakure"], [900, 500]], ["konoha", ["Land of Fire", "Konohagakure", "Konoha Ninja Academy"], [9999, 700]]] as const) {
+  test(`${layer}: tapping a place names it and moves no other name`, () => {
+    const plain = draw(layer, [...path]);
+    const at = path.at(-1)!;
+    const usual = zooms.map((w) => names(zoomTo(plain, layer, at, w)));
+    for (const p of PLACES[layer]) {
+      const svg = draw(layer, [...path], undefined, p.name);
+      for (const [i, w] of zooms.entries()) {
+        const before = usual[i]!;
+        zoomTo(svg, layer, at, w);
+        const after = names(svg);
+        expect(after.has(p.name)).toBe(true);
+        for (const [n, spot] of after) if (before.has(n)) expect(`${p.name}: ${n} ${spot}`).toBe(`${p.name}: ${n} ${before.get(n)}`);
+        if (before.has(p.name)) expect([...after.keys()].sort()).toEqual([...before.keys()].sort());
+      }
+    }
+  });
+}
+
+test("dragging moves and hides no name", () => {
+  for (const [layer, path] of [["world", ["Konohagakure"]], ["konoha", ["Land of Fire", "Konohagakure", "Konoha Ninja Academy"]]] as const) for (const w of [1100, 820, 400]) {
+    const svg = draw(layer, [...path], w);
+    const before = names(svg);
+    const unit = svg.dataset.unit!;
+    for (let x = 0; x <= 2100; x += 150) for (let y = 0; y <= 1750; y += 250) {
+      delete svg.dataset.unit; // lay out afresh, as a repaint after the drag would
+      applyView(svg, clampView(layer, { x, y, w }), box);
+      expect(svg.getAttribute("data-unit")).toBe(unit);
+      expect(names(svg)).toEqual(before);
+    }
+  }
+});
 
 test("zoomed right out, the five great lands and all seas are named", () => {
   const svg = draw("world", ["Land of Fire", "Konohagakure"].slice(1), 9999);

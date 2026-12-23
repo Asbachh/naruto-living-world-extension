@@ -412,35 +412,46 @@ function applyView(svg, v, box) {
   const unit = v.w / width;
   svg.style.setProperty("--u", unit.toFixed(3));
   svg.dataset.zoom = unit > 3.4 ? "far" : unit > 1.45 ? "mid" : "near";
-  declutter(svg, unit, { left: (v.x - v.w / 2) / unit, right: (v.x + v.w / 2) / unit, bottom: (v.y + h / 2) / unit });
+  if (svg.dataset.unit === String(unit))
+    return;
+  svg.dataset.unit = String(unit);
+  const s = SHOWN[svg.classList.contains("l-world") ? "world" : "konoha"];
+  declutter(svg, unit, { left: s.x / unit, right: (s.x + s.w) / unit, bottom: (s.y + s.h) / unit }, v.w >= s.w);
 }
-var RANK = ["here", "pick", "been", "k-great", "k-hidden", "k-land", "k-site"];
-function declutter(svg, unit, edge) {
+var RANK = ["here", "been", "k-great", "k-hidden", "k-land", "k-site"];
+function declutter(svg, unit, edge, whole) {
   const zoom = svg.dataset.zoom;
   const world = svg.classList.contains("l-world");
   const SEA = RANK.length;
   const isArea = (g) => !g.querySelector(".dot");
   const at = (g) => ({ g, x: Number(g.dataset.x) / unit, y: Number(g.dataset.y) / unit });
-  const marks = [...svg.querySelectorAll(".p,.sea")].map((g) => ({ ...at(g), rank: g.classList.contains("sea") ? SEA : RANK.findIndex((c) => g.classList.contains(c)) })).filter((m) => !world || m.rank === SEA || m.rank < (zoom === "far" ? 4 : zoom === "mid" ? 6 : 7));
+  const all = [...svg.querySelectorAll(".p,.sea")].map((g) => ({ ...at(g), rank: g.classList.contains("sea") ? SEA : RANK.findIndex((c) => g.classList.contains(c)) }));
+  const marks = all.filter((m) => !world || m.rank === SEA || m.rank < (zoom === "far" ? 3 : zoom === "mid" ? 5 : 6));
   const hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   const taken = marks.filter((m) => !isArea(m.g)).map(({ g, x, y }) => ({ g, dot: true, box: [x - 5, y - 5, x + 5, y + 5] }));
-  taken.push({ g: null, box: [edge.right - 42, edge.bottom - 116, edge.right, edge.bottom] });
+  if (whole)
+    taken.push({ g: null, box: [edge.right - 42, edge.bottom - 116, edge.right, edge.bottom] });
   const pin = svg.querySelector(".me");
   if (pin) {
     const { x, y } = at(pin);
     taken.push({ g: marks.find((m) => m.x === x && m.y === y)?.g ?? null, box: [x - 12, y - 37, x + 12, y] });
   }
-  for (const { g, rank, x, y } of marks.sort((a, b) => a.rank - b.rank)) {
+  const turns = marks.sort((a, b) => a.rank - b.rank || Number(a.g.dataset.n ?? 0) - Number(b.g.dataset.n ?? 0));
+  const late = all.filter((m) => m.g.matches(".pick"));
+  for (const [n, { g, rank, x, y }] of [...turns, ...late].entries()) {
+    const last = n >= turns.length;
+    if (last && marks.some((m) => m.g === g) && !g.classList.contains("mute"))
+      continue;
     const area = isArea(g);
     const wide = (g.dataset.place ?? g.dataset.name ?? "").length * (rank === SEA ? 10.5 : area && g.matches(".k-great") ? 7.6 : 6.7);
-    const slide = x < edge.left || x > edge.right ? 0 : Math.max(0, edge.left + 4 - (x - wide / 2)) - Math.max(0, x + wide / 2 - (edge.right - 4));
+    const slide = Math.max(0, edge.left + 4 - (x - wide / 2)) - Math.max(0, x + wide / 2 - (edge.right - 4));
     const under = (dy) => ({ box: [x + slide - wide / 2, y + dy - 7, x + slide + wide / 2, y + dy + 7], x: slide, y: 4 + dy, anchor: "middle" });
     const right = { box: [x + 6, y - 7, x + 8 + wide, y + 7], x: 8, y: 4, anchor: "start" };
     const left = { box: [x - 8 - wide, y - 7, x - 6, y + 7], x: -8, y: 4, anchor: "end" };
     const cutOff = (s) => Number(s.box[0] < edge.left || s.box[2] > edge.right);
     const spots = (area ? [0, 15, -15, 28, -28].map(under) : [right, left, under(15)]).sort((a, b) => cutOff(a) - cutOff(b));
     const clear = (box, dots) => !taken.some((t) => t.g !== g && (dots || !t.dot) && hits(t.box, box));
-    const always = g.matches(".here,.pick");
+    const always = last || g.matches(".here");
     const spot = spots.find((s) => clear(s.box, true)) ?? (always ? spots.find((s) => clear(s.box, false)) ?? spots[0] : undefined);
     g.classList.toggle("mute", !spot);
     const put = spot ?? spots[0];
@@ -448,6 +459,11 @@ function declutter(svg, unit, edge) {
     label.setAttribute("x", String(put.x));
     label.setAttribute("y", String(put.y));
     label.setAttribute("text-anchor", put.anchor);
+    if (last) {
+      for (const t of taken)
+        if (t.g && t.g !== g && !t.dot && !t.g.matches(".here") && hits(t.box, put.box))
+          t.g.classList.add("mute");
+    }
     if (spot)
       taken.push({ g, box: spot.box });
   }
@@ -464,7 +480,7 @@ function trail(i, layer) {
 function mark(p, layer, cls) {
   const area = layer === "world" ? p.kind === "great" || p.kind === "land" : p.kind === "land";
   const inner = area ? `<circle class="hit" r="13"/><text class="area" text-anchor="middle" y="4">${esc(p.name)}</text>` : `<circle class="hit" r="11"/><circle class="dot" r="${p.kind === "site" ? 3 : 4.5}"/><text x="8" y="4">${esc(p.name)}</text>`;
-  return `<g class="p k-${p.kind} ${cls}" data-place="${esc(p.name)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
+  return `<g class="p k-${p.kind} ${cls}" data-place="${esc(p.name)}" data-n="${PLACES[layer].indexOf(p)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
 }
 function svg(i, ui) {
   const layer = layerOf(i, ui);
