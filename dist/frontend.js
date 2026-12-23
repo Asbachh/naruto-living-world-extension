@@ -114,7 +114,7 @@ var STYLES = `
 .nlw-pips{display:flex;flex:1;gap:3px}.nlw-pips i{flex:1;max-width:34px;height:9px;border:1px solid #8a7846;border-radius:2px;background:#0a0d10}.nlw-pips i.on{border-color:#ff9d8c;background:#d5301f}
 .nlw-art .halo{fill:var(--glow);opacity:.34;filter:blur(20px)}.nlw-beast{background:#0a0605}.nlw-beast .hd{filter:brightness(.74) contrast(1.12) drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 55%,transparent))}.nlw-beast .eyes{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 60%,#ff6a30))}.nlw-beast .embers{fill:color-mix(in srgb,var(--glow) 60%,#ffd9a0)}
 .nlw-eyes .cast{opacity:.34;filter:blur(9px)}.nlw-eyes .lit{filter:drop-shadow(0 0 3px rgba(255,90,60,.55))}.nlw-eyes.dim .look{filter:blur(1.6px) saturate(.4)}
-.nlw-beast.asleep .hd{filter:brightness(.3) saturate(.6)}.nlw-beast.asleep .halo{opacity:.16}.nlw-beast.asleep .embers{opacity:.2}.nlw-beast.asleep .eyes{opacity:.8}.nlw-beast .cage{fill:#2e230f}.nlw-beast .cage .hi{fill:#7d6630}
+.nlw-beast.asleep .hd,.nlw-beast.asleep .torso{filter:brightness(.3) saturate(.6)}.nlw-beast.asleep .halo{opacity:.16}.nlw-beast.asleep .embers{opacity:.2}.nlw-beast.asleep .eyes{opacity:.8}.nlw-beast .cage{fill:#2e230f}.nlw-beast .cage .hi{fill:#7d6630}
 .nlw-gates .aura,.nlw-body .aura{fill:var(--glow);stroke:var(--glow);stroke-width:11;stroke-linejoin:round;opacity:.6;filter:blur(5px)}
 .nlw-gates .man{fill:url(#nlw-man);stroke:var(--glow);stroke-width:1.1;stroke-opacity:.75}.nlw-gates .steam{opacity:.42;filter:blur(3.5px)}
 .nlw-gates circle{fill:#2b211a;stroke:#6e5b45;stroke-width:1}.nlw-gates circle.on{fill:#fffbe6;stroke:none}.nlw-gates circle.burn{fill:var(--glow);stroke:none;opacity:.75;filter:blur(2.5px)}
@@ -1430,6 +1430,67 @@ function dice(seed) {
   };
 }
 
+// src/frontend/titans.ts
+function along(line, u) {
+  const k = Math.min(line.length - 1.001, Math.max(0, u * (line.length - 1)));
+  const i = Math.floor(k), f = k - i, a = line[i], b = line[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+function fangs(up, low, n, long) {
+  const spike = (from, to, u, w, reach) => {
+    const a = along(from, u - w), b = along(from, u + w), m = along(from, u), t = along(to, u);
+    return `M${n1(a[0])} ${n1(a[1])}L${n1(m[0] + (t[0] - m[0]) * reach)} ${n1(m[1] + (t[1] - m[1]) * reach)} ${n1(b[0])} ${n1(b[1])}z`;
+  };
+  const row = (from, to, shift, big) => Array.from({ length: n }, (_, i) => spike(from, to, (i + shift) / n, 0.5 / n, big.includes(i) ? 1.25 : 0.72)).join("");
+  return { top: row(up, low, 0.5, long), bottom: row(low, up, 0.98, []) };
+}
+var FACE = "M0-50L12-47C26-38 38-32 48-28L72-40 64-25 83-24 69-12 80-5 64 0 70 11 55 9 57 20 46 17C41 36 33 56 24 73 17 85 8 90 0 90z";
+var GUM = [[39, 19], [34.5, 33], [28.5, 47], [21, 60], [11, 68], [0, 70]];
+var LIP = [[44, 23], [40, 41], [33.5, 58], [25, 73], [14, 82], [0, 84]];
+var bite = fangs(GUM, LIP, 10, [6]);
+var poly = (a, b) => `M${a.map((p) => p.join(" ")).join("L")}L${[...b].reverse().map((p) => p.join(" ")).join("L")}z`;
+var KURAMA = {
+  torso: `<defs>${linear("nlw-fox-b", `gradientUnits="userSpaceOnUse" x1="0" y1="-76" x2="0" y2="74"`, "0 #a8460d", ".45 #63200a", "1 #100402")}</defs>${mirror(`${path("M0-70C24-74 44-62 56-44 66-40 74-36 80-30L88-32 91-27 101-27 104-21 113-20 114-14 122-11 121-5 128 1 125 7 131 14 127 19 131 29 127 34C124 56 124 80 128 110L88 110C94 76 92 52 80 38 56 48 26 50 0 50z", "url(#nlw-fox-b)")}
+    ${path("M0 14C30 18 58 12 80-2L98-8C100 14 92 30 80 38 56 48 26 50 0 50z", "#220803", ` opacity=".85"`)}${path("M113-20L114-14 122-11 121-5 128 1 125 7 131 14 127 19 131 29 127 34C124 56 124 80 128 110L112 110C108 70 114 20 108-6z", "#220803", ` opacity=".6"`)}
+    ${ink("M56-44C68-36 82-28 98-22M72-14C86-20 98-20 108-14M104-24C112-10 112 8 106 22M0-64C2-54 1-46 0-40", "#220803", 1.5, ` opacity=".75"`)}${ink("M10-71C28-71 44-60 56-44M66-38L79-31M91-28L99-25M104-22L111-18M113-15L119-10", "#f08a3a", 1.3, ` opacity=".5"`)}`)}`,
+  head: `<defs>${linear("nlw-fox-h", `gradientUnits="userSpaceOnUse" x1="0" y1="-56" x2="0" y2="92"`, "0 #7d2c08", ".45 #d9681c", ".8 #c2560f", "1 #6a2206")}${linear("nlw-fox-e", `gradientUnits="userSpaceOnUse" x1="100" y1="-104" x2="20" y2="-10"`, "0 #f59345", "1 #93380a")}</defs>
+    ${mirror(`${path("M6-34C22-60 50-88 106-108 102-76 80-44 54-16z", "url(#nlw-fox-e)")}${path("M101-102C93-74 73-46 53-22L45-8 37 9 18 12C19 2 25-8 33-20 47-50 68-80 101-102z", "#0d0a16")}${path(FACE, "url(#nlw-fox-h)")}
+      ${path("M46 17C41 36 33 56 24 73 17 85 8 90 0 90L0 83 14 81 25 72 33 57 40 40z", "#571b05")}${path("M37-31L48-28 72-40 64-25 83-24 69-12 80-5 64 0 70 11 55 9 57 20 46 17 42 2z", "#8a3209")}
+      ${path("M101-102C93-74 73-46 53-22L46-6 40 6 30 12 14 15 8 22C10 8 20-4 31-17 47-50 68-80 101-102z", "#0d0a16")}
+      ${path("M0-14L5-3 11 4 6 12 4 26 0 28z", "#7a2406")}${path("M0 28L4 26 12 34 17 50 14 60 0 64z", "#ef8a3a", ` opacity=".55"`)}${path("M12 60L19 48 25 32 34 22 29 44 21 57z", "#6d2407", ` opacity=".55"`)}
+      ${path(poly(GUM.map(([x, y]) => [x - 1.5, y - 2.5]), LIP), "#110306")}${path(bite.bottom, "#b7a88f")}${path(bite.top, "#efe4cd")}${ink(`M${GUM.map((p) => `${p[0]} ${p[1] - 1.5}`).join("L")}`, "#0d0406", 2.4)}${ink(`M${LIP.map((p) => p.join(" ")).join("L")}`, "#0d0406", 2)}
+      ${path("M0 52L6 50 11 52 8 58 3 60 0 66z", "#0d0709")}${ink("M2 53.500L6 52", "#8a7f86", 0.9)}${ink("M3-34L5-22M13-36L17-26M0-40L0-30M8 14L13 22M6 24L11 30M18 22L27 21M20 28L29 28", "#3c1003", 1.5)}`)}
+    ${mirror(`${path("M50-24L64-27 53-19zM52-14L70-18 55-9zM52-4L68-8 54 1zM49 6L62 5 51 11z", "#2a0c04", ` opacity=".8"`)}${path("M9-47L12-36 6-44zM20-41L21-31 16-38zM30-34L30-25 26-32z", "#4a1604", ` opacity=".8"`)}${ink("M50-28L70-38M63-24L80-23M67-11L77-5M62 1L68 9", "#ffa04c", 1, ` opacity=".6"`)}`)}`,
+  eyes: mirror(`${path("M17 11C20 3 28-4 40-9 40 0 35 9 27 12 23 13 19 13 17 11z", "#b89a8a")}<circle cx="28.500" cy="3.600" r="6.400" fill="#e3170f"/><circle cx="28.500" cy="3.600" r="6.400" fill="none" stroke="#5d0505" stroke-width="1.200"/>${path("M29.500-3C31.200 1 30.600 7 27.800 10.500 26.400 6 27 0 29.500-3z", "#120203")}${path("M12 13C17 0 27-9 45-16L42-8C30-4 22 3 18 11z", "#0d0a16")}${ink("M17 12C22 15 30 13 36 7", "#0d0a16", 1.5)}`)
+};
+var HORN = "M31-28C48-44 72-40 78-18 82 2 72 26 58 44 61 22 60 4 48-5L33-4z";
+var STUB = "M31-28C48-44 72-40 78-18 80-8 79 0 77 8L55 7C56 2 53-2 48-5L33-4z";
+var GRAIN = "#32202a";
+var tooth = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.300" fill="${c}"/>`;
+var back = (seed, side) => {
+  const r = dice(seed);
+  return Array.from({ length: 13 }, (_, i) => {
+    const y = -60 + i * 11, x = 16 + i * 2.5;
+    return `M${side * x} ${n1(y + 14)}C${n1(side * (x + 30))} ${n1(y + 2)} ${n1(side * (x + 56))} ${n1(y + 12 + r() * 8)} ${n1(side * (x + 74 + r() * 20))} ${n1(y + 40 + r() * 14)}`;
+  }).join("");
+};
+var GYUKI = {
+  torso: `<defs>${linear("nlw-ox-b", `gradientUnits="userSpaceOnUse" x1="0" y1="-92" x2="0" y2="84"`, "0 #8a606f", ".42 #553542", "1 #0e070b")}</defs>${mirror(path("M0-80C34-84 60-68 78-46 104-38 124-18 130 14 135 44 134 78 138 110L0 110z", "url(#nlw-ox-b)"))}
+    ${ink(back(8, 1) + back(18, -1), "#23131b", 1.5, ` opacity=".8"`)}${mirror(`${ink("M10-79C40-80 62-64 78-45 104-37 123-17 129 14", "#c696a6", 1.5, ` opacity=".6"`)}${path("M94 0C110 10 120 40 118 110L100 110C104 70 102 30 94 0z", "#1c0f16", ` opacity=".7"`)}`)}<ellipse cx="0" cy="8" rx="56" ry="70" fill="#0b0508" opacity=".72"/>`,
+  head: `<defs>${linear("nlw-ox-h", `gradientUnits="userSpaceOnUse" x1="0" y1="-48" x2="0" y2="76"`, "0 #73505d", ".4 #a37484", "1 #4a2f3a")}${linear("nlw-ox-n", `gradientUnits="userSpaceOnUse" x1="0" y1="-112" x2="0" y2="40"`, "0 #b98e9b", ".5 #7d5764", "1 #4a303a")}${linear("nlw-ox-l", `gradientUnits="userSpaceOnUse" x1="0" y1="-44" x2="0" y2="46"`, "0 #d0a5b2", ".5 #9a7080", "1 #6a4653")}</defs>
+    ${mirror(`${path("M9-40C12-68 24-92 52-114 49-88 45-62 33-30z", "url(#nlw-ox-n)")}${path("M52-114C49-88 45-62 33-30L25-34C36-62 42-88 52-114z", "#2b1922", ` opacity=".75"`)}${ink("M14-52L31-46M17-64L36-57M22-76L40-70M29-88L44-83", GRAIN, 1.2)}`)}
+    <g transform="scale(-1 1)">${path(HORN, "url(#nlw-ox-l)", ` stroke="#12080c" stroke-width="1.500"`)}${path("M78-18C82 2 72 26 58 44 61 22 60 4 48-5 62-6 68 0 70 4 74-4 76-10 78-18z", "#2b1922", ` opacity=".7"`)}${ink("M42-34L43-6M54-37L52-4M66-33L58 2M75-22L62 10", GRAIN, 1.2)}</g>
+    ${path(STUB, "url(#nlw-ox-l)", ` stroke="#12080c" stroke-width="1.500"`)}${ink("M42-34L43-6M54-37L52-4M66-33L57 0", GRAIN, 1.2)}<ellipse cx="66" cy="7.500" rx="11" ry="4.200" fill="#c9a9a6" stroke="${GRAIN}" stroke-width="1.200"/><ellipse cx="66" cy="7.500" rx="5.500" ry="1.900" fill="none" stroke="#7a5560" stroke-width="1"/>
+    ${mirror(`${path("M0-46L13-45C26-40 35-28 36-12L33 6 34 24 29 46 20 66 9 76 0 77z", "url(#nlw-ox-h)")}${path("M36-12L33 6 34 24 29 46 20 66 9 76 0 77 0 70 14 66 22 48 25 26 26 8z", "#3a232d", ` opacity=".8"`)}
+      ${ink("M3-44L2-20M8-44L8-22M14-43L15-22M20-39L22-22M26-34L29-20M31-25L33-14M30 14L27 34M33 22L29 40M26 14L25 28", GRAIN, 1.3)}
+      ${path("M5-6C8-13 26-17 33-9 35 3 28 12 17 12 9 11 5 4 5-6z", "#070305")}${path("M0-24L10-20 35-19 37-8C27-14 16-11 8-1L0 4z", "#83596a")}${ink("M8-1C16-11 27-13 36-8", "#12080c", 2)}${ink("M12-18L12-7M19-19L20-10M27-20L28-12", GRAIN, 1.2)}${ink("M14 15C22 17 28 14 32 8", "#c08d9d", 1.1, ` opacity=".6"`)}
+      ${path("M0-8L6 2 13 18 17 30 12 36 0 37z", "#7d5866")}${ink("M3-2L4 20M7 6L10 22", GRAIN, 1.2)}${path("M0 23L10 24 16 31 11 37 0 38z", "#b8a48c")}${path("M4 30L10 29 11 33 5 34z", "#1c1013")}
+      ${path("M0 39L17 37 27 33 27 48 19 66 0 70z", "#080205")}${tooth(0.3, 40, 5.2, 10, "#cfc3ab")}${tooth(6, 39.6, 5, 10, "#c2b59d")}${tooth(11.5, 38.8, 4.6, 9.5, "#ab9e88")}${tooth(16.6, 37.5, 4, 8.5, "#8d816e")}${tooth(21, 36, 3.2, 7, "#6b6154")}
+      ${tooth(0.3, 58, 5, 9.5, "#b9ad96")}${tooth(5.8, 57.5, 4.6, 9, "#a89b86")}${tooth(10.9, 56, 4.2, 8.5, "#8d816e")}${tooth(15.6, 53.5, 3.6, 8, "#6b6154")}${ink("M25 34L24 48 18 62M29 32L27 48 20 65", "#5a3a47", 1.8)}
+      ${path("M0 76L8 76C10 86 5 94 0 100z", "#4a2f3a")}${ink("M2 78L2 94M6 78L5 88", "#23131b", 1)}`)}`,
+  eyes: mirror(`${path("M14.500-4C18-8 23-9.500 26.500-9 28-3 25 4 20.500 4.200 16.500 4 14 0 14.500-4z", "#5a1014")}${path("M16.300-4.200C19-7 22.500-8 25-7.800 26 -3 24 2.400 20.600 2.600 17.500 2.500 15.900-.500 16.300-4.200z", "#ff8370")}<circle cx="20.800" cy="-2.200" r="1.900" fill="#fff3e6"/>`)
+};
+
 // src/frontend/beasts.ts
 var K = "#0b0605";
 var teeth = (list, color = "#e9dcc0") => list.split(";").map((t) => path(`M${t}z`, color)).join("");
@@ -1511,34 +1572,18 @@ var BEASTS2 = {
       ${path("M7 10L45-13 44 5 38 13 12 17z", "#020409")}${path("M0 0L6 4 49-21 47-13 7 11 0 30z", "#4a6aa3")}${path("M0 30L7 11 12 17 9 30 4 38 0 38z", "#24396a")}${ink("M14 24L36 20M12 31L30 28", "#0b1328", 1.8)}${path("M7 48L22 40 35 47 31 67 13 86 20 66 11 57z", "#34517f")}${path("M22 40L35 47 31 67 13 86 25 62z", "#162342")}${path("M0 45L7 48 4 60 0 64z", "#24396a")}`),
     eyes: mirror([[12.5, 8.6, 15.2], [19, 4.6, 14.4], [25.5, 0.7, 13.4], [32, -3.2, 12.4], [38.5, -7, 10]].map(([x, t, b]) => path(`M${x} ${t}L${x + 3.6} ${t - 2.2} ${x + 3.6} ${b - 0.5} ${x} ${b}z`, "#ff7a14")).join(""))
   },
-  8: {
-    name: "Eight-Tails",
-    tail: "tentacle",
-    color: "#9a7080",
-    dark: "#3b222d",
-    tip: "#d6b4c0",
-    head: `${mirror(`${path("M20-36Q26-72 66-86 50-64 46-22z", "#bda996")}${path("M66-86Q46-79 35-62L49-53Q54-72 66-86z", "#6d5750")}${path("M0-46L12-52 16-43 32-38 46-22 50 0 44 24 34 46 18 60 0 62z", "#9a7080")}${path("M46-22L50 0 44 24 34 46 18 60 0 62 0 54 20 46 34 18 38-6z", "#5a3b48")}${path("M6 0L24-3 44-13 38 5 20 10z", K)}${path("M0 9L13 9 20 18 14 22 0 22z", "#6f4b59")}${path("M5 14L13 13 11 19z", K)}
-      ${path("M0 25L16 25 31 31 36 42 28 50 14 53 0 53z", "#140509")}${path("M0 27L7 27 7 37.500 0 38zM8.500 27L15 27.500 15 37 8.500 37.500zM16.500 28L22 30 22 37.500 16.500 37zM23.500 31L29 33.500 28.500 39 23.500 38zM0 40.500L7 40 7 51 0 51.500zM8.500 40L15 39.500 14.500 50.500 8.500 51zM16.500 39.500L22 40 21 48.500 16.500 50zM23.500 40.500L28 41.500 26.500 47 23.500 48z", "#b8a98c")}${ink("M16 24L32 30 38 42M20 20L36 27", "#3b222d", 2)}${ink("M2-34L4-16M14-36L16-20M28-30L28-20M36 8L30 14M40 18L34 24", "#4a2d39", 2)}${path("M0 60L12 59 5 82 0 84z", "#4a2d39")}`)}
-      ${path("M-44-16Q-76-28-88 8-68-8-46 8z", "#bda996")}${path("M-88 8Q-84-10-72-18L-66-7Q-78-4-88 8z", "#6d5750")}${path("M44-16L60-19 56-11 63-7 54-2 46 8z", "#bda996")}`,
-    eyes: mirror(`${path("M13 3L36-6 31 4Q22 9 13 3z", "#fff1d0")}<circle cx="26" cy="1.200" r="1.900" fill="${K}"/>${path("M0-12L16-9 47-26 46-12 26-3 8 2 0 1z", "#6a4656")}`)
-  },
-  9: {
-    name: "Nine-Tails",
-    tail: "fur",
-    color: "#e25f16",
-    dark: "#5a1604",
-    tip: "#ffb066",
-    head: mirror(`${path("M12-30L34-94 46-76 54-46 44-16z", "#c9500f")}${path("M23-34L37-78 47-48 39-24z", "#120605")}${path("M0-40L14-37 36-28 52-10 70 6 56 8 66 24 50 22 54 38 39 34 33 46 21 58 10 66 0 68z", "#e25f16")}${path("M36-28L52-10 70 6 56 8 66 24 50 22 54 38 39 34 33 46 21 58 10 66 0 68 0 60 18 48 27 24 40 2z", "#8c2f07")}${path("M0-6L7 6 10 27 0 30z", "#f58a3c")}
-      ${path("M5 3L14-7 32-17 47-36 45-15 36 0 21 10 10 10z", "#120605")}${path("M0 29L10 26 8 34 0 38z", "#120605")}${path("M0 42Q11 38 20 33L36 21 32 40 19 53 8 60 0 61z", "#240504")}${teeth("4 41,7 49,10 39;12 38,17 54,22 31;24 30,27 39,31 24;4 60,7 51,11 58;13 56,17 46,21 51")}
-      ${ink("M5-32L10-15M0-24L4-10M16-32L22-20M12 14L15 24", "#8c2f07", 2)}${ink("M30 12L66 2M32 17L70 16M31 22L62 32", "#120605", 1.3)}`),
-    eyes: mirror(`${path("M12 4L34-10 29 2Q21 8 12 4z", "#ff2416")}${path("M23-5L24.600 0 23 6 21.400 0z", "#160302")}`)
-  }
+  8: { name: "Eight-Tails", tail: "tentacle", color: "#9a7080", dark: "#3b222d", tip: "#dcc3ca", ...GYUKI },
+  9: { name: "Nine-Tails", tail: "fur", color: "#d9621a", dark: "#4d1505", tip: "#ffb066", ...KURAMA }
 };
 function tail(kind, a, bend, len, b, id, wave) {
-  const N = 22;
-  const wide = { fur: 13, sand: 40, flame: 13, shrimp: 12, spike: 13, silk: 10, slug: 11, wing: 40, tentacle: 14 }[kind];
+  const N = kind === "tentacle" || kind === "fur" ? 34 : 22;
+  const wide = { fur: 13, sand: 40, flame: 13, shrimp: 12, spike: 13, silk: 10, slug: 11, wing: 40, tentacle: 19 }[kind];
   const width = (t) => {
-    if (kind === "fur" || kind === "silk")
+    if (kind === "fur")
+      return wide * (0.4 + 0.6 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.6))) * (t > 0.6 ? 1 - ((t - 0.6) / 0.4) ** 1.8 : 1);
+    if (kind === "tentacle")
+      return wide * (1 - 0.82 * t ** 0.8);
+    if (kind === "silk")
       return wide * (0.5 + 0.8 * Math.sin(Math.PI * Math.min(1, t + 0.1))) * (1 - t ** 4);
     if (kind === "wing")
       return 2.5 + (wide - 2.5) * t ** 0.95;
@@ -1552,7 +1597,7 @@ function tail(kind, a, bend, len, b, id, wave) {
   let [x, y] = [0, 0];
   for (let i = 0;i <= N; i++) {
     const t = i / N;
-    const h = (a + bend * t * t + wave * Math.sin(t * Math.PI * 2)) * Math.PI / 180;
+    const h = (a + bend * t ** (kind === "tentacle" ? 2.6 : 2) + wave * Math.sin(t * Math.PI * 2)) * Math.PI / 180;
     const w = width(t) * (kind === "flame" && i % 3 === 1 && i < N ? 1.5 : 1);
     C.push([x, y, h]);
     L.push([x - w * Math.cos(h), y - w * Math.sin(h)]);
@@ -1570,7 +1615,7 @@ function tail(kind, a, bend, len, b, id, wave) {
   const strand = (share, from, to) => `M${line(C.slice(from, to).map((_, i) => side(i + from, Math.sign(share), Math.abs(share))))}`;
   const steps = (from, step, to = N) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
   const more = {
-    fur: `${ink(strand(-0.45, 5, 19), b.tip, 1.1, ` opacity=".5"`)}${ink(strand(0.2, 3, 17), b.dark, 1.4, ` opacity=".7"`)}${ink(strand(-0.1, 9, 21), b.tip, 0.9, ` opacity=".45"`)}`,
+    fur: `${path(`${strand(-0.05, 4, N)}L${line([...R.slice(4)].reverse())}z`, b.dark, ` opacity=".75"`)}${ink(strand(-0.92, 6, N - 1), b.tip, 1.3, ` opacity=".6"`)}${ink(strand(0.45, 8, N - 4), "#1a0602", 1, ` opacity=".6"`)}`,
     silk: `${path(shape(L, 17), b.tip)}${ink(strand(-0.4, 4, 18), "#fff", 1, ` opacity=".5"`)}${ink(strand(0.2, 4, 18), b.dark, 1.2, ` opacity=".6"`)}`,
     flame: `${ink(strand(-0.35, 3, 20), b.tip, 1.6, ` opacity=".75"`)}${ink(strand(0.3, 2, 16), "#050d26", 2.2, ` opacity=".8"`)}`,
     slug: `${ink(strand(-0.5, 3, 20), b.tip, 2, ` opacity=".65"`)}`,
@@ -1578,18 +1623,18 @@ function tail(kind, a, bend, len, b, id, wave) {
     shrimp: `${ink(steps(2, 2, 19).map((i) => `M${at(L[i])}Q${at(C[i - 1])} ${at(R[i])}`).join(""), "#1d2127", 1.8)}${path(shape(L, 18), b.tip)}`,
     spike: steps(4, 2, 21).map((i) => [-1, 1].map((s) => path(`M${at(side(i - 1, s, 0.7))}L${at(side(Math.min(N, i + 1), s, 1).map((v, k) => v + (k ? -s * -Math.sin(C[i][2]) : s * Math.cos(C[i][2])) * 6))}L${at(side(i + 1, s, 0.7))}z`, b.tip)).join("")).join(""),
     wing: `${ink([-0.72, -0.44, -0.18, 0.18, 0.44, 0.72].map((s) => strand(s, 5, 23)).join(""), "#4a1e05", 0.9, ` opacity=".75"`)}${ink(strand(a < 0 ? 1 : -1, 0, 23), b.tip, 2.4)}`,
-    tentacle: steps(3, 2, 21).map((i) => {
-      const w = width(i / N), [px, py] = side(i, a < 0 ? 1 : -1, 0.5);
-      return `<ellipse cx="${n1(px)}" cy="${n1(py)}" rx="${n1(w * 0.3 + 0.4)}" ry="${n1(w * 0.24 + 0.4)}" fill="${b.tip}" stroke="${b.dark}" stroke-width=".8"/>`;
-    }).join("")
+    tentacle: `${ink(steps(3, 2, N - 3).map((i) => `M${at(side(i, a < 0 ? -1 : 1, 0.96))}Q${at(side(i + 1, a < 0 ? -1 : 1, 0.5))} ${at(side(i, 0, 0))}`).join(""), b.dark, 1, ` opacity=".7"`)}${steps(4, 2, N).map((i) => {
+      const w = width(i / N), [px, py] = side(i, a < 0 ? 1 : -1, 0.62), h = C[i][2] * 180 / Math.PI;
+      return `<g transform="translate(${n1(px)} ${n1(py)}) rotate(${n1(h)})"><ellipse rx="${n1(w * 0.36)}" ry="${n1(w * 0.42)}" fill="${b.dark}"/><ellipse rx="${n1(w * 0.23)}" ry="${n1(w * 0.29)}" fill="${b.tip}"/></g>`;
+    }).join("")}`
   }[kind];
   return `${path(shape(L), `url(#${id})`, kind === "wing" ? ` opacity=".88"` : ` stroke="${K}" stroke-width=".8"`)}${kind === "wing" ? "" : path(shape(C), "#000", ` opacity=".28"`)}${more}`;
 }
 var SHAPE = {
-  fur: { spread: 88, bend: (s) => s * -30, wave: 11, len: 150 },
+  fur: { spread: 80, bend: (s) => (s || 0.2) * (Math.round(Math.abs(s) * 4) % 2 ? 85 : -60), wave: 14, len: 200 },
   silk: { spread: 80, bend: (s) => s * 34, wave: 16, len: 148 },
   slug: { spread: 88, bend: (s) => s * -58, wave: 10, len: 146 },
-  tentacle: { spread: 84, bend: (s) => Math.sign(s) * (Math.abs(s) > 0.6 ? -150 : 130), wave: 16, len: 168 },
+  tentacle: { spread: 84, bend: (s) => Math.sign(s) * (Math.round(Math.abs(s) * 7) % 4 === 1 ? 330 : -330), wave: 12, len: 232 },
   wing: { spread: 82, bend: (s) => s * 8, wave: 0, len: 220 },
   spike: { spread: 74, bend: (s) => s * -52, wave: 12, len: 156 },
   shrimp: { spread: 66, bend: (s) => s * -46, wave: 6, len: 142 },
@@ -1607,7 +1652,7 @@ function beastArt(n, pool) {
     const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
     const last = art.tail === "wing" && s === 0;
     const a = n === 1 ? 74 : s * form.spread;
-    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(170 + s * 22)} 156)" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("tentacle", 97, -70, 150, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + 16 * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
+    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(170 + s * (art.torso ? 46 : 22))} ${art.torso ? 128 : 156})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 97, -70, 150, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + 16 * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
   const roll = dice(n);
   const embers = Array.from({ length: 26 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(20 + roll() * 170)}" r="${n1(0.4 + roll() * 1.3)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
@@ -1616,7 +1661,7 @@ function beastArt(n, pool) {
   return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="168"`, "0 #0a0504", `.38 ${art.dark}`, `.78 ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${n === 7 ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
     ${linear(`nlw-b${n}`, `x1="0" y1="0" x2="0" y2="1"`, `0 ${art.dark}`, "1 #050303")}${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".5 #050303 0", "1 #050303 .92")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}</defs>
     <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
-    <g transform="translate(170 140)">${mirror(path(art.body ?? SHOULDERS, `url(#nlw-b${n})`))}</g><g class="hd" transform="${at}">${art.head}</g><ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/><rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
+    <g class="torso" transform="translate(170 140)">${art.torso ?? mirror(path(art.body ?? SHOULDERS, `url(#nlw-b${n})`))}</g><g class="hd" transform="${at}">${art.head}</g><ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/><rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
     <g class="eyes" transform="${at}">${art.eyes}</g>${cage}${pool ? "" : `<g transform="translate(170 ${n === 9 ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
 }
 

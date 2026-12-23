@@ -1,4 +1,5 @@
 import { dice, ink, linear, mirror, n1, path, radial } from "./draw";
+import { GYUKI, KURAMA } from "./titans";
 
 /**
  * The nine tailed beasts, looming out of the dark and lit by their own eyes
@@ -6,7 +7,7 @@ import { dice, ink, linear, mirror, n1, path, radial } from "./draw";
  * one goes dark for every share of chakra spent.
  */
 type TailKind = "fur" | "sand" | "flame" | "shrimp" | "spike" | "silk" | "slug" | "wing" | "tentacle";
-interface BeastArt { name: string; tail: TailKind; color: string; dark: string; tip: string; head: string; eyes: string; body?: string }
+interface BeastArt { name: string; tail: TailKind; color: string; dark: string; tip: string; head: string; eyes: string; body?: string; torso?: string }
 const K = "#0b0605";
 /** Teeth from a list of "x y, tip x y, x y" triangles. */
 const teeth = (list: string, color = "#e9dcc0") => list.split(";").map((t) => path(`M${t}z`, color)).join("");
@@ -47,24 +48,18 @@ export const BEASTS: Record<number, BeastArt> = {
       ${path("M0-38L13-38 34-28 47-10 62-18 53 8 42 27 27 40 11 50 0 45z", "#3f5f96")}${path("M34-28L47-10 62-18 53 8 42 27 27 40 11 50 0 45 0 34 26 26 40 6z", "#1c2c50")}${path("M0-30L14-30 32-20 43-9 14 1 0 5z", "#5a7bb3")}${ink("M8-30L9 1M20-27L23-3M33-19L34-6", "#24396a", 1.600)}
       ${path("M7 10L45-13 44 5 38 13 12 17z", "#020409")}${path("M0 0L6 4 49-21 47-13 7 11 0 30z", "#4a6aa3")}${path("M0 30L7 11 12 17 9 30 4 38 0 38z", "#24396a")}${ink("M14 24L36 20M12 31L30 28", "#0b1328", 1.800)}${path("M7 48L22 40 35 47 31 67 13 86 20 66 11 57z", "#34517f")}${path("M22 40L35 47 31 67 13 86 25 62z", "#162342")}${path("M0 45L7 48 4 60 0 64z", "#24396a")}`),
     eyes: mirror([[12.500, 8.600, 15.200], [19, 4.600, 14.400], [25.500, 0.700, 13.400], [32, -3.200, 12.400], [38.500, -7, 10]].map(([x, t, b]) => path(`M${x} ${t}L${x! + 3.600} ${t! - 2.200} ${x! + 3.600} ${b! - 0.500} ${x} ${b}z`, "#ff7a14")).join("")) },
-  8: { name: "Eight-Tails", tail: "tentacle", color: "#9a7080", dark: "#3b222d", tip: "#d6b4c0",
-    head: `${mirror(`${path("M20-36Q26-72 66-86 50-64 46-22z", "#bda996")}${path("M66-86Q46-79 35-62L49-53Q54-72 66-86z", "#6d5750")}${path("M0-46L12-52 16-43 32-38 46-22 50 0 44 24 34 46 18 60 0 62z", "#9a7080")}${path("M46-22L50 0 44 24 34 46 18 60 0 62 0 54 20 46 34 18 38-6z", "#5a3b48")}${path("M6 0L24-3 44-13 38 5 20 10z", K)}${path("M0 9L13 9 20 18 14 22 0 22z", "#6f4b59")}${path("M5 14L13 13 11 19z", K)}
-      ${path("M0 25L16 25 31 31 36 42 28 50 14 53 0 53z", "#140509")}${path("M0 27L7 27 7 37.500 0 38zM8.500 27L15 27.500 15 37 8.500 37.500zM16.500 28L22 30 22 37.500 16.500 37zM23.500 31L29 33.500 28.500 39 23.500 38zM0 40.500L7 40 7 51 0 51.500zM8.500 40L15 39.500 14.500 50.500 8.500 51zM16.500 39.500L22 40 21 48.500 16.500 50zM23.500 40.500L28 41.500 26.500 47 23.500 48z", "#b8a98c")}${ink("M16 24L32 30 38 42M20 20L36 27", "#3b222d", 2)}${ink("M2-34L4-16M14-36L16-20M28-30L28-20M36 8L30 14M40 18L34 24", "#4a2d39", 2)}${path("M0 60L12 59 5 82 0 84z", "#4a2d39")}`)}
-      ${path("M-44-16Q-76-28-88 8-68-8-46 8z", "#bda996")}${path("M-88 8Q-84-10-72-18L-66-7Q-78-4-88 8z", "#6d5750")}${path("M44-16L60-19 56-11 63-7 54-2 46 8z", "#bda996")}`,
-    eyes: mirror(`${path("M13 3L36-6 31 4Q22 9 13 3z", "#fff1d0")}<circle cx="26" cy="1.200" r="1.900" fill="${K}"/>${path("M0-12L16-9 47-26 46-12 26-3 8 2 0 1z", "#6a4656")}`) },
-  9: { name: "Nine-Tails", tail: "fur", color: "#e25f16", dark: "#5a1604", tip: "#ffb066",
-    head: mirror(`${path("M12-30L34-94 46-76 54-46 44-16z", "#c9500f")}${path("M23-34L37-78 47-48 39-24z", "#120605")}${path("M0-40L14-37 36-28 52-10 70 6 56 8 66 24 50 22 54 38 39 34 33 46 21 58 10 66 0 68z", "#e25f16")}${path("M36-28L52-10 70 6 56 8 66 24 50 22 54 38 39 34 33 46 21 58 10 66 0 68 0 60 18 48 27 24 40 2z", "#8c2f07")}${path("M0-6L7 6 10 27 0 30z", "#f58a3c")}
-      ${path("M5 3L14-7 32-17 47-36 45-15 36 0 21 10 10 10z", "#120605")}${path("M0 29L10 26 8 34 0 38z", "#120605")}${path("M0 42Q11 38 20 33L36 21 32 40 19 53 8 60 0 61z", "#240504")}${teeth("4 41,7 49,10 39;12 38,17 54,22 31;24 30,27 39,31 24;4 60,7 51,11 58;13 56,17 46,21 51")}
-      ${ink("M5-32L10-15M0-24L4-10M16-32L22-20M12 14L15 24", "#8c2f07", 2)}${ink("M30 12L66 2M32 17L70 16M31 22L62 32", "#120605", 1.300)}`),
-    eyes: mirror(`${path("M12 4L34-10 29 2Q21 8 12 4z", "#ff2416")}${path("M23-5L24.600 0 23 6 21.400 0z", "#160302")}`) },
+  8: { name: "Eight-Tails", tail: "tentacle", color: "#9a7080", dark: "#3b222d", tip: "#dcc3ca", ...GYUKI },
+  9: { name: "Nine-Tails", tail: "fur", color: "#d9621a", dark: "#4d1505", tip: "#ffb066", ...KURAMA },
 };
 
 /** One tail along a bending line: `a` is its angle from straight up, `bend` how far it turns on the way. */
 function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt, id: string, wave: number): string {
-  const N = 22;
-  const wide = { fur: 13, sand: 40, flame: 13, shrimp: 12, spike: 13, silk: 10, slug: 11, wing: 40, tentacle: 14 }[kind];
+  const N = kind === "tentacle" || kind === "fur" ? 34 : 22;
+  const wide = { fur: 13, sand: 40, flame: 13, shrimp: 12, spike: 13, silk: 10, slug: 11, wing: 40, tentacle: 19 }[kind];
   const width = (t: number) => {
-    if (kind === "fur" || kind === "silk") return wide * (0.5 + 0.8 * Math.sin(Math.PI * Math.min(1, t + 0.1))) * (1 - t ** 4);
+    if (kind === "fur") return wide * (0.4 + 0.6 * Math.sin((Math.PI / 2) * Math.min(1, t / 0.6))) * (t > 0.6 ? 1 - ((t - 0.6) / 0.4) ** 1.8 : 1);
+    if (kind === "tentacle") return wide * (1 - 0.82 * t ** 0.8);
+    if (kind === "silk") return wide * (0.5 + 0.8 * Math.sin(Math.PI * Math.min(1, t + 0.1))) * (1 - t ** 4);
     if (kind === "wing") return 2.500 + (wide - 2.500) * t ** 0.95;
     if (kind === "slug") return wide * (1 - 0.4 * t) * Math.sqrt(Math.max(0, 1 - t ** 9));
     if (kind === "shrimp") return t > 0.86 ? wide * (0.5 + (t - 0.86) * 7) : wide * (1 - 0.5 * t);
@@ -74,7 +69,7 @@ function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt,
   let [x, y] = [0, 0];
   for (let i = 0; i <= N; i++) {
     const t = i / N;
-    const h = ((a + bend * t * t + wave * Math.sin(t * Math.PI * 2)) * Math.PI) / 180;
+    const h = ((a + bend * t ** (kind === "tentacle" ? 2.600 : 2) + wave * Math.sin(t * Math.PI * 2)) * Math.PI) / 180;
     const w = width(t) * (kind === "flame" && i % 3 === 1 && i < N ? 1.5 : 1);
     C.push([x, y, h]);
     L.push([x - w * Math.cos(h), y - w * Math.sin(h)]);
@@ -89,7 +84,7 @@ function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt,
   const strand = (share: number, from: number, to: number) => `M${line(C.slice(from, to).map((_, i) => side(i + from, Math.sign(share), Math.abs(share))))}`;
   const steps = (from: number, step: number, to = N) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
   const more = {
-    fur: `${ink(strand(-0.45, 5, 19), b.tip, 1.1, ` opacity=".5"`)}${ink(strand(0.2, 3, 17), b.dark, 1.4, ` opacity=".7"`)}${ink(strand(-0.1, 9, 21), b.tip, 0.9, ` opacity=".45"`)}`,
+    fur: `${path(`${strand(-0.05, 4, N)}L${line([...R.slice(4)].reverse())}z`, b.dark, ` opacity=".75"`)}${ink(strand(-0.92, 6, N - 1), b.tip, 1.3, ` opacity=".6"`)}${ink(strand(0.45, 8, N - 4), "#1a0602", 1, ` opacity=".6"`)}`,
     silk: `${path(shape(L, 17), b.tip)}${ink(strand(-0.4, 4, 18), "#fff", 1, ` opacity=".5"`)}${ink(strand(0.2, 4, 18), b.dark, 1.2, ` opacity=".6"`)}`,
     flame: `${ink(strand(-0.35, 3, 20), b.tip, 1.6, ` opacity=".75"`)}${ink(strand(0.3, 2, 16), "#050d26", 2.2, ` opacity=".8"`)}`,
     slug: `${ink(strand(-0.5, 3, 20), b.tip, 2, ` opacity=".65"`)}`,
@@ -97,14 +92,14 @@ function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt,
     shrimp: `${ink(steps(2, 2, 19).map((i) => `M${at(L[i]!)}Q${at(C[i - 1]!)} ${at(R[i]!)}`).join(""), "#1d2127", 1.8)}${path(shape(L, 18), b.tip)}`,
     spike: steps(4, 2, 21).map((i) => [-1, 1].map((s) => path(`M${at(side(i - 1, s, 0.7))}L${at(side(Math.min(N, i + 1), s, 1).map((v, k) => v + (k ? -s * -Math.sin(C[i]![2]!) : s * Math.cos(C[i]![2]!)) * 6))}L${at(side(i + 1, s, 0.7))}z`, b.tip)).join("")).join(""),
     wing: `${ink([-0.72, -0.44, -0.18, 0.18, 0.44, 0.72].map((s) => strand(s, 5, 23)).join(""), "#4a1e05", 0.9, ` opacity=".75"`)}${ink(strand(a < 0 ? 1 : -1, 0, 23), b.tip, 2.4)}`,
-    tentacle: steps(3, 2, 21).map((i) => { const w = width(i / N), [px, py] = side(i, a < 0 ? 1 : -1, 0.5); return `<ellipse cx="${n1(px!)}" cy="${n1(py!)}" rx="${n1(w * 0.3 + 0.4)}" ry="${n1(w * 0.24 + 0.4)}" fill="${b.tip}" stroke="${b.dark}" stroke-width=".8"/>`; }).join(""),
+    tentacle: `${ink(steps(3, 2, N - 3).map((i) => `M${at(side(i, a < 0 ? -1 : 1, 0.96))}Q${at(side(i + 1, a < 0 ? -1 : 1, 0.5))} ${at(side(i, 0, 0))}`).join(""), b.dark, 1, ` opacity=".7"`)}${steps(4, 2, N).map((i) => { const w = width(i / N), [px, py] = side(i, a < 0 ? 1 : -1, 0.62), h = (C[i]![2]! * 180) / Math.PI; return `<g transform="translate(${n1(px!)} ${n1(py!)}) rotate(${n1(h)})"><ellipse rx="${n1(w * 0.36)}" ry="${n1(w * 0.42)}" fill="${b.dark}"/><ellipse rx="${n1(w * 0.23)}" ry="${n1(w * 0.29)}" fill="${b.tip}"/></g>`; }).join("")}`,
   }[kind];
   return `${path(shape(L), `url(#${id})`, kind === "wing" ? ` opacity=".88"` : ` stroke="${K}" stroke-width=".8"`)}${kind === "wing" ? "" : path(shape(C), "#000", ` opacity=".28"`)}${more}`;
 }
 
 const SHAPE: Record<TailKind, { spread: number; bend: (s: number) => number; wave: number; len: number }> = {
-  fur: { spread: 88, bend: (s) => s * -30, wave: 11, len: 150 }, silk: { spread: 80, bend: (s) => s * 34, wave: 16, len: 148 }, slug: { spread: 88, bend: (s) => s * -58, wave: 10, len: 146 },
-  tentacle: { spread: 84, bend: (s) => Math.sign(s) * (Math.abs(s) > 0.6 ? -150 : 130), wave: 16, len: 168 }, wing: { spread: 82, bend: (s) => s * 8, wave: 0, len: 220 },
+  fur: { spread: 80, bend: (s) => (s || 0.2) * (Math.round(Math.abs(s) * 4) % 2 ? 85 : -60), wave: 14, len: 200 }, silk: { spread: 80, bend: (s) => s * 34, wave: 16, len: 148 }, slug: { spread: 88, bend: (s) => s * -58, wave: 10, len: 146 },
+  tentacle: { spread: 84, bend: (s) => Math.sign(s) * (Math.round(Math.abs(s) * 7) % 4 === 1 ? 330 : -330), wave: 12, len: 232 }, wing: { spread: 82, bend: (s) => s * 8, wave: 0, len: 220 },
   spike: { spread: 74, bend: (s) => s * -52, wave: 12, len: 156 }, shrimp: { spread: 66, bend: (s) => s * -46, wave: 6, len: 142 }, flame: { spread: 54, bend: (s) => s * -40, wave: 20, len: 152 }, sand: { spread: 0, bend: () => -100, wave: 0, len: 176 },
 };
 
@@ -121,7 +116,7 @@ export function beastArt(n: number, pool: { now: number; max: number } | null): 
     const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
     const last = art.tail === "wing" && s === 0; // the beetle's one true tail
     const a = n === 1 ? 74 : s * form.spread;
-    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(170 + s * 22)} 156)" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("tentacle", 97, -70, 150, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + 16 * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
+    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(170 + s * (art.torso ? 46 : 22))} ${art.torso ? 128 : 156})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 97, -70, 150, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + 16 * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
   const roll = dice(n);
   const embers = Array.from({ length: 26 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(20 + roll() * 170)}" r="${n1(0.4 + roll() * 1.3)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
@@ -131,6 +126,6 @@ export function beastArt(n: number, pool: { now: number; max: number } | null): 
   return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="168"`, "0 #0a0504", `.38 ${art.dark}`, `.78 ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${n === 7 ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
     ${linear(`nlw-b${n}`, `x1="0" y1="0" x2="0" y2="1"`, `0 ${art.dark}`, "1 #050303")}${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".5 #050303 0", "1 #050303 .92")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}</defs>
     <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
-    <g transform="translate(170 140)">${mirror(path(art.body ?? SHOULDERS, `url(#nlw-b${n})`))}</g><g class="hd" transform="${at}">${art.head}</g><ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/><rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
+    <g class="torso" transform="translate(170 140)">${art.torso ?? mirror(path(art.body ?? SHOULDERS, `url(#nlw-b${n})`))}</g><g class="hd" transform="${at}">${art.head}</g><ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/><rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
     <g class="eyes" transform="${at}">${art.eyes}</g>${cage}${pool ? "" : `<g transform="translate(170 ${n === 9 ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
 }
