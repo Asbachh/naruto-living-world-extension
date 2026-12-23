@@ -1,0 +1,89 @@
+/**
+ * Places on the map, spelled as the V0.5.2 World book spells them. Positions
+ * are pixels of the source maps: 2100×1757 for the world, 1409×1336 for Konoha.
+ */
+export type Layer = "world" | "konoha";
+export interface Place {
+  name: string;
+  x: number;
+  y: number;
+  /** great: the five nations; land; hidden: hidden villages; site: the rest. */
+  kind: "great" | "land" | "hidden" | "site";
+  also: string[];
+  /** The source map doesn't mark it; put where the World book describes it. */
+  about?: boolean;
+}
+
+type Row = [name: string, x: number, y: number, also?: string, about?: boolean];
+const list = (kind: Place["kind"], rows: Row[]): Place[] => rows.map(([name, x, y, also = "", about]) => ({ name, x, y, kind, also: also.split("|").filter(Boolean), ...(about ? { about } : {}) }));
+
+export const PLACES: Record<Layer, Place[]> = {
+  world: [
+    ...list("great", [
+      ["Land of Fire", 800, 640, "Fire Country|Hi no Kuni"], ["Land of Wind", 270, 965, "Wind Country|Kaze no Kuni"], ["Land of Earth", 300, 400, "Earth Country|Tsuchi no Kuni"],
+      ["Land of Lightning", 1110, 370, "Lightning Country|Kaminari no Kuni"], ["Land of Water", 1240, 725, "Water Country|Mizu no Kuni"],
+    ]),
+    ...list("land", [
+      ["Land of Waves", 925, 790, "Nami no Kuni|Wave Country|Tazuna's House|Tazuna's Stilted House|Wave Coastal Village"], ["Land of Iron", 722, 410, "Tetsu no Kuni"], ["Land of Snow", 620, 100, "Yuki no Kuni|Land of Spring"],
+      ["Land of Sound", 740, 535, "Oto no Kuni|Land of Rice Fields|Ta no Kuni"], ["Land of Hot Water", 850, 590, "Yu no Kuni|Land of Steam"], ["Land of Frost", 850, 482, "Shimo no Kuni"],
+      ["Land of Waterfalls", 580, 465, "Land of Waterfall|Taki no Kuni"], ["Land of Grass", 520, 590, "Kusa no Kuni"], ["Land of Rain", 445, 650, "Ame no Kuni"], ["Land of Rivers", 575, 850, "Kawa no Kuni"],
+      ["Land of Tea", 738, 1150, "Cha no Kuni"], ["Land of Noodles", 1010, 835], ["Land of Birds", 360, 662, "Tori no Kuni"], ["Land of Bears", 82, 340, "Land of Bear|Kuma no Kuni"], ["Land of Mountains", 110, 505],
+      ["Land of Haze", 60, 585], ["Land of Flowers", 152, 571], ["Land of Silence", 235, 566], ["Land of Honey", 1467, 742], ["Land of the Sky", 1400, 476, "Sora no Kuni"], ["Land of Forests", 1645, 490],
+      ["Land of Vegetables", 1757, 463, "Na no Kuni"], ["Land of Swamps", 1640, 585, "Land of Marsh|Numa no Kuni"], ["Land of Demons", 1937, 628, "Oni no Kuni"], ["Land of Valleys", 1787, 652], ["Land of Neck", 1768, 698],
+      ["Land of Woods", 1852, 742], ["Land of Keys", 2028, 735], ["Land of the Sea", 1000, 1542, "Umi no Kuni"], ["Land of the Moon", 1134, 1698, "Tsuki no Kuni"],
+    ]),
+    ...list("hidden", [
+      ["Konohagakure", 694, 677, "Hidden Leaf|Konoha"], ["Sunagakure", 453, 893, "Hidden Sand|Suna"], ["Kirigakure", 1207, 768, "Hidden Mist|Kiri"], ["Kumogakure", 951, 442, "Hidden Cloud|Kumo"], ["Iwagakure", 475, 437, "Hidden Stone|Hidden Rock|Iwa"],
+      ["Otogakure", 707, 516, "Hidden Sound|Sound Village"], ["Amegakure", 473, 671, "Hidden Rain"], ["Kusagakure", 491, 608, "Hidden Grass"], ["Takigakure", 576, 500, "Hidden Waterfall"], ["Yugakure", 779, 542, "Hidden Hot Water|Hidden Hot Springs"],
+      ["Shimogakure", 833, 500, "Hidden Frost"], ["Hoshigakure", 88, 403, "Hidden Star"], ["Tanigakure", 504, 751, "Hidden Valley"], ["Tsukigakure", 1161, 1670, "Hidden Moon"], ["Jōmae Village", 2023, 761, "Hidden Lock|Jōmae no Sato"], ["Ishigakure", 349, 650, "Village Hidden in Stones"],
+      ["Uzushiogakure", 950, 728, "Land of Whirlpools|Uzu no Kuni|Hidden Eddy|Village of Longevity", true],
+    ]),
+    ...list("site", [
+      ["Tanzaku Quarters", 632, 724, "Tanzaku Town|Tanzaku Gai"], ["Otafuku Gai", 748, 696, "Otafuku"], ["Valley of the End", 681, 592, "Shūmatsu no Tani"], ["Great Naruto Bridge", 899, 772],
+      ["Tenchi Bridge", 487, 592, "Heaven and Earth Bridge"], ["Hōzuki Castle", 498, 575, "Blood Prison"], ["Cemetery of the Mountains", 740, 368, "Mountains' Graveyard|Mountain Graveyard|Sangaku no Hakaba"], ["Takumi Village", 584, 900, "Takumi no Sato|Artisans Village"],
+      ["Ceramic Village", 503, 850], ["Bamboo Village", 920, 658, "Take no Mura"], ["Nadeshiko Village", 1193, 826, "Nadeshiko no Sato"], ["Rōran", 206, 1028, "Garden of Ryūmyaku"], ["Degarashi Port", 793, 1221], ["Todoroki Great Shrine", 1335, 1258, "Todoroki Shrine"],
+      ["Modoroki Shrine", 1144, 979], ["Nagi Island", 1180, 950], ["Ouza Island", 1330, 1100], ["Jiro Island", 822, 1482], ["Keishi", 756, 771],
+    ]),
+  ],
+  konoha: [
+    ...list("great", [
+      ["Hokage Tower", 720, 227, "Hokage's Office|Hokage Office|Hokage Residence|Mission Desk|Mission Assignment Desk"], ["Konoha Ninja Academy", 648, 268, "Ninja Academy|Academy"], ["Konoha Hospital", 639, 342, "Hospital"],
+      ["Ichiraku Ramen", 696, 694, "Ramen Ichiraku|Ichiraku"], ["East Gate", 1246, 703], ["South Gate", 750, 1180], ["West Gate", 244, 703],
+    ]),
+    ...list("land", [
+      ["Hyūga Compound", 961, 337, "Hyuuga|Hyuga"], ["Uchiha Compound", 364, 500, "Uchiha"], ["Inuzuka Compound", 1111, 543, "Inuzuka"], ["Akimichi Compound", 1095, 836, "Akimichi"], ["Nara Compound", 1022, 985, "Nara Clan|Nara District|Nara"],
+      ["Yamanaka Compound", 895, 1090, "Yamanaka Clan|Yamanaka District|Yamanaka"], ["Aburame Compound", 379, 930, "Aburame"],
+    ]),
+    ...list("site", [
+      ["Hokage Monument", 680, 195, "Hokage Rock|Hokage Faces|Stone Faces"], ["Konoha Hot Springs", 528, 265, "Hot Springs|Onsen|Bathhouse"], ["Chūnin Exam Stadium", 542, 413, "Chūnin Exam Finals Stadium|Circular Arena|Battle Arena"], ["Market District", 743, 720, "Marketplace|Market"],
+      ["Yamanaka Flowers", 903, 1065, "Yamanaka Flower Shop"], ["Konoha Library", 556, 546, "Library"], ["Dango Shop", 637, 941], ["Konoha Cemetery", 490, 1060, "Cemetery|Memorial Cemetery"], ["Intelligence Division", 721, 343, "Interrogation Division"],
+      ["Police Force Building", 441, 502, "Military Police"], ["Higurashi Weaponry", 757, 660, "Weapon Shop"], ["Konoha Travel Supplies", 742, 1130], ["Naka River", 1000, 730],
+    ]),
+  ],
+};
+
+const plain = (s: string) => ` ${s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+const INDEX = Object.fromEntries((Object.keys(PLACES) as Layer[]).map((l) => [l, PLACES[l].flatMap((p) => [p.name, ...p.also].map((n) => ({ key: plain(n), p }))).sort((a, b) => b.key.length - a.key.length)])) as Record<Layer, Array<{ key: string; p: Place }>>;
+
+/** The longest known name inside one step of a ◆ line, so "Nara Clan Forest" isn't lost to a shorter match elsewhere. */
+export const findPlace = (layer: Layer, text: string): Place | null => {
+  const t = plain(text);
+  return INDEX[layer].find((e) => t.includes(e.key))?.p ?? null;
+};
+
+/** Finest step of a ◆ path that is on this map. `exact` is false when only a larger area is known. */
+export function locate(layer: Layer, path: string[]): { place: Place; exact: boolean } | null {
+  // Konoha's shops and districts only count when the scene is in Konoha.
+  const from = layer === "konoha" ? path.findIndex((s) => findPlace("world", s)?.name === "Konohagakure") + 1 : 0;
+  if (layer === "konoha" && from === 0) return null;
+  for (let i = path.length - 1; i >= from; i--) {
+    const place = findPlace(layer, path[i]!);
+    if (place) return { place, exact: i === path.length - 1 };
+  }
+  return null;
+}
+
+/** Travel times the card itself gives (World book, Cross-country travel), all from Konohagakure. */
+export const TRAVEL: Record<string, string> = {
+  "Land of Waves": "2–3 days on foot at civilian pace", "Great Naruto Bridge": "2–3 days on foot at civilian pace", Sunagakure: "about 3 days at shinobi pace", Kumogakure: "4–5 days", "Land of Iron": "4–6 days across mountain passes",
+};

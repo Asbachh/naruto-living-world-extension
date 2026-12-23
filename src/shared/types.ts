@@ -160,6 +160,13 @@ export interface LogLine {
   turn: number;
 }
 
+/** One place on the ◆ line, or a journey between two. */
+export interface Stop {
+  path: string[];
+  transit: string;
+  day: number | null;
+}
+
 export interface TrackerState {
   /** AI replies folded so far. */
   turn: number;
@@ -179,6 +186,8 @@ export interface TrackerState {
   questTitles: Record<string, string>;
   /** The newest reply's combat panel, while a fight runs. */
   combat: CombatPanel | null;
+  /** Where the ◆ line has been, oldest first. */
+  journey: Stop[];
   /** Last full save the card printed in this chat. */
   cardSave: { text: string; turn: number } | null;
   /** Player edits to header values, waiting for the next header to adopt them. */

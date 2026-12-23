@@ -1,0 +1,151 @@
+import { locate, findPlace, PLACES, TRAVEL, type Layer, type Place } from "../shared/places";
+import type { Header, Stop } from "../shared/types";
+import { MAP_PATHS } from "./map-data";
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const SIZE: Record<Layer, { w: number; h: number }> = { world: { w: 2100, h: 1757 }, konoha: { w: 1409, h: 1336 } };
+const NAME: Record<Layer, string> = { world: "World", konoha: "Konohagakure" };
+
+export interface MapUi {
+  /** null follows the scene. */
+  layer: Layer | null;
+  /** Centre and width in map pixels; null centres on the player. */
+  view: { x: number; y: number; w: number } | null;
+  pick: string | null;
+}
+
+export interface MapInfo { header: Header; journey: Stop[] }
+
+const here = (i: MapInfo, layer: Layer) => locate(layer, i.header.place);
+export const layerOf = (i: MapInfo, ui: MapUi): Layer => ui.layer ?? (here(i, "konoha") ? "konoha" : "world");
+
+/** Both ends of "[In Transit: A → B]". */
+function road(i: MapInfo): [Place, Place] | null {
+  const [a, b] = i.header.transit.split("→").map((x) => findPlace("world", x));
+  return a && b && a !== b ? [a, b] : null;
+}
+
+const FULL: Record<Layer, number> = { world: 2100, konoha: 1409 };
+const START: Record<Layer, number> = { world: 820, konoha: 1409 };
+const MIN = 220;
+/** The map box's height over its width, near enough for keeping it on the map. */
+const TALL = 0.88;
+
+export function clampView(layer: Layer, v: { x: number; y: number; w: number }) {
+  const w = Math.max(MIN, Math.min(FULL[layer], v.w));
+  // Keep the box on the map; when it is bigger than the map, centre it.
+  const hold = (at: number, half: number, size: number) => (half * 2 >= size ? size / 2 : Math.max(half, Math.min(size - half, at)));
+  return { w, x: hold(v.x, w / 2, SIZE[layer].w), y: hold(v.y, (w * TALL) / 2, SIZE[layer].h) };
+}
+
+export function viewOf(i: MapInfo, ui: MapUi): { x: number; y: number; w: number } {
+  const layer = layerOf(i, ui);
+  if (ui.view) return ui.view;
+  const at = here(i, layer)?.place;
+  const way = layer === "world" ? road(i) : null;
+  if (way) {
+    const [a, b] = way;
+    return clampView(layer, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: Math.max(500, Math.hypot(a.x - b.x, a.y - b.y) * 1.7) });
+  }
+  if (at && layer === "world") return clampView(layer, { x: at.x, y: at.y, w: START[layer] });
+  return { x: SIZE[layer].w / 2, y: SIZE[layer].h / 2, w: at || layer === "konoha" ? START[layer] : FULL[layer] };
+}
+
+/** Size the drawing for a box; marks and names keep their size on screen. */
+export function applyView(svg: SVGSVGElement, v: { x: number; y: number; w: number }, box: { width: number; height: number }): void {
+  const width = box.width || 396;
+  const h = (v.w * (box.height || 330)) / width;
+  svg.setAttribute("viewBox", `${(v.x - v.w / 2).toFixed(1)} ${(v.y - h / 2).toFixed(1)} ${v.w.toFixed(1)} ${h.toFixed(1)}`);
+  const unit = v.w / width;
+  svg.style.setProperty("--u", unit.toFixed(3));
+  svg.dataset.zoom = unit > 3.4 ? "far" : unit > 1.45 ? "mid" : "near";
+  declutter(svg, unit);
+}
+
+const RANK = ["here", "pick", "been", "k-great", "k-hidden", "k-land", "k-site"];
+type Box = [x0: number, y0: number, x1: number, y1: number];
+
+/** Where two names would overlap, only the more important one is written; its dot stays. */
+function declutter(svg: SVGSVGElement, unit: number): void {
+  const zoom = svg.dataset.zoom;
+  const world = svg.classList.contains("l-world");
+  const marks = [...svg.querySelectorAll<SVGGElement>(".p")].map((g) => ({ g, rank: RANK.findIndex((c) => g.classList.contains(c)), x: Number(g.dataset.x) / unit, y: Number(g.dataset.y) / unit }))
+    .filter((m) => !world || m.rank < (zoom === "far" ? 4 : zoom === "mid" ? 6 : 7));
+  const isArea = (g: Element) => !!g.querySelector(".area");
+  const taken: Array<{ box: Box; g: Element }> = marks.filter((m) => !isArea(m.g)).map(({ g, x, y }) => ({ g, box: [x - 5, y - 5, x + 5, y + 5] }));
+  for (const { g, x, y } of marks.sort((a, b) => a.rank - b.rank)) {
+    const wide = g.dataset.place!.length * 6.7;
+    const box: Box = isArea(g) ? [x - wide / 2, y - 7, x + wide / 2, y + 7] : [x + 6, y - 7, x + 8 + wide, y + 7];
+    const clash = taken.some((t) => t.g !== g && t.box[0] < box[2] && t.box[2] > box[0] && t.box[1] < box[3] && t.box[3] > box[1]);
+    g.classList.toggle("mute", clash);
+    if (!clash) taken.push({ g, box });
+  }
+}
+
+/** Mapped stops in order, without repeats of the place just left. */
+function trail(i: MapInfo, layer: Layer): Array<{ place: Place; stop: Stop }> {
+  const out: Array<{ place: Place; stop: Stop }> = [];
+  for (const stop of i.journey) {
+    const place = locate(layer, stop.path)?.place;
+    if (place && out.at(-1)?.place !== place) out.push({ place, stop });
+  }
+  return out;
+}
+
+function mark(p: Place, layer: Layer, cls: string): string {
+  const area = layer === "world" ? p.kind === "great" || p.kind === "land" : p.kind === "land";
+  // Lands are names on the map; everything else is a dot with a name beside it.
+  const inner = area ? `<circle class="hit" r="13"/><text class="area" text-anchor="middle" y="4">${esc(p.name)}</text>`
+    : `<circle class="hit" r="11"/><circle class="dot" r="${p.kind === "site" ? 3 : 4.5}"/><text x="8" y="4">${esc(p.name)}</text>`;
+  return `<g class="p k-${p.kind} ${cls}" data-place="${esc(p.name)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
+}
+
+function svg(i: MapInfo, ui: MapUi): string {
+  const layer = layerOf(i, ui);
+  const at = here(i, layer)?.place ?? null;
+  const steps = trail(i, layer);
+  const been = new Set(steps.map((s) => s.place));
+  const base = layer === "world"
+    ? `<path class="shore" d="${MAP_PATHS.world.land}"/><path class="land" fill-rule="evenodd" d="${MAP_PATHS.world.land}"/><path class="border" d="${MAP_PATHS.world.borders}"/>`
+    : `<path class="wall" d="${MAP_PATHS.konoha.wall}"/><path class="quarter" d="${MAP_PATHS.konoha.districts}"/><path class="street" d="${MAP_PATHS.konoha.streets}"/><path class="river" d="${MAP_PATHS.konoha.river}"/><path class="house" d="${MAP_PATHS.konoha.buildings}"/>`;
+  const way = layer === "world" ? road(i) : null;
+  const line = steps.length > 1 ? `<polyline class="trail" points="${steps.map((s) => `${s.place.x},${s.place.y}`).join(" ")}"/>` : "";
+  const going = way ? `<line class="going" x1="${way[0].x}" y1="${way[0].y}" x2="${way[1].x}" y2="${way[1].y}"/>` : "";
+  const me = at ?? (way ? { x: (way[0].x + way[1].x) / 2, y: (way[0].y + way[1].y) / 2 } : null);
+  // Drawn last, so your own place and the one you tapped sit on top.
+  const order = [...PLACES[layer]].sort((a, b) => Number(a === at || a.name === ui.pick) - Number(b === at || b.name === ui.pick));
+  return `<svg class="nlw-atlas__svg l-${layer}" role="group" aria-label="Map: ${NAME[layer]}">${base}${line}${going}
+    ${order.map((p) => mark(p, layer, `${been.has(p) ? "been" : ""}${p === at || way?.includes(p) ? " here" : ""}${p.name === ui.pick ? " pick" : ""}`)).join("")}
+    ${me ? `<g class="me" transform="translate(${me.x} ${me.y})"><g class="s"><path d="M0 -2C-9 -14 -12 -18 -12 -25a12 12 0 0 1 24 0c0 7-3 11-12 23z"/><circle cy="-25" r="5"/></g></g>` : ""}</svg>`;
+}
+
+function about(i: MapInfo, layer: Layer, name: string): string {
+  const p = PLACES[layer].find((x) => x.name === name);
+  if (!p) return "";
+  const at = here(i, layer)?.place;
+  const days = [...new Set(i.journey.filter((s) => locate(layer, s.path)?.place === p && s.day !== null).map((s) => s.day!))];
+  const inKonoha = here(i, "world")?.place.name === "Konohagakure";
+  const facts = [
+    p === at ? "You're here." : days.length ? `You were here on Day ${days.slice(-6).join(", ")}.` : "Not visited yet.",
+    inKonoha && layer === "world" && TRAVEL[p.name] ? `From Konohagakure: ${TRAVEL[p.name]}.` : "",
+    p.about ? "The position is approximate." : "",
+  ];
+  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span>${esc(facts.filter(Boolean).join(" "))}</span></div>`;
+}
+
+export function renderMap(i: MapInfo, ui: MapUi): string {
+  const layer = layerOf(i, ui);
+  const h = i.header;
+  const found = here(i, layer);
+  const step = (act: string, label: string, text: string) => `<button type="button" class="nlw-btn" data-act="${act}" aria-label="${label}" title="${label}">${text}</button>`;
+  const seg = (l: Layer) => `<button type="button" class="nlw-seg" data-act="map.layer" data-layer="${l}" aria-pressed="${layer === l}">${NAME[l]}</button>`;
+  const finest = h.place.at(-1) ?? "";
+  const note = h.transit ? (layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "")
+    : !found ? (layer === "konoha" ? (here(i, "world")?.place.name === "Konohagakure" ? `${finest} isn't marked on this map.` : "You're not in Konohagakure.") : finest ? `${finest} isn't marked on this map.` : "")
+    : found.exact ? "" : `${finest} isn't marked, so the pin shows ${found.place.name}.`;
+  const stops = [...i.journey].reverse().slice(0, 30);
+  return `<div class="nlw-segs">${seg("world")}${seg("konoha")}</div>
+    <div class="nlw-atlas" data-map>${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>
+    ${ui.pick ? about(i, layer, ui.pick) : ""}${note ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
+    <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;
+}

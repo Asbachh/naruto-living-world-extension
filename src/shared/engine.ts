@@ -14,10 +14,12 @@ export interface SourceMessage {
   swipe?: string;
 }
 
+const MAX_STOPS = 200;
+
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null,
-    jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, journey: [], cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -99,6 +101,10 @@ function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   s.header = h;
   s.headerTurn = s.turn;
   s.corrections = [];
+  const last = s.journey.at(-1);
+  if ((h.place.length || h.transit) && (last?.transit !== h.transit || last.path.join("→") !== h.place.join("→"))) {
+    s.journey = [...s.journey, { path: h.place, transit: h.transit, day: h.day }].slice(-MAX_STOPS);
+  }
   for (const q of h.quests) {
     const code = q.match(/#[78]\d{6}/)?.[0];
     const title = q.replace(/[|]?[ \t]*#[78]\d{6}.*$/, "").trim();

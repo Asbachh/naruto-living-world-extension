@@ -1,12 +1,13 @@
 import { capacityOf, WOUND_RULES, type CondKind, type Condition } from "../shared/conditions";
 import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
+import { renderMap, type MapUi } from "./map";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
 import type { BackendToFrontend } from "../shared/protocol";
 import { RANKS, STAGES, STATS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings } from "../shared/types";
 
 export type StateMsg = Extract<BackendToFrontend, { type: "nlw:state" }>;
-export const TABS = ["status", "sheet", "jutsu", "world", "saves"] as const;
+export const TABS = ["status", "sheet", "jutsu", "map", "world", "saves"] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface Ui {
@@ -18,6 +19,7 @@ export interface Ui {
   notice: string;
   /** Save waiting for a second click before it is deleted. */
   confirming: string | null;
+  map: MapUi;
 }
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -315,11 +317,12 @@ export function render(msg: StateMsg, ui: Ui): string {
   const checks = msg.view.checks.length && ui.tab !== "saves" ? `<details class="nlw-checks"><summary>${msg.view.checks.length} thing${msg.view.checks.length === 1 ? "" : "s"} to check</summary><ul>${msg.view.checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "";
   const inner = ui.tab === "saves" ? saves(msg, ui)
     : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.")
-    : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : world(msg);
+    : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui)
+    : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey }, ui.map) : world(msg);
   return `${ui.notice ? `<p class="nlw-note" role="status">${esc(ui.notice)}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}${checks}<div role="tabpanel">${inner}</div>`;
 }
 
-const TAB_MARK: Record<Tab, [string, string]> = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], world: ["界", "World"], saves: ["録", "Saves"] };
+const TAB_MARK: Record<Tab, [string, string]> = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
 export const renderTabs = (tab: Tab) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}</button>`).join("")}</div>`;
 
 export function renderFoot(msg: StateMsg | null): string {

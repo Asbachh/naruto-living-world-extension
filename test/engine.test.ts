@@ -7,6 +7,7 @@ import { renderTracker } from "../src/shared/prompt";
 import { chakraMax, costOf } from "../src/shared/rules";
 import { buildSave, RESUME } from "../src/shared/save";
 import { parseCombat, parseRecord } from "../src/shared/records";
+import { locate, PLACES, TRAVEL } from "../src/shared/places";
 import { COMBAT, header, msgs, reply, START } from "./fixtures";
 
 const run = (...t: string[]) => fold(msgs(...t)).state;
@@ -221,5 +222,33 @@ describe("saves", () => {
     const again = buildSave(run(`${RESUME}\n${save}`))!;
     expect(again.match(/NEW-1/g)).toHaveLength(1);
     expect(again).toContain("Haku lives");
+  });
+});
+
+describe("map", () => {
+  const spot = (layer: "world" | "konoha", line: string) => { const r = locate(layer, line.split(" → ")); return r && [r.place.name, r.exact]; };
+  const at = (day: number, line: string) => reply({ day }).replace(/^◆.*$/m, `◆ ${line}`);
+  test("places the finest step of the ◆ line that is marked", () => {
+    expect(spot("world", "Land of Fire → Konohagakure → Training Ground 3")).toEqual(["Konohagakure", false]);
+    expect(spot("world", "Land of Waves → Tazuna's House")).toEqual(["Land of Waves", true]);
+    expect(spot("world", "Land of Tea → Dégarashi Port")).toEqual(["Degarashi Port", true]);
+    expect(spot("world", "Land of Snow → Yukigakure")).toEqual(["Land of Snow", false]);
+    expect(spot("world", "Shangri-la")).toBeNull();
+  });
+  test("Konoha's own places count only inside Konoha", () => {
+    expect(spot("konoha", "Land of Fire → Konohagakure → Market District → Ichiraku Ramen")).toEqual(["Ichiraku Ramen", true]);
+    expect(spot("konoha", "Land of Water → Kirigakure → Kirigakure Academy")).toBeNull();
+    expect(spot("konoha", "Land of Fire → Konohagakure")).toBeNull();
+  });
+  test("every marked place finds itself, and every travel time has a place", () => {
+    for (const p of PLACES.world) expect(locate("world", [p.name])?.place.name).toBe(p.name);
+    for (const p of PLACES.konoha) expect(locate("konoha", ["Konohagakure", p.name])?.place.name).toBe(p.name);
+    for (const n of Object.keys(TRAVEL)) expect(PLACES.world.some((p) => p.name === n)).toBe(true);
+  });
+  test("the journey keeps each move once, and a reroll takes it back", () => {
+    const home = "Land of Fire → Konohagakure";
+    const s = run(START, at(1, home), "go", at(1, home), "go", at(2, "[In Transit: Konohagakure → Land of Waves]"), "go", at(4, "Land of Waves"));
+    expect(s.journey.map((x) => [x.day, x.transit || x.path.join(" → ")])).toEqual([[1, home], [2, "Konohagakure → Land of Waves"], [4, "Land of Waves"]]);
+    expect(run(START, at(1, home), "go", at(1, home)).journey).toHaveLength(1);
   });
 });

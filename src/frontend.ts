@@ -1,6 +1,8 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
+import { applyView, clampView, layerOf, viewOf, type MapInfo } from "./frontend/map";
 import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, TABS, type StateMsg, type Tab, type Ui } from "./frontend/view";
+import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { STATS, type Settings } from "./shared/types";
 
@@ -19,6 +21,7 @@ function loadPrefs(): Prefs {
   }
 }
 
+const whereabouts = (m: StateMsg | null) => [m?.view.state.header?.transit, ...(m?.view.state.header?.place ?? [])].join("→");
 const viewport = () => ({ w: window.innerWidth || 1024, h: window.innerHeight || 768 });
 function sizeFor(collapsed: boolean) {
   const { w, h } = viewport();
@@ -43,7 +46,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", editing: null, notice: "", confirming: null };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -73,7 +76,72 @@ export function setup(ctx: SpindleFrontendContext) {
     shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last)}`;
     shell.querySelector(".nlw-scroll")!.scrollTop = top;
     applyFilter();
+    sizeMap();
   }
+
+  /* ---------- map ---------- */
+
+  const mapInfo = (): MapInfo | null => (last?.view.state.header ? { header: last.view.state.header, journey: last.view.state.journey } : null);
+  const mapSvg = () => shell.querySelector<SVGSVGElement>(".nlw-atlas__svg");
+  function sizeMap(): void {
+    const svg = mapSvg();
+    const info = mapInfo();
+    if (svg && info) applyView(svg, viewOf(info, ui.map), { width: svg.clientWidth, height: svg.clientHeight });
+  }
+  /** Move or zoom without repainting. `at` is the point that stays still, from -0.5 to 0.5 of the box. */
+  function moveMap(dx: number, dy: number, zoom = 1, at = { x: 0, y: 0 }): void {
+    const svg = mapSvg();
+    const info = mapInfo();
+    if (!svg || !info) return;
+    const v = viewOf(info, ui.map);
+    const ratio = svg.clientHeight / (svg.clientWidth || 1);
+    const w = clampView(layerOf(info, ui.map), { ...v, w: v.w / zoom }).w;
+    ui.map.view = clampView(layerOf(info, ui.map), { x: v.x + dx + at.x * (v.w - w), y: v.y + dy + at.y * ratio * (v.w - w), w });
+    sizeMap();
+  }
+  function pickPlace(name: string): void {
+    const info = mapInfo();
+    if (!info) return;
+    ui.map.view = viewOf(info, ui.map); // don't jump when the pick repaints
+    ui.map.pick = ui.map.pick === name ? null : name;
+    paint();
+    [...shell.querySelectorAll<SVGGElement>("[data-place]")].find((g) => g.dataset.place === name)?.focus({ preventScroll: true });
+  }
+
+  const fingers = new Map<number, { x: number; y: number }>();
+  let dragged = 0;
+  const onMapDown = (e: PointerEvent) => {
+    const box = (e.target as Element).closest("[data-map]");
+    if (!box || (e.target as Element).closest("button") || e.button !== 0) return;
+    e.preventDefault(); // tells the host this press isn't a window drag
+    if (!fingers.size) dragged = 0;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  };
+  const onMapMove = (e: PointerEvent) => {
+    const was = fingers.get(e.pointerId);
+    const svg = mapSvg();
+    const info = mapInfo();
+    if (!was || !svg || !info) return;
+    const box = svg.getBoundingClientRect();
+    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+    const unit = viewOf(info, ui.map).w / (box.width || 1);
+    const share = other ? 0.5 : 1; // two fingers each move the middle by half
+    dragged += Math.hypot(e.clientX - was.x, e.clientY - was.y);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dragged < 4) return;
+    const gap = other ? Math.hypot(was.x - other.x, was.y - other.y) : 0;
+    const zoom = other && gap > 10 ? Math.hypot(e.clientX - other.x, e.clientY - other.y) / gap : 1;
+    const mid = other ? { x: ((e.clientX + other.x) / 2 - box.left) / box.width - 0.5, y: ((e.clientY + other.y) / 2 - box.top) / box.height - 0.5 } : undefined;
+    moveMap(-(e.clientX - was.x) * unit * share, -(e.clientY - was.y) * unit * share, zoom, mid);
+  };
+  const onMapUp = (e: PointerEvent) => void fingers.delete(e.pointerId);
+  const onWheel = (e: WheelEvent) => {
+    const svg = (e.target as Element).closest("[data-map]") && mapSvg();
+    if (!svg) return;
+    e.preventDefault();
+    const box = svg.getBoundingClientRect();
+    moveMap(0, 0, Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 400), { x: (e.clientX - box.left) / box.width - 0.5, y: (e.clientY - box.top) / box.height - 0.5 });
+  };
 
   function request(): void {
     const next = ctx.getActiveChat().chatId;
@@ -82,7 +150,7 @@ export function setup(ctx: SpindleFrontendContext) {
       last = null;
       viewTurn = undefined;
       pending = false;
-      Object.assign(ui, { editing: null, notice: "", confirming: null, filter: "" });
+      Object.assign(ui, { editing: null, notice: "", confirming: null, filter: "", map: { layer: null, view: null, pick: null } });
       message = chatId ? "Loading…" : "Open a chat to see your shinobi.";
       paint();
     }
@@ -152,6 +220,8 @@ export function setup(ctx: SpindleFrontendContext) {
       switch (msg.type) {
         case "nlw:state":
           if (msg.chatId !== chatId) return;
+          // The scene moved: let the map follow it again.
+          if (whereabouts(msg) !== whereabouts(last)) ui.map = { layer: null, view: null, pick: null };
           last = msg;
           if (pending) {
             pending = false;
@@ -190,6 +260,8 @@ export function setup(ctx: SpindleFrontendContext) {
   }
 
   const onClick = (e: Event) => {
+    const spot = (e.target as HTMLElement).closest<SVGGElement>("[data-place]");
+    if (spot) return void (dragged < 4 && pickPlace(spot.dataset.place!));
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
     if (!b || b.disabled) return;
     const act = b.dataset.act!;
@@ -209,6 +281,10 @@ export function setup(ctx: SpindleFrontendContext) {
         if (ui.editing === "vitals") ui.tab = "status"; // its button sits in the HUD, on every tab
         paint();
         return shell.querySelector<HTMLElement>(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
+      case "map.layer": ui.map = { layer: b.dataset.layer as Layer, view: null, pick: null }; return paint();
+      case "map.in": return moveMap(0, 0, 1.5);
+      case "map.out": return moveMap(0, 0, 1 / 1.5);
+      case "map.me": ui.map = { layer: null, view: null, pick: null }; return paint();
       case "cancel": ui.editing = null; return paint();
       case "say": return void say(b.dataset.text!);
       case "line": return edit([b.dataset.line!]);
@@ -283,7 +359,13 @@ export function setup(ctx: SpindleFrontendContext) {
     if (key) send({ type: "nlw:settings", chatId, patch: { [key]: el.type === "checkbox" ? el.checked : Number(el.value) } });
   };
   const onKey = (e: Event) => {
-    if ((e as KeyboardEvent).key !== "Escape" || !ui.editing) return;
+    const key = (e as KeyboardEvent).key;
+    const spot = (e.target as Element).closest<SVGGElement>("[data-place]");
+    if (spot && (key === "Enter" || key === " ")) {
+      e.preventDefault();
+      return pickPlace(spot.dataset.place!);
+    }
+    if (key !== "Escape" || !ui.editing) return;
     ui.editing = null;
     paint();
   };
@@ -293,9 +375,15 @@ export function setup(ctx: SpindleFrontendContext) {
     const at = widget.getPosition();
     const pos = clampPos(at.x, at.y, next);
     if (pos.x !== at.x || pos.y !== at.y) widget.moveTo(pos.x, pos.y);
+    sizeMap();
   };
   const listeners: Array<[string, (e: Event) => void]> = [["click", onClick], ["submit", onSubmit], ["input", onInput], ["change", onChange], ["keydown", onKey]];
   for (const [t, fn] of listeners) shell.addEventListener(t, fn);
+  shell.addEventListener("pointerdown", onMapDown);
+  shell.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("pointermove", onMapMove);
+  window.addEventListener("pointerup", onMapUp);
+  window.addEventListener("pointercancel", onMapUp);
   window.addEventListener("resize", onResize);
 
   paint();
@@ -306,6 +394,11 @@ export function setup(ctx: SpindleFrontendContext) {
     clearTimeout(searchTimer);
     for (const off of offs) off();
     for (const [t, fn] of listeners) shell.removeEventListener(t, fn);
+    shell.removeEventListener("pointerdown", onMapDown);
+    shell.removeEventListener("wheel", onWheel);
+    window.removeEventListener("pointermove", onMapMove);
+    window.removeEventListener("pointerup", onMapUp);
+    window.removeEventListener("pointercancel", onMapUp);
     window.removeEventListener("resize", onResize);
     widget.destroy();
   };

@@ -2454,6 +2454,7 @@ function costOf(j, h) {
 }
 
 // src/shared/engine.ts
+var MAX_STOPS = 200;
 function emptyState() {
   return {
     turn: 0,
@@ -2468,6 +2469,7 @@ function emptyState() {
     records: [],
     questTitles: {},
     combat: null,
+    journey: [],
     cardSave: null,
     corrections: [],
     warnings: []
@@ -2566,6 +2568,10 @@ function takeHeader(s, h, restored) {
   s.header = h;
   s.headerTurn = s.turn;
   s.corrections = [];
+  const last = s.journey.at(-1);
+  if ((h.place.length || h.transit) && (last?.transit !== h.transit || last.path.join("\u2192") !== h.place.join("\u2192"))) {
+    s.journey = [...s.journey, { path: h.place, transit: h.transit, day: h.day }].slice(-MAX_STOPS);
+  }
   for (const q of h.quests) {
     const code = q.match(/#[78]\d{6}/)?.[0];
     const title = q.replace(/[|]?[ \t]*#[78]\d{6}.*$/, "").trim();
