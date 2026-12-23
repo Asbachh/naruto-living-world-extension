@@ -19,7 +19,7 @@ export const BEASTS: Record<number, BeastArt> = {
   6: { name: "Six-Tails", tail: "slug", color: "#a59fcd", dark: "#443e6b", tip: "#e4e1f8" },
   7: { name: "Seven-Tails", tail: "wing", color: "#a85208", dark: "#4d4a12", tip: "#a9cf6a" },
   8: { name: "Eight-Tails", tail: "tentacle", color: "#9a7080", dark: "#3b222d", tip: "#dcc3ca" },
-  9: { name: "Nine-Tails", tail: "fur", color: "#d9621a", dark: "#4d1505", tip: "#ffb066" },
+  9: { name: "Nine-Tails", tail: "fur", color: "#e2741d", dark: "#7a2a08", tip: "#ffb45a" },
   10: { name: "Ten-Tails", tail: "leaf", color: "#a89a86", dark: "#5a4e43", tip: "#c9bba6", glow: "#b3323c" },
 };
 
