@@ -1,3 +1,4 @@
+import { tidy } from "./parse";
 import type { Combatant, CombatPanel, LedgerRecord, RecordKind } from "./types";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -29,14 +30,15 @@ export function parseRecord(item: string): LedgerRecord | null {
 }
 
 /** Changes on one ledger line. The separator is " · ". */
-export const splitLedger = (text: string) => text.split(/[ \t]+·[ \t]+/).map(clean).filter(Boolean);
+export const splitLedger = (text: string) => tidy(text).split(" · ").map(clean).filter(Boolean);
 
 /** Records held in a full save's operational state. */
 export function saveRecords(save: string): LedgerRecord[] {
-  const body = save.slice(Math.max(0, save.search(/^\*\*\*/m)));
+  const text = tidy(save);
+  const body = text.slice(Math.max(0, text.search(/^\*\*\*/m)));
   const out: LedgerRecord[] = [];
   const add = (r: LedgerRecord | null) => { if (r) out.push(r); };
-  const field = (label: string) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean(x.replace(/^[\s\-•*[]+|\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
+  const field = (label: string) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean(x.replace(/^[\s\-•*[]+|(?<!\])\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
   for (const x of field("Relationship overlay")) add(parseRecord(x));
   for (const x of field("Undertakings")) {
     const f = x.split("|").map(clean);
@@ -83,8 +85,8 @@ export function parseCombat(text: string): CombatPanel | null {
     const pool = (re: RegExp) => { const p = m[2]!.match(re); return p ? { now: Number(p[1]), max: Number(p[2]) } : null; };
     f.hp = pool(/\bHP:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
     f.chakra = pool(/\bChakra:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
-    f.tags = [...m[2]!.matchAll(/\[(?:injury|status):[ \t]*([^\]]+)\]/gi)].map((t) => clean(t[1]!));
-    for (const raw of m[2]!.replace(/\[(?:injury|status):[^\]]*\]/gi, "").split("·").map(clean).filter(Boolean)) {
+    f.tags = [...m[2]!.matchAll(/\[(?:injury|status):([^[\]]+)\]/gi)].map((t) => clean(t[1]!));
+    for (const raw of m[2]!.replace(/\[(?:injury|status):[^[\]]*\]/gi, "").split("·").map(clean).filter(Boolean)) {
       const bit = raw.replace(/^(?:body|chakra):?[ \t]+(?=\D)/i, "").toLowerCase();
       if (/^(?:HP|Chakra):?[ \t]*\d/i.test(raw)) continue;
       if (!f.body && (BODY_BANDS as readonly string[]).includes(bit)) f.body = bit;

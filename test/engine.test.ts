@@ -326,3 +326,15 @@ describe("body", () => {
     expect(spotOf("cut on left hand", "larm")[1]).toBeGreaterThan(spotOf("left shoulder", "larm")[1]);
   });
 });
+
+test("long runs of filler don't stall the parser", () => {
+  for (const fill of [" ", "a", "1", "[", "(", "a — ", "[injury:"]) {
+    const x = fill.repeat(Math.ceil(10_000 / fill.length));
+    const texts = [header({ sig: `a${x}b` }), header({ gear: `a${x}b` }), header({ hp: `100/100 · a${x}b` }), header({ tags: `[injury: ${x}z` }), reply({}, [`Jutsu: ${x}z`])];
+    for (const text of texts) {
+      const t = performance.now();
+      buildView(fold(msgs(START, text)).state);
+      expect(performance.now() - t).toBeLessThan(1000);
+    }
+  }
+});

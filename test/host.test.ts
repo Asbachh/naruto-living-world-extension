@@ -20,6 +20,7 @@ let n = 0;
   sendToFrontend: (p: unknown) => out.push(structuredClone(p)),
   on: (e: string, h: Handler) => events.set(e, h),
   chat: { getMessages: async () => chat },
+  chats: { get: async (id: string, userId?: string) => (id === "c" && userId === owner ? { id } : null) },
   userStorage: {
     getJson: async (p: string, o: any) => (storage.has(p) ? structuredClone(storage.get(p)) : o?.fallback),
     setJson: async (p: string, v: unknown) => void storage.set(p, structuredClone(v)),
@@ -28,6 +29,8 @@ let n = 0;
 };
 const setChat = (...t: string[]) => (chat = t.map((content, i) => ({ id: `m${i}`, index_in_chat: i, content, is_user: i % 2 === 0 })));
 const history = (): LlmMessageDTO[] => [{ role: "system", content: "preset" }, ...chat.map((m) => ({ role: (m.is_user ? "user" : "assistant") as "user" | "assistant", content: m.content, __isChatHistory: true }))];
+/** Who owns the chat the fake host serves. Like the real one, it reads the chat for anybody. */
+let owner = "u";
 const ctx = (x = {}) => ({ userId: "u", chatId: "c", ...x });
 const state = () => out.filter((m) => m.type === "nlw:state").at(-1);
 
@@ -118,6 +121,36 @@ describe("backend", () => {
     await front({ type: "nlw:save.delete", chatId: "c", id: s.id }, "u");
     expect(state().saves).toHaveLength(1);
     expect([...storage.keys()].filter((k) => k.startsWith("saves/id"))).toHaveLength(1);
+  });
+  test("another account's chat can't be read, copied or edited", async () => {
+    setChat(START, reply());
+    for (const m of [{ type: "nlw:get" }, { type: "nlw:save", label: "x" }, { type: "nlw:edit", lines: ["HP 1/100"] }, { type: "nlw:undo", id: "x" }, { type: "nlw:settings", patch: { inject: false } }, { type: "nlw:save.import", text: "x" }]) {
+      out.length = 0;
+      await front({ ...m, chatId: "c" }, "intruder");
+      expect(out).toEqual([{ type: "nlw:error", message: "That chat isn't in your account." }]);
+    }
+    events.get("GENERATION_ENDED")!({ chatId: "c" }, "intruder");
+    await Bun.sleep(5);
+    expect(storage.size).toBe(0);
+  });
+  test("only listed saves can be opened or deleted", async () => {
+    setChat(START, reply());
+    await front({ type: "nlw:save", chatId: "c", label: "keep" }, "u");
+    for (const id of ["index", "../settings", undefined]) {
+      await front({ type: "nlw:save.delete", chatId: "c", id }, "u");
+      expect(out.at(-1).type).toBe("nlw:error");
+      await front({ type: "nlw:save.open", id, use: "copy" }, "u");
+      expect(out.at(-1).type).toBe("nlw:error");
+    }
+    expect(storage.get("saves/index.json")).toHaveLength(1);
+  });
+  test("oversized edits and imports are refused", async () => {
+    setChat(START, reply());
+    for (const m of [{ type: "nlw:edit", lines: Array(51).fill("HP 1/100") }, { type: "nlw:edit", lines: [`JUTSU ${"x".repeat(1000)}`] }, { type: "nlw:save.import", text: "x".repeat(1_000_001) }]) {
+      await front({ ...m, chatId: "c" }, "u");
+      expect(out.at(-1).type).toBe("nlw:error");
+    }
+    expect(storage.size).toBe(0);
   });
   test("autosaves once per in-world day and keeps five", async () => {
     const end = async () => { events.get("GENERATION_ENDED")!({ chatId: "c" }, "u"); await Bun.sleep(5); };

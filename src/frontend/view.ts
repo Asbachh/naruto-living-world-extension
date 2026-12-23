@@ -285,10 +285,11 @@ const kit = (gear: string) => gear.split(/,(?!\d)\s*/).filter((g) => !/×\s*\d+|
 
 /** The header's quest line: title, #code, status. */
 export function quest(q: string): string {
-  const m = q.match(/^(.*?)[\s|]*(#\d+)[\s|]*(.*)$/);
-  if (!m) return `<li class="nlw-rec"><b>${esc(q)}</b></li>`;
-  const state = m[3]!.toLowerCase().replace(/^./, (c) => c.toUpperCase());
-  return `<li class="nlw-rec"><b>${esc(m[1]!)}</b>${state ? `<span class="nlw-tag">${esc(state)}</span>` : ""}<div class="nlw-small nlw-dim">${m[2]}</div></li>`;
+  const code = q.match(/#\d+/);
+  if (!code) return `<li class="nlw-rec"><b>${esc(q)}</b></li>`;
+  const title = q.slice(0, code.index).split("|").map((x) => x.trim()).filter(Boolean).join(" | ");
+  const state = q.slice(code.index! + code[0].length).replace(/^[\s|]+/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  return `<li class="nlw-rec"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(state)}</span>` : ""}<div class="nlw-small nlw-dim">${esc(code[0])}</div></li>`;
 }
 
 const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];

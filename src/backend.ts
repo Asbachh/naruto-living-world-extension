@@ -10,6 +10,9 @@ import { DEFAULT_SETTINGS, type Header, type ManualEdit, type SaveMeta, type Set
 declare const spindle: SpindleAPI;
 
 const MAX_EDITS = 500;
+const MAX_LINES = 50;
+const MAX_LINE = 1000;
+const MAX_SAVE = 1_000_000;
 const AUTOSAVES_PER_CHAT = 5;
 const safeId = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, "_");
 const editsPath = (chatId: string) => `edits/${safeId(chatId)}.json`;
@@ -50,6 +53,14 @@ async function newId(): Promise<string> {
 }
 
 /* ---------- chat ---------- */
+
+/**
+ * The host reads any chat for an extension installed for everyone, so check
+ * that the account asking owns it. Anything unclear counts as a no.
+ */
+async function requireOwner(chatId: unknown, userId?: string): Promise<void> {
+  if (typeof chatId !== "string" || !chatId || !(await spindle.chats.get(chatId, userId))) throw new Error("That chat isn't in your account.");
+}
 
 /**
  * Names the version of a reply on screen. Its date stays with it when others
@@ -110,6 +121,7 @@ async function saveState(state: TrackerState, chatId: string, label: string, aut
 
 /** One checkpoint per new in-world day. */
 async function autosave(chatId: string, userId?: string): Promise<void> {
+  await requireOwner(chatId, userId);
   const { settings, source, edits } = await load(chatId, userId);
   if (!settings.autosave) return;
   const { state } = fold(source, edits);
@@ -134,13 +146,22 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
 }
 
 function cleanLines(lines: unknown): string[] {
-  const out = (Array.isArray(lines) ? lines : []).map((l) => String(l).replace(/\s+/g, " ").trim()).filter(Boolean);
+  const list = Array.isArray(lines) ? lines : [];
+  if (list.length > MAX_LINES) throw new Error(`That's too many changes at once. The limit is ${MAX_LINES}.`);
+  const out = list.map((l) => String(l).replace(/\s+/g, " ").trim()).filter(Boolean);
   if (!out.length) throw new Error("There's nothing to change.");
+  if (out.some((l) => l.length > MAX_LINE)) throw new Error(`That entry is too long. The limit is ${MAX_LINE} characters.`);
   for (const l of out) if (!parseLine(l, true)) throw new Error(`Couldn't read "${l}".`);
   return out;
 }
 
+/** A save's file name comes from the window, so it must be one on this account's list. */
+async function requireSave(id: unknown, userId?: string): Promise<void> {
+  if (!(await loadList<SaveMeta>(SAVE_INDEX, userId)).some((s) => s.id === id)) throw new Error("That save is missing from storage.");
+}
+
 async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
+  if (msg && "chatId" in msg && !(msg.type === "nlw:settings" && msg.chatId === null)) await requireOwner(msg.chatId, userId);
   switch (msg?.type) {
     case "nlw:get": return sendState(msg.chatId, msg.turn, userId);
     case "nlw:search": return reply({ type: "nlw:found", query: msg.query, results: search(String(msg.query)) }, userId);
@@ -169,19 +190,22 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
       reply({ type: "nlw:notice", message: "World State saved." }, userId);
       return sendState(msg.chatId, msg.turn, userId);
     case "nlw:save.import": {
-      const text = lastSave(msg.text);
+      if (String(msg.text).length > MAX_SAVE) throw new Error("That text is too long to be a save.");
+      const text = lastSave(String(msg.text));
       const header = text ? parseHeader(text) : null;
       if (!text || !header) throw new Error("That isn't a full save. Paste everything from ===NARUTO_CAMPAIGN_SAVE=== to ===END_SAVE===.");
       await exclusive(userId, () => store(text, header, msg.chatId, "Imported", false, userId));
       return sendState(msg.chatId, undefined, userId);
     }
     case "nlw:save.open": {
+      await requireSave(msg.id, userId);
       const { text } = await read<{ text: string }>(savePath(msg.id), { text: "" }, userId);
       if (!text) throw new Error("That save is missing from storage.");
       return reply({ type: "nlw:save.text", id: msg.id, use: msg.use, text: msg.use === "resume" ? `${RESUME}\n\n${text}` : text }, userId);
     }
     case "nlw:save.delete":
       await exclusive(userId, async () => {
+        await requireSave(msg.id, userId);
         await write(SAVE_INDEX, (await loadList<SaveMeta>(SAVE_INDEX, userId)).filter((s) => s.id !== msg.id), userId);
         await spindle.userStorage.delete(savePath(msg.id), userId).catch(() => {});
       });

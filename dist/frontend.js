@@ -1375,9 +1375,12 @@ function bodyPanel(h, aside, picked, since) {
   return `<div class="nlw-body${h.wounds.length ? "" : " whole"}">${figure(h.wounds, picked)}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
 
+// src/shared/parse.ts
+var tidy = (s) => s.replace(/[^\S\r\n]+/g, " ");
+
 // src/shared/records.ts
 var clean = (s) => s.replace(/\s+/g, " ").trim();
-var splitLedger = (text) => text.split(/[ \t]+·[ \t]+/).map(clean).filter(Boolean);
+var splitLedger = (text) => tidy(text).split(" · ").map(clean).filter(Boolean);
 var BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"];
 var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
 
@@ -1609,11 +1612,12 @@ function jutsu(msg, ui) {
 }
 var kit = (gear) => gear.split(/,(?!\d)\s*/).filter((g) => !/×\s*\d+|^Ry[oō]\b/i.test(g)).join(", ");
 function quest(q) {
-  const m = q.match(/^(.*?)[\s|]*(#\d+)[\s|]*(.*)$/);
-  if (!m)
+  const code = q.match(/#\d+/);
+  if (!code)
     return `<li class="nlw-rec"><b>${esc2(q)}</b></li>`;
-  const state = m[3].toLowerCase().replace(/^./, (c) => c.toUpperCase());
-  return `<li class="nlw-rec"><b>${esc2(m[1])}</b>${state ? `<span class="nlw-tag">${esc2(state)}</span>` : ""}<div class="nlw-small nlw-dim">${m[2]}</div></li>`;
+  const title = q.slice(0, code.index).split("|").map((x) => x.trim()).filter(Boolean).join(" | ");
+  const state = q.slice(code.index + code[0].length).replace(/^[\s|]+/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  return `<li class="nlw-rec"><b>${esc2(title)}</b>${state ? `<span class="nlw-tag">${esc2(state)}</span>` : ""}<div class="nlw-small nlw-dim">${esc2(code[0])}</div></li>`;
 }
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 function records(msg, ui) {

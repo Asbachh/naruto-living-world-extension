@@ -4,23 +4,44 @@ import {
 } from "./types";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+/** One space for any run of them. Chat text can hold thousands, and patterns that try every split of a run would hang. */
+export const tidy = (s: string) => s.replace(/[^\S\r\n]+/g, " ");
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /** Same technique however it is written: no accents, "Technique", brackets or punctuation. */
 export function jutsuKey(name: string): string {
-  return plain(name).toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b(technique|jutsu|no jutsu)\b/g, " ")
+  const s = plain(name).toLowerCase();
+  const end = s.lastIndexOf(")") + 1; // past it a "(" is never closed, and looking for its end from each one is slow
+  return (s.slice(0, end).replace(/\([^)]*\)/g, " ") + s.slice(end)).replace(/\b(technique|jutsu|no jutsu)\b/g, " ")
     .replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 /* ---------- header ---------- */
 
-const HEADER = /###[ \t]*WORLD[ \t]*STATE[ \t]*###[ \t]*\r?\n([\s\S]*?)(?:\r?\n[ \t]*\*\*\*[ \t]*(?=\r?\n|$)|(?<=LW_CURRENT[^\r\n]*)\r?\n)/g;
-const SAVE = /===NARUTO_CAMPAIGN_SAVE===[\s\S]*?===END_SAVE===/g;
+const HEADER = /### ?WORLD ?STATE ?### ?\r?\n/g;
+const HEADER_END = /\r?\n ?\*\*\* ?(?=\r?\n|$)|(?<=LW_CURRENT[^\r\n]*)\r?\n/g;
+const SAVE = /===NARUTO_CAMPAIGN_SAVE===/g;
+const SAVE_END = /===END_SAVE===/g;
 const FOOTER = /<shinobi>([\s\S]*?)(?:<\/shinobi>|$)/gi;
+
+/** Every open…close block, in one pass: once no close is left, later opens aren't searched. */
+function blocks(text: string, open: RegExp, close: RegExp): Array<{ all: string; body: string }> {
+  const out: Array<{ all: string; body: string }> = [];
+  open.lastIndex = 0;
+  for (let m = open.exec(text); m; m = open.exec(text)) {
+    const from = open.lastIndex;
+    close.lastIndex = from;
+    const end = close.exec(text);
+    if (!end) break;
+    out.push({ all: text.slice(m.index, close.lastIndex), body: text.slice(from, end.index) });
+    open.lastIndex = close.lastIndex;
+  }
+  return out;
+}
 
 export function lastSave(text: string): string | null {
   // A template or example block has no filled-in header, so it isn't a save.
-  return [...text.matchAll(SAVE)].map((m) => m[0]).filter((s) => parseHeader(s)).at(-1) ?? null;
+  return blocks(text, SAVE, SAVE_END).map((b) => b.all).reverse().find((s) => parseHeader(s)) ?? null;
 }
 export const isNarutoText = (text: string) => /NARUTO_CAMPAIGN_SAVE|Naruto_Start_(?:Handler|Continuer)/i.test(text);
 export const stripFooters = (text: string) => (/<shinobi>/i.test(text) ? text.replace(FOOTER, "").trimEnd() : text);
@@ -76,7 +97,7 @@ const noMarkers = (s: string) => clean(s.replace(/!--WI_EXCLUDE_(?:START|END)--!
 
 export function parseSignature(text: string): SignatureItem[] {
   const out: SignatureItem[] = [];
-  for (const m of text.matchAll(/([^·()]+?)[ \t]*\(([EDCBAS])(?:-rank)?[ \t]*(?:·|\|)[ \t]*([^()]*)\)/g)) {
+  for (const m of text.matchAll(/(?<=^|[·()])([^·()]+)\(([EDCBAS])(?:-rank)?[ \t]*(?:·|\|)[ \t]*([^()]*)\)/g)) {
     const bits = m[3]!.split("·").map((b) => b.trim()).filter(Boolean);
     const mark = bits.find((b) => /^(unstable|mastered)$/i.test(b))?.toLowerCase();
     const costText = bits.filter((b) => !/^(unstable|mastered|usable)$/i.test(b)).join(" · ");
@@ -91,9 +112,8 @@ export function parseSignature(text: string): SignatureItem[] {
 
 export function parseHeader(text: string): Header | null {
   // A header at the very end of the text has no newline after LW_CURRENT.
-  const found = [...`${text}\n`.matchAll(HEADER)].at(-1);
-  if (!found) return null;
-  const body = found[1]!;
+  const body = blocks(`${tidy(text)}\n`, HEADER, HEADER_END).at(-1)?.body;
+  if (body === undefined) return null;
   const vitals = line(body, "Vitals");
   const identity = line(body, "(?:Identity|Vessel)");
   if (!/\d/.test(vitals) && !identity) return null;
@@ -114,13 +134,24 @@ export function parseHeader(text: string): Header | null {
   const tagText = condition.split(/—?[ \t]*(?:Equipment \/ Resources|Bond \/ Party)[ \t]*:/i)[0]!;
   const gear = part(condition, "Equipment \\/ Resources", ["Bond \\/ Party"]);
 
-  const wounds: Wound[] = [...tagText.matchAll(/\[injury:[ \t]*([^\]]*?)[ \t]*[—–-][ \t]*(Raw|Treated|Medical-Healed|Permanent)[ \t]*\]/gi)]
-    .map((m) => ({ text: clean(m[1]!), tag: WOUND_TAGS.find((t) => t.toLowerCase() === m[2]!.toLowerCase()) as WoundTag, regions: regionsOf(m[1]!) }));
-  const statuses = [...tagText.matchAll(/\[status:[ \t]*([^\]—–]*?)(?:[ \t]*[—–][ \t]*([^\]]*))?\]/gi)]
-    .map((m) => ({ name: clean(m[1]!), detail: clean(m[2] ?? "") }));
-  const flags = [...tagText.matchAll(/\[(?!injury:|status:)([^\]]+)\]/gi)].map((m) => clean(m[1]!));
+  const wounds: Wound[] = [];
+  const statuses: Header["statuses"] = [];
+  const flags: string[] = [];
+  for (const [, tag] of tagText.matchAll(/\[([^[\]]+)\]/g)) {
+    const [, kind, text] = tag!.match(/^(injury|status):(.*)$/i) ?? [];
+    if (!kind) flags.push(clean(tag!));
+    else if (/^status$/i.test(kind)) {
+      const m = text!.match(/^([^—–]*)(?:[—–](.*))?$/)!;
+      statuses.push({ name: clean(m[1]!), detail: clean(m[2] ?? "") });
+    } else {
+      const end = text!.match(/[—–-] ?(Raw|Treated|Medical-Healed|Permanent) ?$/i);
+      if (!end) continue;
+      const wound = clean(text!.slice(0, end.index));
+      wounds.push({ text: wound, tag: WOUND_TAGS.find((t) => t.toLowerCase() === end[1]!.toLowerCase()) as WoundTag, regions: regionsOf(wound) });
+    }
+  }
 
-  const pools = [...vitals.matchAll(/([A-Za-z][A-Za-z ]*?)[ \t]*:?[ \t]*(\d[\d,]*)[ \t]*\/[ \t]*(\d[\d,]*)/g)]
+  const pools = [...vitals.matchAll(/(?<![A-Za-z ])( ?[A-Za-z][A-Za-z ]*):? ?(\d[\d,]*) ?\/ ?(\d[\d,]*)/g)]
     .map((m) => ({ name: clean(m[1]!), now: Number(m[2]!.replace(/,/g, "")), max: Number(m[3]!.replace(/,/g, "")) }));
   const pool = (n: string) => pools.find((p) => p.name.toLowerCase() === n) ?? null;
 
@@ -152,7 +183,7 @@ export function parseHeader(text: string): Header | null {
     natures: ELEMENTS.filter((e) => new RegExp(`\\b${e}\\b`, "i").test(natureText.join("|"))),
     chakraText: clean(chakraText),
     wounds, statuses, flags, gear: clean(gear),
-    tools: [...gear.matchAll(/([A-Za-z][A-Za-z' -]*?)[ \t]*×[ \t]*(\d+)/g)].map((m) => ({ name: clean(m[1]!), count: Number(m[2]) })),
+    tools: [...gear.matchAll(/(?<![A-Za-z' -])([A-Za-z' -]+)× ?(\d+)/g)].map((m) => ({ name: clean(m[1]!.replace(/^[' -]+/, "")), count: Number(m[2]) })).filter((t) => t.name),
     ryo: ryo ? Number(ryo[1]!.replace(/,/g, "")) : null, party: part(condition, "Bond \\/ Party"),
     hp: pool("hp"), chakra: pool("chakra"), pools: pools.filter((p) => !/^(hp|chakra)$/i.test(p.name)),
     cursedSeal: Number(vitals.match(/Cursed Seal:?[ \t]*Lv\.?[ \t]*(\d)/i)?.[1] ?? 0),
@@ -219,7 +250,7 @@ export function ledgerLines(text: string): Array<{ day: string; text: string }> 
 /** Jutsu and Forge changes the card records on its own [LEDGER] lines. */
 export function ledgerOps(text: string): Op[] {
   const out: Op[] = [];
-  for (const item of text.split(/[ \t]+·[ \t]+/)) {
+  for (const item of tidy(text).split(" · ")) {
     // The old stage is left out the first time a technique is recorded.
     const j = item.match(/^Jutsu:[ \t]*(.+?)(?:[ \t]+(?:Stored|Studying|Unstable|Usable|Mastered)(?:[ \t]*\d+\/\d+)?)?[ \t]*→[ \t]*(.+)$/i)
       ?? item.match(/^Jutsu:[ \t]*(.+?)[ \t]+((?:Stored|Studying|Unstable|Usable|Mastered)\b.*)$/i);
@@ -241,7 +272,7 @@ export function ledgerOps(text: string): Op[] {
 
 /** "Name | rank | cost | stage | seals: … | who" records from a save's Sheet beyond the header. */
 export function saveJutsuOps(save: string): Op[] {
-  const body = save.match(/Sheet beyond the header:([\s\S]*?)(?=\r?\n- [A-Z]|===END_SAVE===|<shinobi>)/i)?.[1];
+  const body = tidy(save).match(/Sheet beyond the header:([\s\S]*?)(?=\r?\n- [A-Z]|===END_SAVE===|<shinobi>)/i)?.[1];
   if (!body) return [];
   const out: Op[] = [];
   for (const rec of body.split(/;|\r?\n/)) {
