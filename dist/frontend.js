@@ -10,32 +10,35 @@ var STYLES = `
 .nlw-gap{flex:1}
 
 /* fight HUD */
-.nlw-hud{position:relative;flex:none;display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 8px;padding:9px 10px 8px;cursor:move;color:#faf1d6;
+.nlw-hud{position:relative;flex:none;display:grid;grid-template-columns:50px minmax(0,1fr);gap:0 10px;padding:9px 10px 10px;cursor:move;color:#faf1d6;
   background:radial-gradient(120% 160% at 0 0,rgba(217,83,40,.5),transparent 46%),linear-gradient(180deg,#2a1710,#0c0907);border-bottom:2px solid var(--gold)}
-.nlw-crest{position:relative;z-index:1;align-self:center;width:62px;height:62px;border-radius:50%;padding:4px;background:conic-gradient(from 210deg,#8a6414,#fff2b2,#c9a24b,#784a18,#f0cf72,#8a6414);box-shadow:0 0 12px rgba(232,106,23,.55)}
+.nlw-crest{position:relative;z-index:1;align-self:center;width:50px;height:50px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#8a6414,#fff2b2,#c9a24b,#784a18,#f0cf72,#8a6414);box-shadow:0 0 12px rgba(232,106,23,.55)}
 .nlw-crest svg{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffb15c,#d95328 45%,#781a0e)}
 .nlw-crest path{fill:none;stroke:#2a0b05;stroke-width:7;stroke-linecap:round}
 .nlw-moods{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;padding:0;border:0;background:none;cursor:pointer}
 .nlw-moods i{--f:#c9a24b;display:grid;place-items:center;width:23px;height:23px;border:1px solid var(--f);border-radius:3px;background:#160f09;color:var(--f);font-size:13px;font-style:normal;font-weight:700;line-height:1}
 .nlw .nlw-moods .grave{background:var(--f);color:#fff}.nlw .nlw-moods .k-hp{--f:#d5402f}.nlw .nlw-moods .k-chakra{--f:#2790c4}.nlw .nlw-moods .k-status{--f:#5d8f25}.nlw .nlw-moods .k-seal,.nlw .nlw-moods .k-sight{--f:#9a5fc0}.nlw .nlw-moods .k-pill{--f:#d98324}
 .nlw-hud__top{display:flex;align-items:center;gap:6px;min-width:0}
-.nlw-hud__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700;color:#f7cf60;text-shadow:0 1px 0 #000,0 0 8px rgba(235,134,33,.55)}
-.nlw-day{flex:none;padding:0 8px;border:1px solid var(--gold);border-radius:99px;background:linear-gradient(180deg,#3d1a10,#220e08);color:var(--gold-hi);font-size:11px;font-weight:700;white-space:nowrap}
-.nlw-hud .nlw-icon{flex:none;width:24px;height:24px;padding:0;border:1px solid #8a7846;border-radius:4px;background:#160f09;color:var(--gold-hi);font-size:13px;line-height:1;cursor:pointer}
+.nlw-hud__who{flex:1;min-width:0}.nlw-hud__who b,.nlw-hud__who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nlw-hud__who b{font-size:18px;line-height:1.25;color:#f7cf60;text-shadow:0 1px 0 #000,0 0 8px rgba(235,134,33,.55)}
+.nlw-hud__who small{color:#d9c79a;font-size:12px}.nlw-hud__who small span{margin-right:8px;color:#fff8e6;font-weight:700}
+.nlw-hud .nlw-icon{flex:none;align-self:flex-start;width:28px;height:28px;padding:0;border:1px solid #8a7846;border-radius:4px;background:#160f09;color:var(--gold-hi);font-size:13px;line-height:1;cursor:pointer}
 .nlw-hud .nlw-icon:hover{border-color:var(--gold-hi);background:#3d1a10}
-.nlw-g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:4px}
-.nlw-g__t{position:relative;height:16px;margin-left:-16px;padding:2px;background:linear-gradient(180deg,#f0cf72,#8a6414);clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%)}
+/* one grid for every bar, so they start, end and count in line */
+.nlw-bars{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px 8px;align-items:center;margin-top:8px}
+.nlw-g{display:contents}
+.nlw-g__k{color:var(--gold-hi);font-size:12.5px;font-weight:700}
+.nlw-g__t{height:16px;padding:2px;background:linear-gradient(180deg,#f0cf72,#8a6414);clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%)}
 .nlw-g__t>span{display:block;height:100%;background:#0a0d10;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
-.nlw-g__t i{display:block;height:100%;min-width:0;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-.nlw-g--hp i{background:linear-gradient(180deg,rgba(255,255,255,.5),transparent 45%,rgba(0,0,0,.28)),linear-gradient(90deg,#e0862d,#f2c230 45%,#4fbf5f)}
-.nlw-g--hp.half i{background:linear-gradient(180deg,rgba(255,255,255,.45),transparent 45%,rgba(0,0,0,.28)),linear-gradient(90deg,#c83228,#f0a030)}
-.nlw-g--hp.low i{background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 45%,rgba(0,0,0,.28)),#c21f1f}
-.nlw-g--ck .nlw-g__t{height:13px;margin-right:14px}
+.nlw-g__t i{display:block;height:100%;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.nlw-g--hp i{background:linear-gradient(180deg,#c9f2b0,#58c25a 38%,#23803a)}
+.nlw-g--hp.half i{background:linear-gradient(180deg,#ffe6a3,#f0a030 38%,#b8641a)}
+.nlw-g--hp.low i{background:linear-gradient(180deg,#ff9d8c,#d5301f 38%,#8c1d16)}
 .nlw-g--ck i{background:linear-gradient(180deg,#e4feff,#4ae0ff 38%,#148ec9)}
-.nlw-g--pool .nlw-g__t{height:10px;margin-right:28px}
+.nlw-g--pool .nlw-g__t{height:12px}
 .nlw-g--pool i{background:linear-gradient(180deg,#fff2b2,#f0c659 40%,#b8761c)}
-.nlw-g__n{font-size:11.5px;font-variant-numeric:lining-nums tabular-nums;color:#e9d9ae;white-space:nowrap}.nlw-g__n b{font-size:14px;color:#fff8e6}
-.nlw-g__n em{font-style:normal;font-weight:700}.nlw-g__n .up{color:#8fe39a}.nlw-g__n .down{color:#ff9a8a}
+.nlw-g__n{color:#e9d9ae;font-size:12.5px;font-variant-numeric:lining-nums tabular-nums;text-align:right;white-space:nowrap}.nlw-g__n b{font-size:15px;color:#fff8e6}
+.nlw-g__d{font-size:12.5px;font-weight:700;font-variant-numeric:lining-nums tabular-nums;text-align:right}.nlw-g__d:empty{margin-left:-8px}.nlw-g__d.up{color:#8fe39a}.nlw-g__d.down{color:#ff9a8a}
 .nlw-g.low .nlw-g__n b{color:#ff9a8a}
 .nlw-g.low .nlw-g__t{animation:nlw-low 1.1s ease-in-out infinite alternate}
 @keyframes nlw-low{to{filter:brightness(1.6)}}
@@ -835,11 +838,10 @@ function spiral() {
 var CREST = `<span class="nlw-crest" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="${spiral()}"/></svg></span>`;
 function gauge(label, now, max, cls, was = null) {
   const pct = max > 0 ? Math.max(0, Math.min(100, now / max * 100)) : 0;
-  const fill = pct ? `calc(12px + (100% - 12px) * ${(pct / 100).toFixed(3)})` : "0";
   const d = was === null ? 0 : now - was;
   const state = cls === "pool" ? "" : pct < 25 ? " low" : pct < 50 ? " half" : "";
-  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__t" role="meter" aria-label="${esc2(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${fill}"></i></span></span>
-    <span class="nlw-g__n">${esc2(label)} <b>${now}</b>/${max}${d ? ` <em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</em>` : ""}</span></div>`;
+  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__k">${esc2(label)}</span><span class="nlw-g__t" role="meter" aria-label="${esc2(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${pct.toFixed(1)}%"></i></span></span>
+    <span class="nlw-g__n"><b>${now}</b>/${max}</span><span class="nlw-g__d ${d > 0 ? "up" : "down"}"${d ? ` title="Changed in this reply"` : ""}>${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</span></div>`;
 }
 function moodles(msg) {
   if (!msg?.view.state.header)
@@ -861,10 +863,11 @@ function renderHud(msg) {
     h.chakra ? gauge("Chakra", h.chakra.now, h.chakra.max, "ck", was?.chakra ?? null) : "",
     ...h.pools.map((p) => gauge(p.name, p.now, p.max, "pool"))
   ].join("") : "";
-  return `<div class="nlw-hud">${CREST}<div><div class="nlw-hud__top"><span class="nlw-hud__name">${esc2(h?.name || "Living World")}</span>
-    ${h && h.day !== null ? `<span class="nlw-day">Day ${h.day}${time ? `, ${time}` : ""}</span>` : ""}
-    ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Correct HP and chakra" title="Correct HP and chakra">✎</button>` : ""}
-    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars}</div>${moodles(msg)}</div>`;
+  const when = h && h.day !== null ? `Day ${h.day}${time ? `, ${time}` : ""}` : "";
+  const where = !h ? "" : h.transit ? "On the road" : h.place.at(-1) ?? "";
+  return `<div class="nlw-hud">${CREST}<div class="nlw-hud__top"><div class="nlw-hud__who"><b>${esc2(h?.name || "Living World")}</b>${when || where ? `<small>${when ? `<span>${when}</span>` : ""}${esc2(where)}</small>` : ""}</div>
+    ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Edit HP and chakra" title="Edit HP and chakra">✎</button>` : ""}
+    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars ? `<div class="nlw-bars">${bars}</div>` : ""}${moodles(msg)}</div>`;
 }
 function renderPill(msg) {
   const h = msg?.view.state.header;
@@ -918,7 +921,6 @@ function vitalsForm(h) {
   const line = (label, a, b) => `<div class="nlw-vital"><b>${label}</b>${a}<span>of</span>${b}</div>`;
   return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
-var whereIs = (h) => h.transit || (h.place.at(-1) ?? "");
 function status(msg, ui) {
   const { state, conditions } = msg.view;
   const fresh = state.headerTurn === state.turn;
@@ -934,7 +936,7 @@ function status(msg, ui) {
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc2(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since)}
     ${recovery(msg)}
-    ${head("Right now")}${row("Where", whereIs(h))}${row("Goal", h.objective)}${row("With", h.party)}`;
+    ${h.objective || h.party ? head("Right now") : ""}${row("Goal", h.objective)}${row("With", h.party)}`;
 }
 var STAT_NAME = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Genjutsu", Int: "Intelligence", Str: "Strength", Spd: "Speed", Sta: "Stamina", Seals: "Hand seals" };
 function wheel(h, effective) {

@@ -60,12 +60,10 @@ const CREST = `<span class="nlw-crest" aria-hidden="true"><svg viewBox="0 0 100 
 
 function gauge(label: string, now: number, max: number, cls: string, was: number | null = null): string {
   const pct = max > 0 ? Math.max(0, Math.min(100, (now / max) * 100)) : 0;
-  // The first 12px sit under the crest, so the visible part starts after them.
-  const fill = pct ? `calc(12px + (100% - 12px) * ${(pct / 100).toFixed(3)})` : "0";
   const d = was === null ? 0 : now - was;
   const state = cls === "pool" ? "" : pct < 25 ? " low" : pct < 50 ? " half" : "";
-  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__t" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${fill}"></i></span></span>
-    <span class="nlw-g__n">${esc(label)} <b>${now}</b>/${max}${d ? ` <em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</em>` : ""}</span></div>`;
+  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__k">${esc(label)}</span><span class="nlw-g__t" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${pct.toFixed(1)}%"></i></span></span>
+    <span class="nlw-g__n"><b>${now}</b>/${max}</span><span class="nlw-g__d ${d > 0 ? "up" : "down"}"${d ? ` title="Changed in this reply"` : ""}>${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</span></div>`;
 }
 
 /** Every ailment as a small seal, in view on any tab. */
@@ -90,10 +88,11 @@ export function renderHud(msg: StateMsg | null): string {
     h.chakra ? gauge("Chakra", h.chakra.now, h.chakra.max, "ck", was?.chakra ?? null) : "",
     ...h.pools.map((p) => gauge(p.name, p.now, p.max, "pool")),
   ].join("") : "";
-  return `<div class="nlw-hud">${CREST}<div><div class="nlw-hud__top"><span class="nlw-hud__name">${esc(h?.name || "Living World")}</span>
-    ${h && h.day !== null ? `<span class="nlw-day">Day ${h.day}${time ? `, ${time}` : ""}</span>` : ""}
-    ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Correct HP and chakra" title="Correct HP and chakra">✎</button>` : ""}
-    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars}</div>${moodles(msg)}</div>`;
+  const when = h && h.day !== null ? `Day ${h.day}${time ? `, ${time}` : ""}` : "";
+  const where = !h ? "" : h.transit ? "On the road" : h.place.at(-1) ?? "";
+  return `<div class="nlw-hud">${CREST}<div class="nlw-hud__top"><div class="nlw-hud__who"><b>${esc(h?.name || "Living World")}</b>${when || where ? `<small>${when ? `<span>${when}</span>` : ""}${esc(where)}</small>` : ""}</div>
+    ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Edit HP and chakra" title="Edit HP and chakra">✎</button>` : ""}
+    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars ? `<div class="nlw-bars">${bars}</div>` : ""}${moodles(msg)}</div>`;
 }
 
 export function renderPill(msg: StateMsg | null): string {
@@ -147,8 +146,6 @@ function vitalsForm(h: Header): string {
   return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
 
-const whereIs = (h: Header) => h.transit || (h.place.at(-1) ?? "");
-
 function status(msg: StateMsg, ui: Ui): string {
   const { state, conditions } = msg.view;
   const fresh = state.headerTurn === state.turn;
@@ -165,7 +162,7 @@ function status(msg: StateMsg, ui: Ui): string {
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since)}
     ${recovery(msg)}
-    ${head("Right now")}${row("Where", whereIs(h))}${row("Goal", h.objective)}${row("With", h.party)}`;
+    ${h.objective || h.party ? head("Right now") : ""}${row("Goal", h.objective)}${row("With", h.party)}`;
 }
 
 /* ---------- sheet ---------- */
