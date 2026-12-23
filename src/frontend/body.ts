@@ -1,5 +1,6 @@
 import { WOUND_RULES } from "../shared/conditions";
 import type { Header, Region, Wound } from "../shared/types";
+import { BODY } from "./dummy";
 import { btn, esc } from "./html";
 import { auraOf, auraStyle } from "./powers";
 import type { Looks } from "../shared/looks";
@@ -7,13 +8,11 @@ import type { Looks } from "../shared/looks";
 export const WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" } as const;
 const REGION_NAME: Record<Region, string> = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
 
-const ARM = `<path d="M78 46q10 1 12 13l5 29 6 28q2 8-3 12-5 1-6-6l-7-29-7-25z"/>`;
-const LEG = `<path d="M61 115q8 2 15-1l1 27-3 28-1 31 7 9q0 5-8 5h-9l0-44-2-29z"/>`;
+const line = (d: string) => `<path d="${d}"/>`, ARM = line(BODY.arm), LEG = line(BODY.leg);
 const flip = (path: string) => `<g transform="matrix(-1 0 0 1 120 0)">${path}</g>`;
 /** The figure faces the viewer, so its left side is on the right. */
 const SHAPES: Record<Region, string> = {
-  head: `<path d="M54 33h12v11H54z"/><path d="M60 5c9 0 13 7 13 15S68 38 60 38 47 28 47 20 51 5 60 5z"/>`,
-  torso: `<path d="M43 45q17-6 34 0l4 6-5 28-2 20 2 15q-16 6-32 0l2-15-2-20-5-28z"/>`,
+  head: line(BODY.neck) + line(BODY.head), torso: line(BODY.torso),
   larm: ARM, rarm: flip(ARM), lleg: LEG, rleg: flip(LEG),
 };
 
@@ -51,7 +50,7 @@ function figure(wounds: Wound[], picked: Region | null, aura: string): string {
     return `<g class="dot ${WOUND_CLASS[w.tag]}" data-part="${r}" transform="translate(${x} ${y})"><circle r="7.5"/><text y="3.8" text-anchor="middle">${i + 1}</text></g>`;
   })).join("");
   return `<svg viewBox="8 0 104 220" role="group" aria-label="Body. Pick a part to see its wounds">
-    ${aura ? `<g class="aura">${FIGURE}</g>` : ""}${reach}${parts}${aura.includes("marked") ? MARKS : ""}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
+    ${aura ? `<g class="aura">${FIGURE}</g>` : ""}${reach}${parts}${aura.includes("marked") ? MARKS : ""}<path class="line" d="${BODY.strap}${BODY.folds}"/><path class="plate" d="${BODY.plate}"/>${dots}</svg>`;
 }
 
 const STEPS = ["Raw", "Treated", "Healed"];

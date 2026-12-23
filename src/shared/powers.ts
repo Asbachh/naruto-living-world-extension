@@ -32,6 +32,8 @@ export interface Beast {
   form: "" | "shroud" | "flesh" | "mode" | "beast";
   /** Tails showing on the cloak, when the header gives a number. */
   out: number;
+  /** Kurama lends its chakra freely: the full chakra mode, with the coat. */
+  linked: boolean;
 }
 export interface Powers {
   eyes: Eye[];
@@ -63,6 +65,8 @@ const FORMS: Array<[Exclude<Beast["form"], "">, RegExp]> = [
   ["flesh", /\bversion (?:2|two|ii)\b|\bv2\b|\bdark(?: red)? (?:chakra )?(?:cloak|shroud)\b|\bskelet(?:al|on) (?:fox|frame|cloak|shroud)\b/i],
   ["shroud", /\bversion (?:1|one|i)\b|\bv1\b|\b(?:cloak|shroud)/i],
 ];
+/** "Full Nine-Tails Chakra Mode" is the card's name for the mode with the fox's consent; the first one is taken from it by force. */
+const LINKED = /\bfull\b|\b(?:kurama|link(?:ed)?) mode\b|\bkcm ?2\b|\b(?:version|v) ?(?:2|two|ii)\b|\bco-?operat\w*|\byin\b/i;
 /** The stage worn now, and the words that say so. */
 function formIn(said: Array<{ name: string; all: string }>): { form: Beast["form"]; words: string } {
   for (const [form, re] of FORMS) {
@@ -166,7 +170,7 @@ export function powersOf(h: Header): Powers {
     const shown = out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0;
     // Kurama's cloak turns to dark flesh at the fourth tail, unless the header still calls it Version 1.
     const form = worn.form === "shroud" && tails === 9 && !name && shown >= 4 && !/\b(?:version|v) ?(?:1|one)\b/i.test(cloak) ? "flesh" : worn.form;
-    if (tails || chakra || name) beast = { tails, name, pool: chakra, half: half && !name, cloak: !!form, form, out: shown };
+    if (tails || chakra || name) beast = { tails, name, pool: chakra, half: half && !name, cloak: !!form, form, out: shown, linked: form === "mode" && tails === 9 && !name && LINKED.test(cloak) };
   }
 
   const nature = pool(/^(?:(?:toad |snake |slug |six paths )?sage(?: mode)?|six paths|natural energy)$/i);

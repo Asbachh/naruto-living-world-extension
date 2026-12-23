@@ -8,6 +8,7 @@ import { quest } from "../src/frontend/view";
 import { lookup, search } from "../src/shared/catalog";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
+import { BODY, large } from "../src/frontend/dummy";
 import { powersOf } from "../src/shared/powers";
 import { renderTracker } from "../src/shared/prompt";
 import { chakraMax, costOf } from "../src/shared/rules";
@@ -486,6 +487,11 @@ describe("eyes, beasts and forms", () => {
     // Another beast's cloak stays Version 1 however many tails it shows, unless the header says otherwise.
     expect(form("chakra cloak: 6 tails", "", "Tailed Beast 80000/80000")).toBe("shroud6");
     expect(form("Nine-Tails Chakra Mode", "", "")).toBe("mode");
+    // The first chakra mode is taken by force; with Kurama's consent it is the full one.
+    const linked = (tag: string, vitals = "Tailed Beast 45000/45000") => powersOf(with_("", vitals, { tags: `[${tag}]` })).beast?.linked;
+    for (const tag of ["Kurama Mode", "KCM2", "KCM 2", "Full Nine-Tails Chakra Mode", "Nine-Tails Chakra Mode (Version 2)", "Nine-Tails Yin Chakra Mode"]) expect([tag, linked(tag)]).toEqual([tag, true]);
+    for (const tag of ["Nine-Tails Chakra Mode", "Kurama Chakra Mode", "KCM", "KCM1", "Version 2", "chakra cloak: 4 tails"]) expect([tag, linked(tag)]).toEqual([tag, false]);
+    expect(linked("Full Eight-Tails Chakra Mode", "Tailed Beast 80000/80000")).toBe(false);
     expect(form("Nine-Tails chakra cloak (lent by Naruto)", "", "")).toBeNull();
     expect(form("chakra cloak", "", "")).toBeNull();
   });
@@ -501,9 +507,11 @@ describe("eyes, beasts and forms", () => {
     expect(html("chakra cloak: 4 tails")).not.toContain("skeleton");
     expect(html("chakra cloak: 6 tails")).toContain("skeleton");
     // Every stage stands on the same sheet, and an id is never used twice in one picture.
-    for (const tag of ["chakra cloak", "chakra cloak: 3 tails", "chakra cloak: 4 tails", "chakra cloak: 6 tails", "chakra cloak: 8 tails", "Nine-Tails Chakra Mode"]) {
+    for (const tag of ["chakra cloak", "chakra cloak: 3 tails", "chakra cloak: 4 tails", "chakra cloak: 6 tails", "chakra cloak: 8 tails", "Nine-Tails Chakra Mode", "Kurama Mode"]) {
       const ids = [...drawn(tag).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
       expect(drawn(tag)).toContain('viewBox="0 0 340 334"');
+      // The host is the Status page's own body figure in every stage.
+      for (const part of [BODY.head, BODY.torso, BODY.arm, BODY.leg]) expect(drawn(tag)).toContain(`d="${large(part)}"`);
       expect([tag, ids.filter((id, i) => ids.indexOf(id) !== i)]).toEqual([tag, []]);
       expect([tag, [...drawn(tag).matchAll(/(?:url\(|href=")#([\w-]+)/g)].map((m) => m[1]!).filter((id) => !ids.includes(id))]).toEqual([tag, []]);
       expect(drawn(tag)).not.toMatch(/NaN|undefined|Infinity/);
@@ -511,6 +519,10 @@ describe("eyes, beasts and forms", () => {
     for (const n of [1, 4, 6, 8]) expect(drawn(`chakra cloak: ${n} tails`).match(/class="tail"/g)).toHaveLength(n);
     expect(html("Version 2", 80000)).toContain("Version 2 Cloak");
     expect(html("Nine-Tails Chakra Mode")).toMatch(/nlw-host mode[^]*Nine-Tails Chakra Mode/);
+    expect(html("Nine-Tails Chakra Mode")).toContain("drains your own chakra");
+    expect(html("Kurama Mode")).toMatch(/nlw-host mode[^]*>Kurama Mode</);
+    expect(html("Kurama Mode")).not.toContain("drains your own chakra");
+    expect(drawn("Nine-Tails Chakra Mode")).not.toBe(drawn("Kurama Mode"));
     expect(html("Two-Tails Chakra Mode", 20000)).toContain("Two-Tails Chakra Mode");
     const beast = html("Tailed Beast Mode");
     expect(beast).not.toContain("nlw-host");

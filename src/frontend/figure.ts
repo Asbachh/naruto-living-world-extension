@@ -1,4 +1,4 @@
-import { dice, n1, path } from "./draw";
+import { dice, n1 } from "./draw";
 
 /** Brushwork for the painted figures: smooth measured outlines, light that bleeds in from the edges, and tapered strokes. */
 export type Pt = readonly [number, number, 1?];
@@ -32,12 +32,6 @@ export function tube(knots: readonly Knot[], step = 7): Tube {
   const side = (k: number) => mid.map((_, i) => at(i / N, k).map(n1).join(" ")), end = mid[N]!, h = angle(1), tip = `${n1(end[0]! + Math.cos(h) * end[2]! * 1.300)} ${n1(end[1]! + Math.sin(h) * end[2]! * 1.300)}`;
   return { d: `M${side(-1).join("L")}Q${tip} ${side(1).reverse().join("L")}z`, at, angle };
 }
-/** The nail at the end of a finger. */
-export function nail(knots: readonly Knot[], long: number): string {
-  const t = tube(knots), a = t.angle(1), [x, y] = t.at(1, 0), w = knots.at(-1)![2], o = (u: number, v: number) => `${n1(x + Math.cos(a) * u - Math.sin(a) * v)} ${n1(y + Math.sin(a) * u + Math.cos(a) * v)}`;
-  return `M${o(-w * 0.4, -w * 0.95)}Q${o(long * 0.55, -w * 1.050)} ${o(long, w * 0.25)}Q${o(long * 0.35, w * 0.7)} ${o(-w * 0.4, w * 0.95)}z`;
-}
-
 /** One brush stroke, thick in the middle and drawn out at both ends. */
 export function stroke(x: number, y: number, u: number, v: number, w: number, bow = 0): string {
   const l = Math.hypot(u - x, v - y) || 1, nx = -(v - y) / l, ny = (u - x) / l, mx = (x + u) / 2, my = (y + v) / 2;
