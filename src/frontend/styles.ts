@@ -144,7 +144,7 @@ export const STYLES = `
 .nlw-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 
 /* map: marks sit in .s groups that undo the zoom, so they stay readable */
-.nlw-atlas{position:relative;height:340px;margin-bottom:8px;border:2px solid #784a18;border-radius:4px;overflow:hidden;background:#8fb0b4;box-shadow:inset 0 0 0 1px var(--gold)}
+.nlw-atlas{position:relative;box-sizing:content-box;margin-bottom:8px;border:2px solid #784a18;border-radius:4px;overflow:hidden;background:#8fb0b4;box-shadow:inset 0 0 0 1px var(--gold)}
 .nlw-atlas__svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;background:#2a5f72}.nlw-atlas__svg:active{cursor:grabbing}.nlw-atlas__svg.l-konoha{background:#2c4a20}
 .nlw-atlas__svg path,.nlw-atlas__svg polyline,.nlw-atlas__svg line{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .nlw-atlas .border{fill:none;stroke:#3a2412;stroke-opacity:.6;stroke-width:1.2;stroke-dasharray:5 4}

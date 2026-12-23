@@ -78,6 +78,11 @@ for (let y = 0; y < H; y++) {
   xs.sort((a, b) => a - b);
   for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.round(xs[i]!)); x < Math.min(W, xs[i + 1]!); x++) land[y * W + x] = 1;
 }
+/* The outline stops at the source map's frame; carry the land on past it. */
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const u = Math.max(40, Math.min(2060, x)), v = Math.max(40, Math.min(1716, y));
+  if (u !== x || v !== y) land[y * W + x] = land[v * W + u]!;
+}
 /* distance to the coast, on both sides */
 function distance(from: (i: number) => boolean): Float32Array {
   const d = new Float32Array(W * H).fill(1e6);
