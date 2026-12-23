@@ -1,31 +1,31 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
 import { applyView, clampView, freePictures, goTo, layerOf, searchResults, viewOf, type MapInfo } from "./frontend/map";
-import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, TABS, type StateMsg, type Tab, type Ui } from "./frontend/view";
+import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { STATS, type Settings } from "./shared/types";
 
 const UI_KEY = "naruto_living_world.ui.v1";
-const OPEN = { width: 420, height: 660 };
+const OPEN: Record<Size, { width: number; height: number }> = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
 const PILL = { width: 260, height: 42 };
 
-interface Prefs { collapsed: boolean; tab: Tab; x?: number; y?: number }
+interface Prefs { collapsed: boolean; tab: Tab; size: Size; sort: Ui["sort"]; open: Record<string, boolean>; x?: number; y?: number }
 
 function loadPrefs(): Prefs {
   try {
     const p = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}") as Partial<Prefs>;
-    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab as Tab) ? (p.tab as Tab) : "status", x: p.x, y: p.y };
+    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab as Tab) ? (p.tab as Tab) : "status", size: SIZES.find((s) => s === p.size) ?? "medium", sort: SORTS.find((s) => s === p.sort) ?? "Rank", open: p.open && typeof p.open === "object" ? p.open : {}, x: p.x, y: p.y };
   } catch {
-    return { collapsed: false, tab: "status" };
+    return { collapsed: false, tab: "status", size: "medium", sort: "Rank", open: {} };
   }
 }
 
 const whereabouts = (m: StateMsg | null) => [m?.view.state.header?.transit, ...(m?.view.state.header?.place ?? [])].join("→");
 const viewport = () => ({ w: window.innerWidth || 1024, h: window.innerHeight || 768 });
-function sizeFor(collapsed: boolean) {
+function sizeFor(collapsed: boolean, size: Size) {
   const { w, h } = viewport();
-  return collapsed ? PILL : { width: Math.min(OPEN.width, w - 16), height: Math.min(OPEN.height, h - 96) };
+  return collapsed ? PILL : { width: Math.min(OPEN[size].width, w - 16), height: Math.min(OPEN[size].height, h - 96) };
 }
 function clampPos(x: number, y: number, size: { width: number; height: number }) {
   const { w, h } = viewport();
@@ -34,7 +34,7 @@ function clampPos(x: number, y: number, size: { width: number; height: number })
 
 export function setup(ctx: SpindleFrontendContext) {
   const prefs = loadPrefs();
-  const size = sizeFor(prefs.collapsed);
+  const size = sizeFor(prefs.collapsed, prefs.size);
   const widget = ctx.ui.createFloatWidget({
     ...size, initialPosition: clampPos(prefs.x ?? 16, prefs.y ?? 80, size), snapToEdge: false, tooltip: "Naruto Living World",
   });
@@ -46,7 +46,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, undo: null, editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -55,16 +55,23 @@ export function setup(ctx: SpindleFrontendContext) {
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   /** An edit was sent; keep its form open until the backend accepts it. */
   let pending = false;
+  const scrolls: Partial<Record<Tab, number>> = {};
 
   const send = (msg: FrontendToBackend) => ctx.sendToBackend(msg);
   const persist = () => {
     try {
-      localStorage.setItem(UI_KEY, JSON.stringify({ ...prefs, tab: ui.tab }));
+      localStorage.setItem(UI_KEY, JSON.stringify({ ...prefs, tab: ui.tab, size: ui.size, sort: ui.sort, open: ui.open }));
     } catch { /* private window: position just isn't remembered */ }
   };
   function applyFilter(): void {
     const q = ui.filter.trim().toLowerCase();
-    for (const el of shell.querySelectorAll<HTMLElement>("[data-search-text]")) el.hidden = !!q && !el.dataset.searchText!.includes(q);
+    let shown = 0;
+    for (const el of shell.querySelectorAll<HTMLElement>("[data-search-text]")) {
+      el.hidden = !!q && !el.dataset.searchText!.includes(q);
+      if (!el.hidden) shown++;
+    }
+    const none = shell.querySelector<HTMLElement>("[data-none]");
+    if (none) none.hidden = !q || shown > 0;
   }
 
   function paint(): void {
@@ -73,7 +80,7 @@ export function setup(ctx: SpindleFrontendContext) {
       return;
     }
     const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0;
-    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last)}`;
+    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last)}`;
     shell.querySelector(".nlw-scroll")!.scrollTop = top;
     applyFilter();
     sizeMap();
@@ -159,7 +166,7 @@ export function setup(ctx: SpindleFrontendContext) {
 
   function collapse(collapsed: boolean): void {
     prefs.collapsed = collapsed;
-    const next = sizeFor(collapsed);
+    const next = sizeFor(collapsed, ui.size);
     widget.setSize(next.width, next.height);
     const at = widget.getPosition();
     const pos = clampPos(at.x, at.y, next);
@@ -189,8 +196,8 @@ export function setup(ctx: SpindleFrontendContext) {
       if (ctx.composer.getState().text.trim()) return fail("The message box already has text. Clear it, then try again.");
       ctx.composer.setText(text);
       ctx.composer.focus();
-      ui.notice = `"${text}" is in the message box. Send it to switch.`;
-    } else ui.notice = `Send "${text}" in the chat to switch.`;
+      ui.notice = `"${text}" is in the message box. Change it if you like, then send it.`;
+    } else ui.notice = `Send "${text}" in the chat.`;
     if (!disposed) paint();
   }
 
@@ -222,10 +229,14 @@ export function setup(ctx: SpindleFrontendContext) {
           if (msg.chatId !== chatId) return;
           // The scene moved: let the map follow it again.
           if (whereabouts(msg) !== whereabouts(last)) ui.map = { layer: null, view: null, pick: null };
+          const known = new Set(last?.edits.map((x) => x.id));
           last = msg;
           if (pending) {
             pending = false;
             ui.editing = null;
+            // An import finishes here too, and adds no edit.
+            ui.undo = msg.edits.find((x) => !known.has(x.id))?.id ?? null;
+            if (ui.undo) ui.notice = "Edit saved.";
           }
           // Don't wipe a half-filled form; it repaints when the form closes.
           if (!ui.editing || !shell.querySelector(".nlw-form")) paint();
@@ -268,13 +279,19 @@ export function setup(ctx: SpindleFrontendContext) {
     if (act === "expand" || act === "collapse") return collapse(act === "collapse");
     if (act !== "save.delete") ui.confirming = null;
     ui.notice = "";
+    ui.undo = null;
     switch (act) {
       case "tab":
-        Object.assign(ui, { tab: b.dataset.tab as Tab, editing: null });
+        scrolls[ui.tab] = shell.querySelector(".nlw-scroll")!.scrollTop;
+        // The filter box is shared; a word typed for jutsu shouldn't hide ledger lines.
+        Object.assign(ui, { tab: b.dataset.tab as Tab, editing: null, filter: b.dataset.tab === ui.tab ? ui.filter : "" });
         persist();
         paint();
-        shell.querySelector(".nlw-scroll")!.scrollTop = 0;
-        return shell.querySelector<HTMLElement>(`[data-tab="${ui.tab}"]`)?.focus();
+        shell.querySelector(".nlw-scroll")!.scrollTop = scrolls[ui.tab] ?? 0;
+        return shell.querySelector<HTMLElement>(`[role=tab][data-tab="${ui.tab}"]`)?.focus();
+      case "size":
+        ui.size = b.dataset.size as Size;
+        return collapse(false);
       case "shelf": Object.assign(ui, { shelf: b.dataset.shelf, editing: null }); return paint();
       case "edit":
         ui.editing = b.dataset.target!;
@@ -364,6 +381,13 @@ export function setup(ctx: SpindleFrontendContext) {
   const onChange = (e: Event) => {
     const el = e.target as HTMLInputElement;
     const key = el.dataset.setting as keyof Settings | undefined;
+    if (el.matches("[data-sort]") || el.matches("[data-ready]")) {
+      if (el.matches("[data-sort]")) ui.sort = SORTS.find((s) => s === el.value) ?? "Rank";
+      else ui.ready = el.checked;
+      persist();
+      paint();
+      return shell.querySelector<HTMLElement>(el.matches("[data-sort]") ? "[data-sort]" : "[data-ready]")?.focus();
+    }
     if (key) send({ type: "nlw:settings", chatId, patch: { [key]: el.type === "checkbox" ? el.checked : Number(el.value) } });
   };
   const onKey = (e: Event) => {
@@ -372,6 +396,10 @@ export function setup(ctx: SpindleFrontendContext) {
     if (spot && (key === "Enter" || key === " ")) {
       e.preventDefault();
       return pickPlace(spot.dataset.place!);
+    }
+    if ((e.target as Element).matches("[role=tab]") && (key === "ArrowRight" || key === "ArrowLeft")) {
+      const to = TABS[(TABS.indexOf(ui.tab) + (key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      return shell.querySelector<HTMLElement>(`[role=tab][data-tab="${to}"]`)?.click();
     }
     if ((e.target as Element).matches("[data-places]")) {
       if (key === "Enter") shell.querySelector<HTMLButtonElement>(".nlw-atlas__found button")?.click();
@@ -387,7 +415,7 @@ export function setup(ctx: SpindleFrontendContext) {
     paint();
   };
   const onResize = () => {
-    const next = sizeFor(prefs.collapsed);
+    const next = sizeFor(prefs.collapsed, ui.size);
     widget.setSize(next.width, next.height);
     const at = widget.getPosition();
     const pos = clampPos(at.x, at.y, next);
@@ -396,6 +424,13 @@ export function setup(ctx: SpindleFrontendContext) {
   };
   const listeners: Array<[string, (e: Event) => void]> = [["click", onClick], ["submit", onSubmit], ["input", onInput], ["change", onChange], ["keydown", onKey]];
   for (const [t, fn] of listeners) shell.addEventListener(t, fn);
+  const onFold = (e: Event) => {
+    const d = e.target as HTMLDetailsElement;
+    if (!d.dataset?.fold || !d.isConnected || ui.open[d.dataset.fold] === d.open) return;
+    ui.open[d.dataset.fold] = d.open;
+    persist();
+  };
+  shell.addEventListener("toggle", onFold, true); // toggle doesn't bubble
   shell.addEventListener("pointerdown", onMapDown);
   shell.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("pointermove", onMapMove);
@@ -411,6 +446,7 @@ export function setup(ctx: SpindleFrontendContext) {
     clearTimeout(searchTimer);
     for (const off of offs) off();
     for (const [t, fn] of listeners) shell.removeEventListener(t, fn);
+    shell.removeEventListener("toggle", onFold, true);
     shell.removeEventListener("pointerdown", onMapDown);
     shell.removeEventListener("wheel", onWheel);
     window.removeEventListener("pointermove", onMapMove);

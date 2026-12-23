@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { conditionsOf, statsOn } from "../src/shared/conditions";
+import { abilitiesOf, conditionsOf, statsOn } from "../src/shared/conditions";
+import { spotOf } from "../src/frontend/body";
 import { lookup, search } from "../src/shared/catalog";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
@@ -274,5 +275,36 @@ describe("map", () => {
     const s = run(START, at(1, home), "go", at(1, home), "go", at(2, "[In Transit: Konohagakure → Land of Waves]"), "go", at(4, "Land of Waves"));
     expect(s.journey.map((x) => [x.day, x.transit || x.path.join(" → ")])).toEqual([[1, home], [2, "Konohagakure → Land of Waves"], [4, "Land of Waves"]]);
     expect(run(START, at(1, home), "go", at(1, home)).journey).toHaveLength(1);
+  });
+});
+
+describe("body", () => {
+  const can = (o: Parameters<typeof reply>[0]) => Object.fromEntries(abilitiesOf(run(START, reply(o)).header).map((a) => [a.name, a.level]));
+  const well = { hp: "100/100", ck: "120/120" };
+  test("abilities follow the card's injury, status and threshold rules", () => {
+    expect(new Set(Object.values(can({ ...well, tags: "[healthy]" })))).toEqual(new Set(["ok"]));
+    expect(can({ ...well, tags: "[injury: deep cut on left forearm — Raw]" })).toEqual({ "Hand seals": "no", Movement: "slow", Chakra: "ok", Senses: "ok", Fighting: "slow" });
+    expect(can({ ...well, tags: "[injury: cracked ribs — Treated]" })).toEqual({ "Hand seals": "ok", Movement: "ok", Chakra: "ok", Senses: "ok", Fighting: "slow" });
+    expect(can({ ...well, tags: "[injury: burned thigh — Medical-Healed]" }).Fighting).toBe("ok");
+    expect(can({ ...well, tags: "[status: Paralysis — toxin, until it wears off]" })).toMatchObject({ "Hand seals": "no", Movement: "no", Chakra: "ok" });
+    expect(can({ ...well, tags: "[status: Chakra-Sealed — Gentle Fist, hours]" })).toMatchObject({ Chakra: "no", Movement: "ok" });
+    expect(can({ ...well, ck: "20/120" })).toMatchObject({ "Hand seals": "slow", Chakra: "slow", Senses: "slow" });
+    expect(new Set(Object.values(can({ hp: "0/100", ck: "120/120" })))).toEqual(new Set(["no"]));
+  });
+  test("each reply's changes are listed, and a condition keeps its first day", () => {
+    const cut = (tag: string) => `[injury: deep cut on left forearm — ${tag}]`;
+    const s = run(START, reply({ day: 3, tags: "[healthy]" }), "go", reply({ day: 4, tags: `${cut("Raw")} [soaked]` }), "go", reply({ day: 6, tags: cut("Treated") }));
+    expect(s.changes).toEqual([{ text: "deep cut on left forearm: Raw → Treated", good: true }, { text: "Cleared: soaked", good: true }]);
+    expect(s.since).toEqual({ "deep cut on left forearm": { day: 4, turn: 2 } });
+    expect(run(START, reply({ day: 3, tags: cut("Raw") })).changes).toEqual([]);
+  });
+  test("wound marks land on the right part, mirrored for the right side", () => {
+    for (const [text, region] of [["cut on left hand", "larm"], ["torn left calf", "lleg"]] as const) {
+      const [x, y] = spotOf(text, region);
+      const other = spotOf(text.replace("left", "right"), region.replace("l", "r") as "rarm");
+      expect(x).toBeGreaterThan(60);
+      expect(other).toEqual([120 - x, y]);
+    }
+    expect(spotOf("cut on left hand", "larm")[1]).toBeGreaterThan(spotOf("left shoulder", "larm")[1]);
   });
 });

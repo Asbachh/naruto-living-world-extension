@@ -2215,6 +2215,30 @@ function effectiveStats(h) {
     return [s, slow && (s === "Tai" || s === "Spd") ? Math.max(0, v - 0.5) : v];
   }));
 }
+function abilitiesOf(h) {
+  if (!h)
+    return [];
+  const has = (re) => h.statuses.some((s) => re.test(s.name));
+  const share = (p) => p?.max ? p.now / p.max : 1;
+  const [hp, ck] = [share(h.hp), share(h.chakra)];
+  const raw = h.wounds.filter((w) => w.tag === "Raw");
+  const arms = new Set(raw.flatMap((w) => w.regions).filter((r) => r.endsWith("arm")));
+  const sight = h.pools.find((p) => /^sight$/i.test(p.name));
+  const judge = (name, no, slow) => {
+    const pick = (list) => list.filter(([on]) => on).map(([, why]) => why);
+    const [stops, hinders] = [pick(no), pick(slow)];
+    return stops.length ? { name, level: "no", why: stops } : { name, level: hinders.length ? "slow" : "ok", why: hinders };
+  };
+  const down = [!!h.hp?.max && h.hp.now <= 0, "unconscious"];
+  const oneHand = arms.size === 1 && (h.stats.Seals ?? 0) < 4;
+  return [
+    judge("Hand seals", [down, [has(/paraly/i), "paralysed"], [has(/bound/i), "bound"], [arms.size === 2 || oneHand, "raw arm wound"]], [[raw.length > 0, "raw wound"], [ck < 0.25, "tremors"]]),
+    judge("Movement", [down, [has(/paraly/i), "paralysed"], [has(/bound/i), "bound"]], [[raw.length > 0, "raw wound"], [hp < 0.25, "body slowing"]]),
+    judge("Chakra", [down, [!!h.chakra?.max && h.chakra.now <= 0, "none left"], [has(/chakra.?seal/i), "sealed"]], [[ck < 0.1, "close to collapse"], [ck >= 0.1 && ck < 0.25, "running low"]]),
+    judge("Senses", [down, [has(/genjutsu/i), "genjutsu"], [has(/blind/i) || !!sight && sight.now <= 0, "blind"]], [[!!sight && sight.now > 0 && sight.now <= 3, "failing sight"], [ck < 0.25, "blurred vision"]]),
+    judge("Fighting", [down], [[h.wounds.some((w) => w.tag === "Raw" || w.tag === "Treated"), "unhealed wounds"]])
+  ];
+}
 function recoveryOf(h) {
   if (!h?.hp)
     return { options: [], rawWound: false };
@@ -2227,9 +2251,9 @@ function recoveryOf(h) {
   return {
     rawWound,
     options: [
-      { label: "A night's sleep", hp: hp(0.1), chakra: ck(0.5 * blood) },
-      { label: "A full day's rest", hp: null, chakra: ck(1) },
-      { label: "A day in hospital", hp: hp(0.2), chakra: null }
+      { label: "A night's sleep", say: "I sleep through the night.", hp: hp(0.1), chakra: ck(0.5 * blood) },
+      { label: "A full day's rest", say: "I rest for the whole day.", hp: null, chakra: ck(1) },
+      { label: "A day in hospital", say: "I spend the day in hospital.", hp: hp(0.2), chakra: null }
     ]
   };
 }
@@ -2462,6 +2486,8 @@ function emptyState() {
     header: null,
     headerTurn: 0,
     previous: null,
+    since: {},
+    changes: [],
     jutsu: [],
     log: [],
     dice: false,
@@ -2554,6 +2580,30 @@ function learnSignature(s, item) {
     j.perClone = Math.max(1, Math.round(Number(each[1]) / waste));
   }
 }
+var WELL = /^(?:healthy|unhurt|uninjured|rested|good|fine|none|normal)\b/i;
+var tagNames = (h) => [...h.statuses.map((x) => x.name), ...h.flags.filter((f) => !WELL.test(f))];
+var conditionTexts = (h) => [...h.wounds.map((w) => w.text), ...tagNames(h)];
+function conditionChanges(old, h) {
+  const same = (a) => (b) => a.toLowerCase() === b.toLowerCase();
+  const out = [];
+  for (const w of h.wounds) {
+    const was = old.wounds.find((x) => same(x.text)(w.text));
+    if (!was)
+      out.push({ text: `New wound: ${w.text}`, good: false });
+    else if (was.tag !== w.tag)
+      out.push({ text: `${w.text}: ${was.tag} \u2192 ${w.tag}`, good: WOUND_TAGS.indexOf(w.tag) > WOUND_TAGS.indexOf(was.tag) && w.tag !== "Permanent" });
+  }
+  for (const w of old.wounds)
+    if (!h.wounds.some((x) => same(x.text)(w.text)))
+      out.push({ text: `No longer listed: ${w.text}`, good: true });
+  for (const t of tagNames(h))
+    if (!tagNames(old).some(same(t)))
+      out.push({ text: `New: ${t}`, good: false });
+  for (const t of tagNames(old))
+    if (!tagNames(h).some(same(t)))
+      out.push({ text: `Cleared: ${t}`, good: true });
+  return out;
+}
 function takeHeader(s, h, restored) {
   const old = s.header;
   if (old?.clock != null && h.clock !== null && !restored && h.clock < old.clock) {
@@ -2565,6 +2615,8 @@ function takeHeader(s, h, restored) {
     s.dice = false;
   setDice(h, s.dice);
   s.previous = old && !restored ? { hp: old.hp?.now ?? null, chakra: old.chakra?.now ?? null } : null;
+  s.changes = old && !restored ? conditionChanges(old, h) : [];
+  s.since = Object.fromEntries(conditionTexts(h).map((t) => [t.toLowerCase(), s.since[t.toLowerCase()] ?? { day: old && !restored ? h.day : null, turn: s.turn }]));
   s.header = h;
   s.headerTurn = s.turn;
   s.corrections = [];
@@ -2729,7 +2781,7 @@ function buildView(state) {
       checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn)
     checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), abilities: abilitiesOf(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
 }
 
 // src/shared/prompt.ts

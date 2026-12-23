@@ -176,6 +176,10 @@ export interface TrackerState {
   /** Reply that printed `header`; lower than `turn` when the newest reply dropped it. */
   headerTurn: number;
   previous: { hp: number | null; chakra: number | null } | null;
+  /** When each wound, status and flag on the Condition line first showed, by its text. The day is null if it was there from the first header. */
+  since: Record<string, { day: number | null; turn: number }>;
+  /** What the newest header changed on the Condition line. */
+  changes: Array<{ text: string; good: boolean }>;
   jutsu: Jutsu[];
   log: LogLine[];
   /** Dice Mode, also called Stat Block Mode: on by the player's command until dropped. */

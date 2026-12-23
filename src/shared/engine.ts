@@ -1,9 +1,9 @@
 import { lookup } from "./catalog";
-import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Recovery } from "./conditions";
+import { abilitiesOf, conditionsOf, effectiveStats, onPill, recoveryOf, type Ability, type Condition, type Recovery } from "./conditions";
 import { diceCommand, diceListed, footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
-import { STATS, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type SignatureItem, type Stat, type TrackerState } from "./types";
+import { STATS, WOUND_TAGS, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type SignatureItem, type Stat, type TrackerState } from "./types";
 
 export interface SourceMessage {
   id: string;
@@ -18,7 +18,7 @@ const MAX_STOPS = 200;
 
 export function emptyState(): TrackerState {
   return {
-    turn: 0, active: false, header: null, headerTurn: 0, previous: null,
+    turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
     jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, journey: [], cardSave: null, corrections: [], warnings: [],
   };
 }
@@ -89,6 +89,23 @@ function learnSignature(s: TrackerState, item: SignatureItem): void {
   }
 }
 
+const WELL = /^(?:healthy|unhurt|uninjured|rested|good|fine|none|normal)\b/i;
+const tagNames = (h: Header) => [...h.statuses.map((x) => x.name), ...h.flags.filter((f) => !WELL.test(f))];
+const conditionTexts = (h: Header) => [...h.wounds.map((w) => w.text), ...tagNames(h)];
+function conditionChanges(old: Header, h: Header): TrackerState["changes"] {
+  const same = (a: string) => (b: string) => a.toLowerCase() === b.toLowerCase();
+  const out: TrackerState["changes"] = [];
+  for (const w of h.wounds) {
+    const was = old.wounds.find((x) => same(x.text)(w.text));
+    if (!was) out.push({ text: `New wound: ${w.text}`, good: false });
+    else if (was.tag !== w.tag) out.push({ text: `${w.text}: ${was.tag} → ${w.tag}`, good: WOUND_TAGS.indexOf(w.tag) > WOUND_TAGS.indexOf(was.tag) && w.tag !== "Permanent" });
+  }
+  for (const w of old.wounds) if (!h.wounds.some((x) => same(x.text)(w.text))) out.push({ text: `No longer listed: ${w.text}`, good: true });
+  for (const t of tagNames(h)) if (!tagNames(old).some(same(t))) out.push({ text: `New: ${t}`, good: false });
+  for (const t of tagNames(old)) if (!tagNames(h).some(same(t))) out.push({ text: `Cleared: ${t}`, good: true });
+  return out;
+}
+
 function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   const old = s.header;
   if (old?.clock != null && h.clock !== null && !restored && h.clock < old.clock) {
@@ -98,6 +115,8 @@ function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   else if (restored) s.dice = false;
   setDice(h, s.dice);
   s.previous = old && !restored ? { hp: old.hp?.now ?? null, chakra: old.chakra?.now ?? null } : null;
+  s.changes = old && !restored ? conditionChanges(old, h) : [];
+  s.since = Object.fromEntries(conditionTexts(h).map((t) => [t.toLowerCase(), s.since[t.toLowerCase()] ?? { day: old && !restored ? h.day : null, turn: s.turn }]));
   s.header = h;
   s.headerTurn = s.turn;
   s.corrections = [];
@@ -248,6 +267,7 @@ export interface JutsuView extends Jutsu {
 export interface TrackerView {
   state: TrackerState;
   conditions: Condition[];
+  abilities: Ability[];
   recovery: { options: Recovery[]; rawWound: boolean };
   /** Stats in effect. */
   effective: Partial<Record<Stat, number>>;
@@ -271,5 +291,5 @@ export function buildView(state: TrackerState): TrackerView {
   }
   for (const j of jutsu) if (j.learned && j.cost.mismatch) checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn) checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), abilities: abilitiesOf(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
 }

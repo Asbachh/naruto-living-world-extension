@@ -91,8 +91,41 @@ export function effectiveStats(h: Header | null): Partial<Record<Stat, number>> 
   }));
 }
 
+export interface Ability {
+  name: string;
+  level: "ok" | "slow" | "no";
+  why: string[];
+}
+
+/** What the wounds, statuses and thresholds leave the body able to do, under the card's injury, status and triage rules. */
+export function abilitiesOf(h: Header | null): Ability[] {
+  if (!h) return [];
+  const has = (re: RegExp) => h.statuses.some((s) => re.test(s.name));
+  const share = (p: Header["hp"]) => (p?.max ? p.now / p.max : 1);
+  const [hp, ck] = [share(h.hp), share(h.chakra)];
+  const raw = h.wounds.filter((w) => w.tag === "Raw");
+  const arms = new Set(raw.flatMap((w) => w.regions).filter((r) => r.endsWith("arm")));
+  const sight = h.pools.find((p) => /^sight$/i.test(p.name));
+  const judge = (name: string, no: Array<[boolean, string]>, slow: Array<[boolean, string]>): Ability => {
+    const pick = (list: Array<[boolean, string]>) => list.filter(([on]) => on).map(([, why]) => why);
+    const [stops, hinders] = [pick(no), pick(slow)];
+    return stops.length ? { name, level: "no", why: stops } : { name, level: hinders.length ? "slow" : "ok", why: hinders };
+  };
+  const down: [boolean, string] = [!!h.hp?.max && h.hp.now <= 0, "unconscious"];
+  const oneHand = arms.size === 1 && (h.stats.Seals ?? 0) < 4;
+  return [
+    judge("Hand seals", [down, [has(/paraly/i), "paralysed"], [has(/bound/i), "bound"], [arms.size === 2 || oneHand, "raw arm wound"]], [[raw.length > 0, "raw wound"], [ck < 0.25, "tremors"]]),
+    judge("Movement", [down, [has(/paraly/i), "paralysed"], [has(/bound/i), "bound"]], [[raw.length > 0, "raw wound"], [hp < 0.25, "body slowing"]]),
+    judge("Chakra", [down, [!!h.chakra?.max && h.chakra.now <= 0, "none left"], [has(/chakra.?seal/i), "sealed"]], [[ck < 0.1, "close to collapse"], [ck >= 0.1 && ck < 0.25, "running low"]]),
+    judge("Senses", [down, [has(/genjutsu/i), "genjutsu"], [has(/blind/i) || (!!sight && sight.now <= 0), "blind"]], [[!!sight && sight.now > 0 && sight.now <= 3, "failing sight"], [ck < 0.25, "blurred vision"]]),
+    judge("Fighting", [down], [[h.wounds.some((w) => w.tag === "Raw" || w.tag === "Treated"), "unhealed wounds"]]),
+  ];
+}
+
 export interface Recovery {
   label: string;
+  /** What to tell the card to do it. */
+  say: string;
   hp: number | null;
   chakra: number | null;
 }
@@ -109,9 +142,9 @@ export function recoveryOf(h: Header | null): { options: Recovery[]; rawWound: b
   return {
     rawWound,
     options: [
-      { label: "A night's sleep", hp: hp(0.1), chakra: ck(0.5 * blood) },
-      { label: "A full day's rest", hp: null, chakra: ck(1) },
-      { label: "A day in hospital", hp: hp(0.2), chakra: null },
+      { label: "A night's sleep", say: "I sleep through the night.", hp: hp(0.1), chakra: ck(0.5 * blood) },
+      { label: "A full day's rest", say: "I rest for the whole day.", hp: null, chakra: ck(1) },
+      { label: "A day in hospital", say: "I spend the day in hospital.", hp: hp(0.2), chakra: null },
     ],
   };
 }

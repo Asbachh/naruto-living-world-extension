@@ -15,6 +15,9 @@ var STYLES = `
 .nlw-crest{position:relative;z-index:1;align-self:center;width:62px;height:62px;border-radius:50%;padding:4px;background:conic-gradient(from 210deg,#8a6414,#fff2b2,#c9a24b,#784a18,#f0cf72,#8a6414);box-shadow:0 0 12px rgba(232,106,23,.55)}
 .nlw-crest svg{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffb15c,#d95328 45%,#781a0e)}
 .nlw-crest path{fill:none;stroke:#2a0b05;stroke-width:7;stroke-linecap:round}
+.nlw-moods{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;padding:0;border:0;background:none;cursor:pointer}
+.nlw-moods i{--f:#c9a24b;display:grid;place-items:center;width:23px;height:23px;border:1px solid var(--f);border-radius:3px;background:#160f09;color:var(--f);font-size:13px;font-style:normal;font-weight:700;line-height:1}
+.nlw .nlw-moods .grave{background:var(--f);color:#fff}.nlw .nlw-moods .k-hp{--f:#d5402f}.nlw .nlw-moods .k-chakra{--f:#2790c4}.nlw .nlw-moods .k-status{--f:#5d8f25}.nlw .nlw-moods .k-seal,.nlw .nlw-moods .k-sight{--f:#9a5fc0}.nlw .nlw-moods .k-pill{--f:#d98324}
 .nlw-hud__top{display:flex;align-items:center;gap:6px;min-width:0}
 .nlw-hud__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700;color:#f7cf60;text-shadow:0 1px 0 #000,0 0 8px rgba(235,134,33,.55)}
 .nlw-day{flex:none;padding:0 8px;border:1px solid var(--gold);border-radius:99px;background:linear-gradient(180deg,#3d1a10,#220e08);color:var(--gold-hi);font-size:11px;font-weight:700;white-space:nowrap}
@@ -39,6 +42,7 @@ var STYLES = `
 
 /* minimized */
 .nlw-pill{display:flex;align-items:center;gap:9px;width:100%;height:100%;padding:0 12px 0 5px;border:0;background:linear-gradient(180deg,#2a1710,#0c0907);color:#f7cf60;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.nlw-pill.low{background:linear-gradient(180deg,#7a1a12,#2a0b07);color:#ffe3c0}
 .nlw-pill .nlw-crest{flex:none;width:28px;height:28px;padding:2px}
 .nlw-pill span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -46,6 +50,7 @@ var STYLES = `
 .nlw-tabs{flex:none;display:flex;gap:3px;padding:6px 8px 0;background:linear-gradient(180deg,#1f160f,#2d1d11)}
 .nlw-tabs button{flex:1;min-width:0;padding:4px 1px 5px;border:1px solid #6d5226;border-bottom:0;border-radius:6px 6px 0 0;background:#160f09;color:#d6b25e;font-size:11.5px;font-weight:700;cursor:pointer}
 .nlw-tabs button span{display:block;font-size:17px;line-height:1.15;color:#a98540}
+.nlw-tabs button{position:relative}.nlw-tabs em{position:absolute;top:-4px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#d5402f;color:#fff;font-size:11px;font-style:normal;line-height:17px}
 .nlw-tabs button:hover{background:#3d1a10}
 .nlw-tabs button[aria-selected=true]{border-color:var(--gold);background:#efe2bf;color:var(--red)}
 .nlw-tabs button[aria-selected=true] span{color:var(--red)}
@@ -57,9 +62,11 @@ var STYLES = `
 .nlw-foot .nlw-btn{border-color:#6d5226;background:#160f09;color:var(--gold-hi)}
 .nlw-h{display:flex;align-items:center;gap:8px;margin:16px 0 7px;padding-bottom:3px;border-bottom:2px solid var(--red);color:var(--red);font-size:15px;font-weight:700;line-height:1.3}
 .nlw-scroll [role=tabpanel]>.nlw-h:first-child{margin-top:0}
+.nlw-fold>summary{list-style:none;cursor:pointer}.nlw-fold>summary::-webkit-details-marker{display:none}.nlw-fold>summary::before{content:"";flex:none;width:7px;height:7px;margin:0 3px 0 1px;border:solid var(--red);border-width:0 2px 2px 0;transform:rotate(-45deg)}.nlw-fold[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}.nlw-fold>summary small{color:var(--ink-2);font-size:12.5px}
 .nlw-dim{color:var(--ink-2)}.nlw-bad{margin:0;color:var(--red);font-weight:700}.nlw-warn{color:#8a4a08;font-weight:700}.nlw-good{color:var(--jade);font-weight:700}
 .nlw-empty{margin:0;padding:8px 0;color:var(--ink-2);font-style:italic}
 .nlw-note{margin:0 0 10px;padding:6px 10px;border:1px solid #9e7a38;border-left:4px solid var(--red);background:var(--paper)}
+.nlw-note--now{position:sticky;top:0;z-index:6;box-shadow:0 2px 6px rgba(96,65,24,.4)}
 .nlw-btn{min-height:26px;padding:2px 10px;border:1px solid #9e7a38;border-radius:4px;background:var(--paper);color:#5b3612;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .nlw-btn:hover:not(:disabled){border-color:var(--red);color:var(--red)}
 .nlw-foot .nlw-btn:hover:not(:disabled){border-color:var(--gold-hi);color:#fff8e6}
@@ -71,8 +78,8 @@ var STYLES = `
 
 /* conditions: ink seals */
 .nlw-conds{display:grid;gap:6px}
-.nlw .nlw-cond{--f:#6b5a1c;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 10px;align-items:center;min-height:52px;padding:4px 8px 4px 4px;border:1px solid var(--rule);border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--f) 20%,var(--paper)),var(--paper) 62%)}
-.nlw-seal{display:grid;place-items:center;width:44px;height:44px;border-radius:4px;background:var(--paper);box-shadow:inset 0 0 0 2px var(--f);color:var(--f);font-size:23px;font-weight:700;line-height:1}
+.nlw .nlw-cond{--f:#6b5a1c;display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 10px;align-items:center;min-height:44px;padding:4px 8px 4px 4px;border:1px solid var(--rule);border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--f) 20%,var(--paper)),var(--paper) 62%)}
+.nlw-seal{display:grid;place-items:center;width:36px;height:36px;border-radius:4px;background:var(--paper);box-shadow:inset 0 0 0 2px var(--f);color:var(--f);font-size:19px;font-weight:700;line-height:1}
 .nlw .grave .nlw-seal{background:var(--f);box-shadow:inset 0 0 0 2px var(--f),inset 0 0 0 3.5px rgba(255,246,232,.85);color:#fff6e8}
 .nlw-cond b{font-size:14.5px;color:color-mix(in srgb,var(--f) 72%,#000)}
 .nlw-small{font-size:12.5px;line-height:1.35}
@@ -88,13 +95,29 @@ var STYLES = `
 .nlw-fight .nlw-k{color:var(--gold-hi)}.nlw-fight .nlw-chips{margin:4px 0}
 .nlw-lead{margin:0 0 6px}
 .nlw-rest{width:100%;border-collapse:collapse;background:var(--paper)}.nlw-rest th,.nlw-rest td{padding:4px 10px;border:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
-.nlw-rest th{color:var(--red)}.nlw-rest tbody th{color:var(--ink);text-align:left}
+.nlw-rest em{color:var(--jade);font-style:normal;font-weight:700}.nlw-rest td:last-child{width:1%}.nlw-rest th{color:var(--red)}.nlw-rest tbody th{color:var(--ink);text-align:left}
 
 /* body */
-.nlw-body{display:flex;gap:14px;align-items:center;padding:8px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--paper)}
-.nlw-body svg{flex:none;width:68px}.nlw-body ul{flex:1;min-width:0;display:grid;gap:6px}
-.nlw-body g{fill:#cdb888;stroke:#7a5a2a;stroke-width:1.2;stroke-linejoin:round}
-.nlw-body g.raw{fill:#c21f1f;stroke:#5c100c}.nlw-body g.treated{fill:#e39a3a;stroke:#784a18}.nlw-body g.healed{fill:#6bb09a;stroke:var(--jade)}.nlw-body g.perm{fill:#5d5650;stroke:#241f1a}
+.nlw-body{display:grid;grid-template-columns:minmax(112px,38%) minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:radial-gradient(circle at 19% 46%,#fffaf0,var(--paper) 45%)}
+.nlw-body svg{display:block;width:100%;max-height:270px}
+.nlw-body .part{fill:#d8c596;stroke:#6b4d22;stroke-width:1.6;stroke-linejoin:round}
+.nlw-body .part.raw{fill:#cf3a30;stroke:#5c100c}.nlw-body .part.treated{fill:#e9ab55;stroke:#784a18}.nlw-body .part.healed{fill:#86c2ae;stroke:var(--jade)}.nlw-body .part.perm{fill:#77706a;stroke:#241f1a}
+.nlw-body .line{fill:none;stroke:#6b4d22;stroke-opacity:.45;stroke-width:1.3;stroke-linecap:round}.nlw-body path.plate{fill:#dfe3e6;stroke:#4b5358;stroke-width:1}
+.nlw-body .dot circle{stroke:#fff6e8;stroke-width:1.6}.nlw-body .dot text{font:700 10.5px Georgia,serif;fill:#fff6e8}
+.nlw-num{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff6e8;font-size:12px;font-weight:700}
+.nlw .dot.raw circle{fill:#8c1d16}.nlw .dot.treated circle{fill:#94500c}.nlw .dot.healed circle{fill:var(--jade)}.nlw .dot.perm circle{fill:#37312c}
+.nlw-num.raw,.nlw-heal .raw{background:#8c1d16}.nlw-num.treated,.nlw-heal .treated{background:#94500c}.nlw-num.healed,.nlw-heal .healed{background:var(--jade)}.nlw-num.perm{background:#37312c}
+.nlw-can li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:5px 0 5px 10px;border-left:4px solid var(--jade)}.nlw-can li+li{margin-top:4px}
+.nlw-can b{color:var(--jade)}.nlw-can small{grid-column:1/-1;color:var(--ink-2);font-size:12px;line-height:1.3}
+.nlw-can .slow{border-color:#c47a16}.nlw-can .slow b{color:#8a4a08}.nlw-can .no{border-color:var(--red)}.nlw-can .no b{color:var(--red)}
+.nlw .nlw-wounds{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.nlw-wounds li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:9px;align-items:start;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--paper)}
+.nlw-wound__h{margin-bottom:4px;line-height:1.35}.nlw-wounds .nlw-small{margin-top:4px}
+.nlw-heal{display:inline-flex;overflow:hidden;border:1px solid #9e7a38;border-radius:3px;font-size:11.5px;font-weight:700}.nlw-heal i{padding:0 8px;font-style:normal;color:#7a6240}.nlw-heal i+i{border-left:1px solid #9e7a38}.nlw-heal .past{background:#e4d3a4}.nlw-heal .at{color:#fff6e8}
+.nlw-new,.nlw-since{display:inline-block;font-size:11.5px;color:var(--ink-2);white-space:nowrap}.nlw-new{padding:0 6px;border-radius:3px;background:var(--red);color:#fff6e8;font-weight:700}
+.nlw .nlw-unhurt{margin:8px 0 0;padding:8px 12px;border:1px solid var(--rule);border-left:4px solid var(--jade);background:var(--paper);color:var(--jade);font-weight:700}.nlw .nlw-h+.nlw-unhurt{margin-top:0}
+.nlw-changes{margin-bottom:12px;padding:7px 12px;border:1px solid #9e7a38;border-radius:4px;background:var(--paper)}.nlw-changes b{color:var(--ink-2);font-size:12px}
+.nlw-changes li{padding-left:16px;text-indent:-16px;overflow-wrap:anywhere}.nlw-changes li::before{display:inline-block;width:16px;text-indent:0;font-weight:700}.nlw-changes .bad{color:var(--red)}.nlw-changes .bad::before{content:"▾"}.nlw-changes .good{color:var(--jade)}.nlw-changes .good::before{content:"▴"}
 .nlw-tag{display:inline-block;padding:0 6px;border:1px solid #9e7a38;border-radius:3px;background:#f3e8c8;color:#5b3612;font-size:11.5px;font-weight:700;white-space:nowrap}
 .nlw-tag--raw{border-color:#5c100c;background:#9e231c;color:#fff6e8}.nlw-tag--treated{border-color:#784a18;background:#a3560d;color:#fff6e8}.nlw-tag--healed{border-color:#10463b;background:var(--jade);color:#fff6e8}
 .nlw-tag--unstable,.nlw-tag--studying{border:1px dashed #b8761c;background:repeating-linear-gradient(135deg,#f3d9a4 0 4px,#e9c27a 4px 8px);color:#5e3206}
@@ -122,11 +145,15 @@ var STYLES = `
 .nlw-seg{min-height:32px;border:0;background:var(--paper);color:#5b3612;font-size:13.5px;font-weight:700;cursor:pointer}
 .nlw-seg[aria-pressed=true]{background:linear-gradient(180deg,#3d1a10,#220e08);color:var(--gold-hi)}
 .nlw-tools{display:flex;gap:6px;margin-bottom:10px}.nlw-tools input{flex:1;min-width:0}
-.nlw-cards{display:grid;gap:10px}.nlw-cards+.nlw-note{margin-top:14px}
+.nlw-segs--3{grid-template-columns:repeat(3,auto);margin:0}.nlw-segs--3 .nlw-seg{padding:0 10px;font-size:12.5px}
+.nlw-cards{display:grid;gap:8px}.nlw-cards+.nlw-note{margin-top:14px}
 .nlw-card{position:relative;padding:9px 16px 10px;border:1px solid #9e7a38;border-width:1px 0;background:var(--paper);box-shadow:0 2px 5px rgba(96,65,24,.25)}
 .nlw-card::before,.nlw-card::after{content:"";position:absolute;top:-3px;bottom:-3px;width:8px;border-radius:4px;background:linear-gradient(90deg,#4d1b12,#b93227 45%,#4d1b12);box-shadow:inset 0 3px 0 #d6b25e,inset 0 -3px 0 #d6b25e}
 .nlw-card::before{left:0}.nlw-card::after{right:0}
-.nlw-card[hidden]{display:none}
+.nlw [hidden]{display:none}
+.nlw-card details>summary{margin:0;list-style:none;cursor:pointer}.nlw-card details>summary::-webkit-details-marker{display:none}.nlw-card details[open]>summary{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--rule)}
+.nlw-card__t{flex:1;min-width:0}.nlw-card__t b,.nlw-card__t small{display:block}.nlw-card__t small{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}.nlw-card__h>.nlw-good,.nlw-card__h>.nlw-warn,.nlw-card__h>.nlw-bad{flex:none;font-size:12.5px}
+.nlw-sort{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:-2px 0 10px;color:var(--ink-2);font-size:12.5px}.nlw-sort label{display:flex;align-items:center;gap:6px}.nlw .nlw-sort select{width:auto;min-height:28px}
 .nlw-card__h{display:flex;align-items:center;gap:7px;margin-bottom:6px}.nlw-card__h b{min-width:0;overflow-wrap:anywhere;font-size:14.5px;line-height:1.25}
 .nlw-rank{flex:none;width:25px;height:25px;border-radius:50%;background:#5d5650;box-shadow:inset 0 0 0 1.5px rgba(255,246,232,.75);color:#fff8e8;font-size:14px;font-weight:700;line-height:25px;text-align:center}
 .r-S{background:#e6c229;color:#140e08}.r-A{background:#b93f1a}.r-B{background:#7c3f9f}.r-C{background:#1f6fae}.r-D{background:#3d7a22}
@@ -698,6 +725,69 @@ var WOUND_RULES = {
 };
 var capacityOf = (tool) => /kunai/i.test(tool) ? 12 : /shuriken/i.test(tool) ? 20 : /\btags?\b/i.test(tool) ? 6 : null;
 
+// src/frontend/html.ts
+var esc2 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var btn = (act, label, data = {}, cls = "") => `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc2(v)}"`).join("")}>${esc2(label)}</button>`;
+
+// src/frontend/body.ts
+var WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" };
+var REGION_NAME = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
+var ARM = `<path d="M78 46q10 1 12 13l5 29 6 28q2 8-3 12-5 1-6-6l-7-29-7-25z"/>`;
+var LEG = `<path d="M61 115q8 2 15-1l1 27-3 28-1 31 7 9q0 5-8 5h-9l0-44-2-29z"/>`;
+var flip = (path) => `<g transform="matrix(-1 0 0 1 120 0)">${path}</g>`;
+var SHAPES = {
+  head: `<path d="M54 33h12v11H54z"/><path d="M60 5c9 0 13 7 13 15S68 38 60 38 47 28 47 20 51 5 60 5z"/>`,
+  torso: `<path d="M43 45q17-6 34 0l4 6-5 28-2 20 2 15q-16 6-32 0l2-15-2-20-5-28z"/>`,
+  larm: ARM,
+  rarm: flip(ARM),
+  lleg: LEG,
+  rleg: flip(LEG)
+};
+var SPOTS = {
+  head: [[/eye|brow/i, 65, 19], [/\bears?\b|temple/i, 72, 21], [/neck|throat/i, 60, 40], [/jaw|lip|mouth|chin/i, 60, 32], [/face|cheek|nose/i, 64, 26], [/./, 60, 11]],
+  torso: [[/chest|heart|lung/i, 64, 59], [/rib/i, 70, 74], [/side|flank/i, 73, 88], [/stomach|belly|abdomen|gut|organ/i, 60, 92], [/waist/i, 60, 106], [/./, 60, 70]],
+  arm: [[/shoulder|collarbone/i, 81, 52], [/forearm/i, 94, 100], [/wrist/i, 97, 111], [/hand|finger|thumb|palm|knuckle/i, 98, 122], [/elbow/i, 91, 84], [/./, 88, 68]],
+  leg: [[/hip/i, 71, 119], [/knee/i, 69, 156], [/shin|calf|calves/i, 69, 178], [/ankle/i, 69, 200], [/foot|feet|toe/i, 74, 210], [/./, 69, 136]]
+};
+function spotOf(text, region) {
+  const part = region === "head" || region === "torso" ? region : region.endsWith("arm") ? "arm" : "leg";
+  const [, x, y] = SPOTS[part].find(([re]) => re.test(text));
+  const right = part === "arm" || part === "leg" ? region.startsWith("r") : /\bright\b/i.test(text);
+  return [right ? 120 - x : x, y];
+}
+function figure(wounds) {
+  const worst = (r) => ["Raw", "Treated", "Permanent", "Medical-Healed"].find((t) => wounds.some((w) => w.tag === t && w.regions.includes(r)));
+  const parts = Object.keys(SHAPES).map((r) => {
+    const t = worst(r);
+    return `<g class="part ${t ? WOUND_CLASS[t] : ""}"><title>${REGION_NAME[r]}: ${t ?? "unhurt"}</title>${SHAPES[r]}</g>`;
+  }).join("");
+  const taken = [];
+  const dots = wounds.flatMap((w, i) => w.regions.map((r) => {
+    let [x, y] = spotOf(w.text, r);
+    while (taken.some(([a, b]) => Math.hypot(a - x, b - y) < 14))
+      y += 14;
+    taken.push([x, y]);
+    return `<g class="dot ${WOUND_CLASS[w.tag]}" transform="translate(${x} ${y})"><circle r="7.5"/><text y="3.8" text-anchor="middle">${i + 1}</text></g>`;
+  })).join("");
+  return `<svg viewBox="8 0 104 220" role="img" aria-label="${esc2(wounds.length ? wounds.map((w, i) => `${i + 1}: ${w.text}, ${w.tag}`).join("; ") : "Body, no wounds")}">
+    ${parts}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
+}
+var LEVEL = { ok: "Fine", slow: "Impaired", no: "Can't" };
+var ability = (a) => `<li class="${a.level}"><span>${a.name}</span><b>${LEVEL[a.level]}</b>${a.why.length ? `<small>${esc2(a.why.join(", "))}</small>` : ""}</li>`;
+var STEPS = ["Raw", "Treated", "Healed"];
+function wound(w, i, since) {
+  const at = w.tag === "Raw" ? 0 : w.tag === "Treated" ? 1 : 2;
+  const track = w.tag === "Permanent" ? `<span class="nlw-tag">Permanent</span>` : `<span class="nlw-heal" role="img" aria-label="${w.tag}">${STEPS.map((s, n) => `<i class="${n < at ? "past" : n === at ? `at ${WOUND_CLASS[w.tag]}` : ""}">${s}</i>`).join("")}</span>`;
+  const deep = /shatter|fractur|broken|\bbones?\b|chakra.?network|\bcoils?\b|tenketsu/i.test(w.text);
+  const next = w.tag === "Raw" ? deep ? "Needs days in hospital; field healing won't mend it." : "Needs treatment. Rest alone never closes it." : w.tag === "Treated" ? "Rest, hospital care or medical ninjutsu mends it." : "";
+  return `<li><span class="nlw-num ${WOUND_CLASS[w.tag]}">${i + 1}</span><div><div class="nlw-wound__h"><b>${esc2(w.text.replace(/^./, (c) => c.toUpperCase()))}</b>${since}</div>${track}
+    <div class="nlw-small">${WOUND_RULES[w.tag]}.${next ? ` ${next}` : ""}${w.regions.length ? "" : ` <span class="nlw-dim">The header doesn't say where.</span>`}</div></div>${w.tag === "Raw" ? btn("say", "Treat", { text: `I get my wound treated: ${w.text}.` }) : ""}</li>`;
+}
+function bodyPanel(h, abilities, since) {
+  return `<div class="nlw-body">${figure(h.wounds)}<ul class="nlw-can" aria-label="What you can do">${abilities.map(ability).join("")}</ul></div>
+    ${h.wounds.length ? `<ol class="nlw-wounds">${h.wounds.map((w, i) => wound(w, i, since(w.text))).join("")}</ol>` : `<p class="nlw-unhurt">No wounds.</p>`}`;
+}
+
 // src/shared/records.ts
 var clean = (s) => s.replace(/\s+/g, " ").trim();
 var splitLedger = (text) => text.split(/[ \t]+·[ \t]+/).map(clean).filter(Boolean);
@@ -706,9 +796,10 @@ var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
 
 // src/frontend/view.ts
 var TABS = ["status", "sheet", "jutsu", "map", "world", "saves"];
-var esc2 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-var btn = (act, label, data = {}, cls = "") => `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc2(v)}"`).join("")}>${esc2(label)}</button>`;
+var SIZES = ["small", "medium", "large"];
+var SORTS = ["Rank", "Name", "Cost", "Casts left"];
 var head = (title, action = "") => `<h3 class="nlw-h">${esc2(title)}<span class="nlw-gap"></span>${action}</h3>`;
+var fold = (ui, id, title, inner, note = "", open = true) => inner && `<details class="nlw-fold" data-fold="${id}"${ui.open[id] ?? open ? " open" : ""}><summary class="nlw-h">${esc2(title)}<span class="nlw-gap"></span><small>${esc2(note)}</small></summary>${inner}</details>`;
 var row = (k, v) => v ? `<div class="nlw-row"><span class="nlw-k">${esc2(k)}</span><span class="nlw-v">${esc2(v)}</span></div>` : "";
 var empty = (text) => `<p class="nlw-empty">${esc2(text)}</p>`;
 var renderEmpty = empty;
@@ -730,6 +821,17 @@ function gauge(label, now, max, cls, was = null) {
   return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__t" role="meter" aria-label="${esc2(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${fill}"></i></span></span>
     <span class="nlw-g__n">${esc2(label)} <b>${now}</b>/${max}${d ? ` <em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</em>` : ""}</span></div>`;
 }
+function moodles(msg) {
+  if (!msg?.view.state.header)
+    return "";
+  const raw = msg.view.state.header.wounds.filter((w) => w.tag === "Raw");
+  const seals = [
+    ...raw.length ? [`<i class="k-hp grave" title="${esc2(`Raw wound: ${raw.map((w) => w.text).join("; ")}`)}">傷</i>`] : [],
+    ...msg.view.conditions.filter((c) => !WELL.test(c.name)).map((c) => `<i class="k-${c.kind}${c.grave ? " grave" : ""}" title="${esc2([c.name, c.effect].filter(Boolean).join(": "))}">${sealOf(c)}</i>`)
+  ];
+  const names = [...raw.length ? ["raw wound"] : [], ...msg.view.conditions.filter((c) => !WELL.test(c.name)).map((c) => c.name)];
+  return seals.length ? `<button type="button" class="nlw-moods" data-act="tab" data-tab="status" aria-label="${esc2(`Conditions: ${names.join(", ")}`)}">${seals.join("")}</button>` : "";
+}
 function renderHud(msg) {
   const h = msg?.view.state.header;
   const was = msg?.view.state.previous;
@@ -742,32 +844,15 @@ function renderHud(msg) {
   return `<div class="nlw-hud">${CREST}<div><div class="nlw-hud__top"><span class="nlw-hud__name">${esc2(h?.name || "Living World")}</span>
     ${h && h.day !== null ? `<span class="nlw-day">Day ${h.day}${time ? `, ${time}` : ""}</span>` : ""}
     ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Correct HP and chakra" title="Correct HP and chakra">✎</button>` : ""}
-    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars}</div></div>`;
+    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars}</div>${moodles(msg)}</div>`;
 }
 function renderPill(msg) {
   const h = msg?.view.state.header;
   const text = h ? [h.day === null ? "" : `Day ${h.day}`, h.hp ? `HP ${h.hp.now}` : "", h.chakra ? `Chakra ${h.chakra.now}` : ""].filter(Boolean).join(" · ") : "Living World";
-  return `<button type="button" class="nlw-pill" data-act="expand" aria-label="Open Living World">${CREST}<span>${esc2(text)}</span></button>`;
+  const low = !!h?.hp?.max && h.hp.now / h.hp.max < 0.25;
+  return `<button type="button" class="nlw-pill${low ? " low" : ""}" data-act="expand" aria-label="Open Living World">${CREST}<span>${esc2(text)}</span></button>`;
 }
-var SHAPES = {
-  head: `<path d="M40 2c7 0 10 5 10 11s-4 11-10 11-10-5-10-11S33 2 40 2z"/>`,
-  torso: `<path d="M27 27q13-3 26 0l-3 21 1 20H29l1-20z"/>`,
-  rarm: `<path d="M24 28q-5 1-6 7l-5 29 6 2 9-27z"/>`,
-  larm: `<path d="M56 28q5 1 6 7l5 29-6 2-9-27z"/>`,
-  rleg: `<path d="M29 71h10l-2 47h-8z"/>`,
-  lleg: `<path d="M41 71h10l0 47h-8z"/>`
-};
-var REGION_NAME = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
-var WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" };
-function body(h) {
-  const worst = (r) => ["Raw", "Treated", "Permanent", "Medical-Healed"].find((t) => h.wounds.some((w) => w.tag === t && w.regions.includes(r)));
-  const parts = Object.keys(SHAPES).map((r) => {
-    const t = worst(r);
-    return `<g class="${t ? WOUND_CLASS[t] : ""}"><title>${REGION_NAME[r]}${t ? `: ${t}` : ""}</title>${SHAPES[r]}</g>`;
-  }).join("");
-  const list = h.wounds.length ? h.wounds.map((w) => `<li><span class="nlw-tag nlw-tag--${WOUND_CLASS[w.tag]}">${w.tag}</span> ${esc2(w.text)}<div class="nlw-small">${WOUND_RULES[w.tag]}</div></li>`).join("") : `<li class="nlw-dim">No wounds.</li>`;
-  return `<div class="nlw-body"><svg viewBox="0 0 80 122" role="img" aria-label="Wounds by body part">${parts}</svg><ul>${list}</ul></div>`;
-}
+var WELL = /^(?:healthy|unhurt|uninjured|rested|good|fine)\b/i;
 var SEAL = { hp: "体", chakra: "気", status: "印", flag: "印", seal: "呪", sight: "眼", pill: "丸" };
 var SEAL_BY_NAME = [
   [/^(?:healthy|unhurt|uninjured|rested|good|fine)\b/i, "健"],
@@ -783,8 +868,8 @@ var SEAL_BY_NAME = [
   [/fatigue|tired|exhaust/i, "疲"]
 ];
 var sealOf = (c) => SEAL_BY_NAME.find(([re]) => re.test(c.name))?.[1] ?? SEAL[c.kind];
-var condition = (c) => `<li class="nlw-cond k-${c.kind}${c.grave ? " grave" : ""}"><span class="nlw-seal" aria-hidden="true">${sealOf(c)}</span>
-    <div><b>${esc2(c.name)}</b>${c.effect ? `<div class="nlw-small">${esc2(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc2(c.detail)}</div>` : ""}</div></li>`;
+var condition = (c, since) => `<li class="nlw-cond k-${c.kind}${c.grave ? " grave" : ""}"><span class="nlw-seal" aria-hidden="true">${sealOf(c)}</span>
+    <div><b>${esc2(c.name)}</b>${since}${c.effect ? `<div class="nlw-small">${esc2(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc2(c.detail)}</div>` : ""}</div></li>`;
 function fighter(f) {
   const bar = (label, cls, pool, band, bands) => {
     if (!pool && !band)
@@ -798,6 +883,7 @@ function fighter(f) {
 var combat = (c) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
   <ul>${c.fighters.map(fighter).join("")}</ul>
   ${row("Field", c.field)}${row("Exits", c.exits)}${row("Stakes", c.stakes)}</section>`;
+var gain = (to, p) => to === null || !p ? "–" : `${to}${to > p.now ? ` <em>+${to - p.now}</em>` : ""}`;
 function recovery(msg) {
   const { options, rawWound } = msg.view.recovery;
   const h = msg.view.state.header;
@@ -805,18 +891,26 @@ function recovery(msg) {
   if (!options.length || !hurt)
     return "";
   return `${head("Recovery")}${rawWound ? `<p class="nlw-warn nlw-lead">A Raw wound stops HP coming back. Get it treated first.</p>` : ""}
-    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${o.hp ?? "–"}</td><td>${o.chakra ?? "–"}</td></tr>`).join("")}</tbody></table>`;
+    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th><th></th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${gain(o.hp, h.hp)}</td><td>${gain(o.chakra, h.chakra)}</td><td>${btn("say", "Do it", { text: o.say })}</td></tr>`).join("")}</tbody></table>`;
 }
 function vitalsForm(h) {
   const n = (name, label, v) => `<label>${label}<input type="number" name="${name}" min="0" value="${v ?? 0}"></label>`;
   return form("vitals", "Correct vitals", `<div class="nlw-fields">${n("hp", "HP", h.hp?.now)}${n("hpmax", "HP max", h.hp?.max)}${h.chakra ? n("ck", "Chakra", h.chakra.now) + n("ckmax", "Chakra max", h.chakra.max) : ""}</div>`);
 }
 function status(msg, ui) {
-  const { state, conditions } = msg.view;
+  const { state, conditions, abilities } = msg.view;
+  const fresh = state.headerTurn === state.turn;
+  const since = (text) => {
+    const s = state.since[text.toLowerCase()];
+    return !s || s.day === null ? "" : fresh && s.turn === state.turn ? ` <span class="nlw-new">New</span>` : ` <span class="nlw-since">since Day ${s.day}</span>`;
+  };
+  const ailing = conditions.filter((c) => !WELL.test(c.name));
+  const changes = fresh ? state.changes : [];
   const h = state.header;
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
-    ${head("Conditions")}${conditions.length ? `<ul class="nlw-conds">${conditions.map(condition).join("")}</ul>` : empty("Nothing on the Condition line.")}
-    ${head("Body")}${body(h)}
+    ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc2(c.text)}</li>`).join("")}</ul></div>` : ""}
+    ${head("Body")}${bodyPanel(h, abilities, since)}
+    ${head("Conditions")}${ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-unhurt">Nothing wrong${conditions[0] ? `: ${esc2(conditions[0].name.toLowerCase())}` : ""}.</p>`}
     ${recovery(msg)}`;
 }
 var STAT_NAME = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Genjutsu", Int: "Intelligence", Str: "Strength", Spd: "Speed", Sta: "Stamina", Seals: "Hand seals" };
@@ -859,9 +953,10 @@ function sheet(msg, ui) {
   const styles = h.styles.map((s) => `<div class="nlw-style"><b>${esc2(s.name)}</b><span class="nlw-cells" role="img" aria-label="Progress ${s.progress ?? 0} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < (s.progress ?? 0) ? "on" : ""}"></i>`).join("")}</span><span>${s.rank}</span></div>`).join("");
   const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
   return `${stats}
-    ${dice(msg)}
+    ${state.dice ? dice(msg) : ""}
     ${head("Styles")}${styles || empty("No styles listed.")}
-    ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0].split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}`;
+    ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0].split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}
+    ${state.dice ? "" : dice(msg)}`;
 }
 function jutsuForm(j, shelf) {
   const opt = (list, v) => list.map((x) => `<option${x === v ? " selected" : ""}>${x}</option>`).join("");
@@ -891,23 +986,34 @@ function jutsuCard(j, ui) {
       <div class="nlw-dim">${j.baseFrom === "rank" ? "About " : ""}${j.base} needed${c.factors.length ? `. ${c.factors.map((f) => `${f.label} ×${f.x}`).join(", ")}` : ", none wasted"}${c.perClone ? `. +${c.perClone} for each extra clone` : ""}</div></div></div>`;
   const study = j.study ? `<div class="nlw-study"><span class="nlw-cells">${Array.from({ length: Math.min(12, j.study.need) }, (_, i) => `<i class="${i < j.study.done ? "on" : ""}"></i>`).join("")}</span><span>${j.study.done}/${j.study.need} sessions</span></div>` : "";
   const state = !j.learned ? "" : c.blocks.length ? `<div class="nlw-state nlw-bad">Can't cast: ${esc2(c.blocks.join("; "))}</div>` : `<div class="nlw-state ${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts === null ? "Ready" : `${c.casts} cast${c.casts === 1 ? "" : "s"} left`}${c.risks.length ? `; ${esc2(c.risks.join("; "))}` : ""}</div>`;
-  return `<li class="nlw-card" data-search-text="${esc2(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}">
-    <div class="nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><b>${esc2(j.name)}</b>${j.stage === "Usable" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: `jutsu:${j.key}` })}</div>
+  const brief = !j.learned ? j.study ? `${j.study.done}/${j.study.need} sessions` : j.stage === "Stored" ? "Not studied yet" : "" : c.standing === null ? "No cost known" : `${c.now ?? c.standing} chakra`;
+  const verdict = !j.learned ? "" : blocked ? `<span class="nlw-bad">Can't cast</span>` : c.casts === null ? `<span class="nlw-good">Ready</span>` : `<span class="${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts} cast${c.casts === 1 ? "" : "s"}</span>`;
+  const id = `jutsu:${j.key}`;
+  return `<li class="nlw-card" data-search-text="${esc2(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc2(id)}"${ui.open[id] ? " open" : ""}>
+    <summary class="nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc2(j.name)}</b><small>${esc2([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
     ${j.learned || j.base !== null ? cost : ""}${study}${state}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
-    ${j.learned ? "" : `<div class="nlw-acts">${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}</div>`}</li>`;
+    <div class="nlw-acts">${j.learned ? blocked ? "" : btn("say", "Use", { text: `I use ${j.name}.` }, "nlw-btn--main") : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></details></li>`;
 }
 function jutsu(msg, ui) {
   const all = msg.view.jutsu;
-  const list = all.filter((j) => j.learned === (ui.shelf === "learned"));
+  const mine = all.filter((j) => j.learned === (ui.shelf === "learned"));
+  const by = {
+    Rank: () => 0,
+    Name: (a, b) => a.name.localeCompare(b.name),
+    Cost: (a, b) => (a.cost.now ?? a.cost.standing ?? Infinity) - (b.cost.now ?? b.cost.standing ?? Infinity) || 0,
+    "Casts left": (a, b) => (b.cost.blocks.length ? -1 : b.cost.casts ?? 0) - (a.cost.blocks.length ? -1 : a.cost.casts ?? 0)
+  };
+  const list = mine.filter((j) => !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[ui.sort]);
+  const tools = mine.length > 1 && ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : "";
   const seg = (id, label) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${all.filter((j) => j.learned === (id === "learned")).length}</button>`;
   return `<div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>
-    ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : `<div class="nlw-tools"><input data-filter aria-label="Filter jutsu" placeholder="Filter" value="${esc2(ui.filter)}">${btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>`}
-    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui)).join("")}</ul>` : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
+    ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : `<div class="nlw-tools"><input data-filter aria-label="Filter jutsu" placeholder="Filter" value="${esc2(ui.filter)}">${btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>`}${tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
+    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
 }
 var kit = (gear) => gear.split(/,(?!\d)\s*/).filter((g) => !/×\s*\d+|^Ry[oō]\b/i.test(g)).join(", ");
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
-function records(msg) {
+function records(msg, ui) {
   const s = msg.view.state;
   const line = (r) => {
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
@@ -917,22 +1023,22 @@ function records(msg) {
   const groups = RECORD_HEAD.map(([kind, title]) => {
     const open = newest.filter((r) => r.kind === kind && r.open);
     const fresh = kind === "mission" ? s.header.quests.filter((q) => !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
-    return open.length + fresh.length ? `${head(title)}<ul>${fresh.map((q) => `<li class="nlw-rec"><b>${esc2(q)}</b></li>`).join("")}${open.map(line).join("")}</ul>` : "";
+    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map((q) => `<li class="nlw-rec"><b>${esc2(q)}</b></li>`).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
   }).join("");
   const done = newest.filter((r) => !r.open);
   return groups + (done.length ? `<details class="nlw-checks nlw-done"><summary>${done.length} closed</summary><ul>${done.map(line).join("")}</ul></details>` : "");
 }
-function world(msg) {
+function world(msg, ui) {
   const s = msg.view.state;
   const h = s.header;
-  const log = [...s.log].reverse().slice(0, 40);
+  const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "";
   return `<div class="nlw-id"><b>${esc2(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
-    <div class="nlw-map"><div><b>${esc2(here)}</b><small>${esc2(h.transit || h.place.slice(0, -1).join(" → "))}</small></div></div>
-    ${row("Phase", h.phase)}${row("Goal", h.objective)}${row("Chapter", h.chapter)}${row("Arc", h.token)}${row("Modes", h.modes)}
-    ${head("Scene")}${row("Now", h.scene)}${row("Hooks", h.hooks)}${records(msg)}
-    ${head("Gear")}${h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : t.count <= 2 ? "few" : ""}">${esc2(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : ""}${row("Ryo", h.ryo === null ? "" : h.ryo.toLocaleString("en-US"))}${row("Kit", kit(h.gear))}${row("Party", h.party)}
-    ${head("Ledger")}${log.length ? log.map((l) => `<div class="nlw-row"><span class="nlw-k">${esc2(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc2(x)}</li>`).join("")}</ul></div>`).join("") : empty("Lasting changes show here once the card writes a [LEDGER] line.")}`;
+    <div class="nlw-map"><div><b>${esc2(here)}</b><small>${esc2(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${records(msg, ui)}
+    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : t.count <= 2 ? "few" : ""}">${esc2(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
+    ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
+    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc2(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc2(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc2(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc2(x)}</li>`).join("")}</ul></div>`).join("")}` : empty("Lasting changes show here once the card writes a [LEDGER] line."), log.length ? String(log.length) : "")}`;
 }
 function saveCard(s, chatId, confirming) {
   const when = new Date(s.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -940,9 +1046,9 @@ function saveCard(s, chatId, confirming) {
     <div class="nlw-dim">${esc2([s.name, s.day === null ? "" : `Day ${s.day}`, s.place, when].filter(Boolean).join(" · "))}</div>
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id }, "nlw-btn--main")}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", confirming ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></li>`;
 }
-function settings(s) {
+function settings(s, ui) {
   const check = (k, label) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] ? " checked" : ""}></label>`;
-  return `${head("Settings")}${check("inject", "Remind the AI of costs and open ledger state")}${check("autosave", "Save each new in-world day")}`;
+  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0].toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check("inject", "Remind the AI of costs and open ledger state")}${check("autosave", "Save each new in-world day")}`;
 }
 function saves(msg, ui) {
   const edits = [...msg.edits].reverse().slice(0, 10);
@@ -951,7 +1057,7 @@ function saves(msg, ui) {
     <p class="nlw-note">Resume puts the save in the message box. Open a new chat with the Naruto card first, then send it.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
     ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc2(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
-    ${settings(msg.settings)}`;
+    ${settings(msg.settings, ui)}`;
 }
 function form(kind, title, inner, extra = "", data = {}) {
   return `<form class="nlw-form" data-form="${kind}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc2(v)}"`).join("")}><b>${esc2(title)}</b>${inner}<p class="nlw-bad" role="alert" hidden></p>
@@ -960,12 +1066,13 @@ function form(kind, title, inner, extra = "", data = {}) {
 function render(msg, ui) {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
-  const checks = msg.view.checks.length && ui.tab !== "saves" ? `<details class="nlw-checks"><summary>${msg.view.checks.length} thing${msg.view.checks.length === 1 ? "" : "s"} to check</summary><ul>${msg.view.checks.map((c) => `<li>${esc2(c)}</li>`).join("")}</ul></details>` : "";
-  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey }, ui.map) : world(msg);
-  return `${ui.notice ? `<p class="nlw-note" role="status">${esc2(ui.notice)}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}${checks}<div role="tabpanel">${inner}</div>`;
+  const checks = msg.view.checks.length && ui.tab !== "saves" ? `<details class="nlw-checks" data-fold="checks"${ui.open.checks ? " open" : ""}><summary>${msg.view.checks.length} thing${msg.view.checks.length === 1 ? "" : "s"} to check</summary><ul>${msg.view.checks.map((c) => `<li>${esc2(c)}</li>`).join("")}</ul></details>` : "";
+  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
+  return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc2(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}${checks}<div role="tabpanel">${inner}</div>`;
 }
 var TAB_MARK = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
-var renderTabs = (tab) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}</button>`).join("")}</div>`;
+var urgentCount = (msg) => msg.view.conditions.filter((c) => c.grave).length + Number(!!msg.view.state.header?.wounds.some((w) => w.tag === "Raw"));
+var renderTabs = (tab, urgent = 0) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
 function renderFoot(msg) {
   if (!msg?.totalTurns)
     return "";
@@ -976,21 +1083,21 @@ function renderFoot(msg) {
 
 // src/frontend.ts
 var UI_KEY = "naruto_living_world.ui.v1";
-var OPEN = { width: 420, height: 660 };
+var OPEN = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
 var PILL = { width: 260, height: 42 };
 function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}");
-    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab) ? p.tab : "status", x: p.x, y: p.y };
+    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab) ? p.tab : "status", size: SIZES.find((s) => s === p.size) ?? "medium", sort: SORTS.find((s) => s === p.sort) ?? "Rank", open: p.open && typeof p.open === "object" ? p.open : {}, x: p.x, y: p.y };
   } catch {
-    return { collapsed: false, tab: "status" };
+    return { collapsed: false, tab: "status", size: "medium", sort: "Rank", open: {} };
   }
 }
 var whereabouts = (m) => [m?.view.state.header?.transit, ...m?.view.state.header?.place ?? []].join("→");
 var viewport = () => ({ w: window.innerWidth || 1024, h: window.innerHeight || 768 });
-function sizeFor(collapsed) {
+function sizeFor(collapsed, size) {
   const { w, h } = viewport();
-  return collapsed ? PILL : { width: Math.min(OPEN.width, w - 16), height: Math.min(OPEN.height, h - 96) };
+  return collapsed ? PILL : { width: Math.min(OPEN[size].width, w - 16), height: Math.min(OPEN[size].height, h - 96) };
 }
 function clampPos(x, y, size) {
   const { w, h } = viewport();
@@ -998,7 +1105,7 @@ function clampPos(x, y, size) {
 }
 function setup(ctx) {
   const prefs = loadPrefs();
-  const size = sizeFor(prefs.collapsed);
+  const size = sizeFor(prefs.collapsed, prefs.size);
   const widget = ctx.ui.createFloatWidget({
     ...size,
     initialPosition: clampPos(prefs.x ?? 16, prefs.y ?? 80, size),
@@ -1012,7 +1119,7 @@ function setup(ctx) {
   const shell = document.createElement("div");
   shell.className = "nlw";
   root.replaceChildren(style, shell);
-  const ui = { tab: prefs.tab, shelf: "learned", filter: "", editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
+  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, undo: null, editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
   let chatId = null;
   let viewTurn;
   let last = null;
@@ -1020,16 +1127,24 @@ function setup(ctx) {
   let disposed = false;
   let searchTimer;
   let pending = false;
+  const scrolls = {};
   const send = (msg) => ctx.sendToBackend(msg);
   const persist = () => {
     try {
-      localStorage.setItem(UI_KEY, JSON.stringify({ ...prefs, tab: ui.tab }));
+      localStorage.setItem(UI_KEY, JSON.stringify({ ...prefs, tab: ui.tab, size: ui.size, sort: ui.sort, open: ui.open }));
     } catch {}
   };
   function applyFilter() {
     const q = ui.filter.trim().toLowerCase();
-    for (const el of shell.querySelectorAll("[data-search-text]"))
+    let shown = 0;
+    for (const el of shell.querySelectorAll("[data-search-text]")) {
       el.hidden = !!q && !el.dataset.searchText.includes(q);
+      if (!el.hidden)
+        shown++;
+    }
+    const none = shell.querySelector("[data-none]");
+    if (none)
+      none.hidden = !q || shown > 0;
   }
   function paint() {
     if (prefs.collapsed) {
@@ -1037,7 +1152,7 @@ function setup(ctx) {
       return;
     }
     const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0;
-    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last)}`;
+    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last)}`;
     shell.querySelector(".nlw-scroll").scrollTop = top;
     applyFilter();
     sizeMap();
@@ -1125,7 +1240,7 @@ function setup(ctx) {
   }
   function collapse(collapsed) {
     prefs.collapsed = collapsed;
-    const next = sizeFor(collapsed);
+    const next = sizeFor(collapsed, ui.size);
     widget.setSize(next.width, next.height);
     const at = widget.getPosition();
     const pos = clampPos(at.x, at.y, next);
@@ -1153,9 +1268,9 @@ function setup(ctx) {
         return fail("The message box already has text. Clear it, then try again.");
       ctx.composer.setText(text);
       ctx.composer.focus();
-      ui.notice = `"${text}" is in the message box. Send it to switch.`;
+      ui.notice = `"${text}" is in the message box. Change it if you like, then send it.`;
     } else
-      ui.notice = `Send "${text}" in the chat to switch.`;
+      ui.notice = `Send "${text}" in the chat.`;
     if (!disposed)
       paint();
   }
@@ -1189,10 +1304,14 @@ function setup(ctx) {
             return;
           if (whereabouts(msg) !== whereabouts(last))
             ui.map = { layer: null, view: null, pick: null };
+          const known = new Set(last?.edits.map((x) => x.id));
           last = msg;
           if (pending) {
             pending = false;
             ui.editing = null;
+            ui.undo = msg.edits.find((x) => !known.has(x.id))?.id ?? null;
+            if (ui.undo)
+              ui.notice = "Edit saved.";
           }
           if (!ui.editing || !shell.querySelector(".nlw-form"))
             paint();
@@ -1250,13 +1369,18 @@ function setup(ctx) {
     if (act !== "save.delete")
       ui.confirming = null;
     ui.notice = "";
+    ui.undo = null;
     switch (act) {
       case "tab":
-        Object.assign(ui, { tab: b.dataset.tab, editing: null });
+        scrolls[ui.tab] = shell.querySelector(".nlw-scroll").scrollTop;
+        Object.assign(ui, { tab: b.dataset.tab, editing: null, filter: b.dataset.tab === ui.tab ? ui.filter : "" });
         persist();
         paint();
-        shell.querySelector(".nlw-scroll").scrollTop = 0;
-        return shell.querySelector(`[data-tab="${ui.tab}"]`)?.focus();
+        shell.querySelector(".nlw-scroll").scrollTop = scrolls[ui.tab] ?? 0;
+        return shell.querySelector(`[role=tab][data-tab="${ui.tab}"]`)?.focus();
+      case "size":
+        ui.size = b.dataset.size;
+        return collapse(false);
       case "shelf":
         Object.assign(ui, { shelf: b.dataset.shelf, editing: null });
         return paint();
@@ -1370,6 +1494,15 @@ function setup(ctx) {
   const onChange = (e) => {
     const el = e.target;
     const key = el.dataset.setting;
+    if (el.matches("[data-sort]") || el.matches("[data-ready]")) {
+      if (el.matches("[data-sort]"))
+        ui.sort = SORTS.find((s) => s === el.value) ?? "Rank";
+      else
+        ui.ready = el.checked;
+      persist();
+      paint();
+      return shell.querySelector(el.matches("[data-sort]") ? "[data-sort]" : "[data-ready]")?.focus();
+    }
     if (key)
       send({ type: "nlw:settings", chatId, patch: { [key]: el.type === "checkbox" ? el.checked : Number(el.value) } });
   };
@@ -1379,6 +1512,10 @@ function setup(ctx) {
     if (spot && (key === "Enter" || key === " ")) {
       e.preventDefault();
       return pickPlace(spot.dataset.place);
+    }
+    if (e.target.matches("[role=tab]") && (key === "ArrowRight" || key === "ArrowLeft")) {
+      const to = TABS[(TABS.indexOf(ui.tab) + (key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      return shell.querySelector(`[role=tab][data-tab="${to}"]`)?.click();
     }
     if (e.target.matches("[data-places]")) {
       if (key === "Enter")
@@ -1396,7 +1533,7 @@ function setup(ctx) {
     paint();
   };
   const onResize = () => {
-    const next = sizeFor(prefs.collapsed);
+    const next = sizeFor(prefs.collapsed, ui.size);
     widget.setSize(next.width, next.height);
     const at = widget.getPosition();
     const pos = clampPos(at.x, at.y, next);
@@ -1407,6 +1544,14 @@ function setup(ctx) {
   const listeners = [["click", onClick], ["submit", onSubmit], ["input", onInput], ["change", onChange], ["keydown", onKey]];
   for (const [t, fn] of listeners)
     shell.addEventListener(t, fn);
+  const onFold = (e) => {
+    const d = e.target;
+    if (!d.dataset?.fold || !d.isConnected || ui.open[d.dataset.fold] === d.open)
+      return;
+    ui.open[d.dataset.fold] = d.open;
+    persist();
+  };
+  shell.addEventListener("toggle", onFold, true);
   shell.addEventListener("pointerdown", onMapDown);
   shell.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("pointermove", onMapMove);
@@ -1422,6 +1567,7 @@ function setup(ctx) {
       off();
     for (const [t, fn] of listeners)
       shell.removeEventListener(t, fn);
+    shell.removeEventListener("toggle", onFold, true);
     shell.removeEventListener("pointerdown", onMapDown);
     shell.removeEventListener("wheel", onWheel);
     window.removeEventListener("pointermove", onMapMove);

@@ -1,19 +1,33 @@
-import { capacityOf, WOUND_RULES, type CondKind, type Condition } from "../shared/conditions";
+import { capacityOf, type CondKind, type Condition } from "../shared/conditions";
+import { bodyPanel } from "./body";
+import { btn, esc } from "./html";
 import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
 import { renderMap, type MapUi } from "./map";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
 import type { BackendToFrontend } from "../shared/protocol";
-import { RANKS, STAGES, STATS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings } from "../shared/types";
+import { RANKS, STAGES, STATS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type SaveMeta, type Settings } from "../shared/types";
 
 export type StateMsg = Extract<BackendToFrontend, { type: "nlw:state" }>;
 export const TABS = ["status", "sheet", "jutsu", "map", "world", "saves"] as const;
 export type Tab = (typeof TABS)[number];
 
+export const SIZES = ["small", "medium", "large"] as const;
+export type Size = (typeof SIZES)[number];
+export const SORTS = ["Rank", "Name", "Cost", "Casts left"] as const;
+
 export interface Ui {
   tab: Tab;
   shelf: "learned" | "stored";
   filter: string;
+  sort: (typeof SORTS)[number];
+  /** Only jutsu that can be cast right now. */
+  ready: boolean;
+  /** Folding sections and cards the player has opened or closed, by id. */
+  open: Record<string, boolean>;
+  size: Size;
+  /** The edit just accepted, for the Undo on its notice. */
+  undo: string | null;
   /** Open form: "vitals", "stats", "import", "jutsu:new" or "jutsu:<key>". */
   editing: string | null;
   notice: string;
@@ -22,10 +36,9 @@ export interface Ui {
   map: MapUi;
 }
 
-export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const btn = (act: string, label: string, data: Record<string, string> = {}, cls = "") =>
-  `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}>${esc(label)}</button>`;
 const head = (title: string, action = "") => `<h3 class="nlw-h">${esc(title)}<span class="nlw-gap"></span>${action}</h3>`;
+/** A section that folds; `ui.open` remembers it. */
+const fold = (ui: Ui, id: string, title: string, inner: string, note = "", open = true) => inner && `<details class="nlw-fold" data-fold="${id}"${ui.open[id] ?? open ? " open" : ""}><summary class="nlw-h">${esc(title)}<span class="nlw-gap"></span><small>${esc(note)}</small></summary>${inner}</details>`;
 const row = (k: string, v: string) => (v ? `<div class="nlw-row"><span class="nlw-k">${esc(k)}</span><span class="nlw-v">${esc(v)}</span></div>` : "");
 const empty = (text: string) => `<p class="nlw-empty">${esc(text)}</p>`;
 
@@ -52,6 +65,18 @@ function gauge(label: string, now: number, max: number, cls: string, was: number
     <span class="nlw-g__n">${esc(label)} <b>${now}</b>/${max}${d ? ` <em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</em>` : ""}</span></div>`;
 }
 
+/** Every ailment as a small seal, in view on any tab. */
+function moodles(msg: StateMsg | null): string {
+  if (!msg?.view.state.header) return "";
+  const raw = msg.view.state.header.wounds.filter((w) => w.tag === "Raw");
+  const seals = [
+    ...(raw.length ? [`<i class="k-hp grave" title="${esc(`Raw wound: ${raw.map((w) => w.text).join("; ")}`)}">傷</i>`] : []),
+    ...msg.view.conditions.filter((c) => !WELL.test(c.name)).map((c) => `<i class="k-${c.kind}${c.grave ? " grave" : ""}" title="${esc([c.name, c.effect].filter(Boolean).join(": "))}">${sealOf(c)}</i>`),
+  ];
+  const names = [...(raw.length ? ["raw wound"] : []), ...msg.view.conditions.filter((c) => !WELL.test(c.name)).map((c) => c.name)];
+  return seals.length ? `<button type="button" class="nlw-moods" data-act="tab" data-tab="status" aria-label="${esc(`Conditions: ${names.join(", ")}`)}">${seals.join("")}</button>` : "";
+}
+
 /** The fight HUD: always on screen, whatever the tab. */
 export function renderHud(msg: StateMsg | null): string {
   const h = msg?.view.state.header;
@@ -65,49 +90,27 @@ export function renderHud(msg: StateMsg | null): string {
   return `<div class="nlw-hud">${CREST}<div><div class="nlw-hud__top"><span class="nlw-hud__name">${esc(h?.name || "Living World")}</span>
     ${h && h.day !== null ? `<span class="nlw-day">Day ${h.day}${time ? `, ${time}` : ""}</span>` : ""}
     ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Correct HP and chakra" title="Correct HP and chakra">✎</button>` : ""}
-    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars}</div></div>`;
+    <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars}</div>${moodles(msg)}</div>`;
 }
 
 export function renderPill(msg: StateMsg | null): string {
   const h = msg?.view.state.header;
   const text = h ? [h.day === null ? "" : `Day ${h.day}`, h.hp ? `HP ${h.hp.now}` : "", h.chakra ? `Chakra ${h.chakra.now}` : ""].filter(Boolean).join(" · ") : "Living World";
-  return `<button type="button" class="nlw-pill" data-act="expand" aria-label="Open Living World">${CREST}<span>${esc(text)}</span></button>`;
+  const low = !!h?.hp?.max && h.hp.now / h.hp.max < 0.25;
+  return `<button type="button" class="nlw-pill${low ? " low" : ""}" data-act="expand" aria-label="Open Living World">${CREST}<span>${esc(text)}</span></button>`;
 }
 
 /* ---------- status ---------- */
 
-const SHAPES: Record<Region, string> = {
-  head: `<path d="M40 2c7 0 10 5 10 11s-4 11-10 11-10-5-10-11S33 2 40 2z"/>`,
-  torso: `<path d="M27 27q13-3 26 0l-3 21 1 20H29l1-20z"/>`,
-  // The figure faces the viewer, so its left side is on the right.
-  rarm: `<path d="M24 28q-5 1-6 7l-5 29 6 2 9-27z"/>`,
-  larm: `<path d="M56 28q5 1 6 7l5 29-6 2-9-27z"/>`,
-  rleg: `<path d="M29 71h10l-2 47h-8z"/>`,
-  lleg: `<path d="M41 71h10l0 47h-8z"/>`,
-};
-const REGION_NAME: Record<Region, string> = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
-const WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" } as const;
-
-function body(h: Header): string {
-  const worst = (r: Region) => (["Raw", "Treated", "Permanent", "Medical-Healed"] as const).find((t) => h.wounds.some((w) => w.tag === t && w.regions.includes(r)));
-  const parts = (Object.keys(SHAPES) as Region[]).map((r) => {
-    const t = worst(r);
-    return `<g class="${t ? WOUND_CLASS[t] : ""}"><title>${REGION_NAME[r]}${t ? `: ${t}` : ""}</title>${SHAPES[r]}</g>`;
-  }).join("");
-  const list = h.wounds.length
-    ? h.wounds.map((w) => `<li><span class="nlw-tag nlw-tag--${WOUND_CLASS[w.tag]}">${w.tag}</span> ${esc(w.text)}<div class="nlw-small">${WOUND_RULES[w.tag]}</div></li>`).join("")
-    : `<li class="nlw-dim">No wounds.</li>`;
-  return `<div class="nlw-body"><svg viewBox="0 0 80 122" role="img" aria-label="Wounds by body part">${parts}</svg><ul>${list}</ul></div>`;
-}
-
+const WELL = /^(?:healthy|unhurt|uninjured|rested|good|fine)\b/i;
 const SEAL: Record<CondKind, string> = { hp: "体", chakra: "気", status: "印", flag: "印", seal: "呪", sight: "眼", pill: "丸" };
 const SEAL_BY_NAME: Array<[RegExp, string]> = [
   [/^(?:healthy|unhurt|uninjured|rested|good|fine)\b/i, "健"], [/genjutsu/i, "幻"], [/poison/i, "毒"], [/paraly/i, "痺"], [/chakra.?seal/i, "封"], [/blind/i, "盲"], [/bound/i, "縛"], [/soak|wet/i, "濡"], [/cold|frost/i, "寒"], [/burn/i, "火"], [/fatigue|tired|exhaust/i, "疲"],
 ];
 const sealOf = (c: Condition) => SEAL_BY_NAME.find(([re]) => re.test(c.name))?.[1] ?? SEAL[c.kind];
 
-const condition = (c: Condition) => `<li class="nlw-cond k-${c.kind}${c.grave ? " grave" : ""}"><span class="nlw-seal" aria-hidden="true">${sealOf(c)}</span>
-    <div><b>${esc(c.name)}</b>${c.effect ? `<div class="nlw-small">${esc(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc(c.detail)}</div>` : ""}</div></li>`;
+const condition = (c: Condition, since: string) => `<li class="nlw-cond k-${c.kind}${c.grave ? " grave" : ""}"><span class="nlw-seal" aria-hidden="true">${sealOf(c)}</span>
+    <div><b>${esc(c.name)}</b>${since}${c.effect ? `<div class="nlw-small">${esc(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc(c.detail)}</div>` : ""}</div></li>`;
 
 function fighter(f: Combatant): string {
   // Numbers for the player's side; the card gives everyone else a band.
@@ -124,13 +127,15 @@ const combat = (c: CombatPanel) => `<section class="nlw-fight"><h3><span aria-hi
   <ul>${c.fighters.map(fighter).join("")}</ul>
   ${row("Field", c.field)}${row("Exits", c.exits)}${row("Stakes", c.stakes)}</section>`;
 
+const gain = (to: number | null, p: Header["hp"]) => (to === null || !p ? "–" : `${to}${to > p.now ? ` <em>+${to - p.now}</em>` : ""}`);
+
 function recovery(msg: StateMsg): string {
   const { options, rawWound } = msg.view.recovery;
   const h = msg.view.state.header!;
   const hurt = (h.hp && h.hp.now < h.hp.max) || (h.chakra && h.chakra.now < h.chakra.max);
   if (!options.length || !hurt) return "";
   return `${head("Recovery")}${rawWound ? `<p class="nlw-warn nlw-lead">A Raw wound stops HP coming back. Get it treated first.</p>` : ""}
-    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${o.hp ?? "–"}</td><td>${o.chakra ?? "–"}</td></tr>`).join("")}</tbody></table>`;
+    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th><th></th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${gain(o.hp, h.hp)}</td><td>${gain(o.chakra, h.chakra)}</td><td>${btn("say", "Do it", { text: o.say })}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function vitalsForm(h: Header): string {
@@ -139,11 +144,19 @@ function vitalsForm(h: Header): string {
 }
 
 function status(msg: StateMsg, ui: Ui): string {
-  const { state, conditions } = msg.view;
+  const { state, conditions, abilities } = msg.view;
+  const fresh = state.headerTurn === state.turn;
+  const since = (text: string) => {
+    const s = state.since[text.toLowerCase()];
+    return !s || s.day === null ? "" : fresh && s.turn === state.turn ? ` <span class="nlw-new">New</span>` : ` <span class="nlw-since">since Day ${s.day}</span>`;
+  };
+  const ailing = conditions.filter((c) => !WELL.test(c.name));
+  const changes = fresh ? state.changes : [];
   const h = state.header!;
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
-    ${head("Conditions")}${conditions.length ? `<ul class="nlw-conds">${conditions.map(condition).join("")}</ul>` : empty("Nothing on the Condition line.")}
-    ${head("Body")}${body(h)}
+    ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
+    ${head("Body")}${bodyPanel(h, abilities, since)}
+    ${head("Conditions")}${ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-unhurt">Nothing wrong${conditions[0] ? `: ${esc(conditions[0].name.toLowerCase())}` : ""}.</p>`}
     ${recovery(msg)}`;
 }
 
@@ -189,9 +202,10 @@ function sheet(msg: StateMsg, ui: Ui): string {
   const styles = h.styles.map((s) => `<div class="nlw-style"><b>${esc(s.name)}</b><span class="nlw-cells" role="img" aria-label="Progress ${s.progress ?? 0} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < (s.progress ?? 0) ? "on" : ""}"></i>`).join("")}</span><span>${s.rank}</span></div>`).join("");
   const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
   return `${stats}
-    ${dice(msg)}
+    ${state.dice ? dice(msg) : ""}
     ${head("Styles")}${styles || empty("No styles listed.")}
-    ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0]!.split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}`;
+    ${head("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0]!.split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}
+    ${state.dice ? "" : dice(msg)}`;
 }
 
 /* ---------- jutsu ---------- */
@@ -227,20 +241,31 @@ function jutsuCard(j: JutsuView, ui: Ui): string {
       <div class="nlw-dim">${j.baseFrom === "rank" ? "About " : ""}${j.base} needed${c.factors.length ? `. ${c.factors.map((f) => `${f.label} ×${f.x}`).join(", ")}` : ", none wasted"}${c.perClone ? `. +${c.perClone} for each extra clone` : ""}</div></div></div>`;
   const study = j.study ? `<div class="nlw-study"><span class="nlw-cells">${Array.from({ length: Math.min(12, j.study.need) }, (_, i) => `<i class="${i < j.study!.done ? "on" : ""}"></i>`).join("")}</span><span>${j.study.done}/${j.study.need} sessions</span></div>` : "";
   const state = !j.learned ? "" : c.blocks.length ? `<div class="nlw-state nlw-bad">Can't cast: ${esc(c.blocks.join("; "))}</div>` : `<div class="nlw-state ${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts === null ? "Ready" : `${c.casts} cast${c.casts === 1 ? "" : "s"} left`}${c.risks.length ? `; ${esc(c.risks.join("; "))}` : ""}</div>`;
-  return `<li class="nlw-card" data-search-text="${esc(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}">
-    <div class="nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><b>${esc(j.name)}</b>${j.stage === "Usable" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: `jutsu:${j.key}` })}</div>
+  const brief = !j.learned ? (j.study ? `${j.study.done}/${j.study.need} sessions` : j.stage === "Stored" ? "Not studied yet" : "") : c.standing === null ? "No cost known" : `${c.now ?? c.standing} chakra`;
+  const verdict = !j.learned ? "" : blocked ? `<span class="nlw-bad">Can't cast</span>` : c.casts === null ? `<span class="nlw-good">Ready</span>` : `<span class="${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts} cast${c.casts === 1 ? "" : "s"}</span>`;
+  const id = `jutsu:${j.key}`;
+  return `<li class="nlw-card" data-search-text="${esc(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc(id)}"${ui.open[id] ? " open" : ""}>
+    <summary class="nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b><small>${esc([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
     ${j.learned || j.base !== null ? cost : ""}${study}${state}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
-    ${j.learned ? "" : `<div class="nlw-acts">${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}</div>`}</li>`;
+    <div class="nlw-acts">${j.learned ? (blocked ? "" : btn("say", "Use", { text: `I use ${j.name}.` }, "nlw-btn--main")) : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></details></li>`;
 }
 
 function jutsu(msg: StateMsg, ui: Ui): string {
   const all = msg.view.jutsu;
-  const list = all.filter((j) => j.learned === (ui.shelf === "learned"));
+  const mine = all.filter((j) => j.learned === (ui.shelf === "learned"));
+  const by: Record<Ui["sort"], (a: JutsuView, b: JutsuView) => number> = {
+    Rank: () => 0, // the backend's order
+    Name: (a, b) => a.name.localeCompare(b.name),
+    Cost: (a, b) => (a.cost.now ?? a.cost.standing ?? Infinity) - (b.cost.now ?? b.cost.standing ?? Infinity) || 0,
+    "Casts left": (a, b) => (b.cost.blocks.length ? -1 : b.cost.casts ?? 0) - (a.cost.blocks.length ? -1 : a.cost.casts ?? 0),
+  };
+  const list = mine.filter((j) => !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[ui.sort]);
+  const tools = mine.length > 1 && ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : "";
   const seg = (id: Ui["shelf"], label: string) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${all.filter((j) => j.learned === (id === "learned")).length}</button>`;
   return `<div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>
-    ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : `<div class="nlw-tools"><input data-filter aria-label="Filter jutsu" placeholder="Filter" value="${esc(ui.filter)}">${btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>`}
-    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui)).join("")}</ul>` : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
+    ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : `<div class="nlw-tools"><input data-filter aria-label="Filter jutsu" placeholder="Filter" value="${esc(ui.filter)}">${btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>`}${tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
+    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
 }
 
 /* ---------- world ---------- */
@@ -250,7 +275,7 @@ const kit = (gear: string) => gear.split(/,(?!\d)\s*/).filter((g) => !/×\s*\d+|
 
 const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 
-function records(msg: StateMsg): string {
+function records(msg: StateMsg, ui: Ui): string {
   const s = msg.view.state;
   const line = (r: LedgerRecord) => {
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
@@ -261,23 +286,23 @@ function records(msg: StateMsg): string {
     const open = newest.filter((r) => r.kind === kind && r.open);
     // Quests on the header that no ledger line has touched yet.
     const fresh = kind === "mission" ? s.header!.quests.filter((q) => !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
-    return open.length + fresh.length ? `${head(title)}<ul>${fresh.map((q) => `<li class="nlw-rec"><b>${esc(q)}</b></li>`).join("")}${open.map(line).join("")}</ul>` : "";
+    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map((q) => `<li class="nlw-rec"><b>${esc(q)}</b></li>`).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
   }).join("");
   const done = newest.filter((r) => !r.open);
   return groups + (done.length ? `<details class="nlw-checks nlw-done"><summary>${done.length} closed</summary><ul>${done.map(line).join("")}</ul></details>` : "");
 }
 
-function world(msg: StateMsg): string {
+function world(msg: StateMsg, ui: Ui): string {
   const s = msg.view.state;
   const h = s.header!;
-  const log = [...s.log].reverse().slice(0, 40);
+  const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
-    <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div></div>
-    ${row("Phase", h.phase)}${row("Goal", h.objective)}${row("Chapter", h.chapter)}${row("Arc", h.token)}${row("Modes", h.modes)}
-    ${head("Scene")}${row("Now", h.scene)}${row("Hooks", h.hooks)}${records(msg)}
-    ${head("Gear")}${h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : ""}${row("Ryo", h.ryo === null ? "" : h.ryo.toLocaleString("en-US"))}${row("Kit", kit(h.gear))}${row("Party", h.party)}
-    ${head("Ledger")}${log.length ? log.map((l) => `<div class="nlw-row"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") : empty("Lasting changes show here once the card writes a [LEDGER] line.")}`;
+    <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${records(msg, ui)}
+    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
+    ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
+    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}` : empty("Lasting changes show here once the card writes a [LEDGER] line."), log.length ? String(log.length) : "")}`;
 }
 
 /* ---------- saves ---------- */
@@ -289,9 +314,9 @@ function saveCard(s: SaveMeta, chatId: string, confirming: boolean): string {
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id }, "nlw-btn--main")}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", confirming ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></li>`;
 }
 
-function settings(s: Settings): string {
+function settings(s: Settings, ui: Ui): string {
   const check = (k: keyof Settings, label: string) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] ? " checked" : ""}></label>`;
-  return `${head("Settings")}${check("inject", "Remind the AI of costs and open ledger state")}${check("autosave", "Save each new in-world day")}`;
+  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check("inject", "Remind the AI of costs and open ledger state")}${check("autosave", "Save each new in-world day")}`;
 }
 
 function saves(msg: StateMsg, ui: Ui): string {
@@ -301,7 +326,7 @@ function saves(msg: StateMsg, ui: Ui): string {
     <p class="nlw-note">Resume puts the save in the message box. Open a new chat with the Naruto card first, then send it.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
     ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
-    ${settings(msg.settings)}`;
+    ${settings(msg.settings, ui)}`;
 }
 
 /* ---------- frame ---------- */
@@ -314,16 +339,18 @@ function form(kind: string, title: string, inner: string, extra = "", data: Reco
 export function render(msg: StateMsg, ui: Ui): string {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
-  const checks = msg.view.checks.length && ui.tab !== "saves" ? `<details class="nlw-checks"><summary>${msg.view.checks.length} thing${msg.view.checks.length === 1 ? "" : "s"} to check</summary><ul>${msg.view.checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "";
+  const checks = msg.view.checks.length && ui.tab !== "saves" ? `<details class="nlw-checks" data-fold="checks"${ui.open.checks ? " open" : ""}><summary>${msg.view.checks.length} thing${msg.view.checks.length === 1 ? "" : "s"} to check</summary><ul>${msg.view.checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></details>` : "";
   const inner = ui.tab === "saves" ? saves(msg, ui)
     : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.")
     : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui)
-    : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey }, ui.map) : world(msg);
-  return `${ui.notice ? `<p class="nlw-note" role="status">${esc(ui.notice)}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}${checks}<div role="tabpanel">${inner}</div>`;
+    : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
+  return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}${checks}<div role="tabpanel">${inner}</div>`;
 }
 
 const TAB_MARK: Record<Tab, [string, string]> = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
-export const renderTabs = (tab: Tab) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}</button>`).join("")}</div>`;
+/** The filled seals: grave conditions, and one for Raw wounds. */
+export const urgentCount = (msg: StateMsg) => msg.view.conditions.filter((c) => c.grave).length + Number(!!msg.view.state.header?.wounds.some((w) => w.tag === "Raw"));
+export const renderTabs = (tab: Tab, urgent = 0) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
 
 export function renderFoot(msg: StateMsg | null): string {
   if (!msg?.totalTurns) return "";
