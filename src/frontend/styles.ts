@@ -157,7 +157,20 @@ export const STYLES = `
 .nlw-card::before,.nlw-card::after{content:"";position:absolute;top:-3px;bottom:-3px;width:8px;border-radius:4px;background:linear-gradient(90deg,#4d1b12,#b93227 45%,#4d1b12);box-shadow:inset 0 3px 0 #d6b25e,inset 0 -3px 0 #d6b25e}
 .nlw-card::before{left:0}.nlw-card::after{right:0}
 .nlw [hidden]{display:none}
-.nlw-card details>summary{margin:0;list-style:none;cursor:pointer}.nlw-card details>summary::-webkit-details-marker{display:none}.nlw-card details[open]>summary{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--rule)}
+/* a jutsu scroll: rolled up when closed, paper hanging between two rolls when open */
+.nlw-scroll-j{padding:0 10px;filter:drop-shadow(0 2px 2px rgba(60,38,12,.4))}
+.nlw .nlw-scroll-j__top{position:relative;min-height:50px;margin:0;padding:5px 10px 5px 9px;list-style:none;border:1px solid #7a5a2a;border-radius:4px;
+  background:linear-gradient(90deg,transparent 12px,rgba(140,29,22,.92) 12px 31px,transparent 31px),linear-gradient(180deg,#a8854a,#ead9a8 13%,#fbf4df 32%,#f6ebca 62%,#dcc48c 86%,#94713a)}
+summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-details-marker{display:none}summary.nlw-scroll-j__top:hover{filter:brightness(1.05)}
+.nlw-scroll-j__top::before,.nlw-scroll-j__top::after,.nlw-scroll-j__paper::before,.nlw-scroll-j__paper::after{content:"";position:absolute;width:10px;background:linear-gradient(180deg,#4d1b12,#c23a2c 38%,#8c1d16 62%,#3a120b)}
+.nlw-scroll-j__top::before,.nlw-scroll-j__top::after{top:9px;bottom:9px}
+.nlw-scroll-j__top::before,.nlw-scroll-j__paper::before{right:100%;border-radius:4px 0 0 4px;box-shadow:inset -3px 0 0 #d6b25e}
+.nlw-scroll-j__top::after,.nlw-scroll-j__paper::after{left:100%;border-radius:0 4px 4px 0;box-shadow:inset 3px 0 0 #d6b25e}
+.nlw-scroll-j__top .nlw-rank{position:relative;box-shadow:0 0 0 2px #d6b25e}
+/* the paper's border is the lower roll, with its own knobs */
+.nlw-scroll-j__paper{position:relative;margin:0 6px;padding-bottom:16px;background:linear-gradient(180deg,#94713a,#f6ebca 30%,#fbf4df 48%,#dcc48c 80%,#94713a) bottom/100% 16px no-repeat,linear-gradient(90deg,#e2cfa0,transparent 9px calc(100% - 9px),#e2cfa0),linear-gradient(180deg,rgba(96,65,24,.45),transparent 10px),var(--paper)}
+.nlw-scroll-j__paper::before,.nlw-scroll-j__paper::after{bottom:2px;height:12px}
+.nlw-scroll-j__paper>*{overflow:hidden;padding:12px 13px}
 .nlw-card__t{flex:1;min-width:0}.nlw-card__t b,.nlw-card__t small{display:block}.nlw-card__t small{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}.nlw-card__h>.nlw-good,.nlw-card__h>.nlw-warn,.nlw-card__h>.nlw-bad{flex:none;font-size:12.5px}
 .nlw-sort{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:-2px 0 10px;color:var(--ink-2);font-size:12.5px}.nlw-sort label{display:flex;align-items:center;gap:6px}.nlw .nlw-sort select{width:auto;min-height:28px}
 .nlw-card__h{display:flex;align-items:center;gap:7px;margin-bottom:6px}.nlw-card__h b{min-width:0;overflow-wrap:anywhere;font-size:14.5px;line-height:1.25}
@@ -169,7 +182,7 @@ export const STYLES = `
 .nlw-flow{display:flex;height:12px;border:1px solid #8a6a34;border-radius:3px;overflow:hidden;background:repeating-linear-gradient(135deg,#c98a6a 0 4px,#e2b79a 4px 8px)}
 .nlw-flow i{background:linear-gradient(180deg,#8eeeff,#148ec9);border-right:2px solid var(--paper)}
 .nlw-cast__n{display:flex;justify-content:space-between;gap:8px;font-weight:700}.nlw-cast .nlw-dim{font-size:12px;line-height:1.35}
-.nlw-state{margin-top:6px}.nlw-card .nlw-row{margin-top:2px;font-size:12.5px}
+.nlw-state{margin-top:6px}.nlw-scroll-j .nlw-row{margin-top:2px;font-size:12.5px}
 .nlw-study{display:flex;align-items:center;gap:10px;margin:6px 0}.nlw-study .nlw-cells{flex:1}
 .nlw-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 
@@ -213,7 +226,7 @@ export const STYLES = `
 
 /* forms */
 .nlw-form{display:grid;gap:9px;margin:2px 0 10px;padding:10px 12px;border:1.5px solid #9e7a38;border-radius:4px;background:var(--paper)}.nlw-form>b{color:var(--red);font-size:14.5px}
-.nlw-card .nlw-form{padding:0;border:0}
+.nlw-scroll-j .nlw-form{margin:0;border:0;background:none}
 .nlw-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nlw-fields label{display:grid;gap:2px;min-width:0;color:var(--ink-2);font-size:12px;font-weight:700}.nlw-fields .wide{grid-column:1/-1}
 .nlw input:not([type=checkbox]),.nlw select,.nlw textarea{width:100%;min-height:30px;padding:4px 8px;border:1px solid #8a6a34;border-radius:3px;background:#fffaf0;color:var(--ink);font:13px Georgia,serif}
 .nlw ::placeholder{color:#7a6240;opacity:1}

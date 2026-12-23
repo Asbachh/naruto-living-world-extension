@@ -277,7 +277,18 @@ export function setup(ctx: SpindleFrontendContext) {
     shell.querySelector<SVGGElement>(`.part[data-part="${part}"]`)?.focus({ preventScroll: true });
   }
 
+  /** Let the paper down when a player opens a scroll; repaints leave open ones alone. */
+  function unroll(scroll: HTMLDetailsElement): void {
+    requestAnimationFrame(() => {
+      const paper = scroll.querySelector<HTMLElement>(".nlw-scroll-j__paper>*");
+      if (!scroll.open || !paper || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      paper.animate([{ height: "0px", paddingTop: "0px", paddingBottom: "0px" }, { height: `${paper.offsetHeight}px` }], { duration: 240, easing: "ease-out" });
+    });
+  }
+
   const onClick = (e: Event) => {
+    const scroll = (e.target as HTMLElement).closest("summary.nlw-scroll-j__top")?.parentElement as HTMLDetailsElement | undefined;
+    if (scroll) return void (scroll.open || unroll(scroll));
     const part = (e.target as HTMLElement).closest<SVGGElement>("[data-part]");
     if (part) return pickPart(part.dataset.part as Region);
     const spot = (e.target as HTMLElement).closest<SVGGElement>("[data-place]");
