@@ -37,7 +37,7 @@ for (const layer of ["world", ...VILLAGES] as const) {
       }
     }
     expect(unnamed).toEqual([]);
-  });
+  }, 20_000); // draws and zooms every place on the map, near Bun's 5 s default
 }
 
 /** Each written name and where it sits. Small sites are hidden by the styles when the world is zoomed out. */

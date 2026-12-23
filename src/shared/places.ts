@@ -70,7 +70,7 @@ export const PLACES: Record<Layer, Place[]> = {
       ["Hokage Monument", 725, 150, "Hokage Rock|Hokage Faces|Stone Faces"], ["Konoha Hot Springs", 528, 265, "Hot Springs|Onsen|Bathhouse"], ["Chūnin Exam Stadium", 542, 413, "Chūnin Exam Finals Stadium|Circular Arena|Battle Arena"], ["Market Square II", 743, 716, "Market District|Commercial District|Marketplace|Market|Central Crossroads"],
       ["Yamanaka Flowers", 903, 1065, "Yamanaka Flower Shop"], ["Konoha Library", 479, 369, "Museum|Library"], ["Konoha Archive Library", 790, 172, "Archive Library"], ["Kaguraoka Zoo", 414, 336], ["Fire Plaza", 725, 268, "Market Square I"], ["Research Facility", 785, 342], ["Jōnin Standby Station", 612, 290, "Jōnin Station", true], ["Dango Shop", 637, 941], ["Konoha Cemetery", 490, 1060, "Cemetery|Memorial Cemetery"], ["Intelligence Division", 721, 330, "Interrogation Division|Chobu"],
       ["Police Headquarters", 720, 378, "Security HQ|Police HQ|Military Police|Police Force"], ["Higurashi Weaponry", 757, 660, "Weapon Shop"], ["Konoha Travel Supplies", 742, 1130], ["Naka River", 1040, 690], ["Southwest Lake Park", 600, 850, "Lake Park"], ["Eastern River Park", 1158, 573],
-      ["Training Ground 3", 1325, 335, "Bell Test Field|Memorial Stone", true], ["Training Ground 7", 1330, 455, "Three Logs", true], ["Forest of Death", 1300, 110, "Training Ground 44|44th Training", true], ["Nara Clan Forest", 1225, 1085, "Nara Forest", true],
+      ["Training Ground 3", 1325, 335, "Bell Test Field|Memorial Stone|Three Logs", true], ["Training Ground 7", 1330, 455, "", true], ["Forest of Death", 1300, 110, "Training Ground 44|44th Training", true], ["Nara Clan Forest", 1225, 1085, "Nara Forest", true],
     ]),
   ],
   suna: [
