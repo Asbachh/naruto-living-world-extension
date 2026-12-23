@@ -19,14 +19,14 @@ export const BEASTS: Record<number, BeastArt> = {
   6: { name: "Six-Tails", tail: "slug", color: "#a59fcd", dark: "#443e6b", tip: "#e4e1f8" },
   7: { name: "Seven-Tails", tail: "wing", color: "#a85208", dark: "#4d4a12", tip: "#a9cf6a" },
   8: { name: "Eight-Tails", tail: "tentacle", color: "#9a7080", dark: "#3b222d", tip: "#dcc3ca" },
-  9: { name: "Nine-Tails", tail: "fur", color: "#e2741d", dark: "#7a2a08", tip: "#ffb45a" },
+  9: { name: "Nine-Tails", tail: "fur", color: "#ea7a1e", dark: "#a33410", tip: "#f7a04a" },
   10: { name: "Ten-Tails", tail: "leaf", color: "#a89a86", dark: "#5a4e43", tip: "#c9bba6", glow: "#b3323c" },
 };
 
 /** One tail along a bending line: `a` is its angle from straight up, `bend` how far it turns on the way. */
-function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt, id: string, wave: number): string {
+function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt, id: string, wave: number, fat = 1): string {
   const N = kind === "tentacle" || kind === "fur" ? 34 : 22;
-  const wide = { fur: 13, sand: 44, flame: 15, shrimp: 13, spike: 14, silk: 12, slug: 17, wing: 40, tentacle: 19, leaf: 16 }[kind];
+  const wide = { fur: 13, sand: 44, flame: 15, shrimp: 13, spike: 14, silk: 12, slug: 17, wing: 40, tentacle: 19, leaf: 16 }[kind] * fat;
   const width = (t: number) => {
     if (kind === "fur") return wide * (0.4 + 0.6 * Math.sin((Math.PI / 2) * Math.min(1, t / 0.6))) * (t > 0.6 ? 1 - ((t - 0.6) / 0.4) ** 1.8 : 1);
     if (kind === "leaf") return wide * (0.55 + 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.150))) * (1 - t ** 3.500);
@@ -56,7 +56,7 @@ function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt,
   const strand = (share: number, from: number, to: number) => `M${line(C.slice(from, to).map((_, i) => side(i + from, Math.sign(share), Math.abs(share))))}`;
   const steps = (from: number, step: number, to = N) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
   const more = {
-    fur: `${path(`${strand(-0.05, 4, N)}L${line([...R.slice(4)].reverse())}z`, b.dark, ` opacity=".75"`)}${ink(steps(5, 2, N - 6).map((i, j) => { const k = [-0.7, 0.15, -0.35, 0.7][j % 4]!, e = k + 0.18; return `M${at(side(i, Math.sign(k), Math.abs(k)))}Q${at(side(i + 2, Math.sign(k), Math.abs(k)))} ${at(side(i + 4, Math.sign(e), Math.abs(e)))}`; }).join(""), "#1a0602", 1.100, ` opacity=".5"`)}${ink(strand(-0.92, 6, N - 1), b.tip, 1.3, ` opacity=".6"`)}${ink(strand(0.45, 8, N - 4), "#1a0602", 1, ` opacity=".6"`)}`,
+    fur: `${path(`${strand(-0.05, 4, N)}L${line([...R.slice(4)].reverse())}z`, b.dark, ` opacity=".75"`)}${ink(steps(8, 5, N - 6).flatMap((i, j) => [0, 1, 2].map((m) => [i + m, (j % 2 ? 0.5 : -0.75) + m * 0.16] as const)).map(([i, k]) => { const e = k + 0.14; return `M${at(side(i, Math.sign(k), Math.abs(k)))}Q${at(side(i + 2, Math.sign(k), Math.abs(k)))} ${at(side(i + 4, Math.sign(e), Math.abs(e)))}`; }).join(""), "#1a0602", 1.100, ` opacity=".5"`)}${ink(strand(-0.92, 6, N - 1), b.tip, 1.3, ` opacity=".6"`)}${ink(strand(0.45, 8, N - 4), "#1a0602", 1, ` opacity=".6"`)}`,
     silk: `${path(`M${at(L[16]!)}L${at(C[18]!)}L${at(R[16]!)}L${line(R.slice(17))}L${line([...L.slice(17)].reverse())}z`, b.tip)}${ink([-0.7, -0.4, -0.12, 0.35, 0.65].map((k, i) => strand(k, 3 + i, 14 + (i % 3))).join(""), b.dark, 0.9, ` opacity=".65"`)}${ink(strand(-0.86, 4, 18), "#fff", 1.300, ` opacity=".6"`)}${ink(strand(0.5, 17, 21), "#5c3a18", 1, ` opacity=".7"`)}`,
     flame: `${ink(strand(-0.8, 2, 20), b.tip, 1.8, ` opacity=".85"`)}${ink(strand(-0.1, 4, 19), "#e4faff", 1, ` opacity=".5"`)}${steps(3, 3, 19).map((i) => { const w = width(i / N), [px, py] = side(i, i % 2 ? 1 : -1, 0.15), h = (C[i]![2]! * 180) / Math.PI; return `<path transform="translate(${n1(px!)} ${n1(py!)}) rotate(${n1(h)}) scale(${(w / 24).toFixed(2)})" d="M-2 26C-16 18-18-6-2-14 12-20 22-6 14 4 8 10-2 6 0-2 6 4 10-2 6-6 0-10-10-4-8 8-7 16-2 20 4 24z" fill="#04060f"/>`; }).join("")}`,
     slug: `${ink(strand(-0.62, 3, 20), b.tip, 2.4, ` opacity=".7"`)}${ink(strand(-0.3, 8, 17), b.tip, 1.2, ` opacity=".5"`)}${ink(steps(5, 4, 20).map((i) => `M${at(side(i, 1, 0.2))}Q${at(side(i + 1, 1, 0.6))} ${at(side(i, 1, 0.9))}`).join(""), b.dark, 1.2)}${steps(6, 5, 21).map((i) => { const [px, py] = side(i, a < 0 ? -1 : 1, 0.95); return path(`M${n1(px! - 3)} ${n1(py!)}v7q3 7 6 0v-8z`, b.color, ` stroke="${b.dark}" stroke-width=".8"`); }).join("")}`,
@@ -92,6 +92,9 @@ const SHAPE: Record<TailKind, Fan> = {
   fur: { x: 170, y: 128, dx: 46, spread: 80, bend: (s) => (s || 0.2) * (Math.round(Math.abs(s) * 4) % 2 ? 85 : -60), wave: 14, len: 200 },
 };
 
+/** Kurama's tails sweep and curl one by one, left to right: angle from straight up, turn on the way, length, wave. */
+const NINE_TAILS: Array<[number, number, number, number]> = [[-124, -60, 205, 0], [-112, 100, 225, 8], [-82, -84, 205, 0], [-50, -96, 200, 0], [-10, 70, 160, 0], [42, 104, 190, 0], [78, 88, 190, 0], [106, -100, 200, 8], [124, 50, 190, 0]];
+
 /** Repaints a drawing in tones of one colour and keeps its shading. */
 function dye(id: string, hex: string): string {
   const { light, mid, deep } = toned(hex);
@@ -110,7 +113,8 @@ export function beastArt(n: number, pool: { now: number; max: number } | null, o
   const per = pool ? pool.max / Math.max(1, n) : 1;
   const is = (...list: number[]) => !own && list.includes(n);
   const sand = art.tail === "sand" && n > 1; // the One-Tail's single tail curls to one side
-  const form: Fan = sand ? { ...SHAPE.sand, x: 170, dx: 50, tilt: 0, spread: 64, bend: (s) => (s || 0.3) * -70, len: 190 } : is(9) && art.tail === "fur" ? { ...SHAPE.fur, x: 214, y: 104, len: 212 } : SHAPE[art.tail]; // Kurama is seen from the front left, tails behind
+  const form: Fan = sand ? { ...SHAPE.sand, x: 170, dx: 50, tilt: 0, spread: 64, bend: (s) => (s || 0.3) * -70, len: 190 } : SHAPE[art.tail];
+  const swirl = is(9) && art.tail === "fur" ? NINE_TAILS : null;
   const order = [...Array(n).keys()].sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
   const gid = own ? "nlw-tx" : `nlw-t${n}`;
   const tails = Array.from({ length: n }, (_, i) => {
@@ -119,6 +123,8 @@ export function beastArt(n: number, pool: { now: number; max: number } | null, o
     const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
     const last = is(7) && art.tail === "wing" && s === 0; // the beetle's one true tail
     const a = (form.tilt ?? 0) + s * form.spread;
+    const own9 = swirl?.[i];
+    if (own9) return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(184 54)" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${tail("fur", own9[0], own9[1], own9[2], art, gid, own9[3], 1.350)}</g>` };
     return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + (art.tail === "leaf" ? 44 : 16) * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
   const roll = dice(n);
@@ -126,9 +132,9 @@ export function beastArt(n: number, pool: { now: number; max: number } | null, o
   const at = `translate(170 122) scale(.98)`;
   const cage = pool ? "" : is(9)
     ? `<g class="cage">${[20, 63, 106, 149, 191, 234, 277, 320].map((x) => `<rect x="${x - 4}" y="0" width="8" height="206"/><rect x="${x - 2.5}" y="0" width="1.600" height="206" class="hi"/>`).join("")}<rect x="0" y="22" width="340" height="7"/><rect x="0" y="178" width="340" height="7"/></g>` : "";
-  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${art.tail === "wing" ? 270 : 168}"`, `0 ${is(5) && !hide ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
-    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, `${is(9) ? ".74" : ".58"} #050303 0`, `1 #050303 ${is(9) ? ".45" : ".8"}`)}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", `1 #000 ${is(9) ? ".4" : ".8"}`)}${hide ? dye("nlw-dye", hide.mid) : ""}${look.eyes ? dye("nlw-gaze", look.eyes) : ""}</defs>
+  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}${is(9) ? ";--lum:1" : ""}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${art.tail === "wing" ? 270 : 168}"`, `0 ${hide ? "#0a0504" : is(5) ? "#4c607e" : is(9) ? "#8a2a0c" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
+    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, `${is(9) ? ".9" : ".58"} #050303 0`, `1 #050303 ${is(9) ? ".45" : ".8"}`)}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", `1 #000 ${is(9) ? ".4" : ".8"}`)}${hide ? dye("nlw-dye", hide.mid) : ""}${look.eyes ? dye("nlw-gaze", look.eyes) : ""}</defs>
     <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
     <g class="torso" transform="translate(170 140)"><g${coat}>${body.torso}</g></g><g class="hd" transform="${at}"><g${coat}>${body.head}</g></g>${own || is(3, 7, 9, 10) ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
-    <g class="eyes" transform="${at}"><g${gaze}>${body.eyes}</g></g>${body.front ? `<g class="front" transform="translate(170 140)"><g${is(2) ? coat : ""}>${body.front}</g></g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
+    <g class="eyes" transform="${at}"><g${gaze}>${body.eyes}</g></g>${body.front ? `<g class="front" transform="translate(170 140)"><g${is(2) ? coat : ""}>${body.front}</g></g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 52 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
 }

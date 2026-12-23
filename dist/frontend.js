@@ -121,7 +121,7 @@ var STYLES = `
 .nlw .locked select{border-style:dashed;background:#e9dcbb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7zm2 0h4V5a2 2 0 0 0-4 0z' fill='%2364441d'/%3E%3C/svg%3E") no-repeat right 7px center/13px;color:#64441d;opacity:1;appearance:none;padding-right:24px;text-overflow:ellipsis}
 .nlw-hues{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.nlw-hue{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px}.nlw-hue label{display:flex;align-items:center;gap:7px}.nlw .nlw-hue input[type=color]{flex:none;width:36px;height:28px;min-height:0;padding:2px;cursor:pointer}
 .nlw-pips{display:flex;flex:1;gap:3px}.nlw-pips i{flex:1;max-width:34px;height:9px;border:1px solid #8a7846;border-radius:2px;background:#0a0d10}.nlw-pips i.on{border-color:#ff9d8c;background:#d5301f}
-.nlw-art .halo{fill:var(--glow);opacity:.34;filter:blur(20px)}.nlw-beast{background:#0a0605}.nlw-beast .hd{filter:brightness(.74) contrast(1.12) drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 55%,transparent))}.nlw-beast .eyes{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 60%,#ff6a30))}.nlw-beast .mist{filter:blur(5px)}.nlw-beast .embers{fill:color-mix(in srgb,var(--glow) 60%,#ffd9a0)}
+.nlw-art .halo{fill:var(--glow);opacity:.34;filter:blur(20px)}.nlw-beast{background:#0a0605}.nlw-beast .hd{filter:brightness(var(--lum,.74)) contrast(1.12) drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 55%,transparent))}.nlw-beast .eyes{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 60%,#ff6a30))}.nlw-beast .mist{filter:blur(5px)}.nlw-beast .embers{fill:color-mix(in srgb,var(--glow) 60%,#ffd9a0)}
 .nlw-eyes .cast{opacity:.34;filter:blur(9px)}.nlw-eyes .lit{filter:drop-shadow(0 0 3px var(--lit,rgba(255,90,60,.55)))}.nlw-eyes.dim .look{filter:blur(1.6px) saturate(.4)}
 .nlw-beast.asleep .hd,.nlw-beast.asleep .torso{filter:brightness(.3) saturate(.6)}.nlw-beast.asleep .halo{opacity:.16}.nlw-beast.asleep .embers,.nlw-beast.asleep .front{opacity:.2}.nlw-beast.asleep .eyes{opacity:.8}.nlw-beast .cage{fill:#2e230f}.nlw-beast .cage .hi{fill:#7d6630}
 .nlw-gates .aura,.nlw-body .aura{fill:var(--glow);stroke:var(--glow);stroke-width:11;stroke-linejoin:round;opacity:.6;filter:blur(5px)}
@@ -2172,9 +2172,9 @@ var CHOMEI = {
   front: `${ink(specks(71, 110, (r) => [(r() - 0.5) * 330, -130 + r() * 190]), "#ffdf8a", 1.3, ` opacity=".6"`)}<g class="mist">${path("M-210 66C-120 54-80 66-40 62 0 58 40 66 80 60 120 56 150 66 210 58V100H-210z", "#7d8a2c", ` opacity=".45"`)}</g>`
 };
 var INK2 = "#0d0709";
-var TURNED = `<g transform="translate(-120 -110) scale(.28)">`;
+var TURNED = `<g transform="translate(-51.700 -68.600) scale(.13)">`;
 var BITE = [[[226, 585], [262, 565], [302, 538], [338, 510], [364, 492], [382, 489]], [[229, 599], [268, 576], [308, 549], [345, 521], [369, 505], [385, 502]]];
-var BROW2 = "M252 362C272 384 328 368 372 325 412 288 456 242 502 194 552 136 600 62 634-32";
+var BROW2 = "M252 362C272 384 328 368 372 325 412 288 456 242 502 194 590 70 680-160 760-330";
 function tufts(seed, count, at) {
   const r = dice(seed);
   return Array.from({ length: count }, () => {
@@ -2183,62 +2183,37 @@ function tufts(seed, count, at) {
     return `M${n1(x)} ${n1(y)}Q${mid(2.2)} ${n1(x + c * len)} ${n1(y + d * len)}Q${mid(-0.6)} ${n1(x)} ${n1(y)}z`;
   }).join("");
 }
-var finger = ([a, k, e], fur, dark) => {
-  const unit = (p, q) => {
-    const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-    return [(q[0] - p[0]) / d, (q[1] - p[1]) / d];
-  };
-  const u = unit(a, k), v = unit(k, e), off = (p, d, w, ahead = 0) => `${n1(p[0] - d[1] * w + d[0] * ahead)} ${n1(p[1] + d[0] * w + d[1] * ahead)}`;
-  const body = `M${off(a, u, 5.5)}L${off(k, u, 5.2)} ${off(e, v, 3)} ${off(e, v, -3)} ${off(k, u, -5.2)} ${off(a, u, -5.5)}z`;
-  return `${path(`M${off(e, v, 3.2, -2)}Q${off(e, v, 3.4, 6)} ${off(e, v, 0.5, 13)}Q${off(e, v, -3, 7)} ${off(e, v, -3.2, -2)}z`, "#e2d7c2", ` stroke="${INK2}" stroke-width=".9" stroke-linejoin="round"`)}${ink(`M${off(e, v, 1.4, 1)}L${off(e, v, 0.6, 9)}`, "#8a7a62", 1.3)}
-    ${path(body, dark, ` stroke="${INK2}" stroke-width="1.300" stroke-linejoin="round"`)}${path(`M${off(a, u, -4.6)}L${off(k, u, -4.3)} ${off(e, v, -2.2)} ${off(e, v, 0.6)} ${off(k, u, 1.4)} ${off(a, u, 1)}z`, fur)}${ink(`M${off(k, v, 3.6, 1)}L${off(k, v, -3.6, 1)}`, dark, 1.1)}`;
-};
-var foreleg = ([light, mid, shade], seed) => `${path("M130 70C100 58 66 64 46 77L22 88 27 92 14 96 24 100 15 107C30 111 44 116 56 122 72 132 96 142 130 144z", light)}${path("M15 107C30 111 44 116 56 122 72 132 96 142 130 144L130 122C96 126 66 112 46 101 38 98 30 99 24 100z", shade)}
-  ${path("M18 99C16 120 24 142 33 163L59 160C55 144 54 130 57 117L42 101z", mid)}${path("M42 101L57 117C54 130 55 144 59 160L49 161.500C45 142 41 122 37 101z", shade)}${path("M23 104C22 120 27 138 34 154 33 138 30 120 30 104z", light, ` opacity=".7"`)}
-  ${[[[40, 168], [25, 172], [15, 182]], [[45, 173], [35, 179], [30, 187]], [[54, 174], [51, 182], [50, 189]], [[61, 171], [69, 177], [71, 185]]].map((f) => finger(f, mid, shade)).join("")}${path("M32 160L59 158C67 163 70 171 68 178 58 183 46 183 38 178 31 173 29 166 32 160z", mid)}${path("M50 159L59 158C67 163 70 171 68 178 64 180 60 181 56 181.500 58 174 56 166 50 159z", shade)}
-  ${ink("M130 70C100 58 66 64 46 77L22 88 27 92 14 96 24 100 15 107M18 104C17 122 25 143 32 161M57 117C54 130 55 144 59 158M57 122C72 132 96 142 130 144", INK2, 1.3)}${ink("M40 166C40 172 38 176 35 179M49 166C50 172 49 178 47 182M58 164C61 169 62 174 61 179", INK2, 1, ` opacity=".7"`)}${ink("M84 70C74 82 74 98 86 112M34 88C40 85 47 84 53 85M28 112C30 126 34 138 40 150", shade, 1.5)}
-  ${path(tufts(seed, 15, (r) => {
-  const u = r();
-  return [40 + u * 54, 84 - u * 12 + r() * 20, 158 - r() * 14, 9 + r() * 8];
-}), shade, ` opacity=".85"`)}${path(tufts(seed + 1, 9, (r) => [28 + r() * 8, 108 + r() * 32, 78 + r() * 12, 8 + r() * 7]), shade, ` opacity=".8"`)}`;
-var RIDGE = Array.from({ length: 21 }, (_, i) => {
-  const a = Math.PI * (1.12 + i * 0.047);
-  return [256 + 80 * Math.cos(a), 116 + 82 * Math.sin(a)];
-});
-var SHAG = (() => {
-  const r = dice(80);
-  return `M${Array.from({ length: 34 }, (_, i) => {
-    const at = Math.max(0, i + (r() - 0.5) * 0.7) / 34, [x, y] = along(RIDGE, at), [bx, by] = along(RIDGE, Math.min(1, at + 0.045)), h = 0.8 + r() ** 2 * 5.5, a = Math.atan2(by - 116, bx - 256) + 0.09;
-    return `${n1(x)} ${n1(y)}L${n1(bx + Math.cos(a) * h)} ${n1(by + Math.sin(a) * h)}`;
-  }).join("L")}`;
-})();
+var digit = (d, claw, fill) => `${path(`M${claw}z`, "#ece2d0", ` stroke="${INK2}" stroke-width="3" stroke-linejoin="round"`)}${path(`M${d}z`, fill, ` stroke="${INK2}" stroke-width="3" stroke-linejoin="round"`)}`;
+var PELT = "url(#nlw-fox-b)";
+var DEEP = "#9c2c0c";
+var LINED = ` stroke="${INK2}" stroke-width="3.500" stroke-linejoin="round"`;
 var KURAMA = {
-  torso: `<defs>${linear("nlw-fox-b", `gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="150"`, "0 #ea8a22", ".5 #c25a0f", "1 #7a2407")}</defs><g transform="translate(-170 -140)"><ellipse cx="172" cy="190" rx="166" ry="13" fill="#3a1206" opacity=".75"/>
-    ${path("M292 78C318 78 338 96 337 120 336 138 324 148 314 154L322 176 302 179 290 154C276 140 276 100 292 78z", "#a5400c")}${path("M337 120C336 138 324 148 314 154L322 176 312 177.500 302 152C318 146 330 134 337 120z", "#5a1a06")}${[[[308, 173], [301, 177], [295, 183]], [[313, 174], [311, 180], [310, 186]], [[318, 173], [325, 177], [329, 183]]].map((f) => finger(f, "#a5400c", "#5a1a06")).join("")}
-    ${path(`${SHAG}L334 120C330 130 322 137 308 140 286 134 262 144 232 154L150 156 120 110z`, "url(#nlw-fox-b)")}${path("M232 154C262 144 286 134 308 140 322 136 332 126 335 108 322 118 304 118 284 118 258 120 238 130 220 156z", "#6d1f06")}${path("M194 78C206 54 230 38 256 37 288 38 316 58 330 90 312 66 288 54 262 54 236 55 212 68 192 98z", "#ffb04a", ` opacity=".4"`)}
-    ${ink(`${SHAG}L334 120C330 130 322 137 308 140`, INK2, 1.3)}${path(tufts(81, 34, (r) => {
-    const u = r(), [x, y] = along(RIDGE, 0.05 + u * 0.88);
-    return [x - 3, y + 4 + r() * 5, -30 + u * 108, 9 + r() * 7];
-  }), "#8a2c08", ` opacity=".8"`)}
-    ${path(tufts(83, 46, (r) => {
-    const x = 214 + r() * 104;
-    return [x, 58 + r() * 66, 10 + (x - 214) * 0.62, 10 + r() * 10];
-  }), "#6d1f06", ` opacity=".7"`)}${path(tufts(84, 20, (r) => {
-    const x = 220 + r() * 90;
-    return [x, 52 + r() * 40, 8 + (x - 214) * 0.62, 9 + r() * 9];
-  }), "#ffb866", ` opacity=".5"`)}
-    ${ink("M290 80C278 96 276 118 284 134M304 86C322 92 330 104 329 118M244 74C254 86 258 102 254 118M258 70C268 82 272 98 268 114", "#5a1a06", 1.7, ` opacity=".85"`)}
-    <g transform="matrix(-1 0 0 1 296 0)">${foreleg(["#c4500e", "#a83c0a", "#5e1805"], 85)}</g>${foreleg(["#e8851f", "#cc6412", "#7d2607"], 87)}</g>`,
-  head: `<defs>${linear("nlw-fox-h", `gradientUnits="userSpaceOnUse" x1="120" y1="40" x2="330" y2="600"`, "0 #d86a12", ".4 #f08c1e", "1 #d4620f")}${linear("nlw-fox-e", `gradientUnits="userSpaceOnUse" x1="560" y1="-60" x2="330" y2="260"`, "0 #a8400a", ".6 #e27a18", "1 #f08c1e")}${linear("nlw-fox-r", `gradientUnits="userSpaceOnUse" x1="230" y1="500" x2="560" y2="340"`, "0 #d63a0a", ".5 #b52306", "1 #5e0f03")}${linear("nlw-fox-t", `gradientUnits="userSpaceOnUse" x1="215" y1="0" x2="390" y2="0"`, "0 #d9d2c6", ".4 #8f8a84", "1 #57504c")}</defs>
+  torso: `<defs>${linear("nlw-fox-b", `gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="800"`, "0 #f08a1e", ".5 #e87a14", "1 #d6660e")}</defs><g transform="matrix(-.3 0 0 .3 101 -186)">
+    ${path("M556 506L588 490 614 498 624 516 606 528 582 522 566 534z", "#7a1f08", LINED)}${[["566 512 562 530 568 540 578 536 578 518", "567 539 579 535 577 551"], ["590 512 592 528 600 536 609 530 604 510", "599 536 610 529 611 546"], ["606 502 612 516 620 526 628 518 620 500", "619 526 629 517 634 534"]].map(([d, c]) => digit(d, c, "#7a1f08")).join("")}
+    ${path("M146 484C150 500 140 520 124 536L92 546 62 552 50 566 72 572 100 566 122 574 142 562 162 534 184 498z", PELT, LINED)}${path("M184 498L162 534 142 562 130 574 122 568 144 540 158 512 160 498z", DEEP)}${[["64 546 36 560 30 571 40 577 68 566", "31 570 41 578 15 583"], ["86 554 58 570 50 583 61 589 92 570", "50 582 62 590 32 597"], ["108 558 86 572 76 585 88 592 114 572", "76 584 89 593 60 602"], ["142 552 132 568 127 581 140 579 154 558", "126 579 141 578 116 594"]].map(([d, c]) => digit(d, c, "#d86d17")).join("")}
+    ${path("M238 304C200 334 168 392 150 440 142 466 144 490 160 499 192 498 216 464 230 430 246 396 246 346 238 304z", PELT, LINED)}${path("M238 340C240 380 232 410 218 438 204 464 184 486 160 499 194 498 216 464 230 430 246 396 246 350 238 340z", DEEP)}
+    ${path("M232 314C246 284 272 264 304 263 346 265 376 290 402 306 454 308 502 346 524 396L500 440 458 480C420 470 340 470 300 482L262 440z", PELT, LINED)}${path("M286 446C340 424 420 440 470 408L524 396 500 440 458 480C420 470 340 470 300 482z", DEEP)}${path("M402 306C426 330 442 362 446 402L462 404C462 366 446 330 424 308z", DEEP, ` opacity=".85"`)}
+    ${ink("M330 290C326 320 330 350 340 380M372 300C380 330 380 356 374 380M296 284C288 300 286 316 288 330M470 330C490 346 502 366 506 388", "#8a2a0a", 4, ` opacity=".7"`)}
+    ${path("M430 402L520 398 560 395 604 398 614 412 604 416 611 430 602 434 598 460 582 492 562 513 530 508 510 478 498 468 446 484z", PELT, LINED)}${path("M438 448L500 437 546 434 576 423 604 398 614 412 604 416 611 430 602 434 598 460 582 492 562 513 530 508 510 478 498 468 446 484z", DEEP)}
+    ${[["554 584 574 606 577 626 588 622 584 600 576 582", "576 625 589 621 590 643"], ["568 574 588 588 599 611 610 604 602 584 584 570", "598 611 611 603 617 626"], ["528 590 540 612 545 633 557 630 555 608 552 588", "544 632 558 629 556 653"], ["495 588 498 612 506 630 519 623 514 606 524 592", "505 629 520 622 526 643"]].map(([d, c], i) => digit(d, c, i < 2 ? "#b8430f" : "#dd7219")).join("")}${path("M510 498C518 478 540 470 553 479 554 506 538 540 527 566L550 580 584 572 592 586 560 602 530 604 508 612 496 604C489 584 493 560 499 540z", PELT, LINED)}${path("M553 479C554 506 538 540 527 566L550 580 584 572 592 586 560 602 546 600C524 588 514 574 518 556 530 530 540 506 538 474z", DEEP)}
+    ${path("M234 312C226 340 240 380 236 410 226 440 220 470 219 505L214 532 209 548 216 554 209 568 217 574 214 588 228 592 238 604 300 652 354 700 356 722 353 746 372 754 386 744 402 748 424 750 446 744 460 737 480 732 492 718 446 702 420 690 384 648 342 592 300 546 294 540C298 510 298 476 288 446 312 430 332 396 330 356 304 320 262 296 234 312z", PELT, LINED)}
+    ${path("M288 446C298 476 298 510 294 543L264 533C280 512 286 480 288 446z", DEEP)}${path("M209 548L216 554 209 568 217 574 214 588 228 592 238 604 300 652 354 700 362 690 306 638 250 592 226 566z", DEEP)}${path("M330 356C332 396 312 430 288 446 270 440 262 436 254 430 290 420 316 392 330 356z", DEEP, ` opacity=".8"`)}
+    ${[["446 706 470 728 495 743 501 729 492 716 462 704", "494 743 502 728 515 760", "#a83a0e"], ["440 726 468 752 490 779 502 768 482 744 464 720", "489 779 503 767 520 802", "#a83a0e"], ["418 730 430 765 442 793 458 785 448 755 446 728", "441 792 459 784 466 828", "#c9560f"], ["376 732 382 765 379 799 397 800 400 768 404 732", "378 797 398 799 387 842", "#dd7219"], ["354 732 354 760 341 788 358 792 373 765 384 736", "340 786 359 792 341 820", "#e27a1c"]].map(([d, c, f]) => digit(d, c, f)).join("")}${path("M352 696L356 722 352 744 372 750 388 740 404 742 424 744 446 738 462 728 484 724 446 703 420 691 392 684z", PELT)}
+    ${ink("M372 716L370 742M394 712L396 736M418 710L430 736M436 708L456 726", DEEP, 4)}${ink("M236 410C228 436 222 470 220 500M300 560C326 588 350 622 376 656", "#8a2a0a", 3, ` opacity=".6"`)}
+    ${path(tufts(81, 16, (r) => [244 + r() * 60, 420 + r() * 26, 84 + r() * 16, 20 + r() * 14]), DEEP, ` opacity=".75"`)}${path(tufts(82, 18, (r) => [258 + r() * 130, 280 + r() * 60, 62 + r() * 50, 20 + r() * 20]), "#b04a10", ` opacity=".8"`)}${path(tufts(83, 14, (r) => {
+    const u = r();
+    return [232 + u * 110 + r() * 20, 550 + u * 100 + r() * 16, 40 + r() * 14, 22 + r() * 18];
+  }), "#b04a10", ` opacity=".85"`)}${path(tufts(84, 12, (r) => [166 + r() * 50, 380 + r() * 80, 104 + r() * 16, 20 + r() * 16]), "#b04a10", ` opacity=".85"`)}${path(tufts(85, 10, (r) => [470 + r() * 100, 400 + r() * 16, 8 + r() * 10, 20 + r() * 18]), "#b04a10", ` opacity=".85"`)}</g>`,
+  head: `<defs>${linear("nlw-fox-h", `gradientUnits="userSpaceOnUse" x1="120" y1="40" x2="330" y2="600"`, "0 #d86a12", ".4 #f08c1e", "1 #d4620f")}${linear("nlw-fox-e", `gradientUnits="userSpaceOnUse" x1="560" y1="-60" x2="330" y2="260"`, "0 #a8400a", ".6 #e27a18", "1 #f08c1e")}${linear("nlw-fox-r", `gradientUnits="userSpaceOnUse" x1="230" y1="500" x2="560" y2="340"`, "0 #c4380c", ".5 #a02708", "1 #560f04")}${linear("nlw-fox-t", `gradientUnits="userSpaceOnUse" x1="215" y1="0" x2="390" y2="0"`, "0 #d9d2c6", ".4 #8f8a84", "1 #57504c")}</defs>
     ${TURNED}
-      ${path("M320 132L352 104 344 100 392 70 386 64 452 30 540 0 634-32 612 60 560 142 502 196 420 290 330 330 270 240z", "url(#nlw-fox-e)")}${path("M424 82L476 48 540 24 596 0C566 50 520 98 470 134 440 152 404 160 376 160 402 140 428 114 424 82z", "#7a1d06", ` opacity=".8"`)}${ink("M320 132L352 104 344 100 392 70 386 64 452 30 540 0 634-32", INK2, 4)}
-      ${path("M136-36L130 40 146 160 150 300 200 380 330 380 420 290 330 130 362 72 345 60 330 68 316 54 300 62 286 48 270 58 254 46 240 56 222 16 184-20z", "url(#nlw-fox-h)")}${path("M112 184L103 202 109 216 97 230 104 244 91 260 99 274 87 292 98 302 89 320 102 327 95 344 108 352 103 372 111 388 108 440 109 500 114 545 121 574 150 592 200 596 262 566 330 500 380 440 400 380 300 372 190 372 134 300z", "url(#nlw-fox-h)")}
-      ${path("M176-14L214 14 240 56 262 120 276 182 263 218C244 200 226 168 206 112 190 74 178 30 176-14z", "#8f2206")}${path("M200 20L236 70 258 130 270 190 264 206C246 180 232 140 222 100z", "#3a0a03", ` opacity=".7"`)}
+      ${path("M320 132L352 104 344 100 392 70 386 50 470 4 562-102 670-230 760-330 700-195 640-50 570 90 502 196 420 290 330 330 270 240z", "url(#nlw-fox-e)")}${path("M450 62L500 10 580-90 690-240C630-110 560 30 490 124 450 150 408 158 380 158 412 132 446 100 450 62z", "#7a1d06", ` opacity=".8"`)}${ink("M320 132L352 104 344 100 392 70 386 50 470 4 562-102 670-230 760-330", INK2, 5)}
+      ${path("M-90-330L0-80 84 60 146 160 150 300 200 380 330 380 420 290 330 130 362 72 345 60 330 68 316 54 300 62 286 48 270 58 254 46 240 56 180-20 85-134 0-240z", "url(#nlw-fox-h)")}${path("M112 184L103 202 109 216 97 230 104 244 91 260 99 274 87 292 98 302 89 320 102 327 95 344 108 352 103 372 111 388 108 440 109 500 114 545 121 574 150 592 200 596 262 566 330 500 380 440 400 380 300 372 190 372 134 300z", "url(#nlw-fox-h)")}
+      ${path("M30-190L100-96 175-4 240 84 262 130 276 182 263 218C244 200 226 168 206 124 160 44 96-70 30-190z", "#8f2206")}${path("M96-72L170 20 228 96 258 140 270 190 264 206C246 180 232 152 210 120 170 60 130-10 96-72z", "#3a0a03", ` opacity=".7"`)}
       ${path("M218 214L224 238 229 214 237 246 245 240C247 290 243 326 246 350 262 372 262 386 240 394 222 400 204 392 200 378 216 368 212 338 210 306 209 268 212 240 218 214z", "#8f2608")}${path("M222 262L228 300 232 262 236 310 240 356C236 376 222 384 206 380 220 366 218 330 218 300z", "#4a0f04", ` opacity=".7"`)}${path("M338 236L308 260 312 266 288 282 276 292 262 322 286 312 304 288 316 272z", "#9c2c08")}${path("M330 244L300 274 276 304 290 298 310 270z", "#4a0f04", ` opacity=".6"`)}
       ${path("M207 484C226 452 246 420 272 402 310 392 352 394 386 384 408 366 416 334 442 312 480 298 530 280 580 236L560 290 600 288 556 326 596 340 546 360 580 388 524 392 552 428 496 424 508 456 456 450 440 486 414 520 404 494 390 480 372 480 354 487 330 505 290 536 250 562 214 584 197 580 196 546C190 524 194 504 207 484z", "url(#nlw-fox-r)")}
       ${path("M208 484C224 474 250 452 280 432 262 462 236 486 214 526 206 520 202 502 208 484z", "#f0801c", ` opacity=".85"`)}${path("M300 410C340 404 372 402 398 392 380 414 350 430 330 452 326 436 316 420 300 410z", "#e0480e", ` opacity=".6"`)}${path("M112 390C120 440 122 500 122 536L114 545 109 500 108 440z", "#a8380a", ` opacity=".8"`)}${path("M176 418C182 452 178 494 166 530 150 528 138 530 128 534 140 500 150 456 176 418z", "#ffb14a", ` opacity=".45"`)}
       ${path("M140 610L150 622 159 617 167 629 177 622 187 632 197 624 208 630 224 617 264 595 324 550 368 516 382 514 404 530 436 490 414 540 330 584 260 622 214 644 180 646 150 634z", "#8a1f06")}${path("M140 610L150 622 159 617 167 629 177 622 187 632 197 624 208 630 224 617 264 595 324 550 368 516 382 514 392 526 380 540 330 574 270 604 224 622z", "#e0600f")}
-      ${path("M119 572L125 594 135 607 150 615 206 618 220 612 262 589 304 561 344 532 368 516 382 514 392 526 404 530 410 516 404 494 390 480 372 480 354 487 330 505 290 536 249 562 215 582 194 588 150 584z", INK2)}${ink("M412 506C420 512 424 522 424 534M400 470C410 474 418 482 424 492M352 474C362 468 374 466 384 468", INK2, 3)}
+      ${path("M119 572L125 594 135 607 150 615 206 618 220 612 262 589 304 561 344 532 368 516 382 514 392 526 404 530 410 516 404 494 390 480 372 480 354 487 330 505 290 536 249 562 215 582 194 588 150 584z", INK2)}${ink("M412 506C420 512 424 522 424 534M400 470C410 474 418 482 424 492M352 474C362 468 374 466 384 468", INK2, 6.5)}
       ${Array.from({ length: 13 }, (_, i) => {
     const at = (u, k) => {
       const a = along(BITE[0], u), b = along(BITE[1], u);
@@ -2247,20 +2222,20 @@ var KURAMA = {
     const u = i / 13;
     return path(`M${at(u + 0.004, 0)}L${at(u + 0.018, 0.86)} ${at(u + 0.052, 1)} ${at(u + 0.07, 0.02)}z`, "url(#nlw-fox-t)");
   }).join("")}
-      ${path("M127 583L150 591 205 597 222 589 214 604 210 612 150 609 138 602z", "#e9e3d8")}${path("M204 596L213 622 224 588zM128 583L137 608 146 590z", "#fffaf0", ` stroke="${INK2}" stroke-width="2"`)}${ink("M146 591L152 606 160 593 168 608 177 595 185 609 193 597 201 610 205 598", INK2, 2.6)}
-      ${path("M121 552C120 536 132 529 148 535 164 541 182 541 194 543 198 550 197 562 194 571 184 580 164 578 148 574 132 570 122 564 121 552z", INK2)}${path("M130 541C142 536 156 544 172 547 160 552 142 551 130 541z", "#5a4348")}${ink("M150 580C146 584 140 584 134 582", INK2, 3)}
-      ${path("M138-40L108 24 117 208 133 226 134 262 129 290 134 330 145 352 167 378 170 410 163 440 177 415 187 386 184 366 161 330 150 290 146 160 136 60 138-40z", INK2)}
-      ${path("M207 484L216 450 234 412 252 386 246 366 252 362C272 384 328 368 372 325 412 288 456 242 502 194 552 136 600 62 634-32L622 100 562 236C520 276 470 296 440 312 418 334 410 366 386 386 352 394 310 392 272 402 246 420 226 452 207 484z", INK2)}
-      ${path("M604 70C566 146 500 220 436 280 476 266 528 230 562 186z", "#2e2430")}
-      ${ink(BROW2, INK2, 3.5)}${ink("M246 352C240 340 252 326 266 312M163 332C172 352 184 366 200 366 210 364 216 352 214 338M205 400C214 392 226 396 232 404M236 404C240 398 248 394 254 396M196 404C202 410 206 420 206 430M152 462C154 470 153 478 152 484", INK2, 2.6)}
-      ${ink("M136-36L184-20 222 16 240 56M112 184L103 202 109 216 97 230 104 244 91 260 99 274 87 292 98 302 89 320 102 327 95 344 108 352 103 372 111 388 108 440 109 500 114 545 121 574M240 56L254 46 270 58 286 48 300 62 316 54 330 68 345 60 362 72M580 236L560 290 600 288 556 326 596 340 546 360 580 388 524 392 552 428 496 424 508 456 456 450 440 486M141 611L150 622 159 617 167 629 177 622 187 632 197 624 208 630 224 617", INK2, 3)}
+      ${path("M127 583L150 591 205 597 222 589 214 604 210 612 150 609 138 602z", "#e9e3d8")}${path("M204 596L213 622 224 588zM128 583L137 608 146 590z", "#fffaf0", ` stroke="${INK2}" stroke-width="2"`)}${ink("M146 591L152 606 160 593 168 608 177 595 185 609 193 597 201 610 205 598", INK2, 5)}
+      ${path("M121 552C120 536 132 529 148 535 164 541 182 541 194 543 198 550 197 562 194 571 184 580 164 578 148 574 132 570 122 564 121 552z", INK2)}${path("M130 541C142 536 156 544 172 547 160 552 142 551 130 541z", "#5a4348")}${ink("M150 580C146 584 140 584 134 582", INK2, 6.5)}
+      ${path("M-90-330L-52-220 2-86 66 80 117 208 133 226 134 262 129 290 134 330 145 352 167 378 170 410 163 440 177 415 187 386 184 366 161 330 150 290 146 160 102 50 48-70-18-200z", INK2)}
+      ${path("M207 484L216 450 234 412 252 386 246 366 252 362C272 384 328 368 372 325 412 288 456 242 502 194 590 70 680-160 760-330L722-200 672-48 616 110 562 236C520 276 470 296 440 312 418 334 410 366 386 386 352 394 310 392 272 402 246 420 226 452 207 484z", INK2)}
+      ${path("M700-170C645 0 540 180 436 280 490 262 560 190 604 100 645 10 676-80 700-170z", "#2e2430")}
+      ${ink(BROW2, INK2, 6.5)}${ink("M246 352C240 340 252 326 266 312M163 332C172 352 184 366 200 366 210 364 216 352 214 338M205 400C214 392 226 396 232 404M236 404C240 398 248 394 254 396M196 404C202 410 206 420 206 430M152 462C154 470 153 478 152 484", INK2, 5)}
+      ${ink("M-90-330L0-240 85-134 180-20 240 56M112 184L103 202 109 216 97 230 104 244 91 260 99 274 87 292 98 302 89 320 102 327 95 344 108 352 103 372 111 388 108 440 109 500 114 545 121 574M240 56L254 46 270 58 286 48 300 62 316 54 330 68 345 60 362 72M580 236L560 290 600 288 556 326 596 340 546 360 580 388 524 392 552 428 496 424 508 456 456 450 440 486M141 611L150 622 159 617 167 629 177 622 187 632 197 624 208 630 224 617", INK2, 6.5)}
       ${path(tufts(93, 11, (r) => [336 + r() * 56, 176 + r() * 40, 132 + r() * 10, 22 + r() * 18]), "#5a1204")}${path(tufts(94, 12, (r) => [430 + r() * 70, 96 + r() * 60, 128 + r() * 12, 24 + r() * 20]), "#4a0d03")}${path(tufts(95, 16, (r) => {
     const u = r();
     return [418 + u * 90, 330 + r() * 100, -16 + r() * 34, 34 + r() * 34];
   }), "#2a0602", ` opacity=".85"`)}${path(tufts(96, 9, (r) => [430 + r() * 70, 336 + r() * 90, -14 + r() * 30, 30 + r() * 26]), "#f0641a", ` opacity=".7"`)}${path(tufts(97, 12, (r) => [104 + r() * 14, 230 + r() * 130, 78 + r() * 20, 20 + r() * 18]), "#8a2606")}${path(tufts(98, 9, (r) => [176 + r() * 30, 40 + r() * 170, 82 + r() * 14, 24 + r() * 22]), "#a83c0a", ` opacity=".8"`)}
     </g>`,
   eyes: `${TURNED}<clipPath id="nlw-fox-l"><path d="M147 311C151 306 156 308 160 318 166 332 171 346 171 361 160 358 148 342 147 311z"/></clipPath><clipPath id="nlw-fox-i"><path d="M312 379C324 364 340 346 356 335 364 331 372 332 379 333 379 350 370 368 354 377 340 383 324 382 312 379z"/></clipPath>
-    <g clip-path="url(#nlw-fox-l)"><path d="M140 300H180V370H140z" fill="#f4eeea"/><ellipse cx="163" cy="343" rx="11" ry="17" fill="#f0160e"/><ellipse cx="165" cy="343" rx="3" ry="11" fill="#5a0204"/></g><g clip-path="url(#nlw-fox-i)"><path d="M300 320H390V390H300z" fill="#f4eeea"/><circle cx="350" cy="355" r="20" fill="#f0160e"/><circle cx="350" cy="355" r="20" fill="none" stroke="#6d0305" stroke-width="3.500"/><circle cx="350" cy="356" r="11" fill="#ff4326" opacity=".8"/><ellipse cx="350" cy="353" rx="3.600" ry="13" fill="#3a0103"/></g>${ink("M312 379C326 362 342 344 360 333 368 329 374 330 380 331", INK2, 5)}${ink("M147 310C151 304 157 307 161 317 166 331 171 346 172 362", INK2, 4)}</g>`
+    <g clip-path="url(#nlw-fox-l)"><path d="M140 300H180V370H140z" fill="#f4eeea"/><ellipse cx="163" cy="343" rx="11" ry="17" fill="#f0160e"/><ellipse cx="165" cy="343" rx="3" ry="11" fill="#5a0204"/></g><g clip-path="url(#nlw-fox-i)"><path d="M300 320H390V390H300z" fill="#f4eeea"/><circle cx="350" cy="355" r="20" fill="#f0160e"/><circle cx="350" cy="355" r="20" fill="none" stroke="#6d0305" stroke-width="3.500"/><circle cx="350" cy="356" r="11" fill="#ff4326" opacity=".8"/><ellipse cx="350" cy="353" rx="3.600" ry="13" fill="#3a0103"/></g>${ink("M312 379C326 362 342 344 360 333 368 329 374 330 380 331", INK2, 6.5)}${ink("M147 310C151 304 157 307 161 317 166 331 171 346 172 362", INK2, 5)}</g>`
 };
 var HORN = "M31-28C48-44 72-40 78-18 82 2 72 26 58 44 61 22 60 4 48-5L33-4z";
 var STUB = "M31-28C48-44 72-40 78-18 80-8 79 0 77 8L55 7C56 2 53-2 48-5L33-4z";
@@ -2332,12 +2307,12 @@ var BEASTS2 = {
   6: { name: "Six-Tails", tail: "slug", color: "#a59fcd", dark: "#443e6b", tip: "#e4e1f8" },
   7: { name: "Seven-Tails", tail: "wing", color: "#a85208", dark: "#4d4a12", tip: "#a9cf6a" },
   8: { name: "Eight-Tails", tail: "tentacle", color: "#9a7080", dark: "#3b222d", tip: "#dcc3ca" },
-  9: { name: "Nine-Tails", tail: "fur", color: "#e2741d", dark: "#7a2a08", tip: "#ffb45a" },
+  9: { name: "Nine-Tails", tail: "fur", color: "#ea7a1e", dark: "#a33410", tip: "#f7a04a" },
   10: { name: "Ten-Tails", tail: "leaf", color: "#a89a86", dark: "#5a4e43", tip: "#c9bba6", glow: "#b3323c" }
 };
-function tail(kind, a, bend, len, b, id, wave) {
+function tail(kind, a, bend, len, b, id, wave, fat = 1) {
   const N = kind === "tentacle" || kind === "fur" ? 34 : 22;
-  const wide = { fur: 13, sand: 44, flame: 15, shrimp: 13, spike: 14, silk: 12, slug: 17, wing: 40, tentacle: 19, leaf: 16 }[kind];
+  const wide = { fur: 13, sand: 44, flame: 15, shrimp: 13, spike: 14, silk: 12, slug: 17, wing: 40, tentacle: 19, leaf: 16 }[kind] * fat;
   const width = (t) => {
     if (kind === "fur")
       return wide * (0.4 + 0.6 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.6))) * (t > 0.6 ? 1 - ((t - 0.6) / 0.4) ** 1.8 : 1);
@@ -2377,8 +2352,8 @@ function tail(kind, a, bend, len, b, id, wave) {
   const strand = (share, from, to) => `M${line(C.slice(from, to).map((_, i) => side(i + from, Math.sign(share), Math.abs(share))))}`;
   const steps = (from, step, to = N) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
   const more = {
-    fur: `${path(`${strand(-0.05, 4, N)}L${line([...R.slice(4)].reverse())}z`, b.dark, ` opacity=".75"`)}${ink(steps(5, 2, N - 6).map((i, j) => {
-      const k = [-0.7, 0.15, -0.35, 0.7][j % 4], e = k + 0.18;
+    fur: `${path(`${strand(-0.05, 4, N)}L${line([...R.slice(4)].reverse())}z`, b.dark, ` opacity=".75"`)}${ink(steps(8, 5, N - 6).flatMap((i, j) => [0, 1, 2].map((m) => [i + m, (j % 2 ? 0.5 : -0.75) + m * 0.16])).map(([i, k]) => {
+      const e = k + 0.14;
       return `M${at(side(i, Math.sign(k), Math.abs(k)))}Q${at(side(i + 2, Math.sign(k), Math.abs(k)))} ${at(side(i + 4, Math.sign(e), Math.abs(e)))}`;
     }).join(""), "#1a0602", 1.1, ` opacity=".5"`)}${ink(strand(-0.92, 6, N - 1), b.tip, 1.3, ` opacity=".6"`)}${ink(strand(0.45, 8, N - 4), "#1a0602", 1, ` opacity=".6"`)}`,
     silk: `${path(`M${at(L[16])}L${at(C[18])}L${at(R[16])}L${line(R.slice(17))}L${line([...L.slice(17)].reverse())}z`, b.tip)}${ink([-0.7, -0.4, -0.12, 0.35, 0.65].map((k, i) => strand(k, 3 + i, 14 + i % 3)).join(""), b.dark, 0.9, ` opacity=".65"`)}${ink(strand(-0.86, 4, 18), "#fff", 1.3, ` opacity=".6"`)}${ink(strand(0.5, 17, 21), "#5c3a18", 1, ` opacity=".7"`)}`,
@@ -2436,6 +2411,7 @@ var SHAPE = {
   leaf: { x: 170, y: 122, dx: 96, spread: 50, bend: (s) => s * -46, wave: 9, len: 116 },
   fur: { x: 170, y: 128, dx: 46, spread: 80, bend: (s) => (s || 0.2) * (Math.round(Math.abs(s) * 4) % 2 ? 85 : -60), wave: 14, len: 200 }
 };
+var NINE_TAILS = [[-124, -60, 205, 0], [-112, 100, 225, 8], [-82, -84, 205, 0], [-50, -96, 200, 0], [-10, 70, 160, 0], [42, 104, 190, 0], [78, 88, 190, 0], [106, -100, 200, 8], [124, 50, 190, 0]];
 function dye(id, hex) {
   const { light, mid, deep } = toned(hex);
   const at = (i) => ["#060304", deep, mid, light].map((c) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(3)).join(" ");
@@ -2450,7 +2426,8 @@ function beastArt(n, pool, own = "", look = {}) {
   const per = pool ? pool.max / Math.max(1, n) : 1;
   const is = (...list) => !own && list.includes(n);
   const sand = art.tail === "sand" && n > 1;
-  const form = sand ? { ...SHAPE.sand, x: 170, dx: 50, tilt: 0, spread: 64, bend: (s) => (s || 0.3) * -70, len: 190 } : is(9) && art.tail === "fur" ? { ...SHAPE.fur, x: 214, y: 104, len: 212 } : SHAPE[art.tail];
+  const form = sand ? { ...SHAPE.sand, x: 170, dx: 50, tilt: 0, spread: 64, bend: (s) => (s || 0.3) * -70, len: 190 } : SHAPE[art.tail];
+  const swirl = is(9) && art.tail === "fur" ? NINE_TAILS : null;
   const order = [...Array(n).keys()].sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
   const gid = own ? "nlw-tx" : `nlw-t${n}`;
   const tails = Array.from({ length: n }, (_, i) => {
@@ -2458,17 +2435,20 @@ function beastArt(n, pool, own = "", look = {}) {
     const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
     const last = is(7) && art.tail === "wing" && s === 0;
     const a = (form.tilt ?? 0) + s * form.spread;
+    const own9 = swirl?.[i];
+    if (own9)
+      return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(184 54)" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${tail("fur", own9[0], own9[1], own9[2], art, gid, own9[3], 1.35)}</g>` };
     return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + (art.tail === "leaf" ? 44 : 16) * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
   const roll = dice(n);
   const embers = Array.from({ length: 26 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(20 + roll() * 170)}" r="${n1(0.4 + roll() * 1.3)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
   const at = `translate(170 122) scale(.98)`;
   const cage = pool ? "" : is(9) ? `<g class="cage">${[20, 63, 106, 149, 191, 234, 277, 320].map((x) => `<rect x="${x - 4}" y="0" width="8" height="206"/><rect x="${x - 2.5}" y="0" width="1.600" height="206" class="hi"/>`).join("")}<rect x="0" y="22" width="340" height="7"/><rect x="0" y="178" width="340" height="7"/></g>` : "";
-  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${art.tail === "wing" ? 270 : 168}"`, `0 ${is(5) && !hide ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
-    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, `${is(9) ? ".74" : ".58"} #050303 0`, `1 #050303 ${is(9) ? ".45" : ".8"}`)}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", `1 #000 ${is(9) ? ".4" : ".8"}`)}${hide ? dye("nlw-dye", hide.mid) : ""}${look.eyes ? dye("nlw-gaze", look.eyes) : ""}</defs>
+  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}${is(9) ? ";--lum:1" : ""}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${art.tail === "wing" ? 270 : 168}"`, `0 ${hide ? "#0a0504" : is(5) ? "#4c607e" : is(9) ? "#8a2a0c" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
+    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, `${is(9) ? ".9" : ".58"} #050303 0`, `1 #050303 ${is(9) ? ".45" : ".8"}`)}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", `1 #000 ${is(9) ? ".4" : ".8"}`)}${hide ? dye("nlw-dye", hide.mid) : ""}${look.eyes ? dye("nlw-gaze", look.eyes) : ""}</defs>
     <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
     <g class="torso" transform="translate(170 140)"><g${coat}>${body.torso}</g></g><g class="hd" transform="${at}"><g${coat}>${body.head}</g></g>${own || is(3, 7, 9, 10) ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
-    <g class="eyes" transform="${at}"><g${gaze}>${body.eyes}</g></g>${body.front ? `<g class="front" transform="translate(170 140)"><g${is(2) ? coat : ""}>${body.front}</g></g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
+    <g class="eyes" transform="${at}"><g${gaze}>${body.eyes}</g></g>${body.front ? `<g class="front" transform="translate(170 140)"><g${is(2) ? coat : ""}>${body.front}</g></g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 52 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
 }
 
 // src/frontend/powers.ts
