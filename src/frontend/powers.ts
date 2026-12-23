@@ -4,6 +4,7 @@ import { BEASTS, beastArt } from "./beasts";
 import { eyePair, TOMOE, type Look } from "./eyes";
 import { dice, ink, linear, n1, path, radial, ring } from "./draw";
 import { esc } from "./html";
+import { glowOf } from "./own";
 
 /** Drawn eyes, beasts and forms. Looks follow the anime; numbers and rules are the card's. */
 
@@ -12,30 +13,43 @@ const num = (n: number) => n.toLocaleString("en-US");
 
 /* ---------- eyes ---------- */
 
-const EYE_NAME: Record<EyeKind, string> = { sharingan: "Sharingan", mangekyo: "Mangekyō Sharingan", eternal: "Eternal Mangekyō", byakugan: "Byakugan", rinnegan: "Rinnegan", tenseigan: "Tenseigan" };
+const EYE_NAME: Record<EyeKind, string> = { sharingan: "Sharingan", mangekyo: "Mangekyō Sharingan", eternal: "Eternal Mangekyō", byakugan: "Byakugan", rinnegan: "Rinnegan", tenseigan: "Tenseigan", rinnesharingan: "Rinne Sharingan", ketsuryugan: "Ketsuryūgan", own: "" };
 const TOMOE_RULE = ["", "Tracks fast movement.", "Reads hand seals, predicts the next move and sees through genjutsu.", "Copies techniques your body, natures and chakra allow, and casts eye genjutsu."];
 
 const pips = (now: number, max: number, label: string) => `<span class="nlw-pips" role="img" aria-label="${esc(`${label}: ${now} of ${max}`)}">${Array.from({ length: max }, (_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("")}</span>`;
 const card = (cls: string, art: string, title: string, tag: string, body: string) => `<section class="nlw-pow p-${cls}">${art}<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>${body}</section>`;
 const text = (...lines: string[]) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
 
+const titleOf = (e: Eye) => (e.kind === "own" ? e.name : EYE_NAME[e.kind]);
+/** The card's own words for the rarer eyes, and how to steer the drawing of an original one. */
+function rareRule(e: Eye): string {
+  if (e.kind === "rinnesharingan") return "Casts the Infinite Tsukuyomi off the moon. Sharingan, Byakugan and Rinnegan all descend from it.";
+  if (e.kind === "ketsuryugan") return "Casts genjutsu without hand seals and controls blood and other iron-rich liquids.";
+  if (/shion|prophe/i.test(e.about)) return "Shows how someone nearby will die. It comes unasked and gives no edge in a fight.";
+  if (/ranmaru/i.test(e.about)) return "Sees through solid things and can blind even a Byakugan.";
+  return e.kind === "own" ? "Drawn from its name. If the header gives a colour or a shape, the drawing follows it." : "";
+}
+
 function eyes(p: Powers, name: string): string {
   if (!p.eyes.length) return "";
-  const order: EyeKind[] = ["rinnegan", "tenseigan", "eternal", "mangekyo", "sharingan", "byakugan"];
+  const order: EyeKind[] = ["rinnegan", "tenseigan", "eternal", "mangekyo", "own", "ketsuryugan", "sharingan", "byakugan"];
+  const brow = p.eyes.find((e) => e.kind === "rinnesharingan");
+  const pair = p.eyes.filter((e) => e !== brow);
   const best = (list: Eye[]) => [...list].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
-  const both = best(p.eyes.filter((e) => !e.side));
-  const left = best(p.eyes.filter((e) => e.side === "left")) ?? both;
-  const right = best(p.eyes.filter((e) => e.side === "right")) ?? both;
+  const both = best(pair.filter((e) => !e.side));
+  const left = best(pair.filter((e) => e.side === "left")) ?? both;
+  const right = best(pair.filter((e) => e.side === "right")) ?? both;
   const plain: Look = { kind: "plain", tomoe: 0 };
-  const shown = [...new Set([right, left].filter((e): e is Eye => !!e))];
+  const shown = [...new Set([brow, right, left].filter((e): e is Eye => !!e))];
   const one = shown[0]!;
   const sight = p.sight;
   const blind = !!sight && sight.now <= 0;
   const tomoe = shown.find((e) => e.kind === "sharingan" && e.tomoe);
-  const tag = [tomoe ? `${tomoe.tomoe} tomoe` : "", !left ? "Right eye" : !right ? "Left eye" : "", shown.some((e) => e.transplant) ? "Transplanted" : ""].filter(Boolean).map((t, i) => (i ? t.toLowerCase() : t)).join(", ");
+  const stage = shown.find((e) => e.kind === "own")?.about.match(/\b(?:stage|level|phase) \w+|\b\w+ tomoe\b/i)?.[0];
+  const tag = [stage ? stage[0]!.toUpperCase() + stage.slice(1) : "", tomoe ? `${tomoe.tomoe} tomoe` : "", left && !right ? "Left eye" : right && !left ? "Right eye" : "", shown.some((e) => e.transplant) ? "Transplanted" : ""].filter(Boolean).map((t, i) => (i ? t.toLowerCase() : t)).join(", ");
   const rule = (e: Eye) => e.kind === "sharingan" ? TOMOE_RULE[e.tomoe]! : e.kind === "byakugan" ? "Sees almost all round, through walls and into the chakra network. One blind spot sits behind the upper spine."
-    : e.kind === "mangekyo" ? "Each use costs 1 Sight, a long or forced one 2. Sight never comes back." : e.kind === "eternal" ? "Its Sight was restored to 10 for good." : "";
-  return card("eyes", eyePair(right ?? plain, left ?? plain, name, { dim: !!sight && sight.now <= 3, blind }), shown.map((e) => EYE_NAME[e.kind]).join(" and "), tag,
+    : e.kind === "mangekyo" ? "Each use costs 1 Sight, a long or forced one 2. Sight never comes back." : e.kind === "eternal" ? "Its Sight was restored to 10 for good." : rareRule(e);
+  return card("eyes", eyePair(right ?? plain, left ?? plain, name, { dim: !!sight && sight.now <= 3, blind, third: !!brow }), shown.map(titleOf).join(" and "), tag,
     `${sight ? `<div class="nlw-pow__m"><b>Sight</b>${pips(Math.min(sight.now, sight.max), Math.min(20, sight.max), "Sight")}<span>${sight.now}/${sight.max}</span></div>` : tomoe ? `<div class="nlw-pow__m"><b>Tomoe</b>${pips(tomoe.tomoe, 3, "Tomoe")}</div>` : ""}
     ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`);
 }
@@ -44,12 +58,12 @@ function eyes(p: Powers, name: string): string {
 
 function beast(b: Beast | null): string {
   if (!b) return "";
-  const art = BEASTS[b.tails];
+  const art = b.name ? { name: b.name } : BEASTS[b.tails];
   const cloak = b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
-  if (!b.pool) return card("beast", beastArt(b.tails, null), art!.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."));
+  if (!b.pool) return card("beast", beastArt(b.tails, null, b.name), art!.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."));
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (b.pool.now / Math.max(1, b.pool.max)) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
-  return card("beast", art ? beastArt(b.tails, b.pool) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(
-    art ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "",
+  return card("beast", art ? beastArt(b.tails, b.pool, b.name) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(
+    art && b.tails ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "",
     "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`);
 }
 
@@ -104,7 +118,13 @@ function seal(s: Powers["seal"]): string {
 /** Class for the glow and marks on the body figure; the strongest active form wins. */
 export function auraOf(h: Header): string {
   const p = powersOf(h);
-  return [p.gates ? `g${p.gates >= 8 ? 8 : p.gates >= 6 ? p.gates : p.gates >= 3 ? 3 : 1}` : p.beast && (p.beast.cloak || (p.beast.pool && p.beast.pool.now > 0)) ? `beast b${p.beast.tails}` : p.sage && p.sage.now > 0 ? "sage" : p.seal ? "curse" : "", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
+  return [p.gates ? `g${p.gates >= 8 ? 8 : p.gates >= 6 ? p.gates : p.gates >= 3 ? 3 : 1}` : p.beast && (p.beast.cloak || (p.beast.pool && p.beast.pool.now > 0)) ? `beast ${p.beast.name ? "own" : `b${p.beast.tails}`}` : p.sage && p.sage.now > 0 ? "sage" : p.seal ? "curse" : "", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
+}
+
+/** Inline colour for the glow of an original beast; canon's are in the styles. */
+export function auraStyle(h: Header): string {
+  const b = powersOf(h).beast;
+  return b?.name ? ` style="--own:${glowOf(b.name)}"` : "";
 }
 
 /** Every eye, beast and form in the header. Empty for a shinobi who has none. */

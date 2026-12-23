@@ -1,13 +1,14 @@
 import { dice, ink, linear, n1, path, radial } from "./draw";
+import { ownBeast } from "./own";
 import { TITANS } from "./titans";
 
 /**
- * The nine tailed beasts, looming out of the dark and lit by their own eyes
+ * The ten tailed beasts, looming out of the dark and lit by their own eyes
  * and chakra. Each has its canon head, build and tails. Tails show the pool:
- * one goes dark for every share of chakra spent.
+ * one goes dark for every share of chakra spent. An original beast is drawn by own.ts.
  */
-type TailKind = "fur" | "sand" | "flame" | "shrimp" | "spike" | "silk" | "slug" | "wing" | "tentacle";
-interface BeastArt { name: string; tail: TailKind; color: string; dark: string; tip: string }
+type TailKind = "fur" | "sand" | "flame" | "shrimp" | "spike" | "silk" | "slug" | "wing" | "tentacle" | "leaf";
+export interface BeastArt { name: string; tail: TailKind; color: string; dark: string; tip: string; glow?: string }
 const K = "#0b0605";
 export const BEASTS: Record<number, BeastArt> = {
   1: { name: "One-Tail", tail: "sand", color: "#a58c63", dark: "#5c4a30", tip: "#26305e" },
@@ -19,14 +20,16 @@ export const BEASTS: Record<number, BeastArt> = {
   7: { name: "Seven-Tails", tail: "wing", color: "#a85208", dark: "#4d4a12", tip: "#a9cf6a" },
   8: { name: "Eight-Tails", tail: "tentacle", color: "#9a7080", dark: "#3b222d", tip: "#dcc3ca" },
   9: { name: "Nine-Tails", tail: "fur", color: "#d9621a", dark: "#4d1505", tip: "#ffb066" },
+  10: { name: "Ten-Tails", tail: "leaf", color: "#a89a86", dark: "#5a4e43", tip: "#c9bba6", glow: "#b3323c" },
 };
 
 /** One tail along a bending line: `a` is its angle from straight up, `bend` how far it turns on the way. */
 function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt, id: string, wave: number): string {
   const N = kind === "tentacle" || kind === "fur" ? 34 : 22;
-  const wide = { fur: 13, sand: 44, flame: 15, shrimp: 13, spike: 14, silk: 12, slug: 17, wing: 40, tentacle: 19 }[kind];
+  const wide = { fur: 13, sand: 44, flame: 15, shrimp: 13, spike: 14, silk: 12, slug: 17, wing: 40, tentacle: 19, leaf: 16 }[kind];
   const width = (t: number) => {
     if (kind === "fur") return wide * (0.4 + 0.6 * Math.sin((Math.PI / 2) * Math.min(1, t / 0.6))) * (t > 0.6 ? 1 - ((t - 0.6) / 0.4) ** 1.8 : 1);
+    if (kind === "leaf") return wide * (0.55 + 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.150))) * (1 - t ** 3.500);
     if (kind === "tentacle") return wide * (1 - 0.82 * t ** 0.8);
     if (kind === "silk") return wide * (0.5 + 0.8 * Math.sin(Math.PI * Math.min(1, t + 0.1))) * (1 - t ** 4);
     if (kind === "wing") return 2.500 + (wide - 2.500) * t ** 0.95;
@@ -67,6 +70,8 @@ function tail(kind: TailKind, a: number, bend: number, len: number, b: BeastArt,
       const torn = steps(5, 2, 21).map((i) => `M${at(side(i, -rib, 1.020))}L${at(side(i + 1, -rib, 0.72 + r() * 0.16))}L${at(side(Math.min(N, i + 1), -rib, 1.020))}z`).join("");
       return `${ink(cells, "#4a1e05", 0.9, ` opacity=".8"`)}${path(torn, "#070403")}${ink(strand(rib * 0.93, 0, 23), "#26381a", 6)}${ink(strand(rib * 0.93, 0, 23), b.tip, 3.8)}${ink(strand(rib * 0.97, 0, 23), "#eaf6b8", 1.200, ` opacity=".7"`)}`;
     })(),
+    // Long plates laid over each other, each ending in a point.
+    leaf: `${ink(steps(2, 3, 19).map((i, j) => { const k = j % 2 ? 1 : -1; return `M${at(side(i, k, 0.98))}Q${at(side(i + 2, k, 0.35))} ${at(side(Math.min(N, i + 4), -k, 0.55))}`; }).join(""), "#1a1411", 1.200, ` opacity=".85"`)}${ink(strand(-0.8, 2, 20), b.tip, 1.300, ` opacity=".6"`)}${ink(strand(0.35, 6, 17), b.dark, 1, ` opacity=".7"`)}`,
     tentacle: `${ink(steps(3, 2, N - 3).map((i) => `M${at(side(i, a < 0 ? -1 : 1, 0.96))}Q${at(side(i + 1, a < 0 ? -1 : 1, 0.5))} ${at(side(i, 0, 0))}`).join(""), b.dark, 1, ` opacity=".7"`)}${steps(4, 2, N).map((i) => { const w = width(i / N), [px, py] = side(i, a < 0 ? 1 : -1, 0.62), h = (C[i]![2]! * 180) / Math.PI; return `<g transform="translate(${n1(px!)} ${n1(py!)}) rotate(${n1(h)})"><ellipse rx="${n1(w * 0.36)}" ry="${n1(w * 0.42)}" fill="${b.dark}"/><ellipse rx="${n1(w * 0.23)}" ry="${n1(w * 0.29)}" fill="${b.tip}"/></g>`; }).join("")}`,
   }[kind];
   return `${path(shape(L), `url(#${id})`, kind === "wing" ? ` opacity=".88"` : ` stroke="${K}" stroke-width=".8"`)}${kind === "wing" ? "" : path(shape(C), "#000", ` opacity=".28"`)}${more}`;
@@ -83,33 +88,34 @@ const SHAPE: Record<TailKind, Fan> = {
   slug: { x: 170, y: 140, dx: 60, spread: 82, bend: (s) => s * -76, wave: 10, len: 168 },
   wing: { x: 170, y: 210, dx: 6, spread: 78, bend: (s) => s * 6, wave: 0, len: 290 },
   tentacle: { x: 170, y: 128, dx: 46, spread: 84, bend: (s) => Math.sign(s) * (Math.round(Math.abs(s) * 7) % 4 === 1 ? 330 : -330), wave: 12, len: 232 },
+  leaf: { x: 170, y: 122, dx: 96, spread: 50, bend: (s) => s * -46, wave: 9, len: 116 },
   fur: { x: 170, y: 128, dx: 46, spread: 80, bend: (s) => (s || 0.2) * (Math.round(Math.abs(s) * 4) % 2 ? 85 : -60), wave: 14, len: 200 },
 };
 
-/** `now` and `max` are the beast's pool, or null while it sleeps behind its seal. */
-export function beastArt(n: number, pool: { now: number; max: number } | null): string {
-  const art = BEASTS[n]!;
-  const body = TITANS[n]!;
-  const per = pool ? pool.max / n : 1;
+/** `now` and `max` are the beast's pool, or null while it sleeps behind its seal. `own` names a beast that isn't canon's. */
+export function beastArt(n: number, pool: { now: number; max: number } | null, own = ""): string {
+  const { art, body } = own ? ownBeast(own) : { art: BEASTS[n]!, body: TITANS[n]! };
+  const per = pool ? pool.max / Math.max(1, n) : 1;
   const form = SHAPE[art.tail];
   const order = [...Array(n).keys()].sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
-  const gid = `nlw-t${n}`;
+  const gid = own ? "nlw-tx" : `nlw-t${n}`;
+  const is = (...list: number[]) => !own && list.includes(n);
   const tails = Array.from({ length: n }, (_, i) => {
     const s = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
     // Chakra leaves the outer tails first, so the fan empties evenly.
     const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
     const last = art.tail === "wing" && s === 0; // the beetle's one true tail
     const a = (form.tilt ?? 0) + s * form.spread;
-    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + 16 * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
+    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + (art.tail === "leaf" ? 44 : 16) * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
   const roll = dice(n);
   const embers = Array.from({ length: 26 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(20 + roll() * 170)}" r="${n1(0.4 + roll() * 1.3)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
   const at = `translate(170 122) scale(.98)`;
-  const cage = pool ? "" : n === 9
+  const cage = pool ? "" : is(9)
     ? `<g class="cage">${[20, 63, 106, 149, 191, 234, 277, 320].map((x) => `<rect x="${x - 4}" y="0" width="8" height="206"/><rect x="${x - 2.5}" y="0" width="1.600" height="206" class="hi"/>`).join("")}<rect x="0" y="22" width="340" height="7"/><rect x="0" y="178" width="340" height="7"/></g>` : "";
-  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${n === 7 ? 270 : 168}"`, `0 ${n === 5 ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${n === 5 ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${n === 7 ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
+  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${is(7) ? 270 : 168}"`, `0 ${is(5) ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
     ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".58 #050303 0", "1 #050303 .8")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}</defs>
     <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
-    <g class="torso" transform="translate(170 140)">${body.torso}</g><g class="hd" transform="${at}">${body.head}</g>${n === 3 || n === 7 ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
-    <g class="eyes" transform="${at}">${body.eyes}</g>${body.front ? `<g class="front" transform="translate(170 140)">${body.front}</g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${n === 9 ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
+    <g class="torso" transform="translate(170 140)">${body.torso}</g><g class="hd" transform="${at}">${body.head}</g>${own || is(3, 7, 10) ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
+    <g class="eyes" transform="${at}">${body.eyes}</g>${body.front ? `<g class="front" transform="translate(170 140)">${body.front}</g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
 }

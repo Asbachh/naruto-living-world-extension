@@ -5,17 +5,22 @@ import type { Header, Pool } from "./types";
  * bloodline's stage on Identity and a form's gauge on Vitals while it is active,
  * so nothing here is guessed from a clan name or from the story.
  */
-export type EyeKind = "sharingan" | "mangekyo" | "eternal" | "byakugan" | "rinnegan" | "tenseigan";
+export type EyeKind = "sharingan" | "mangekyo" | "eternal" | "byakugan" | "rinnegan" | "tenseigan" | "rinnesharingan" | "ketsuryugan" | "own";
 export interface Eye {
   kind: EyeKind;
   /** 0 when the header gives no number. */
   tomoe: number;
   side: "left" | "right" | null;
   transplant: boolean;
+  /** The eye as the header prints it. An original eye is named and drawn from this. */
+  name: string;
+  about: string;
 }
 export interface Beast {
-  /** 1 to 9, or 0 when the header doesn't say which beast it is. */
+  /** 1 to 10, more for an original beast, or 0 when the header doesn't say. */
   tails: number;
+  /** Set only for a beast that isn't one of canon's ten. */
+  name: string;
   /** Null while the beast is quiet: the card prints its pool only when it's in use. */
   pool: Pool | null;
   /** Only half its chakra is sealed in this host. */
@@ -34,28 +39,47 @@ export interface Powers {
 }
 
 export const PER_TAIL = 10_000;
-const NUMBERS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const NUMBERS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const count = (s: string | undefined) => (!s ? 0 : /^\d/.test(s) ? Number(s) : Math.max(0, NUMBERS.indexOf(s.toLowerCase())));
-const NUM = "([1-9]|one|two|three|four|five|six|seven|eight|nine)";
+const NUM = "(10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)";
 const TAILS = new RegExp(`\\b${NUM}[ -]?tail(?:s|ed)?\\b(?! (?:attack|orphan))`, "i");
-const BEASTS = [/shukaku/i, /matatabi/i, /isobu/i, /son gok[uū]/i, /koku[oō]/i, /saiken/i, /ch[oō]mei/i, /gy[uū]ki/i, /kurama\b(?! clan)/i];
+const BEASTS = [/shukaku|\bichibi\b/i, /matatabi|\bnibi\b/i, /isobu|\bsanbi\b/i, /son gok[uū]|\by?onbi\b/i, /koku[oō]\b|\bgobi\b/i, /saiken|\brokubi\b/i, /ch[oō]mei|\b(?:shichi|nana)bi\b/i, /gy[uū]ki\b|\bhachibi\b/i, /kurama\b(?! clan)|\bky(?:uu|[uū])bi\b/i, /\bj(?:uu|[uū])bi\b|\bshinju\b|\bgod tree\b/i];
 const beastIn = (s: string) => BEASTS.findIndex((re) => re.test(s)) + 1 || count(s.match(TAILS)?.[1]);
+/** Other words for canon's beasts: "Nine-Tailed Demon Fox" is Kurama, a "Three-Tailed Wolf" is somebody's own. */
+const KIN = ["tanuki|raccoon|dog|sand|spirit", "cat|ghost|monster", "turtle|tortoise|crab|giant", "monkey|ape|gorilla", "horse|dolphin", "slug", "beetle|rhinoceros|horned|bug|insect", "ox|bull|octopus|giant", "fox|demon", "god|tree|divine|primordial"];
+const PLAIN = "the|a|an|of|and|tail(?:s|ed)?|beast|bij[uū]+|chakra|half|yin|yang|sealed|full|partial|konoha\\w*|suna\\w*|kiri\\w*|kumo\\w*|iwa\\w*|taki\\w*|village|hidden|leaf|sand|mist|cloud|stone|waterfall|land|fire|wind|water|lightning|earth";
+/** The name of an original beast, or "" when the header names a canon one or none at all. */
+function ownBeast(host: string): string {
+  const said = host.match(/(?:jinch[uū]riki|host|vessel)\s*(?:of|to|for|:|\()\s*(?:the\s+)?([^()]+)/i)?.[1]?.replace(/[,;.].*$/, "").trim() ?? "";
+  if (!said || NOT_YET.test(said) || BEASTS.some((re) => re.test(host))) return "";
+  const n = count(host.match(TAILS)?.[1]);
+  const left = said.replace(new RegExp(`\\b${NUM}\\b|\\b(?:${PLAIN}${n ? `|${KIN[n - 1]}` : ""})\\b`, "gi"), " ").replace(/[^\p{L}]+/gu, " ").trim();
+  return left.length > 1 && /^\p{Lu}|\s\p{Lu}/u.test(said) ? said.slice(0, 48) : "";
+}
 
 const EYES: Array<[RegExp, EyeKind]> = [
-  [/rinnegan/i, "rinnegan"], [/tenseigan/i, "tenseigan"], [/eternal mangeky[oō]/i, "eternal"], [/mangeky[oō]/i, "mangekyo"], [/sharingan/i, "sharingan"], [/byakugan/i, "byakugan"],
+  [/rinne[ -]?sharingan/i, "rinnesharingan"], [/ketsury[uū]+gan/i, "ketsuryugan"], [/rinnegan/i, "rinnegan"], [/tenseigan/i, "tenseigan"], [/eternal mangeky[oō]/i, "eternal"], [/mangeky[oō]/i, "mangekyo"], [/sharingan/i, "sharingan"], [/byakugan/i, "byakugan"],
 ];
 const NOT_YET = /\b(?:no|not|never|without|dormant|latent|unawakened|asleep|lost)\b|[ -]less\b/i;
 
-function eyesIn(identity: string): Eye[] {
+/** An eye the card has no stages for: "Kokugan stage 2", "Blood Moon Eyes (left)", "Shion's prophetic eyes". */
+const OWN = /\p{L}{2,}gan\b|\beyes?\b|\bd(?:[oō]|ou)jutsu\b/iu;
+const NOT_EYE = /\b(?:organ|began|slogan|pagan|hooligan|mind['’]s eye|(?:left|right|one|both|blind|lost|injured) eyes?$)/i;
+/** The eye's name alone: no brackets, stage, side or how it was gained. */
+const nameOf = (bit: string) => bit.replace(/\([^()]*\)?/g, " ").replace(/\b(?:stage|level|lv\.?|phase|form)\s*\w+|\b\w+[ -]tomoe\b|\b(?:left|right|both)\b(?: eyes?)?|\b(?:transplanted|implanted|active|awakened)\b/gi, " ").replace(/[\s:–-]+$/, "").replace(/\s+/g, " ").trim().slice(0, 48);
+
+/** A bracket that only says the eye itself is asleep, so it hides that eye. */
+const ASLEEP = /^\(\s*(?:still )?(?:dormant|latent|unawakened|asleep|not (?:yet )?awakened|not yet)\s*\)$/i;
+function eyesIn(identity: string, own = false): Eye[] {
   const eyes: Eye[] = [];
   // Brackets stay with the eye they describe, unless they say what it is not yet.
-  const text = identity.replace(/\([^()]*\)/g, (x) => (NOT_YET.test(x) ? "" : x.replace(/[,;·|]/g, " ")));
+  const text = identity.replace(/\([^()]*\)/g, (x) => (ASLEEP.test(x) ? " dormant" : NOT_YET.test(x) ? "" : x.replace(/[,;·|]/g, " ")));
   for (const bit of text.split(/[|·;,]| — | \+ | and /)) {
-    const kind = EYES.find(([re]) => re.test(bit))?.[1];
+    const kind = EYES.find(([re]) => re.test(bit))?.[1] ?? (own && OWN.test(bit) && !NOT_EYE.test(bit.trim()) ? "own" : undefined);
     if (!kind || NOT_YET.test(bit)) continue;
     const tomoe = bit.match(new RegExp(`\\b${NUM}[ -]?tomoe\\b`, "i"))?.[1] ?? bit.match(/sharingan[ -](?:stage )?([1-3])\b/i)?.[1];
     const side = bit.match(/\b(left|right)\b/i)?.[1]!.toLowerCase() as Eye["side"] | undefined;
-    eyes.push({ kind, tomoe: Math.min(kind === "sharingan" ? 3 : 9, count(tomoe)), side: side ?? null, transplant: /transplant|implant|graft/i.test(bit) });
+    eyes.push({ kind, tomoe: Math.min(kind === "sharingan" ? 3 : 9, count(tomoe)), side: side ?? null, transplant: /transplant|implant|graft/i.test(bit), name: nameOf(bit), about: bit.trim() });
   }
   return eyes;
 }
@@ -66,27 +90,33 @@ export function powersOf(h: Header): Powers {
   const tags = [...h.flags, ...h.statuses.map((s) => `${s.name} ${s.detail}`)];
 
   let eyes = eyesIn(h.identity);
+  // Original eyes count only where the card prints a bloodline: after the reserves on the Chakra field.
+  const blood = h.identity.match(/\bChakra:[^|]*\|(.*)$/is)?.[1] ?? "";
+  eyes.push(...eyesIn(blood, true).filter((e) => e.kind === "own" && e.name));
   if (!eyes.length) eyes = h.styles.flatMap((s) => eyesIn(s.name));
   const sight = pool(/^sight$/i);
   // Only a Mangekyō carries Sight.
-  if (sight && !eyes.some((e) => e.kind === "mangekyo" || e.kind === "eternal")) {
+  if (sight && !eyes.some((e) => e.kind === "mangekyo" || e.kind === "eternal" || e.kind === "own")) {
     const old = eyes.find((e) => e.kind === "sharingan");
     if (old) Object.assign(old, { kind: "mangekyo", tomoe: 0 });
-    else eyes.push({ kind: "mangekyo", tomoe: 0, side: null, transplant: false });
+    else eyes.push({ kind: "mangekyo", tomoe: 0, side: null, transplant: false, name: "", about: "" });
   }
 
-  const chakra = pool(/tailed beast|tails?$|shukaku|matatabi|isobu|gok[uū]|koku[oō]|saiken|ch[oō]mei|gy[uū]ki|kurama/i);
+  let chakra = pool(/tailed beast|tails?$|shukaku|matatabi|isobu|gok[uū]|koku[oō]|saiken|ch[oō]mei|gy[uū]ki|kurama/i);
   const bits = h.identity.split(/[|·;]| — /);
-  const host = bits.find((b) => /jinch[uū]riki/i.test(b) || (/\b(?:host|vessel)\b/i.test(b) && beastIn(b) > 0));
+  const host = bits.find((b) => /jinch[uū]riki/i.test(b) || (/\b(?:host|vessel)\b/i.test(b) && (beastIn(b) > 0 || !!chakra && !!ownBeast(b))));
   let beast: Beast | null = null;
+  const name = host ? ownBeast(host) : "";
+  // An original beast's pool may carry its own name instead of "Tailed Beast".
+  if (name) chakra ??= h.pools.find((p) => p.name.length > 3 && name.toLowerCase().includes(p.name.toLowerCase())) ?? null;
   if (chakra || host) {
     const half = chakra?.max === 4.5 * PER_TAIL;
     const sized = chakra && chakra.max % PER_TAIL === 0 ? chakra.max / PER_TAIL : 0;
-    const tails = half ? 9 : (host && beastIn(host)) || (sized <= 9 && sized) || beastIn(vitals) || (host ? beastIn(h.identity) : 0);
+    const tails = half && !name ? 9 : (host && beastIn(host)) || (sized <= (name ? 12 : 10) && sized) || beastIn(vitals) || (host ? beastIn(h.identity) : 0);
     const cloak = tags.find((t) => /\b(?:cloak|shroud)/i.test(t)) ?? "";
     const out = count(cloak.match(new RegExp(`\\b${NUM}[ -]tail`, "i"))?.[1]);
     // "Nine-Tails cloak" names the beast, not nine tails showing.
-    if (tails || chakra) beast = { tails, pool: chakra, half, cloak: !!cloak, out: out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0 };
+    if (tails || chakra || name) beast = { tails, name, pool: chakra, half: half && !name, cloak: !!cloak, out: out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0 };
   }
 
   const nature = pool(/^(?:sage(?: mode)?|natural energy)$/i);

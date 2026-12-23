@@ -1,7 +1,8 @@
 import { dice, ink, linear, mirror, n1, path, radial } from "./draw";
+import { NINE } from "./eyes";
 
-/** The nine beasts as whole figures, posed as the anime shows them: torso, then head, then glowing eyes. */
-interface Titan { torso: string; head: string; eyes: string; front?: string }
+/** The ten beasts as whole figures, posed as the anime shows them: torso, then head, then glowing eyes. */
+export interface Titan { torso: string; head: string; eyes: string; front?: string }
 type P = [number, number];
 
 /** Many short hairs or scratches in one path. `at` gives a start, a direction in degrees and a length. */
@@ -256,4 +257,35 @@ const GYUKI: Titan = {
   eyes: mirror(`${path("M14.500-4C18-8 23-9.500 26.500-9 28-3 25 4 20.500 4.200 16.500 4 14 0 14.500-4z", "#5a1014")}${path("M16.300-4.200C19-7 22.500-8 25-7.800 26 -3 24 2.400 20.600 2.600 17.500 2.500 15.900-.500 16.300-4.200z", "#ff8370")}<circle cx="20.800" cy="-2.200" r="1.900" fill="#fff3e6"/>`),
 };
 
-export const TITANS: Record<number, Titan> = { 1: SHUKAKU, 2: MATATABI, 3: ISOBU, 4: SON, 5: KOKUO, 6: SAIKEN, 7: CHOMEI, 8: GYUKI, 9: KURAMA };
+/* ---------- The Ten-Tails: one eye, a pit of needles, arms like dead branches ---------- */
+
+const BARK = ` stroke="#1d1713" stroke-width="1.300" stroke-linejoin="round"`;
+/** Needle teeth all round the maw, bent towards its middle line. */
+function needles(rx: number, ry: number, cy: number, count: number, long: number, shift: number): string {
+  const r = dice(count);
+  return Array.from({ length: count }, (_, i) => {
+    const a = ((i + shift) / count) * Math.PI * 2, at = (t: number) => `${n1(Math.cos(t) * rx)} ${n1(cy + Math.sin(t) * ry)}`;
+    const s = Math.sin(a), flat = Math.abs(s) < 0.3 ? 0.5 : 1;
+    return `M${at(a - 0.085)}L${n1(Math.cos(a) * rx * 0.82)} ${n1(cy + s * ry * (1 - long * flat * (0.85 + r() * 0.35)))}L${at(a + 0.085)}z`;
+  }).join("");
+}
+/** The dead wood growing out of its head and back: x, y, height, width, lean. */
+const CROWN: number[][] = [[0, -58, 74, 9, 2], [15, -56, 56, 9, 7], [29, -50, 48, 9, 14], [43, -42, 38, 9, 20], [58, -36, 40, 9, 24], [22, -46, 30, 8, 6], [8, -48, 36, 8, 3], [74, -32, 26, 8, 20], [38, -36, 22, 7, 12]];
+const JUBI: Titan = {
+  torso: `<defs>${linear("nlw-ten-b", `gradientUnits="userSpaceOnUse" x1="0" y1="-76" x2="0" y2="76"`, "0 #a39584", ".45 #6d6054", "1 #171210")}${linear("nlw-ten-a", `gradientUnits="userSpaceOnUse" x1="60" y1="-70" x2="150" y2="50"`, "0 #6d6054", ".5 #a89a88", "1 #5a4e44")}</defs>
+    ${mirror(`${CROWN.map(([x, y, h, w, l]) => path(`M${x! - w!} ${y! + 14}L${x! - w! * 0.5 + l! * 0.3} ${y! - h! * 0.5}L${x! + l!} ${y! - h!}L${x! + w! * 0.6 + l! * 0.3} ${y! - h! * 0.45}L${x! + w!} ${y! + 14}z`, "url(#nlw-ten-b)", BARK) + ink(`M${x} ${y! + 6}L${x! + l! * 0.8} ${y! - h! * 0.8}`, "#2b221c", 1)).join("")}
+      ${path("M0-62C44-64 78-48 92-22 104 6 100 50 84 110L0 110z", "url(#nlw-ten-b)", BARK)}${path("M92-22C104 6 100 50 84 110L58 110C76 60 82 14 70-24z", "#1d1713", ` opacity=".5"`)}
+      ${path("M62-46C84-66 112-80 140-78 154-76 158-62 150-52 130-52 108-40 92-10 80-14 68-28 62-46z", "url(#nlw-ten-a)", BARK)}${path("M150-52C130-52 108-40 92-10L84-14C96-42 118-58 146-62z", "#1d1713", ` opacity=".45"`)}
+      ${path("M136-76C152-82 164-70 163-54 162-28 158-8 158 22L141 24C142 0 136-26 134-52z", "url(#nlw-ten-a)", BARK)}${path("M163-54C162-28 158-8 158 22L151 23C152-6 156-30 154-56z", "#1d1713", ` opacity=".45"`)}
+      ${[[-22, 40], [-12, 50], [0, 54], [11, 50], [20, 40]].map(([x, y]) => path(`M${148 + x! * 0.2} 14L${n1(149 + x! * 0.75 - 4)} ${y! - 14}L${149 + x!} ${y! + 6}L${n1(149 + x! * 0.75 + 4)} ${y! - 15}L${n1(151 + x! * 0.35)} 16z`, "#8d7f6f", BARK)).join("")}
+      ${ink("M72-44C92-60 114-68 136-68M142-66C150-50 150-24 149 6M146-40L154-38M144-20L154-18M100-52L106-44M118-62L122-54M48-46C62-30 70-8 70 16M36-50C50-30 58-6 58 22M78-10L88-6M76 12L90 16M72 34L88 40", "#2b221c", 1.300)}${ink("M66-48C86-64 112-76 138-74M4-60C40-62 72-48 88-24", "#d5c8b6", 1.300, ` opacity=".6"`)}`)}`,
+  head: `<defs>${linear("nlw-ten-h", `gradientUnits="userSpaceOnUse" x1="0" y1="-66" x2="0" y2="84"`, "0 #cbbda9", ".45 #a59682", "1 #564a40")}${radial("nlw-ten-m", `gradientUnits="userSpaceOnUse" cx="0" cy="26" r="46"`, "0 #050203", ".6 #1c0708", "1 #4a1512")}${radial("nlw-ten-e", `cx=".5" cy=".6" r=".6"`, "0 #ff5a45", ".5 #c4141a", "1 #4a0508")}</defs>
+    ${mirror(`${path("M0-66C12-68 24-60 32-48 42-32 52-10 54 16 56 44 44 72 22 84 14 88 6 89 0 89z", "url(#nlw-ten-h)", BARK)}${path("M32-48C42-32 52-10 54 16 56 44 44 72 22 84 14 88 6 89 0 89L0 82C20 80 38 62 43 36 46 10 38-24 26-46z", "#2b221c", ` opacity=".5"`)}${path("M0-58C10-58 18-52 24-44L14-50 0-52z", "#efe4d2", ` opacity=".6"`)}`)}
+    <ellipse cx="0" cy="26" rx="41" ry="50" fill="#3d1a17"/><ellipse cx="0" cy="26" rx="38" ry="47" fill="url(#nlw-ten-m)"/>${path(needles(35, 44, 26, 34, 0.5, 0.5), "#75664f")}${path(needles(39, 48, 26, 34, 0.62, 0), "#e6dabd", ` stroke="#2b1c12" stroke-width=".7"`)}<ellipse cx="0" cy="26" rx="40" ry="49" fill="none" stroke="#1d1310" stroke-width="2.200"/>
+    ${path("M0-26C10-28 22-34 34-48 28-44 22-43 17-43L26-58 11-50 5-66 0-53-5-66-11-50-26-58-17-43C-22-43-28-44-34-48-22-34-10-28 0-26z", "#140c0b")}${path("M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z", "#5f1a1c")}
+    ${mirror(ink("M38-36L46-30M44-16L52-14M47 4L54 4M48 28L55 30M45 50L51 54M36 66L42 71M24 78L28 83M10 81L11 87M36-44L40-52M28-30C36-24 40-14 42-4", "#3a2f27", 1.300))}`,
+  eyes: `<clipPath id="nlw-ten-c"><path d="M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z"/></clipPath><g clip-path="url(#nlw-ten-c)"><g transform="translate(0 -41) scale(.56)"><circle r="25" fill="url(#nlw-ten-e)"/>${NINE}</g></g>${ink("M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z", "#0a0405", 2.200)}`,
+  front: `<g class="mist">${path("M-210 66C-150 40-110 62-70 52-30 44 10 64 50 54 90 44 130 60 210 44V100H-210z", "#5f7268", ` opacity=".6"`)}</g>`,
+};
+
+export const TITANS: Record<number, Titan> = { 10: JUBI, 1: SHUKAKU, 2: MATATABI, 3: ISOBU, 4: SON, 5: KOKUO, 6: SAIKEN, 7: CHOMEI, 8: GYUKI, 9: KURAMA };

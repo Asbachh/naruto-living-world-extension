@@ -1,7 +1,7 @@
 import { WOUND_RULES } from "../shared/conditions";
 import type { Header, Region, Wound } from "../shared/types";
 import { btn, esc } from "./html";
-import { auraOf } from "./powers";
+import { auraOf, auraStyle } from "./powers";
 
 export const WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" } as const;
 const REGION_NAME: Record<Region, string> = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
@@ -73,5 +73,5 @@ export function bodyPanel(h: Header, aside: string, picked: Region | null, since
   if (picked) aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
   else if (!h.wounds.length) aside += `<p class="nlw-dim nlw-body__none">No wounds.</p>`;
   const aura = auraOf(h);
-  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}">${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
+  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h)}>${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }

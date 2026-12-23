@@ -359,6 +359,36 @@ describe("eyes, beasts and forms", () => {
     expect(eye("Sharingan not yet awakened")).toEqual([]);
     expect(powersOf(with_("Sharingan 3 tomoe", "Sight 7/10")).eyes[0]!.kind).toBe("mangekyo");
   });
+  test("rarer canon eyes are not mistaken for a Sharingan", () => {
+    expect(eye("Rinnegan, Rinne Sharingan (brow)")).toEqual(["rinnegan,0,,false", "rinnesharingan,0,,false"]);
+    expect(eye("Ketsuryūgan")).toEqual(["ketsuryugan,0,,false"]);
+  });
+  test("an original eye keeps the name and stage the header prints", () => {
+    const own = (blood: string) => powersOf(with_(blood)).eyes.map((e) => [e.kind, e.name, e.side].join());
+    expect(own("Kokugan stage 2")).toEqual(["own,Kokugan,"]);
+    expect(own("Blood Moon Eyes (left)")).toEqual(["own,Blood Moon Eyes,left"]);
+    expect(own("Shion's prophetic eyes")).toEqual(["own,Shion's prophetic eyes,"]);
+    for (const no of ["Mind's Eye of the Kagura", "Ice Release", "Kokugan (dormant)", "Sharingan (not yet awakened)", "blind left eye"]) expect(own(no)).toEqual([]);
+    expect(powersOf(parseHeader(header().replace("Sora Takahashi", "Logan Morgan"))!).eyes).toEqual([]);
+    expect(renderPowers(with_("Kokugan stage 2"), "")).toContain("Stage 2");
+  });
+  test("every Mangekyō belongs to its owner, and stays theirs after a transplant", () => {
+    const art = (name: string, blood = "Mangekyō Sharingan") => renderPowers(parseHeader(header({ ck: "92/120 · Sight 8/10" }).replace("| Wind · Fire", `| Wind · Fire | ${blood}`).replace("Sora Takahashi", name))!, "").match(/<svg[^]*<\/svg>/)![0];
+    const cast = ["Aki", "Ren", "Kenji", "Sora", "Hana", "Daichi", "Yuki", "Riku", "Emi", "Taro", "Mei", "Jiro"];
+    expect(new Set(cast.map((n) => art(`${n} Uchiha`))).size).toBe(cast.length);
+    expect(art("Aki Uchiha")).toBe(art("Aki Uchiha"));
+    expect(art("Aki Uchiha", "Mangekyō Sharingan (transplanted, Shisui's)")).toBe(art("Shisui Uchiha"));
+    expect(art("Aki Uchiha", "Mangekyō Sharingan (four-point star)")).not.toBe(art("Aki Uchiha"));
+  });
+  test("the Ten-Tails and original beasts", () => {
+    expect(powersOf(with_("Jinchūriki of the Ten-Tails")).beast).toMatchObject({ tails: 10, name: "", pool: null });
+    expect(renderPowers(with_("Ten-Tails Jinchūriki", "Tailed Beast 40000/100000"), "").match(/class="tail lit"/g)).toHaveLength(4);
+    expect(powersOf(with_("Jinchūriki of the Ashen Wolf", "Tailed Beast 12000/30000")).beast).toMatchObject({ tails: 3, name: "Ashen Wolf" });
+    expect(powersOf(with_("Jinchūriki of the Three-Tailed Wolf")).beast).toMatchObject({ tails: 3, name: "Three-Tailed Wolf" });
+    expect(renderPowers(with_("Jinchūriki of the Ashen Wolf"), "")).toContain("Ashen Wolf");
+    for (const canon of ["Nine-Tailed Demon Fox", "Eight-Tailed Giant Ox", "One-Tail", "Kurama", "Kyūbi"]) expect(powersOf(with_(`Jinchūriki of the ${canon}`)).beast).toMatchObject({ name: "" });
+    for (const none of ["Jinchūriki of Konoha", "Jinchūriki of the Hidden Leaf", "Host of the Crane Inn"]) expect(powersOf(with_(none)).beast).toBeNull();
+  });
   test("a beast is known by its pool, 10000 a tail", () => {
     for (let n = 1; n <= 9; n++) expect(powersOf(with_("", `Tailed Beast 5000/${n * 10000}`)).beast).toMatchObject({ tails: n, half: false });
     expect(powersOf(with_("Jinchūriki", "Tailed Beast 45000/45000")).beast).toMatchObject({ tails: 9, half: true });
