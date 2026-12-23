@@ -1,4 +1,5 @@
 import { dice, ink, linear, mirror, n1, path, radial } from "./draw";
+import { limb, type Limb } from "./limb";
 import { NINE } from "./eyes";
 
 /** The ten beasts as whole figures, posed as the anime shows them: torso, then head, then glowing eyes. */
@@ -239,55 +240,26 @@ function tufts(seed: number, count: number, at: (r: () => number) => [number, nu
     return `M${n1(x)} ${n1(y)}Q${mid(2.200)} ${n1(x + c * len)} ${n1(y + d * len)}Q${mid(-0.6)} ${n1(x)} ${n1(y)}z`;
   }).join("");
 }
-/** A joint of a limb: where its middle is, and half its width there. */
-type Joint = [number, number, number];
-interface Limb { joints: Joint[]; toes: Joint[][]; /** Where each edge's outline begins (0-1); before that the limb is part of the body. */ from: [number, number]; /** Which edge is in shadow. */ shade: 1 | -1; /** Shaggy stretch of the other or same edge. */ fur?: [1 | -1, number, number]; fill?: string; dark?: string; claw?: number }
-
-/** Straight bones from joint to joint with hard corners; only the thickness swells and narrows. Answers for points across it (-1 to 1 is edge to edge). */
-function sweep(joints: Joint[], fur?: Limb["fur"]) {
-  const STEP = 8, last = joints.length - 1, J = (i: number) => joints[Math.max(0, Math.min(last, i))]!, mid: Joint[] = [];
-  const bone = (i: number): P => { const a = J(Math.max(0, Math.min(last - 1, i))), b = J(Math.max(0, Math.min(last - 1, i)) + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
-  for (let i = 0; i < last; i++) for (let k = 0; k < STEP; k++) {
-    const t = k / STEP, [a, b, c, d] = [J(i - 1)[2], J(i)[2], J(i + 1)[2], J(i + 2)[2]];
-    mid.push([J(i)[0] + (J(i + 1)[0] - J(i)[0]) * t, J(i)[1] + (J(i + 1)[1] - J(i)[1]) * t, 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)]);
-  }
-  mid.push(J(last));
-  const N = mid.length - 1;
-  // Where two bones meet: the way the corner points, how sharp it is, and which edge is inside the bend.
-  const corner = (j: number) => { const [ux, uy] = bone(j - 1), [vx, vy] = bone(j), l = Math.hypot(ux + vx, uy + vy) || 1, cos = l / 2; return { nx: -(uy + vy) / l, ny: (ux + vx) / l, cos: Math.max(0.35, cos), inner: Math.sign(ux * vy - uy * vx) }; };
-  const at = (i: number, share: number): string => {
-    const [x, y, w] = mid[i]!, j = Math.round(i / STEP), near = J(j);
-    if (j > 0 && j < last) {
-      const c = corner(j), inside = Math.sign(share) === c.inner, reach = near[2] * Math.abs(share) * Math.sqrt(1 / c.cos ** 2 - 1);
-      if (i === j * STEP || (inside && Math.hypot(x - near[0], y - near[1]) < reach)) { const k = near[2] * share * (inside ? 1 / c.cos : Math.min(1.300, 1 / c.cos)); return `${n1(near[0] + c.nx * k)} ${n1(near[1] + c.ny * k)}`; }
-    }
-    const [ux, uy] = bone(Math.floor(i / STEP)), k = w * share + (fur && share === fur[0] && i % 2 && i / N > fur[1] && i / N < fur[2] ? fur[0] * 8 : 0);
-    return `${n1(x - uy * k)} ${n1(y + ux * k)}`;
-  };
-  const edge = (share: number | ((u: number) => number), a = 0, b = N) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => at(a + i, typeof share === "number" ? share : share((a + i) / N)));
-  return { N, mid, at, edge };
-}
-
-/** One limb, shoulder to claws, as a single shape: it is outlined all at once and then filled, so no joint shows a seam. */
-function limb({ joints, toes, from, shade, fur, fill = PELT, dark = DEEP, claw = 24 }: Limb): string {
-  const arm = sweep(joints, fur), fingers = toes.map((t) => sweep(t)), whole = (t: ReturnType<typeof sweep>) => `M${t.edge(1).join("L")}L${t.edge(-1).reverse().join("L")}z`;
-  const claws = fingers.map((f) => { const [x, y, w] = f.mid[f.N]!, q = f.mid[f.N - 2]!, l = Math.hypot(x - q[0], y - q[1]), ux = (x - q[0]) / l, uy = (y - q[1]) / l, o = (a: number, b: number) => `${n1(x + ux * a - uy * b)} ${n1(y + uy * a + ux * b)}`; return `M${o(-3, w)}Q${o(claw * 0.5, w * 1.100)} ${o(claw, 0)}Q${o(claw * 0.4, -w * 0.6)} ${o(-3, -w)}z`; }).join("");
-  const outline = `M${arm.edge(1, Math.round(from[0] * arm.N)).join("L")}L${arm.edge(-1, Math.round(from[1] * arm.N)).reverse().join("L")}`;
-  const [px, py, pw] = arm.mid[arm.N]!, r = n1(pw * 0.92), palm = `M${n1(px - pw * 0.92)} ${n1(py)}a${r} ${r} 0 1 0 ${n1(pw * 1.840)} 0a${r} ${r} 0 1 0 ${n1(pw * -1.840)} 0z`;
-  const shadow = (t: ReturnType<typeof sweep>, start: number) => { const a = Math.round(start * t.N); return `M${t.edge(shade, a).join("L")}L${t.edge((u) => shade * Math.min(1, 0.12 + 0.88 * Math.max(0, 1 - (u - start) / 0.22) ** 2 + 0.88 * Math.max(0, (u - 0.74) / 0.26) ** 1.500), a).reverse().join("L")}z`; };
-  return `${path(claws, "#ece2d0", ` stroke="${INK}" stroke-width="3" stroke-linejoin="round"`)}${ink(outline, INK, 7)}${ink(fingers.map(whole).join("") + palm, INK, 7)}
-    ${path(whole(arm), fill)}${path(palm, fill)}${fingers.map((f) => path(whole(f), fill)).join("")}${path(shadow(arm, Math.min(...from)), dark)}${fingers.map((f) => path(shadow(f, 0.25), dark)).join("")}${ink(fingers.map((f) => `M${f.at(3, shade)}L${f.at(8, shade)}M${f.at(9, -0.5)}L${f.at(10, 0.2)}`).join(""), INK, 2, ` opacity=".7"`)}`;
-}
 const PELT = "url(#nlw-fox-b)", DEEP = "#9c2c0c", LINED = ` stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"`;
+/** The fox's crouch, limb by limb, back to front; the host's second cloak takes the same stance. */
+type Stance = Omit<Limb, "fill" | "dark">;
+export const CROUCH = {
+  farLeg: { joints: [[596, 462, 30], [622, 498, 25], [650, 540, 16], [694, 562, 18]], toes: [[[684, 558, 9], [718, 560, 10], [742, 578, 6]], [[688, 566, 10], [712, 584, 10], [730, 606, 6]], [[680, 570, 10], [688, 596, 10], [690, 620, 6]]], from: [0, 0], shade: 1, claw: 20 } as Stance,
+  farArm: { joints: [[430, 420, 50], [510, 414, 46], [598, 408, 34], [588, 450, 38], [560, 560, 19], [548, 598, 27]], toes: [[[562, 590, 11], [606, 600, 12], [638, 624, 7]], [[556, 602, 12], [588, 632, 12], [604, 662, 7]], [[546, 606, 12], [554, 644, 12], [558, 676, 7]], [[534, 598, 11], [516, 626, 11], [508, 654, 7]]], from: [0.02, 0.13], shade: 1, fur: [-1, 0.41, 0.7] } as Stance,
+  leg: { joints: [[272, 342, 50], [212, 382, 60], [132, 428, 38], [136, 460, 36], [150, 546, 17], [118, 560, 19], [82, 570, 20]], toes: [[[94, 556, 10], [52, 548, 11], [20, 562, 6]], [[86, 564, 11], [46, 570, 11], [16, 588, 6]], [[90, 572, 11], [58, 592, 11], [34, 612, 6]], [[108, 572, 10], [92, 598, 10], [78, 618, 6]]], from: [0, 0.22], shade: -1 } as Stance,
+  arm: { joints: [[288, 356, 50], [262, 446, 50], [238, 540, 36], [270, 574, 43], [368, 680, 25], [412, 722, 37]], toes: [[[430, 712, 13], [474, 716, 14], [502, 742, 8]], [[428, 726, 13], [470, 744, 14], [498, 780, 8]], [[416, 736, 14], [440, 768, 14], [452, 804, 8]], [[398, 736, 14], [396, 770, 14], [390, 810, 8]], [[384, 726, 13], [362, 756, 13], [348, 794, 8]]], from: [0.1, 0.28], shade: 1, fur: [1, 0.41, 0.64], claw: 32 } as Stance,
+  trunk: "M232 314C246 284 272 264 304 263 346 265 376 290 402 306 454 308 502 346 524 396L500 440 458 480C420 470 340 470 300 482L262 440z",
+};
+const paw = (l: Omit<Limb, "fill" | "dark"> & Partial<Limb>) => limb({ fill: PELT, dark: DEEP, line: INK, ...l });
 const KURAMA: Titan = {
   // Lean and long-limbed: high back, narrow waist, one foreleg reaching out. Drawn on a 640-wide sheet, facing the other way.
   torso: `<defs>${linear("nlw-fox-b", `gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="800"`, "0 #f08a1e", ".5 #e87a14", "1 #d6660e")}</defs><g transform="matrix(-.3 0 0 .3 101 -186)">
-    ${limb({ joints: [[596, 462, 30], [622, 498, 25], [650, 540, 16], [694, 562, 18]], toes: [[[684, 558, 9], [718, 560, 10], [742, 578, 6]], [[688, 566, 10], [712, 584, 10], [730, 606, 6]], [[680, 570, 10], [688, 596, 10], [690, 620, 6]]], from: [0, 0], shade: 1, fill: "#b8460e", dark: "#741d07", claw: 20 })}
-    ${path("M232 314C246 284 272 264 304 263 346 265 376 290 402 306 454 308 502 346 524 396L500 440 458 480C420 470 340 470 300 482L262 440z", PELT, LINED)}${path("M286 446C340 424 420 440 470 408L524 396 500 440 458 480C420 470 340 470 300 482z", DEEP)}${path("M402 306C426 330 442 362 446 402L462 404C462 366 446 330 424 308z", DEEP, ` opacity=".85"`)}
+    ${paw({ ...CROUCH.farLeg, fill: "#b8460e", dark: "#741d07" })}
+    ${path(CROUCH.trunk, PELT, LINED)}${path("M286 446C340 424 420 440 470 408L524 396 500 440 458 480C420 470 340 470 300 482z", DEEP)}${path("M402 306C426 330 442 362 446 402L462 404C462 366 446 330 424 308z", DEEP, ` opacity=".85"`)}
     ${ink("M330 290C326 320 330 350 340 380M372 300C380 330 380 356 374 380M296 284C288 300 286 316 288 330M470 330C490 346 502 366 506 388", "#8a2a0a", 4, ` opacity=".7"`)}
-    ${limb({ joints: [[430, 420, 50], [510, 414, 46], [598, 408, 34], [588, 450, 38], [560, 560, 19], [548, 598, 27]], toes: [[[562, 590, 11], [606, 600, 12], [638, 624, 7]], [[556, 602, 12], [588, 632, 12], [604, 662, 7]], [[546, 606, 12], [554, 644, 12], [558, 676, 7]], [[534, 598, 11], [516, 626, 11], [508, 654, 7]]], from: [0.02, 0.13], shade: 1, fur: [-1, 0.41, 0.7] })}
-    ${limb({ joints: [[272, 342, 50], [212, 382, 60], [132, 428, 38], [136, 460, 36], [150, 546, 17], [118, 560, 19], [82, 570, 20]], toes: [[[94, 556, 10], [52, 548, 11], [20, 562, 6]], [[86, 564, 11], [46, 570, 11], [16, 588, 6]], [[90, 572, 11], [58, 592, 11], [34, 612, 6]], [[108, 572, 10], [92, 598, 10], [78, 618, 6]]], from: [0, 0.22], shade: -1 })}
-    ${limb({ joints: [[288, 356, 50], [262, 446, 50], [238, 540, 36], [270, 574, 43], [368, 680, 25], [412, 722, 37]], toes: [[[430, 712, 13], [474, 716, 14], [502, 742, 8]], [[428, 726, 13], [470, 744, 14], [498, 780, 8]], [[416, 736, 14], [440, 768, 14], [452, 804, 8]], [[398, 736, 14], [396, 770, 14], [390, 810, 8]], [[384, 726, 13], [362, 756, 13], [348, 794, 8]]], from: [0.1, 0.28], shade: 1, fur: [1, 0.41, 0.64], claw: 32 })}
+    ${paw({ ...CROUCH.farArm })}
+    ${paw({ ...CROUCH.leg })}
+    ${paw({ ...CROUCH.arm })}
     ${ink("M508 374C532 384 548 398 554 418M552 470C552 496 546 520 540 540M196 350C172 376 160 398 156 424M128 474C132 498 138 516 142 530M262 566C288 598 316 630 344 658", "#8a2a0a", 4, ` opacity=".75"`)}${ink("M372 716L370 742M394 712L396 736M418 710L430 736M436 708L456 726", DEEP, 4)}${ink("M300 560C326 588 350 622 376 656", "#8a2a0a", 3, ` opacity=".6"`)}
     ${path(tufts(81, 16, (r) => [244 + r() * 60, 420 + r() * 26, 84 + r() * 16, 20 + r() * 14]), DEEP, ` opacity=".75"`)}${path(tufts(82, 18, (r) => [258 + r() * 130, 280 + r() * 60, 62 + r() * 50, 20 + r() * 20]), "#b04a10", ` opacity=".8"`)}${path(tufts(83, 14, (r) => { const u = r(); return [232 + u * 110 + r() * 20, 550 + u * 100 + r() * 16, 40 + r() * 14, 22 + r() * 18]; }), "#b04a10", ` opacity=".85"`)}${path(tufts(84, 12, (r) => [150 + r() * 50, 372 + r() * 76, 104 + r() * 16, 20 + r() * 16]), "#b04a10", ` opacity=".85"`)}${path(tufts(85, 10, (r) => [470 + r() * 100, 400 + r() * 16, 8 + r() * 10, 20 + r() * 18]), "#b04a10", ` opacity=".85"`)}</g>`,
   head: `<defs>${linear("nlw-fox-h", `gradientUnits="userSpaceOnUse" x1="120" y1="40" x2="330" y2="600"`, "0 #d86a12", ".4 #f08c1e", "1 #d4620f")}${linear("nlw-fox-e", `gradientUnits="userSpaceOnUse" x1="560" y1="-60" x2="330" y2="260"`, "0 #a8400a", ".6 #e27a18", "1 #f08c1e")}${linear("nlw-fox-r", `gradientUnits="userSpaceOnUse" x1="230" y1="500" x2="560" y2="340"`, "0 #c4380c", ".5 #a02708", "1 #560f04")}${linear("nlw-fox-t", `gradientUnits="userSpaceOnUse" x1="215" y1="0" x2="390" y2="0"`, "0 #d9d2c6", ".4 #8f8a84", "1 #57504c")}</defs>

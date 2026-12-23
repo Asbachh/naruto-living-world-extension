@@ -1,6 +1,7 @@
 import { PER_TAIL, powersOf, type Beast, type Eye, type EyeKind, type Powers } from "../shared/powers";
 import type { Header } from "../shared/types";
 import { BEASTS, beastArt } from "./beasts";
+import { AVATAR, hostArt, rider } from "./cloak";
 import { baseOf, eyePair, shadesOf, TOMOE, type Look } from "./eyes";
 import { dice, ink, linear, n1, path, radial, ring } from "./draw";
 import { btn, esc } from "./html";
@@ -80,18 +81,37 @@ function eyes(p: Powers, name: string, o: Opts): string {
     ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`, { o, key, sheet: eyeSheet(o, r, l, third, name) });
 }
 
+/* ---------- the host in the beast's chakra ---------- */
+
+const beastName = (b: Beast) => b.name || BEASTS[b.tails]?.name || "Tailed Beast";
+/** Drawn only while a stage is worn. The colours follow the design of the beast itself. */
+function host(p: Powers, o: Opts): string {
+  const b = p.beast;
+  if (!b || !b.form || b.form === "beast") return "";
+  const title = { shroud: "Version 1 Cloak", flesh: "Version 2 Cloak", mode: `${beastName(b)} Chakra Mode` }[b.form];
+  const rule = {
+    shroud: ["Bubbling chakra coats the body: sharper fangs, longer nails and ten times the strength.", b.out ? "" : "Tails come next, one by one."],
+    flesh: ["Blood and dark chakra harden into skin and bone. It burns flesh on contact, your own too, and the rage is hard to hold.", b.tails !== 9 || b.name || b.out < 6 ? "" : b.out < 8 ? "From the sixth tail the fox's own skeleton grows over you." : "At eight tails the fox has a body of bare muscle, all but its skin."],
+    mode: b.tails === 9 && !b.name ? ["The fox's chakra without its malice: speed to outrun the Raikage, chakra arms from anywhere on the body, and a sense for ill will.", "Until the fox trusts you, it drains your own chakra all the while."] : ["The beast's chakra, free of its malice."],
+  }[b.form];
+  return card("host", hostArt(b, lookFor(o, beastKey(b)), p.sage?.kind === "sixpaths"), title, b.out ? `${plural(b.out, "tail")} out` : "", `${b.out && b.tails ? `<div class="nlw-pow__m"><b>Tails</b>${pips(b.out, b.tails, "Tails out")}<span>${b.out}/${b.tails}</span></div>` : ""}${text(...rule)}`);
+}
+
 /* ---------- tailed beasts ---------- */
 
+const BEAST_MODE = "You are the whole beast, and its Tailed Beast Balls are yours. No shadow clones: each would take an equal share of the chakra.";
 const beastKey = (b: Beast) => `beast:${b.name || b.tails}`.slice(0, 120);
 function beast(b: Beast | null, o: Opts): string {
   if (!b) return "";
   const art = b.name ? { name: b.name } : BEASTS[b.tails];
   const key = beastKey(b), look: BeastLook = lookFor(o, key);
   const own = art && { o, key, sheet: { shades: { hide: look.hide ?? (BEASTS[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } } };
-  const cloak = b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
-  if (!b.pool) return card("beast", beastArt(b.tails, null, b.name, look), art!.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."), own);
+  const whole = b.form === "beast", avatar = whole && b.tails === 9 && !b.name;
+  const drawn = (pool: Beast["pool"]) => avatar ? beastArt(9, pool ?? { now: 9, max: 9 }, "", { ...AVATAR, ...look }, rider()) : beastArt(b.tails, pool ?? (whole ? { now: 1, max: 1 } : null), b.name, look);
+  const cloak = whole ? "Tailed Beast Mode" : b.form === "mode" ? "Chakra mode" : b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
+  if (!b.pool) return card("beast", drawn(null), art!.name, cloak || "Sealed", text(whole ? BEAST_MODE : "", "Its chakra shows here once you draw on it."), own);
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (b.pool.now / Math.max(1, b.pool.max)) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
-  return card("beast", art ? beastArt(b.tails, b.pool, b.name, look) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(
+  return card("beast", art ? drawn(b.pool) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(whole ? BEAST_MODE : "",
     art && b.tails ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "",
     "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`, own);
 }
@@ -161,22 +181,26 @@ function seal(s: Powers["seal"], o: Opts): string {
 }
 
 const hideOf = (b: Beast, looks: Looks): BeastLook => looks[beastKey(b)] ?? {};
+/** Kurama's own chakra mode glows gold. */
+const golden = (b: Beast | null, looks: Looks) => !!b && b.tails === 9 && !b.name && (b.form === "mode" || b.form === "beast") && !hideOf(b, looks).hide;
 /** Class for the glow and marks on the body figure; the strongest active form wins. */
 export function auraOf(h: Header, looks: Looks = {}): string {
   const p = powersOf(h);
+  if (!p.gates && golden(p.beast, looks)) return ["beast own", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
   return [p.gates ? `g${p.gates >= 8 ? 8 : p.gates >= 6 ? p.gates : p.gates >= 3 ? 3 : 1}` : p.beast && (p.beast.cloak || (p.beast.pool && p.beast.pool.now > 0)) ? `beast ${p.beast.name || hideOf(p.beast, looks).hide ? "own" : `b${p.beast.tails}`}` : p.sage && (p.sage.now > 0 || !p.sage.max) ? "sage" : p.seal ? "curse" : "", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
 }
 
 /** Inline colour for the glow of an original beast; canon's are in the styles until the player recolours one. */
 export function auraStyle(h: Header, looks: Looks = {}): string {
   const b = powersOf(h).beast, look = b ? hideOf(b, looks) : {};
+  if (golden(b, looks)) return ` style="--own:#ffc62e"`;
   return b && (b.name || look.hide) ? ` style="--own:${glowOf(b.name, look)}"` : "";
 }
 
 /** Every eye, beast and form in the header, or only the one being edited. Empty for a shinobi who has none. */
 export function renderPowers(h: Header, figure: string, looks: Looks = {}, edit: LookEdit | null = null, editedOnly = false): string {
   const p = powersOf(h), o: Opts = { looks, edit: edit && { ...edit, draft: cleanLook(edit.key, edit.draft) ?? {} } };
-  const cards: Record<string, () => string> = { beast: () => beast(p.beast, o), gates: () => gates(p.gates, figure), sage: () => sage(p, h.name, o), seal: () => seal(p.seal, o), eyes: () => eyes(p, h.name, o) };
+  const cards: Record<string, () => string> = { host: () => host(p, o), beast: () => beast(p.beast, o), gates: () => gates(p.gates, figure), sage: () => sage(p, h.name, o), seal: () => seal(p.seal, o), eyes: () => eyes(p, h.name, o) };
   if (editedOnly) return cards[edit?.key.split(":")[0] ?? ""]?.() ?? "";
   return Object.values(cards).map((draw) => draw()).join("");
 }

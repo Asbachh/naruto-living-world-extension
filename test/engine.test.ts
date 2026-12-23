@@ -477,6 +477,43 @@ describe("eyes, beasts and forms", () => {
     expect(cloak("Nine-Tails cloak")).toMatchObject({ cloak: true, out: 0 });
     expect(cloak("fatigue")).toMatchObject({ cloak: false, out: 0 });
   });
+  test("a host's stage comes from the header's own words", () => {
+    const form = (tag: string, blood = "", vitals = "Tailed Beast 45000/45000") => { const b = powersOf(with_(blood, vitals, tag ? { tags: `[${tag}]` } : {})).beast; return b && `${b.form}${b.out || ""}`; };
+    for (const [tag, want] of [["chakra cloak", "shroud"], ["chakra cloak: 3 tails", "shroud3"], ["Version 1, 2 tails", "shroud2"], ["chakra cloak: 4 tails", "flesh4"], ["Version 1 cloak, 5 tails", "shroud5"], ["Four-Tailed Fox Cloak", "flesh4"], ["Version 2", "flesh"], ["Nine-Tails Chakra Mode", "mode"], ["Tailed Beast Chakra Mode", "mode"], ["Kurama Mode", "mode"], ["Tailed Beast Mode", "beast"], ["Bijū Mode", "beast"], ["status: Nine-Tails Chakra Mode — taken from the fox, ends when he is not able to hold it", "mode"]] as const) expect([tag, form(tag)]).toEqual([tag, want]);
+    for (const none of ["fatigue", "Lightning Release Chakra Mode", "Akatsuki cloak", "Chakra Mode exhausted", "Nine-Tails Chakra Mode not yet unlocked", "chakra cloak faded", "cloak after-effects"]) expect([none, form(none)]).toEqual([none, ""]);
+    expect(form("", "Jinchūriki of the Nine-Tails | Nine-Tails Chakra Mode")).toBe("mode");
+    expect(form("", "Jinchūriki of the Nine-Tails (chakra mode locked)")).toBe("");
+    // Another beast's cloak stays Version 1 however many tails it shows, unless the header says otherwise.
+    expect(form("chakra cloak: 6 tails", "", "Tailed Beast 80000/80000")).toBe("shroud6");
+    expect(form("Nine-Tails Chakra Mode", "", "")).toBe("mode");
+    expect(form("Nine-Tails chakra cloak (lent by Naruto)", "", "")).toBeNull();
+    expect(form("chakra cloak", "", "")).toBeNull();
+  });
+  test("the host is drawn in the stage it wears, with the header's tails", () => {
+    const html = (tag: string, max = 90000, looks = {}) => renderPowers(with_("", `Tailed Beast 9000/${max}`, tag ? { tags: `[${tag}]` } : {}), "", looks);
+    expect(html("")).not.toContain("nlw-host");
+    expect(html("chakra cloak: 3 tails")).toMatch(/Version 1 Cloak[^]*3 tails out[^]*3\/9/);
+    expect(html("chakra cloak: 3 tails").match(/<svg[^]*?nlw-host[^]*?<\/svg>/)![0].match(/class="tail"/g)).toHaveLength(3);
+    // Kurama's stages: chakra seeping out, the shroud, dark flesh, a skeleton at six tails, bare muscle at eight.
+    const drawn = (tag: string) => html(tag).match(/<svg[^]*?nlw-host[^]*?<\/svg>/)![0];
+    expect(drawn("chakra cloak")).not.toContain('class="tail"');
+    expect(drawn("chakra cloak")).toContain('class="blaze"');
+    expect(new Set(["chakra cloak", "chakra cloak: 1 tail", "chakra cloak: 4 tails", "chakra cloak: 6 tails", "chakra cloak: 7 tails", "chakra cloak: 8 tails"].map(drawn)).size).toBe(6);
+    expect(html("chakra cloak: 4 tails")).not.toContain("skeleton");
+    expect(html("chakra cloak: 6 tails")).toContain("skeleton");
+    expect(drawn("chakra cloak: 8 tails")).toContain("nlw-hmeat");
+    for (const n of [1, 4, 6, 8]) expect(drawn(`chakra cloak: ${n} tails`).match(/class="tail"/g)).toHaveLength(n);
+    expect(html("Version 2", 80000)).toContain("Version 2 Cloak");
+    expect(html("Nine-Tails Chakra Mode")).toMatch(/nlw-host mode[^]*Nine-Tails Chakra Mode/);
+    expect(html("Two-Tails Chakra Mode", 20000)).toContain("Two-Tails Chakra Mode");
+    const beast = html("Tailed Beast Mode");
+    expect(beast).not.toContain("nlw-host");
+    expect(beast).toMatch(/class="rider"[^]*Tailed Beast Mode/);
+    expect(html("Tailed Beast Mode", 80000)).not.toContain('class="rider"');
+    expect(html("Nine-Tails Chakra Mode", 90000, { "beast:9": { hide: "#7a3cff" } })).not.toContain("#ffc62e");
+    expect(auraOf(with_("", "Tailed Beast 9000/90000", { tags: "[Nine-Tails Chakra Mode]" }))).toBe("beast own");
+    expect(renderPowers(with_("Jinchūriki of the Ashen <img src=x> Wolf", "Tailed Beast 9000/30000", { tags: "[Chakra Mode]" }), "")).not.toContain("<img");
+  });
   test("gates, sage mode and the cursed seal", () => {
     expect(powersOf(with_("", "Gates 6/8 · Sage 70/100 · Cursed Seal: Lv 2"))).toMatchObject({ gates: 6, sage: { now: 70, max: 100 }, seal: { level: 2 } });
     expect(auraOf(with_("", "Gates 6/8 · Cursed Seal: Lv 2"))).toBe("g6 marked m2");
