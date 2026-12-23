@@ -2794,6 +2794,56 @@ function buildView(state) {
   return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
 }
 
+// src/shared/looks.ts
+var MIXABLE = ["sharingan", "mangekyo", "rinnegan", "rinnesharingan", "byakugan", "tenseigan", "ketsuryugan", "toad", "snake", "sixpaths"];
+var PATTERNS = ["none", "pinwheel", "star", "petals", "crescents", "spiral", "diamonds", "trident", "blades"];
+var PUPILS = ["none", "round", "slit", "bar", "cross"];
+var SIDES = ["both", "right", "left", "brow"];
+var SHAPES = ["wolf", "dragon", "serpent", "bird", "shade"];
+var TAIL_KINDS = ["fur", "sand", "flame", "shrimp", "spike", "silk", "slug", "wing", "tentacle", "leaf"];
+var MARKS = ["heaven", "earth", ...PATTERNS.slice(1)];
+var HEX = /^#[0-9a-f]{6}$/;
+var hex = (v) => typeof v === "string" && HEX.test(v.toLowerCase()) ? v.toLowerCase() : undefined;
+var one = (list, v) => list.find((x) => x === v);
+var whole = (v, lo, hi) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined;
+function kept(o) {
+  const out = Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length));
+  return out.length ? Object.fromEntries(out) : null;
+}
+var obj = (v) => v && typeof v === "object" ? v : {};
+function cleanEye(raw) {
+  const r = obj(raw);
+  return kept({
+    mix: Array.isArray(r.mix) ? [...new Set(r.mix)].map((m) => one(MIXABLE, m)).filter((m) => !!m).slice(0, 4) : undefined,
+    iris: hex(r.iris),
+    ink: hex(r.ink),
+    white: hex(r.white),
+    skin: hex(r.skin),
+    pattern: one(PATTERNS, r.pattern),
+    points: whole(r.points, 2, 8),
+    rings: whole(r.rings, 0, 4),
+    tomoe: whole(r.tomoe, 0, 9),
+    pupil: one(PUPILS, r.pupil)
+  });
+}
+function cleanLook(key, raw) {
+  const r = obj(raw);
+  switch (key.split(":")[0]) {
+    case "eyes":
+    case "sage":
+      return kept(Object.fromEntries(SIDES.map((s) => [s, cleanEye(r[s])])));
+    case "beast":
+      return kept({ shape: one(SHAPES, r.shape), hide: hex(r.hide), eyes: hex(r.eyes), tails: one(TAIL_KINDS, r.tails) });
+    case "seal":
+      return kept({ mark: one(MARKS, r.mark), ink: hex(r.ink), glow: hex(r.glow) });
+  }
+  return null;
+}
+var looksOf = (all, who) => Object.fromEntries(all.flatMap((l) => {
+  const look = l && l.who === who && typeof l.key === "string" ? cleanLook(l.key, l.look) : null;
+  return look ? [[l.key, look]] : [];
+}));
+
 // src/shared/prompt.ts
 var TITLE = "[SHINOBI TRACKER \u2014 kept by an extension from this chat]";
 var KIND = {
@@ -2939,6 +2989,9 @@ var safeId = (id) => id.replace(/[^A-Za-z0-9_-]/g, "_");
 var editsPath = (chatId) => `edits/${safeId(chatId)}.json`;
 var savePath = (id) => `saves/${safeId(id)}.json`;
 var SAVE_INDEX = "saves/index.json";
+var LOOKS = "looks.json";
+var MAX_LOOKS = 300;
+var MAX_KEY = 130;
 var clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d;
 function sanitize(raw) {
   const s = { ...DEFAULT_SETTINGS, ...raw ?? {} };
@@ -3030,12 +3083,12 @@ async function autosave(chatId, userId) {
 }
 var reply = (msg, userId) => spindle.sendToFrontend(msg, userId);
 async function sendState(chatId, wanted, userId) {
-  const [{ settings, source, edits }, saves] = await Promise.all([load(chatId, userId), loadList(SAVE_INDEX, userId)]);
+  const [{ settings, source, edits }, saves, looks] = await Promise.all([load(chatId, userId), loadList(SAVE_INDEX, userId), loadList(LOOKS, userId)]);
   const full = fold(source, edits);
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
 }
 function cleanLines(lines) {
   const list = Array.isArray(lines) ? lines : [];
@@ -3080,6 +3133,21 @@ async function handle(msg, userId) {
     case "nlw:undo":
       await exclusive(userId, async () => write(editsPath(msg.chatId), (await loadList(editsPath(msg.chatId), userId)).filter((e) => e.id !== msg.id), userId));
       return sendState(msg.chatId, undefined, userId);
+    case "nlw:look": {
+      const key = typeof msg.key === "string" && /^(?:eyes|beast|sage|seal):./.test(msg.key) && msg.key.length <= MAX_KEY ? msg.key : null;
+      if (!key)
+        throw new Error("That power can't be redrawn.");
+      const look = msg.look === null ? null : cleanLook(key, msg.look);
+      await exclusive(userId, async () => {
+        const { source, edits } = await load(msg.chatId, userId);
+        const who = fold(source, edits, msg.turn).state.header?.name;
+        if (!who)
+          throw new Error("There's no character in this chat yet.");
+        const rest = (await loadList(LOOKS, userId)).filter((l) => l && !(l.who === who && l.key === key));
+        await write(LOOKS, (look ? [...rest, { who, key, look }] : rest).slice(-MAX_LOOKS), userId);
+      });
+      return sendState(msg.chatId, msg.turn, userId);
+    }
     case "nlw:save":
       await exclusive(userId, async () => {
         const { source, edits } = await load(msg.chatId, userId);

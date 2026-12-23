@@ -1,5 +1,6 @@
 import type { BeastArt } from "./beasts";
 import { dice, ink, linear, mirror, n1, path, ring } from "./draw";
+import { type BeastLook, type PATTERNS, SHAPES } from "../shared/looks";
 import type { Titan } from "./titans";
 
 /**
@@ -30,6 +31,12 @@ const HUES: Record<string, Hue> = {
   white: { light: "#ffffff", mid: "#b9c0d2", deep: "#434a60", glow: "#cdd6ee" },
   black: { light: "#8d8498", mid: "#3a3344", deep: "#0c0910", glow: "#8a78a8" },
 };
+/** A full set of tones from one colour. */
+export function toned(hex: string): Hue {
+  const at = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const to = (goal: number, share: number) => `#${at.map((c) => Math.round(c + (goal - c) * share).toString(16).padStart(2, "0")).join("")}`;
+  return { light: to(255, 0.55), mid: hex, deep: to(0, 0.68), glow: to(255, 0.18) };
+}
 const COLOURS: Array<[RegExp, string]> = [
   [/\b(?:red|crimson|scarlet|ruby|blood|akai)\b|\bkurenai/i, "red"], [/\b(?:orange|amber|copper|bronze)\b/i, "orange"], [/\b(?:gold(?:en)?|yellow)\b/i, "gold"], [/\b(?:green|emerald|jade)\b|\bmidori/i, "green"], [/\b(?:teal|cyan|turquoise)\b/i, "teal"],
   [/\b(?:blue|azure|sapphire|indigo|cobalt)\b/i, "blue"], [/\b(?:violet|purple|amethyst)\b|\bmurasaki/i, "violet"], [/\b(?:pink|rose)\b/i, "pink"], [/\b(?:white|silver|pale|gr[ae]y|ashen)\b|\bshiro/i, "white"], [/\b(?:black|obsidian|dark|kokugan)\b|\bkuro/i, "black"],
@@ -49,36 +56,42 @@ export function hueOf(text: string, name: string): Hue {
 /* ---------- eyes ---------- */
 
 /** One arm of each pattern, pointing up from the pupil to the rim at 25. */
-const ARMS: Array<[RegExp, (k: string, gap: string) => string]> = [
-  [/pinwheel|windmill|shuriken|wheel|fan/i, (k) => path("M-9-23C2-22 9-13 6 0L-6 0C-6-6-3-10-2-14-3-18-5-21-9-23z", k)],
-  [/\bstar|\bhoshi|point|spike|thorn|sun\b/i, (k) => path("M0-24.500L5.600-7 0 0-5.600-7z", k)],
-  [/petal|flower|lotus|blossom|rose|lily/i, (k, gap) => path("M0-24C8.500-17 8.500-7 0-1-8.500-7-8.500-17 0-24z", k) + path("M0-19.500C4-15 4-10 0-6.500-4-10-4-15 0-19.500z", gap)],
-  [/scythe|sickle|crescent|moon|\btsuki|claw|hook|fang/i, (k) => path("M-2.600 0L-2.800-13C-7-13-11-10-13-5-13.500-15-7-23 5-24 1.500-20 2.800-9 2.600 0z", k)],
-  [/spiral|swirl|vortex|whirl|wave/i, (k) => path("M-3.200-2C9-3 13-13 2-24.500 19-18 18 2 1.500 3z", k)],
-  [/diamond|rhomb|crystal|gem/i, (k) => path("M0-24.500L6-16 0-7.500-6-16zM-1.300-9H1.300V0H-1.300z", k)],
-  [/trident|snowflake|\bice\b|frost|branch|web/i, (k) => path("M-1.800 0L-1.800-10-7.500-15-6.500-22-1.900-15.500 0-24.500 1.900-15.500 6.500-22 7.500-15 1.800-10 1.800 0z", k)],
-  [/blade|sword|cross|dagger/i, (k) => path("M0-24.500L3-19 2.600-9 7-6.500 6.500-4 2.200-4.500 2.200 0-2.200 0-2.200-4.500-6.500-4-7-6.500-2.600-9-3-19z", k)],
+const ARMS: Array<[RegExp, (k: string, gap: string) => string, (typeof PATTERNS)[number]]> = [
+  [/pinwheel|windmill|shuriken|wheel|fan/i, (k) => path("M-9-23C2-22 9-13 6 0L-6 0C-6-6-3-10-2-14-3-18-5-21-9-23z", k), "pinwheel"],
+  [/\bstar|\bhoshi|point|spike|thorn|sun\b/i, (k) => path("M0-24.500L5.600-7 0 0-5.600-7z", k), "star"],
+  [/petal|flower|lotus|blossom|rose|lily/i, (k, gap) => path("M0-24C8.500-17 8.500-7 0-1-8.500-7-8.500-17 0-24z", k) + path("M0-19.500C4-15 4-10 0-6.500-4-10-4-15 0-19.500z", gap), "petals"],
+  [/scythe|sickle|crescent|moon|\btsuki|claw|hook|fang/i, (k) => path("M-2.600 0L-2.800-13C-7-13-11-10-13-5-13.500-15-7-23 5-24 1.500-20 2.800-9 2.600 0z", k), "crescents"],
+  [/spiral|swirl|vortex|whirl|wave/i, (k) => path("M-3.200-2C9-3 13-13 2-24.500 19-18 18 2 1.500 3z", k), "spiral"],
+  [/diamond|rhomb|crystal|gem/i, (k) => path("M0-24.500L6-16 0-7.500-6-16zM-1.300-9H1.300V0H-1.300z", k), "diamonds"],
+  [/trident|snowflake|\bice\b|frost|branch|web/i, (k) => path("M-1.800 0L-1.800-10-7.500-15-6.500-22-1.900-15.500 0-24.500 1.900-15.500 6.500-22 7.500-15 1.800-10 1.800 0z", k), "trident"],
+  [/blade|sword|cross|dagger/i, (k) => path("M0-24.500L3-19 2.600-9 7-6.500 6.500-4 2.200-4.500 2.200 0-2.200 0-2.200-4.500-6.500-4-7-6.500-2.600-9-3-19z", k), "blades"],
 ];
 const COUNT: Array<[RegExp, number]> = [[/\b(?:two|2|double|twin)\b/i, 2], [/\b(?:three|3|triple|tri)\b/i, 3], [/\b(?:four|4|quad)\b|\bcross\b/i, 4], [/\b(?:five|5)\b/i, 5], [/\b(?:six|6)\b/i, 6], [/\b(?:seven|7)\b/i, 7], [/\b(?:eight|8)\b/i, 8]];
 
+const spin = (n: number, inner: string, flip = 1, from = 0) => ring(n, `<g transform="scale(${(Math.min(1, 4 / n) * flip).toFixed(2)} 1)">${inner}</g>`, from);
+/** A pattern the player picked, with `n` arms. */
+export function chosen(name: string, n: number, k: string, gap: string): string {
+  const arm = ARMS.find((a) => a[2] === name)?.[1];
+  return arm ? spin(n, arm(k, gap)) : "";
+}
 /** `k` draws the pattern and `gap` shows through it. `eternal` lays a second set of arms over the first. */
 export function pattern(name: string, about: string, k: string, gap: string, eternal = false): string {
   const r = dice(seedOf(name));
   const [a, b, c, d, e, f] = [r(), r(), r(), r(), r(), r()];
   const arm = ARMS.find(([re]) => re.test(about))?.[1] ?? ARMS[Math.floor(a! * ARMS.length)]![1];
   const n = COUNT.find(([re]) => re.test(about.replace(/\b\w+[ -]tomoe\b|\b(?:stage|level)\s*\w+/gi, "")))?.[1] ?? [3, 3, 4, 4, 5, 6][Math.floor(b! * 6)]!;
-  const slim = Math.min(1, 4 / n);
   const flip = f! > 0.5 ? -1 : 1;
-  const set = (from: number) => ring(n, `<g transform="scale(${n1(slim * flip * 10)[0] === "-" ? "-" : ""}${Math.abs(slim * flip).toFixed(2)} 1)">${arm(k, gap)}</g>`, from);
   const band = ["", `<circle r="14" fill="none" stroke="${k}" stroke-width="1.500"/>`, `<circle r="18.500" fill="none" stroke="${k}" stroke-width="2.200"/>`, `<circle r="11" fill="none" stroke="${k}" stroke-width="3"/>`][Math.floor(c! * 4)]!;
   const between = ["", ring(n, `<circle cy="-18" r="2.200" fill="${k}"/>`, 180 / n), ring(n, path("M-3.500-25L3.500-25 0-17z", k), 180 / n), ring(n, ink("M0-24L0-9", k, 1.200), 180 / n)][Math.floor(d! * 4)]!;
   const heart = [`<circle r="6" fill="${k}"/><circle r="2.400" fill="${gap}"/>`, `<circle r="5" fill="${k}"/>`, `<circle r="7.500" fill="${k}"/><circle r="4.600" fill="${gap}"/><circle r="2" fill="${k}"/>`][Math.floor(e! * 3)]!;
-  return `${band}${between}${set(0)}${eternal ? `${ring(n, path("M0-24.500L3.200-16.500 0-10-3.200-16.500z", k), 180 / n)}<circle r="22" fill="none" stroke="${k}" stroke-width="1.300"/>` : ""}${heart}`;
+  return `${band}${between}${spin(n, arm(k, gap), flip)}${eternal ? `${ring(n, path("M0-24.500L3.200-16.500 0-10-3.200-16.500z", k), 180 / n)}<circle r="22" fill="none" stroke="${k}" stroke-width="1.300"/>` : ""}${heart}`;
 }
 
 /* ---------- beasts ---------- */
 
-const FORMS: Array<[RegExp, "fang" | "horn" | "hood" | "wing"]> = [
+type Form = "fang" | "horn" | "hood" | "wing" | "shroud";
+const SHAPED: Record<(typeof SHAPES)[number], Form> = { wolf: "fang", dragon: "horn", serpent: "hood", bird: "wing", shade: "shroud" };
+const FORMS: Array<[RegExp, Form]> = [
   [/wol(?:f|ves)|fox|dog|hound|cat\b|lion|tiger|panther|leopard|jaguar|bear\b|weasel|badger|jackal|hyena|wolverine|raij[uū]|[oō]kami|neko|\btora\b/i, "fang"],
   [/dragon|\box\b|bull|\bram\b|goat|deer|stag|\belk\b|\boni\b|demon|kirin|unicorn|boar|rhino|ry[uū]+\b/i, "horn"],
   [/snake|serpent|cobra|viper|python|\beel\b|hydra|orochi|naga|hebi|leviathan|lizard/i, "hood"],
@@ -86,9 +99,9 @@ const FORMS: Array<[RegExp, "fang" | "horn" | "hood" | "wing"]> = [
 ];
 
 /** A beast nobody has described in full: a shape in chakra, with only its eyes and teeth clear. */
-export function ownBeast(name: string): { art: BeastArt; body: Titan } {
-  const hue = hueOf(name, name);
-  const form = FORMS.find(([re]) => re.test(name))?.[1] ?? "shroud";
+export function ownBeast(name: string, look: BeastLook = {}): { art: BeastArt; body: Titan } {
+  const hue = look.hide ? toned(look.hide) : hueOf(name, name);
+  const form: Form = look.shape ? SHAPED[look.shape] : FORMS.find(([re]) => re.test(name))?.[1] ?? "shroud";
   const r = dice(seedOf(name));
   const edge = ` stroke="${hue.mid}" stroke-width="1.100" stroke-opacity=".8" stroke-linejoin="round"`;
   const B = "url(#nlw-own-b)", H = "url(#nlw-own-h)", N = "#060406";
@@ -114,4 +127,4 @@ export function ownBeast(name: string): { art: BeastArt; body: Titan } {
   return { art: { name, tail: kind, color: hue.mid, dark: hue.deep, tip: hue.light, glow: hue.glow }, body: { torso, head, eyes } };
 }
 /** Colour of the chakra round the body for an original beast. */
-export const glowOf = (name: string) => hueOf(name, name).glow;
+export const glowOf = (name: string, look: BeastLook = {}) => (look.hide ? toned(look.hide) : hueOf(name, name)).glow;

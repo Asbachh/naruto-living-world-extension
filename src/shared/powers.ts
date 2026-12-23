@@ -5,7 +5,7 @@ import type { Header, Pool } from "./types";
  * bloodline's stage on Identity and a form's gauge on Vitals while it is active,
  * so nothing here is guessed from a clan name or from the story.
  */
-export type EyeKind = "sharingan" | "mangekyo" | "eternal" | "byakugan" | "rinnegan" | "tenseigan" | "rinnesharingan" | "ketsuryugan" | "own";
+export type EyeKind = "sharingan" | "mangekyo" | "eternal" | "byakugan" | "rinnegan" | "tenseigan" | "rinnesharingan" | "ketsuryugan" | "sixpaths" | "toad" | "snake" | "mix" | "own";
 export interface Eye {
   kind: EyeKind;
   /** 0 when the header gives no number. */
@@ -15,6 +15,8 @@ export interface Eye {
   /** The eye as the header prints it. An original eye is named and drawn from this. */
   name: string;
   about: string;
+  /** The eyes blended into this one, in the header's order. Only on a "mix". */
+  mix?: EyeKind[];
 }
 export interface Beast {
   /** 1 to 10, more for an original beast, or 0 when the header doesn't say. */
@@ -34,7 +36,8 @@ export interface Powers {
   sight: Pool | null;
   beast: Beast | null;
   gates: number;
-  sage: { now: number; max: number; kind: "toad" | "snake" | "slug" | "" } | null;
+  /** `max` is 0 when the header shows the mode without its gauge. */
+  sage: { now: number; max: number; kind: "toad" | "snake" | "slug" | "sixpaths" | "" } | null;
   seal: { level: number; name: "Heaven" | "Earth" | "" } | null;
 }
 
@@ -57,9 +60,23 @@ function ownBeast(host: string): string {
   return left.length > 1 && /^\p{Lu}|\s\p{Lu}/u.test(said) ? said.slice(0, 48) : "";
 }
 
+/** Longer names first: each match is cut out before the next is tried, so "Rinne Sharingan" isn't also a Sharingan. */
 const EYES: Array<[RegExp, EyeKind]> = [
-  [/rinne[ -]?sharingan/i, "rinnesharingan"], [/ketsury[uū]+gan/i, "ketsuryugan"], [/rinnegan/i, "rinnegan"], [/tenseigan/i, "tenseigan"], [/eternal mangeky[oō]/i, "eternal"], [/mangeky[oō]/i, "mangekyo"], [/sharingan/i, "sharingan"], [/byakugan/i, "byakugan"],
+  [/six paths (?:sage |senjutsu )?(?:mode |chakra mode )?eyes?|six paths sage(?: mode)?|\bsosp\b(?: eyes?)?|cross(?:-shaped)? pupils?/i, "sixpaths"], [/(?:toad|frog)(?: sage)? (?:mode )?eyes?/i, "toad"], [/snake(?: sage)? (?:mode )?eyes?/i, "snake"],
+  [/rinne[ -]?shar[ia]n?gan/i, "rinnesharingan"], [/ketsury[uū]+gan/i, "ketsuryugan"], [/rinne(?:gan)?\b/i, "rinnegan"], [/tenseigan/i, "tenseigan"],
+  [/eternal mangeky[oō](?:u)?(?: shar[ia]n?gan)?/i, "eternal"], [/mangeky[oō](?:u)?(?: shar[ia]n?gan)?/i, "mangekyo"], [/sharingan|sharigan/i, "sharingan"], [/byakugan/i, "byakugan"],
 ];
+function kindsIn(text: string): EyeKind[] {
+  const found: Array<[number, EyeKind]> = [];
+  for (const [re, kind] of EYES) {
+    const at = text.search(re);
+    if (at < 0) continue;
+    found.push([at, kind]);
+    text = text.replace(re, (m) => " ".repeat(m.length));
+  }
+  return found.sort((x, y) => x[0] - y[0]).map(([, k]) => k);
+}
+const FUSED = /hybrid|fus(?:ed|ion)|merg(?:ed|er)|blend|mix(?:ed)?\b|combin/i;
 const NOT_YET = /\b(?:no|not|never|without|dormant|latent|unawakened|asleep|lost)\b|[ -]less\b/i;
 
 /** An eye the card has no stages for: "Kokugan stage 2", "Blood Moon Eyes (left)", "Shion's prophetic eyes". */
@@ -74,12 +91,19 @@ function eyesIn(identity: string, own = false): Eye[] {
   const eyes: Eye[] = [];
   // Brackets stay with the eye they describe, unless they say what it is not yet.
   const text = identity.replace(/\([^()]*\)/g, (x) => (ASLEEP.test(x) ? " dormant" : NOT_YET.test(x) ? "" : x.replace(/[,;·|]/g, " ")));
-  for (const bit of text.split(/[|·;,]| — | \+ | and /)) {
-    const kind = EYES.find(([re]) => re.test(bit))?.[1] ?? (own && OWN.test(bit) && !NOT_EYE.test(bit.trim()) ? "own" : undefined);
+  const bits = text.split(/[|·;,]| — /).flatMap((part) => {
+    // "Rinnegan + Sharingan" is one eye that is both, unless each half has a side of its own.
+    const halves = part.split(/ \+ | and /);
+    const joined = / \+ /.test(part) || FUSED.test(part);
+    return halves.length > 1 && !(joined && !/\b(?:left|right)\b.*\b(?:left|right)\b/i.test(part) && kindsIn(part).length > 1 && !NOT_YET.test(part)) ? halves : [part];
+  });
+  for (const bit of bits) {
+    const kinds = kindsIn(bit);
+    const kind = (kinds.length > 1 ? "mix" as const : kinds[0]) ?? (own && OWN.test(bit) && !NOT_EYE.test(bit.trim()) ? "own" : undefined);
     if (!kind || NOT_YET.test(bit)) continue;
     const tomoe = bit.match(new RegExp(`\\b${NUM}[ -]?tomoe\\b`, "i"))?.[1] ?? bit.match(/sharingan[ -](?:stage )?([1-3])\b/i)?.[1];
     const side = bit.match(/\b(left|right)\b/i)?.[1]!.toLowerCase() as Eye["side"] | undefined;
-    eyes.push({ kind, tomoe: Math.min(kind === "sharingan" ? 3 : 9, count(tomoe)), side: side ?? null, transplant: /transplant|implant|graft/i.test(bit), name: nameOf(bit), about: bit.trim() });
+    eyes.push({ kind, tomoe: Math.min(kind === "sharingan" ? 3 : 9, count(tomoe)), side: side ?? null, transplant: /transplant|implant|graft/i.test(bit), name: nameOf(bit), about: bit.trim(), ...(kind === "mix" ? { mix: kinds } : {}) });
   }
   return eyes;
 }
@@ -96,7 +120,7 @@ export function powersOf(h: Header): Powers {
   if (!eyes.length) eyes = h.styles.flatMap((s) => eyesIn(s.name));
   const sight = pool(/^sight$/i);
   // Only a Mangekyō carries Sight.
-  if (sight && !eyes.some((e) => e.kind === "mangekyo" || e.kind === "eternal" || e.kind === "own")) {
+  if (sight && !eyes.some((e) => e.kind === "mangekyo" || e.kind === "eternal" || e.kind === "own" || e.kind === "mix")) {
     const old = eyes.find((e) => e.kind === "sharingan");
     if (old) Object.assign(old, { kind: "mangekyo", tomoe: 0 });
     else eyes.push({ kind: "mangekyo", tomoe: 0, side: null, transplant: false, name: "", about: "" });
@@ -119,12 +143,15 @@ export function powersOf(h: Header): Powers {
     if (tails || chakra || name) beast = { tails, name, pool: chakra, half: half && !name, cloak: !!cloak, out: out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0 };
   }
 
-  const nature = pool(/^(?:sage(?: mode)?|natural energy)$/i);
+  const nature = pool(/^(?:(?:toad |snake |slug |six paths )?sage(?: mode)?|six paths|natural energy)$/i);
+  // Six Paths Sage Mode needs no gathering, so the header may show it as a flag with no gauge.
+  const mode = [...h.flags, ...h.statuses.map((x) => `${x.name} ${x.detail}`)].find((x) => !NOT_YET.test(x) && !/train|learn|stud|exhaust|cooldown|recover|ended|spent|after|over\b/i.test(x) && /^(?:perfect |imperfect )?(?:(?:toad|snake|slug|six paths) )?sage mode\b/i.test(x)) ?? "";
+  const six = /six paths/i.test(`${nature?.name ?? ""} ${mode}`) || !!nature && /six paths sage/i.test([h.identity, ...tags].join(" "));
   const about = [h.identity, ...tags, ...h.signature.map((s) => s.name)].join(" ");
   return {
     eyes, sight, beast,
     gates: Math.min(8, pool(/^(?:eight )?gates?$/i)?.now ?? 0),
-    sage: nature && { now: nature.now, max: nature.max, kind: /toad|frog|my[oō]boku/i.test(about) ? "toad" : /snake|ry[uū]chi/i.test(about) ? "snake" : /slug|shikkotsu/i.test(about) ? "slug" : "" },
+    sage: (nature || mode) && { now: nature?.now ?? 0, max: nature?.max ?? 0, kind: six ? "sixpaths" : /toad|frog|my[oō]boku/i.test(about) ? "toad" : /snake|ry[uū]chi/i.test(about) ? "snake" : /slug|shikkotsu/i.test(about) ? "slug" : "" } || null,
     seal: h.cursedSeal ? { level: Math.min(2, h.cursedSeal), name: (h.raw.match(/(?:cursed seal|seal) of (heaven|earth)/i)?.[1]!.toLowerCase().replace(/^./, (c) => c.toUpperCase()) ?? "") as "" } : null,
   };
 }

@@ -1,3 +1,4 @@
+import { cleanLook, MARKS, MIXABLE, PATTERNS, type PowerLook, PUPILS, SHAPES, TAIL_KINDS } from "../src/shared/looks";
 import { describe, expect, test } from "bun:test";
 import { conditionsOf, statsOn } from "../src/shared/conditions";
 import { bodyPanel, spotOf } from "../src/frontend/body";
@@ -362,6 +363,47 @@ describe("eyes, beasts and forms", () => {
   test("rarer canon eyes are not mistaken for a Sharingan", () => {
     expect(eye("Rinnegan, Rinne Sharingan (brow)")).toEqual(["rinnegan,0,,false", "rinnesharingan,0,,false"]);
     expect(eye("Ketsuryūgan")).toEqual(["ketsuryugan,0,,false"]);
+  });
+  test("one eye can be a hybrid; two eyes joined by a word stay two", () => {
+    const mix = (blood: string) => powersOf(with_(blood)).eyes.map((e) => e.mix ?? [e.kind, e.side]);
+    expect(mix("Rinnegan + Sharingan + Six Paths Sage eyes")).toEqual([["rinnegan", "sharingan", "sixpaths"]]);
+    expect(mix("Rinnegan and Sharingan hybrid")).toEqual([["rinnegan", "sharingan"]]);
+    expect(mix("Sharingan 3 tomoe (left) + Rinnegan (right)")).toEqual([["sharingan", "left"], ["rinnegan", "right"]]);
+    expect(mix("Rinnegan + Sharingan (dormant)")).toEqual([["rinnegan", null]]);
+    expect(renderPowers(with_("Rinnegan + Sharingan"), "")).toContain("Rinnegan + Sharingan</h4>");
+  });
+  test("sage mode shows as a flag too, but not once it is over", () => {
+    const sage = (tag: string) => powersOf(with_("", "", { tags: `[${tag}]` })).sage;
+    expect(sage("Six Paths Sage Mode")).toEqual({ now: 0, max: 0, kind: "sixpaths" });
+    for (const no of ["Sage Mode: exhausted", "not in Sage Mode", "Sage Mode training"]) expect(sage(no)).toBeNull();
+    expect(powersOf(with_("Snake Sage", "Sage 70/100")).sage).toMatchObject({ kind: "snake", max: 100 });
+  });
+  test("a design changes the picture and nothing else", () => {
+    const h = with_("Sharingan 3 tomoe (left eye, transplanted)", "Tailed Beast 90000/90000");
+    const plain = renderPowers(h, ""), made = renderPowers(h, "", { "eyes:sharingan": { both: { iris: "#2a6ae0", pupil: "cross" } }, "beast:9": { hide: "#8a3fd0" } });
+    const words = (html: string) => html.replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ");
+    expect(made).toContain("#2a6ae0");
+    expect(plain).not.toContain("#2a6ae0");
+    expect(words(made)).toBe(words(plain));
+    expect(made.match(/class="tail lit"/g)).toHaveLength(9);
+    expect(auraOf(h, { "beast:9": { hide: "#8a3fd0" } })).toBe("beast own");
+    // "Both" leaves the ordinary eye of a one-eyed transplant ordinary.
+    expect(made.match(/id="nlw-iris-r"[^]*?<\/radialGradient>/)![0]).not.toContain("#2a6ae0");
+  });
+  test("every part a player can pick draws something of its own", () => {
+    const h = with_("Mangekyō Sharingan", "Sight 8/10 · Tailed Beast 30000/30000 · Cursed Seal: Lv 1");
+    const art = (key: string, look: PowerLook) => renderPowers(h, "", { [key]: look });
+    const all = [...MIXABLE.map((m) => art("eyes:mangekyo", { both: { mix: [m] } })), ...PATTERNS.map((pattern) => art("eyes:mangekyo", { both: { pattern } })), ...PUPILS.map((pupil) => art("eyes:mangekyo", { both: { mix: ["rinnegan"], pupil, tomoe: 4 } })),
+      ...SHAPES.map((shape) => art("beast:3", { shape })), ...TAIL_KINDS.map((tails) => art("beast:3", { tails })), ...MARKS.map((mark) => art("seal:any", { mark }))];
+    for (const html of all) expect(html).not.toMatch(/undefined|NaN|\[object/);
+    // Three picks are what this character already has (Mangekyō, shrimp tails, the mark of Heaven), so they draw the same plain card.
+    expect(new Set(all).size).toBe(all.length - 2);
+  });
+  test("a stored design keeps only safe, known values", () => {
+    expect(cleanLook("eyes:x", { both: { iris: "red;}<b>", ink: "#ABCDEF", mix: ["toad", "toad", "nope", 5], tomoe: 99, pupil: "<i>" }, left: {}, evil: { iris: "#000000" } })).toEqual({ both: { ink: "#abcdef", mix: ["toad"] } });
+    expect(cleanLook("beast:9", { hide: `#fff" onload="x`, shape: "wolf" })).toEqual({ shape: "wolf" });
+    for (const none of [null, "x", {}, { both: { mix: [] } }]) expect(cleanLook("eyes:x", none)).toBeNull();
+    expect(cleanLook("gates:1", { ink: "#000000" })).toBeNull();
   });
   test("an original eye keeps the name and stage the header prints", () => {
     const own = (blood: string) => powersOf(with_(blood)).eyes.map((e) => [e.kind, e.name, e.side].join());

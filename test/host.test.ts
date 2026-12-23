@@ -122,9 +122,29 @@ describe("backend", () => {
     expect(state().saves).toHaveLength(1);
     expect([...storage.keys()].filter((k) => k.startsWith("saves/id"))).toHaveLength(1);
   });
+  test("a design is cleaned, belongs to the character, and can be cleared", async () => {
+    const look = (key: unknown, l: unknown, u = "u") => front({ type: "nlw:look", chatId: "c", key, look: l }, u);
+    setChat(START, reply());
+    await look("beast:9", { hide: "#2F6FD0", eyes: `"><b>` });
+    expect(state().looks).toEqual({ "beast:9": { hide: "#2f6fd0" } });
+    await look("beast:9", { hide: "#112233" });
+    expect(state().looks).toEqual({ "beast:9": { hide: "#112233" } });
+    expect(storage.get("looks.json")).toHaveLength(1);
+    setChat(START, reply().replace("Sora Takahashi", "Aki Uchiha"));
+    await front({ type: "nlw:get", chatId: "c" }, "u");
+    expect(state().looks).toEqual({});
+    setChat(START, reply());
+    for (const key of ["gates:1", "beast:", "x", 5, null, `eyes:${"a".repeat(200)}`]) {
+      await look(key, { hide: "#000000" });
+      expect(out.at(-1)).toEqual({ type: "nlw:error", message: "That power can't be redrawn." });
+    }
+    await look("beast:9", null);
+    expect(state().looks).toEqual({});
+    expect(storage.get("looks.json")).toEqual([]);
+  });
   test("another account's chat can't be read, copied or edited", async () => {
     setChat(START, reply());
-    for (const m of [{ type: "nlw:get" }, { type: "nlw:save", label: "x" }, { type: "nlw:edit", lines: ["HP 1/100"] }, { type: "nlw:undo", id: "x" }, { type: "nlw:settings", patch: { inject: false } }, { type: "nlw:save.import", text: "x" }]) {
+    for (const m of [{ type: "nlw:get" }, { type: "nlw:save", label: "x" }, { type: "nlw:edit", lines: ["HP 1/100"] }, { type: "nlw:undo", id: "x" }, { type: "nlw:look", key: "beast:9", look: { hide: "#112233" } }, { type: "nlw:settings", patch: { inject: false } }, { type: "nlw:save.import", text: "x" }]) {
       out.length = 0;
       await front({ ...m, chatId: "c" }, "intruder");
       expect(out).toEqual([{ type: "nlw:error", message: "That chat isn't in your account." }]);
@@ -259,6 +279,40 @@ describe("window", () => {
     await pump();
     expect(root.querySelector("form")).toBeNull();
     expect(root.textContent).toContain("33/100");
+    // Design a hybrid eye: the picture follows each change, and the form stays open until it is saved.
+    setChat(START, reply().replace("| Wind · Fire", "| Wind · Fire | Sharingan 3 tomoe"));
+    await flush({ type: "nlw:get", chatId: "c" });
+    const art = () => root.querySelector(".p-eyes .nlw-art").outerHTML;
+    const auto = art();
+    const set = (sel: string, value: string, checked?: boolean) => { const el = root.querySelector(sel); if (checked === undefined) el.value = value; else el.checked = checked; el.dispatchEvent(new win.Event("input", { bubbles: true })); };
+    await click('[data-target="look:eyes:sharingan"]');
+    set('[data-look="mix"][value="rinnegan"]', "", true);
+    set('[data-look="mix"][value="sixpaths"]', "", true);
+    set('[data-look="iris"]', "#2a6ae0");
+    expect(art()).toContain("#2a6ae0");
+    await click('[data-act="look.side"][data-side="left"]');
+    set('[data-look="pupil"]', "slit");
+    const drawn = art();
+    await click('[data-act="cancel"]');
+    expect(art()).toBe(auto);
+    await click('[data-target="look:eyes:sharingan"]');
+    set("[data-look-preset]", "0");
+    await click('[data-act="look.side"][data-side="left"]');
+    set('[data-look="pupil"]', "slit");
+    const wanted = art();
+    expect(wanted).not.toBe(drawn);
+    root.querySelector('form[data-form="look"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+    await pump();
+    expect(root.querySelector("form")).toBeNull();
+    expect(art()).toBe(wanted);
+    expect(storage.get("looks.json")).toEqual([{ who: "Sora Takahashi", key: "eyes:sharingan", look: { both: { mix: ["rinnegan", "sharingan", "sixpaths"], tomoe: 6 }, left: { pupil: "slit" } } }]);
+    await click('[data-target="look:eyes:sharingan"]');
+    await click('[data-act="look.reset"]');
+    root.querySelector('form[data-form="look"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+    await pump();
+    expect(art()).toBe(auto);
+    chat = home;
+    await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="saves"]');
     root.querySelector('form[data-form="save"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
     await pump();

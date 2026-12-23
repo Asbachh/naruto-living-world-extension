@@ -1,6 +1,7 @@
 import type { ChatGetMessageDTO, SpindleAPI } from "lumiverse-spindle-types";
 import { search } from "./shared/catalog";
 import { buildView, fold, type SourceMessage } from "./shared/engine";
+import { cleanLook, looksOf, type StoredLook } from "./shared/looks";
 import { lastSave, parseHeader, parseLine } from "./shared/parse";
 import { inject, renderTracker, stripHistory } from "./shared/prompt";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
@@ -18,6 +19,10 @@ const safeId = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, "_");
 const editsPath = (chatId: string) => `edits/${safeId(chatId)}.json`;
 const savePath = (id: string) => `saves/${safeId(id)}.json`;
 const SAVE_INDEX = "saves/index.json";
+/** Designs go by character, not chat, so a save resumed in a new chat keeps them. */
+const LOOKS = "looks.json";
+const MAX_LOOKS = 300;
+const MAX_KEY = 130;
 
 /* ---------- storage ---------- */
 
@@ -137,12 +142,12 @@ async function autosave(chatId: string, userId?: string): Promise<void> {
 const reply = (msg: BackendToFrontend, userId?: string) => spindle.sendToFrontend(msg, userId);
 
 async function sendState(chatId: string, wanted: number | undefined, userId?: string): Promise<void> {
-  const [{ settings, source, edits }, saves] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId)]);
+  const [{ settings, source, edits }, saves, looks] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId), loadList<StoredLook>(LOOKS, userId)]);
   const full = fold(source, edits);
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {
@@ -182,6 +187,19 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
     case "nlw:undo":
       await exclusive(userId, async () => write(editsPath(msg.chatId), (await loadList<ManualEdit>(editsPath(msg.chatId), userId)).filter((e) => e.id !== msg.id), userId));
       return sendState(msg.chatId, undefined, userId);
+    case "nlw:look": {
+      const key = typeof msg.key === "string" && /^(?:eyes|beast|sage|seal):./.test(msg.key) && msg.key.length <= MAX_KEY ? msg.key : null;
+      if (!key) throw new Error("That power can't be redrawn.");
+      const look = msg.look === null ? null : cleanLook(key, msg.look);
+      await exclusive(userId, async () => {
+        const { source, edits } = await load(msg.chatId, userId);
+        const who = fold(source, edits, msg.turn).state.header?.name;
+        if (!who) throw new Error("There's no character in this chat yet.");
+        const rest = (await loadList<StoredLook>(LOOKS, userId)).filter((l) => l && !(l.who === who && l.key === key));
+        await write(LOOKS, (look ? [...rest, { who, key, look }] : rest).slice(-MAX_LOOKS), userId);
+      });
+      return sendState(msg.chatId, msg.turn, userId);
+    }
     case "nlw:save":
       await exclusive(userId, async () => {
         const { source, edits } = await load(msg.chatId, userId);

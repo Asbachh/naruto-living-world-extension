@@ -59,7 +59,7 @@ var STYLES = `
 .nlw-tabs button[aria-selected=true] span{color:var(--red)}
 
 /* page */
-.nlw-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px 18px;scrollbar-width:thin;scrollbar-color:#9e7a38 transparent;
+.nlw-scroll{container-type:size;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px 18px;scrollbar-width:thin;scrollbar-color:#9e7a38 transparent;
   background:linear-gradient(180deg,#efe2bf,#e2cfa0 52%,#eadbb4);box-shadow:inset 0 0 26px rgba(96,65,24,.34)}
 .nlw-foot{flex:none;display:flex;align-items:center;gap:6px;min-height:30px;padding:3px 8px;border-top:2px solid var(--gold);background:linear-gradient(90deg,#1e140c,#0b0806 50%,#1e140c);color:#d6b25e;font-size:11.5px}
 .nlw-checklist{flex:none;max-height:40%;overflow:auto;padding:8px 12px;border-top:2px solid #b8761c;background:var(--paper)}.nlw-checklist b{color:#8a4a08}.nlw-checklist li{padding:3px 0}
@@ -111,6 +111,11 @@ var STYLES = `
 .nlw .nlw-pow p{margin:4px 10px 0}
 .nlw-pow__m{display:flex;align-items:center;gap:8px;margin:5px 10px 0;font-variant-numeric:lining-nums tabular-nums}.nlw-pow__m b{color:var(--gold-hi)}
 .nlw-pow__bar{flex:1;height:10px;padding:1px;border:1px solid #8a7846;border-radius:2px;background:#0a0d10}.nlw-pow__bar i{display:block;height:100%;background:linear-gradient(180deg,#ffd08a,#f07a22 45%,#a8380c)}.p-sage .nlw-pow__bar i{background:linear-gradient(180deg,#fff0a8,#e9b62c 45%,#9a6a0c)}
+.nlw-pow__f{display:flex;justify-content:flex-end;margin:6px 10px 0}
+.nlw-pow.editing{overflow:clip;padding-bottom:0}.nlw-pow.editing>.nlw-art{position:sticky;top:0;z-index:1;max-height:45cqh}
+.nlw-lab{display:grid;gap:2px;color:var(--ink-2);font-size:12px;font-weight:700}
+.nlw-mix{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:0;padding:0;border:0}.nlw-mix legend{padding:0 0 4px;color:var(--ink-2);font-size:12px;font-weight:700}.nlw-mix label{display:flex;align-items:center;gap:7px;min-height:24px}.nlw-mix .first::after{content:"colour";padding:0 5px;border-radius:3px;background:#a3560d;color:#fff6e8;font-size:11px}
+.nlw-hues{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.nlw-hue{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px}.nlw-hue label{display:flex;align-items:center;gap:7px}.nlw .nlw-hue input[type=color]{flex:none;width:36px;height:28px;min-height:0;padding:2px;cursor:pointer}
 .nlw-pips{display:flex;flex:1;gap:3px}.nlw-pips i{flex:1;max-width:34px;height:9px;border:1px solid #8a7846;border-radius:2px;background:#0a0d10}.nlw-pips i.on{border-color:#ff9d8c;background:#d5301f}
 .nlw-art .halo{fill:var(--glow);opacity:.34;filter:blur(20px)}.nlw-beast{background:#0a0605}.nlw-beast .hd{filter:brightness(.74) contrast(1.12) drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 55%,transparent))}.nlw-beast .eyes{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--glow) 60%,#ff6a30))}.nlw-beast .mist{filter:blur(5px)}.nlw-beast .embers{fill:color-mix(in srgb,var(--glow) 60%,#ffd9a0)}
 .nlw-eyes .cast{opacity:.34;filter:blur(9px)}.nlw-eyes .lit{filter:drop-shadow(0 0 3px var(--lit,rgba(255,90,60,.55)))}.nlw-eyes.dim .look{filter:blur(1.6px) saturate(.4)}
@@ -177,7 +182,7 @@ var STYLES = `
 .nlw-seg{min-height:32px;border:0;background:var(--paper);color:#5b3612;font-size:13.5px;font-weight:700;cursor:pointer}
 .nlw-seg[aria-pressed=true]{background:linear-gradient(180deg,#3d1a10,#220e08);color:var(--gold-hi)}
 .nlw-tools{display:flex;gap:6px;margin-bottom:10px}.nlw-tools .nlw-segs{flex:1;margin:0}.nlw-tools input{flex:1;min-width:0}
-.nlw-segs--3{grid-template-columns:repeat(3,auto);margin:0}.nlw-segs--3 .nlw-seg{padding:0 10px;font-size:12.5px}
+.nlw-segs--4{grid-template-columns:repeat(4,1fr);margin:0}.nlw-segs--3{grid-template-columns:repeat(3,auto);margin:0}.nlw-segs--3 .nlw-seg{padding:0 10px;font-size:12.5px}
 .nlw-cards{display:grid;gap:8px}.nlw-cards+.nlw-note{margin-top:14px}
 .nlw [hidden]{display:none}
 /* a jutsu scroll: rolled up when closed, paper hanging between two rolls when open */
@@ -250,6 +255,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 /* forms */
 .nlw-form{display:grid;gap:9px;margin:2px 0 10px;padding:10px 12px;border:1.5px solid #9e7a38;border-radius:4px;background:var(--paper)}.nlw-form>b{color:var(--red);font-size:14.5px}
 .nlw-scroll-j .nlw-form{margin:0;border:0;background:none}
+.nlw-look{margin:8px 0 0;border-width:1px 0 0;border-radius:0;color:var(--ink)}.nlw .nlw-look p{margin:0}
 .nlw-vital{display:grid;grid-template-columns:62px minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .nlw-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nlw-fields label{display:grid;gap:2px;min-width:0;color:var(--ink-2);font-size:12px;font-weight:700}.nlw-fields .wide{grid-column:1/-1}
 .nlw input:not([type=checkbox]),.nlw select,.nlw textarea{width:100%;min-height:30px;padding:4px 8px;border:1px solid #8a6a34;border-radius:3px;background:#fffaf0;color:var(--ink);font:13px Georgia,serif}
@@ -258,6 +264,113 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--red)}
 @media (prefers-reduced-motion:reduce){.nlw-g.low .nlw-g__t{animation:none}}
 `;
+
+// src/shared/looks.ts
+var MIXABLE = ["sharingan", "mangekyo", "rinnegan", "rinnesharingan", "byakugan", "tenseigan", "ketsuryugan", "toad", "snake", "sixpaths"];
+var PATTERNS = ["none", "pinwheel", "star", "petals", "crescents", "spiral", "diamonds", "trident", "blades"];
+var PUPILS = ["none", "round", "slit", "bar", "cross"];
+var SIDES = ["both", "right", "left", "brow"];
+var SHAPES = ["wolf", "dragon", "serpent", "bird", "shade"];
+var TAIL_KINDS = ["fur", "sand", "flame", "shrimp", "spike", "silk", "slug", "wing", "tentacle", "leaf"];
+var MARKS = ["heaven", "earth", ...PATTERNS.slice(1)];
+var HEX = /^#[0-9a-f]{6}$/;
+var hex = (v) => typeof v === "string" && HEX.test(v.toLowerCase()) ? v.toLowerCase() : undefined;
+var one = (list, v) => list.find((x) => x === v);
+var whole = (v, lo, hi) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined;
+function kept(o) {
+  const out = Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length));
+  return out.length ? Object.fromEntries(out) : null;
+}
+var obj = (v) => v && typeof v === "object" ? v : {};
+function cleanEye(raw) {
+  const r = obj(raw);
+  return kept({
+    mix: Array.isArray(r.mix) ? [...new Set(r.mix)].map((m) => one(MIXABLE, m)).filter((m) => !!m).slice(0, 4) : undefined,
+    iris: hex(r.iris),
+    ink: hex(r.ink),
+    white: hex(r.white),
+    skin: hex(r.skin),
+    pattern: one(PATTERNS, r.pattern),
+    points: whole(r.points, 2, 8),
+    rings: whole(r.rings, 0, 4),
+    tomoe: whole(r.tomoe, 0, 9),
+    pupil: one(PUPILS, r.pupil)
+  });
+}
+function cleanLook(key, raw) {
+  const r = obj(raw);
+  switch (key.split(":")[0]) {
+    case "eyes":
+    case "sage":
+      return kept(Object.fromEntries(SIDES.map((s) => [s, cleanEye(r[s])])));
+    case "beast":
+      return kept({ shape: one(SHAPES, r.shape), hide: hex(r.hide), eyes: hex(r.eyes), tails: one(TAIL_KINDS, r.tails) });
+    case "seal":
+      return kept({ mark: one(MARKS, r.mark), ink: hex(r.ink), glow: hex(r.glow) });
+  }
+  return null;
+}
+
+// src/frontend/html.ts
+var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var btn = (act, label, data = {}, cls = "") => `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}>${esc(label)}</button>`;
+
+// src/frontend/lookform.ts
+var lookKey = (editing) => editing?.startsWith("look:") ? editing.slice(5) : null;
+var hasEyes = (key) => /^(?:eyes|sage):/.test(key);
+var EYES = { sharingan: "Sharingan", mangekyo: "Mangekyō", rinnegan: "Rinnegan", rinnesharingan: "Rinne Sharingan", byakugan: "Byakugan", tenseigan: "Tenseigan", ketsuryugan: "Ketsuryūgan", toad: "Toad Sage", snake: "Snake Sage", sixpaths: "Six Paths Sage" };
+var TOAD_PAINT = "#b8470f";
+var SNAKE_PAINT = "#4d2766";
+var SNAKE_WHITE = "#17101c";
+var PRESETS = [
+  ["Rinnegan + Sharingan + Six Paths", { mix: ["rinnegan", "sharingan", "sixpaths"], tomoe: 6 }],
+  ["Sharingan + Rinnegan + Six Paths, red", { mix: ["sharingan", "rinnegan", "sixpaths"], tomoe: 6 }],
+  ["Six-tomoe Rinnegan", { mix: ["rinnegan", "sharingan"], tomoe: 6 }],
+  ["Rinne Sharingan", { mix: ["rinnesharingan"] }],
+  ["Six Paths Sage", { mix: ["sixpaths"] }],
+  ["Toad Sage", { mix: ["toad"], skin: TOAD_PAINT }],
+  ["Toad Sage with a tailed beast", { mix: ["toad"], pupil: "cross", iris: "#e8761c", skin: TOAD_PAINT }],
+  ["Snake Sage", { mix: ["snake"], white: SNAKE_WHITE, skin: SNAKE_PAINT }]
+];
+var SIDE = { both: "Both", right: "Right", left: "Left", brow: "Third" };
+var PUPIL = { none: "None", round: "Round", slit: "Slit", bar: "Toad bar", cross: "Cross" };
+var TAIL = { fur: "Fur", sand: "Sand", flame: "Flame", shrimp: "Shrimp", spike: "Spiked", silk: "Silky", slug: "Slug", wing: "Wings", tentacle: "Tentacles", leaf: "Broad" };
+var upper = (s) => s[0].toUpperCase() + s.slice(1);
+var pick = (field, label, list, now) => `<label>${label}<select data-look="${field}"><option value="">Automatic</option>${list.map(([v, t]) => `<option value="${v}"${String(now ?? "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+var named = (list, names = {}) => list.map((v) => [v, names[v] ?? upper(v)]);
+var upTo = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => [String(lo + i), String(lo + i)]);
+var colour = (field, label, now, shown) => `<div class="nlw-hue"><label><input type="color" data-look="${field}" value="${now ?? shown}">${label}</label><button type="button" class="nlw-btn nlw-btn--sq" data-act="look.auto" data-field="${field}" aria-label="${label}: back to automatic"${now ? "" : " hidden"}>↺</button></div>`;
+function eyeFields(look, side, shades) {
+  const l = look[side] ?? {};
+  const tabs = SIDES.map((s) => `<button type="button" class="nlw-seg" data-act="look.side" data-side="${s}" aria-pressed="${s === side}">${SIDE[s]}${look[s] ? " •" : ""}</button>`).join("");
+  return `<div class="nlw-segs nlw-segs--4" role="group" aria-label="Eye to change">${tabs}</div>
+    <label class="nlw-lab">Start from<select data-look-preset><option value="">Choose a design</option>${PRESETS.map(([name], i) => `<option value="${i}">${name}</option>`).join("")}</select></label>
+    <fieldset class="nlw-mix"><legend>Blend up to four. The first one sets the colour.</legend>${MIXABLE.map((m) => `<label${l.mix?.[0] === m ? ` class="first"` : ""}><input type="checkbox" data-look="mix" value="${m}"${l.mix?.includes(m) ? " checked" : ""}>${EYES[m]}</label>`).join("")}</fieldset>
+    <div class="nlw-fields">${pick("pupil", "Pupil", named(PUPILS, PUPIL), l.pupil)}${pick("tomoe", "Tomoe", upTo(0, 9), l.tomoe)}${pick("pattern", "Pattern", named(PATTERNS), l.pattern)}${pick("points", "Pattern arms", upTo(2, 8), l.points)}${pick("rings", "Rings", upTo(0, 4), l.rings)}</div>
+    <div class="nlw-hues">${colour("iris", "Iris", l.iris, shades.iris)}${colour("ink", "Lines", l.ink, shades.ink)}${colour("white", "White of the eye", l.white, shades.white)}${colour("skin", "Eyelids", l.skin, shades.skin)}</div>
+    ${side === "brow" && !l.mix?.length ? `<p class="nlw-dim">Tick an eye or choose a design to open a third eye.</p>` : ""}`;
+}
+function lookForm(e, shades) {
+  const { draft: beast, draft: seal } = e;
+  const inner = hasEyes(e.key) ? eyeFields(e.draft, e.side, shades) : e.key.startsWith("beast:") ? `<div class="nlw-fields">${pick("shape", "Body", named(SHAPES), beast.shape)}${pick("tails", "Tails", named(TAIL_KINDS, TAIL), beast.tails)}</div><div class="nlw-hues">${colour("hide", "Hide", beast.hide, shades.hide)}${colour("eyes", "Eyes", beast.eyes, shades.eyes)}</div>` : `<div class="nlw-fields">${pick("mark", "Mark", named(MARKS), seal.mark)}</div><div class="nlw-hues">${colour("ink", "Mark colour", seal.ink, shades.ink)}${colour("glow", "Glow", seal.glow, shades.glow)}</div>`;
+  return `<form class="nlw-form nlw-look" data-form="look" data-key="${esc(e.key)}"><b>Change look</b>${inner}<p class="nlw-dim">Only the picture changes. The story and the rules stay as they are.</p><p class="nlw-bad" role="alert" hidden></p>
+    <div class="nlw-acts"><button type="submit" class="nlw-btn nlw-btn--main">Save</button>${btn("cancel", "Cancel")}<span class="nlw-gap"></span>${btn("look.reset", "Clear all")}</div></form>`;
+}
+function setField(e, field, value, on = true) {
+  const eyes = hasEyes(e.key);
+  const to = eyes ? e.draft[e.side] ??= {} : e.draft;
+  if (field === "mix") {
+    const now = (to.mix ?? []).filter((m) => m !== value);
+    to.mix = on ? [...now, value].slice(0, 4) : now;
+    if (!to.mix.length)
+      delete to.mix;
+  } else if (!value)
+    delete to[field];
+  else
+    to[field] = /^(?:points|rings|tomoe)$/.test(field) ? Number(value) : value;
+  if (eyes && !Object.keys(to).length)
+    delete e.draft[e.side];
+}
 
 // src/shared/place-info.ts
 var INFO = {
@@ -1121,7 +1234,7 @@ var SCENES = {
 var VIEW = { ...TOWNS, ...SCENES };
 
 // src/frontend/map.ts
-var esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+var esc2 = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 var OURS = { w: 1400, h: 1300 };
 var SIZE = { world: { w: 2100, h: 1757 }, konoha: { w: 1409, h: 1336 }, suna: OURS, kiri: OURS, iwa: OURS, kumo: OURS };
 var SHOWN = Object.fromEntries(Object.keys(SIZE).map((l) => [l, l === "world" ? { x: 38, y: 38, w: 2024, h: 1680 } : { x: 0, y: 0, ...SIZE[l] }]));
@@ -1238,9 +1351,9 @@ function trail(i, layer) {
 function mark(p, layer, cls) {
   const area = layer === "world" ? p.kind === "great" || p.kind === "land" : p.kind === "land";
   const opens = villageAt(layer, p.name);
-  const label = esc(p.name) + (opens ? " ›" : "");
+  const label = esc2(p.name) + (opens ? " ›" : "");
   const inner = area ? `<circle class="hit" r="13"/><text class="area" text-anchor="middle" y="4">${label}</text>` : `<circle class="hit" r="11"/><circle class="dot" r="${p.kind === "site" ? 3 : 4.5}"/><text x="8" y="4">${label}</text>`;
-  return `<g class="p k-${p.kind}${opens ? " opens" : ""} ${cls}" data-place="${esc(p.name)}" data-n="${PLACES[layer].indexOf(p)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="Open ${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
+  return `<g class="p k-${p.kind}${opens ? " opens" : ""} ${cls}" data-place="${esc2(p.name)}" data-n="${PLACES[layer].indexOf(p)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="Open ${esc2(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
 }
 function svg(i, ui) {
   const { layer } = ui;
@@ -1270,13 +1383,13 @@ function about(i, layer, name) {
     p.about ? "The position is approximate." : ""
   ];
   const info = INFO[p.name];
-  const row = (label, text) => text ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v">${esc(text)}</span></div>` : "";
-  const go = (names, to = layer) => names.map((n) => `<button type="button" class="nlw-link" data-act="map.go" data-layer="${to}" data-name="${esc(n)}">${esc(n)}</button>`).join("");
+  const row = (label, text) => text ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v">${esc2(text)}</span></div>` : "";
+  const go = (names, to = layer) => names.map((n) => `<button type="button" class="nlw-link" data-act="map.go" data-layer="${to}" data-name="${esc2(n)}">${esc2(n)}</button>`).join("");
   const links = (label, html) => html ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v nlw-links">${html}</span></div>` : "";
   const parent = Object.keys(INFO).filter((n) => INFO[n].inside?.includes(p.name));
   const near = layer !== "world" ? PLACES[layer].filter((x) => x !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3).map((x) => x.name) : [];
-  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
-    <p>${esc(info?.text ?? "The World book doesn't describe this place.")}</p>
+  return `<div class="nlw-atlas__about" role="status"><b>${esc2(p.name)}</b><span class="nlw-dim">${esc2(facts.filter(Boolean).join(" "))}</span>
+    <p>${esc2(info?.text ?? "The World book doesn't describe this place.")}</p>
     ${row("Run by", info?.run)}${row("Prices", info?.prices)}${row("Rules", info?.rules)}${row("Dangers", info?.danger)}
     ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}</div>`;
 }
@@ -1296,7 +1409,7 @@ function searchResults(query) {
   if (!query.trim())
     return "";
   const found = searchPlaces(query).slice(0, 7);
-  return found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(place.name)}</b><span>${layer === "world" ? "" : `in ${NAME[layer]}`}</span></button>`).join("") || `<p>No place by that name is on the maps.</p>`;
+  return found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc2(place.name)}"><b>${esc2(place.name)}</b><span>${layer === "world" ? "" : `in ${NAME[layer]}`}</span></button>`).join("") || `<p>No place by that name is on the maps.</p>`;
 }
 function renderMap(i, ui) {
   const { layer } = ui;
@@ -1305,17 +1418,17 @@ function renderMap(i, ui) {
   const step = (act, label, text) => `<button type="button" class="nlw-btn" data-act="${act}" aria-label="${label}" title="${label}">${text}</button>`;
   const scene = ui.pick ? VIEW[ui.pick] : undefined;
   const inside = scene || layer !== "world";
-  const bar = inside ? `<div class="nlw-atlas__crumb"><button type="button" class="nlw-btn" data-act="map.back">‹ ${scene ? NAME[layer] : NAME.world}</button><b>${esc(scene ? ui.pick : NAME[layer])}</b></div>` : "";
+  const bar = inside ? `<div class="nlw-atlas__crumb"><button type="button" class="nlw-btn" data-act="map.back">‹ ${scene ? NAME[layer] : NAME.world}</button><b>${esc2(scene ? ui.pick : NAME[layer])}</b></div>` : "";
   const near = layer === "world" && !scene ? VILLAGES.find((v) => here(i, v)) : undefined;
   const finest = h.place.at(-1) ?? "";
   const note = h.transit ? layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "" : !found ? layer !== "world" ? here(i, "world")?.place.name === VILLAGE[layer] ? `${finest} isn't marked on this map.` : `You're not in ${VILLAGE[layer]}.` : finest ? `${finest} isn't marked on this map.` : "" : found.exact ? "" : `${finest} isn't marked, so the pin shows ${found.place.name}.`;
   const stops = [...i.journey].reverse().slice(0, 30);
-  return `${bar}<div class="nlw-atlas__bar"${scene ? " hidden" : ""}><input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
+  return `${bar}<div class="nlw-atlas__bar"${scene ? " hidden" : ""}><input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc2(ui.query ?? "")}">
       <div class="nlw-atlas__found">${searchResults(ui.query ?? "")}</div></div>
-    ${scene ? `<div class="nlw-atlas"><img class="nlw-atlas__view" src="${picture(scene)}" width="900" height="${TOWNS[ui.pick] ? 520 : 400}" alt="A view of ${esc(ui.pick)}"></div>` : `<div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>`}
+    ${scene ? `<div class="nlw-atlas"><img class="nlw-atlas__view" src="${picture(scene)}" width="900" height="${TOWNS[ui.pick] ? 520 : 400}" alt="A view of ${esc2(ui.pick)}"></div>` : `<div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>`}
     ${near ? `<button type="button" class="nlw-btn nlw-atlas__near" data-act="map.go" data-layer="world" data-name="${NAME[near]}">See where you are in ${NAME[near]}</button>` : ""}
-    ${ui.pick ? about(i, layer, ui.pick) : layer === "world" ? `<p class="nlw-lead nlw-dim">Tap any place to see it up close. Those marked › have a map of their own.</p>` : about(i, "world", NAME[layer])}${note && !scene && !near ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
-    <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;
+    ${ui.pick ? about(i, layer, ui.pick) : layer === "world" ? `<p class="nlw-lead nlw-dim">Tap any place to see it up close. Those marked › have a map of their own.</p>` : about(i, "world", NAME[layer])}${note && !scene && !near ? `<p class="nlw-lead nlw-dim">${esc2(note)}</p>` : ""}
+    <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc2(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;
 }
 
 // src/shared/types.ts
@@ -1332,10 +1445,6 @@ var WOUND_RULES = {
   Permanent: "No recovery in this branch"
 };
 var capacityOf = (tool) => /kunai/i.test(tool) ? 12 : /shuriken/i.test(tool) ? 20 : /\btags?\b/i.test(tool) ? 6 : null;
-
-// src/frontend/html.ts
-var esc2 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-var btn = (act, label, data = {}, cls = "") => `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc2(v)}"`).join("")}>${esc2(label)}</button>`;
 
 // src/shared/powers.ts
 var PER_TAIL = 1e4;
@@ -1355,16 +1464,31 @@ function ownBeast(host) {
   const left = said.replace(new RegExp(`\\b${NUM}\\b|\\b(?:${PLAIN}${n ? `|${KIN[n - 1]}` : ""})\\b`, "gi"), " ").replace(/[^\p{L}]+/gu, " ").trim();
   return left.length > 1 && /^\p{Lu}|\s\p{Lu}/u.test(said) ? said.slice(0, 48) : "";
 }
-var EYES = [
-  [/rinne[ -]?sharingan/i, "rinnesharingan"],
+var EYES2 = [
+  [/six paths (?:sage |senjutsu )?(?:mode |chakra mode )?eyes?|six paths sage(?: mode)?|\bsosp\b(?: eyes?)?|cross(?:-shaped)? pupils?/i, "sixpaths"],
+  [/(?:toad|frog)(?: sage)? (?:mode )?eyes?/i, "toad"],
+  [/snake(?: sage)? (?:mode )?eyes?/i, "snake"],
+  [/rinne[ -]?shar[ia]n?gan/i, "rinnesharingan"],
   [/ketsury[uū]+gan/i, "ketsuryugan"],
-  [/rinnegan/i, "rinnegan"],
+  [/rinne(?:gan)?\b/i, "rinnegan"],
   [/tenseigan/i, "tenseigan"],
-  [/eternal mangeky[oō]/i, "eternal"],
-  [/mangeky[oō]/i, "mangekyo"],
-  [/sharingan/i, "sharingan"],
+  [/eternal mangeky[oō](?:u)?(?: shar[ia]n?gan)?/i, "eternal"],
+  [/mangeky[oō](?:u)?(?: shar[ia]n?gan)?/i, "mangekyo"],
+  [/sharingan|sharigan/i, "sharingan"],
   [/byakugan/i, "byakugan"]
 ];
+function kindsIn(text) {
+  const found = [];
+  for (const [re, kind] of EYES2) {
+    const at = text.search(re);
+    if (at < 0)
+      continue;
+    found.push([at, kind]);
+    text = text.replace(re, (m) => " ".repeat(m.length));
+  }
+  return found.sort((x, y) => x[0] - y[0]).map(([, k]) => k);
+}
+var FUSED = /hybrid|fus(?:ed|ion)|merg(?:ed|er)|blend|mix(?:ed)?\b|combin/i;
 var NOT_YET = /\b(?:no|not|never|without|dormant|latent|unawakened|asleep|lost)\b|[ -]less\b/i;
 var OWN = /\p{L}{2,}gan\b|\beyes?\b|\bd(?:[oō]|ou)jutsu\b/iu;
 var NOT_EYE = /\b(?:organ|began|slogan|pagan|hooligan|mind['’]s eye|(?:left|right|one|both|blind|lost|injured) eyes?$)/i;
@@ -1373,13 +1497,19 @@ var ASLEEP = /^\(\s*(?:still )?(?:dormant|latent|unawakened|asleep|not (?:yet )?
 function eyesIn(identity, own = false) {
   const eyes = [];
   const text = identity.replace(/\([^()]*\)/g, (x) => ASLEEP.test(x) ? " dormant" : NOT_YET.test(x) ? "" : x.replace(/[,;·|]/g, " "));
-  for (const bit of text.split(/[|·;,]| — | \+ | and /)) {
-    const kind = EYES.find(([re]) => re.test(bit))?.[1] ?? (own && OWN.test(bit) && !NOT_EYE.test(bit.trim()) ? "own" : undefined);
+  const bits = text.split(/[|·;,]| — /).flatMap((part) => {
+    const halves = part.split(/ \+ | and /);
+    const joined = / \+ /.test(part) || FUSED.test(part);
+    return halves.length > 1 && !(joined && !/\b(?:left|right)\b.*\b(?:left|right)\b/i.test(part) && kindsIn(part).length > 1 && !NOT_YET.test(part)) ? halves : [part];
+  });
+  for (const bit of bits) {
+    const kinds = kindsIn(bit);
+    const kind = (kinds.length > 1 ? "mix" : kinds[0]) ?? (own && OWN.test(bit) && !NOT_EYE.test(bit.trim()) ? "own" : undefined);
     if (!kind || NOT_YET.test(bit))
       continue;
     const tomoe = bit.match(new RegExp(`\\b${NUM}[ -]?tomoe\\b`, "i"))?.[1] ?? bit.match(/sharingan[ -](?:stage )?([1-3])\b/i)?.[1];
     const side = bit.match(/\b(left|right)\b/i)?.[1].toLowerCase();
-    eyes.push({ kind, tomoe: Math.min(kind === "sharingan" ? 3 : 9, count(tomoe)), side: side ?? null, transplant: /transplant|implant|graft/i.test(bit), name: nameOf(bit), about: bit.trim() });
+    eyes.push({ kind, tomoe: Math.min(kind === "sharingan" ? 3 : 9, count(tomoe)), side: side ?? null, transplant: /transplant|implant|graft/i.test(bit), name: nameOf(bit), about: bit.trim(), ...kind === "mix" ? { mix: kinds } : {} });
   }
   return eyes;
 }
@@ -1393,7 +1523,7 @@ function powersOf(h) {
   if (!eyes.length)
     eyes = h.styles.flatMap((s) => eyesIn(s.name));
   const sight = pool(/^sight$/i);
-  if (sight && !eyes.some((e) => e.kind === "mangekyo" || e.kind === "eternal" || e.kind === "own")) {
+  if (sight && !eyes.some((e) => e.kind === "mangekyo" || e.kind === "eternal" || e.kind === "own" || e.kind === "mix")) {
     const old = eyes.find((e) => e.kind === "sharingan");
     if (old)
       Object.assign(old, { kind: "mangekyo", tomoe: 0 });
@@ -1416,14 +1546,16 @@ function powersOf(h) {
     if (tails || chakra || name)
       beast = { tails, name, pool: chakra, half: half && !name, cloak: !!cloak, out: out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0 };
   }
-  const nature = pool(/^(?:sage(?: mode)?|natural energy)$/i);
+  const nature = pool(/^(?:(?:toad |snake |slug |six paths )?sage(?: mode)?|six paths|natural energy)$/i);
+  const mode = [...h.flags, ...h.statuses.map((x) => `${x.name} ${x.detail}`)].find((x) => !NOT_YET.test(x) && !/train|learn|stud|exhaust|cooldown|recover|ended|spent|after|over\b/i.test(x) && /^(?:perfect |imperfect )?(?:(?:toad|snake|slug|six paths) )?sage mode\b/i.test(x)) ?? "";
+  const six = /six paths/i.test(`${nature?.name ?? ""} ${mode}`) || !!nature && /six paths sage/i.test([h.identity, ...tags].join(" "));
   const about = [h.identity, ...tags, ...h.signature.map((s) => s.name)].join(" ");
   return {
     eyes,
     sight,
     beast,
     gates: Math.min(8, pool(/^(?:eight )?gates?$/i)?.now ?? 0),
-    sage: nature && { now: nature.now, max: nature.max, kind: /toad|frog|my[oō]boku/i.test(about) ? "toad" : /snake|ry[uū]chi/i.test(about) ? "snake" : /slug|shikkotsu/i.test(about) ? "slug" : "" },
+    sage: (nature || mode) && { now: nature?.now ?? 0, max: nature?.max ?? 0, kind: six ? "sixpaths" : /toad|frog|my[oō]boku/i.test(about) ? "toad" : /snake|ry[uū]chi/i.test(about) ? "snake" : /slug|shikkotsu/i.test(about) ? "slug" : "" } || null,
     seal: h.cursedSeal ? { level: Math.min(2, h.cursedSeal), name: h.raw.match(/(?:cursed seal|seal) of (heaven|earth)/i)?.[1].toLowerCase().replace(/^./, (c) => c.toUpperCase()) ?? "" } : null
   };
 }
@@ -1470,6 +1602,11 @@ var HUES = {
   white: { light: "#ffffff", mid: "#b9c0d2", deep: "#434a60", glow: "#cdd6ee" },
   black: { light: "#8d8498", mid: "#3a3344", deep: "#0c0910", glow: "#8a78a8" }
 };
+function toned(hex) {
+  const at = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const to = (goal, share) => `#${at.map((c) => Math.round(c + (goal - c) * share).toString(16).padStart(2, "0")).join("")}`;
+  return { light: to(255, 0.55), mid: hex, deep: to(0, 0.68), glow: to(255, 0.18) };
+}
 var COLOURS = [
   [/\b(?:red|crimson|scarlet|ruby|blood|akai)\b|\bkurenai/i, "red"],
   [/\b(?:orange|amber|copper|bronze)\b/i, "orange"],
@@ -1500,38 +1637,42 @@ function hueOf(text, name) {
   return spoken(text) ?? (hint ? HUES[hint] : all[Math.floor(dice(seedOf(name))() * all.length)]);
 }
 var ARMS = [
-  [/pinwheel|windmill|shuriken|wheel|fan/i, (k) => path("M-9-23C2-22 9-13 6 0L-6 0C-6-6-3-10-2-14-3-18-5-21-9-23z", k)],
-  [/\bstar|\bhoshi|point|spike|thorn|sun\b/i, (k) => path("M0-24.500L5.600-7 0 0-5.600-7z", k)],
-  [/petal|flower|lotus|blossom|rose|lily/i, (k, gap) => path("M0-24C8.500-17 8.500-7 0-1-8.500-7-8.500-17 0-24z", k) + path("M0-19.500C4-15 4-10 0-6.500-4-10-4-15 0-19.500z", gap)],
-  [/scythe|sickle|crescent|moon|\btsuki|claw|hook|fang/i, (k) => path("M-2.600 0L-2.800-13C-7-13-11-10-13-5-13.500-15-7-23 5-24 1.500-20 2.800-9 2.600 0z", k)],
-  [/spiral|swirl|vortex|whirl|wave/i, (k) => path("M-3.200-2C9-3 13-13 2-24.500 19-18 18 2 1.500 3z", k)],
-  [/diamond|rhomb|crystal|gem/i, (k) => path("M0-24.500L6-16 0-7.500-6-16zM-1.300-9H1.300V0H-1.300z", k)],
-  [/trident|snowflake|\bice\b|frost|branch|web/i, (k) => path("M-1.800 0L-1.800-10-7.500-15-6.500-22-1.900-15.500 0-24.500 1.900-15.500 6.500-22 7.500-15 1.800-10 1.800 0z", k)],
-  [/blade|sword|cross|dagger/i, (k) => path("M0-24.500L3-19 2.600-9 7-6.500 6.500-4 2.200-4.500 2.200 0-2.200 0-2.200-4.500-6.500-4-7-6.500-2.600-9-3-19z", k)]
+  [/pinwheel|windmill|shuriken|wheel|fan/i, (k) => path("M-9-23C2-22 9-13 6 0L-6 0C-6-6-3-10-2-14-3-18-5-21-9-23z", k), "pinwheel"],
+  [/\bstar|\bhoshi|point|spike|thorn|sun\b/i, (k) => path("M0-24.500L5.600-7 0 0-5.600-7z", k), "star"],
+  [/petal|flower|lotus|blossom|rose|lily/i, (k, gap) => path("M0-24C8.500-17 8.500-7 0-1-8.500-7-8.500-17 0-24z", k) + path("M0-19.500C4-15 4-10 0-6.500-4-10-4-15 0-19.500z", gap), "petals"],
+  [/scythe|sickle|crescent|moon|\btsuki|claw|hook|fang/i, (k) => path("M-2.600 0L-2.800-13C-7-13-11-10-13-5-13.500-15-7-23 5-24 1.500-20 2.800-9 2.600 0z", k), "crescents"],
+  [/spiral|swirl|vortex|whirl|wave/i, (k) => path("M-3.200-2C9-3 13-13 2-24.500 19-18 18 2 1.500 3z", k), "spiral"],
+  [/diamond|rhomb|crystal|gem/i, (k) => path("M0-24.500L6-16 0-7.500-6-16zM-1.300-9H1.300V0H-1.300z", k), "diamonds"],
+  [/trident|snowflake|\bice\b|frost|branch|web/i, (k) => path("M-1.800 0L-1.800-10-7.500-15-6.500-22-1.900-15.500 0-24.500 1.900-15.500 6.500-22 7.500-15 1.800-10 1.800 0z", k), "trident"],
+  [/blade|sword|cross|dagger/i, (k) => path("M0-24.500L3-19 2.600-9 7-6.500 6.500-4 2.200-4.500 2.200 0-2.200 0-2.200-4.500-6.500-4-7-6.500-2.600-9-3-19z", k), "blades"]
 ];
 var COUNT = [[/\b(?:two|2|double|twin)\b/i, 2], [/\b(?:three|3|triple|tri)\b/i, 3], [/\b(?:four|4|quad)\b|\bcross\b/i, 4], [/\b(?:five|5)\b/i, 5], [/\b(?:six|6)\b/i, 6], [/\b(?:seven|7)\b/i, 7], [/\b(?:eight|8)\b/i, 8]];
+var spin = (n, inner, flip = 1, from = 0) => ring(n, `<g transform="scale(${(Math.min(1, 4 / n) * flip).toFixed(2)} 1)">${inner}</g>`, from);
+function chosen(name, n, k, gap) {
+  const arm = ARMS.find((a) => a[2] === name)?.[1];
+  return arm ? spin(n, arm(k, gap)) : "";
+}
 function pattern(name, about, k, gap, eternal = false) {
   const r = dice(seedOf(name));
   const [a, b, c, d, e, f] = [r(), r(), r(), r(), r(), r()];
   const arm = ARMS.find(([re]) => re.test(about))?.[1] ?? ARMS[Math.floor(a * ARMS.length)][1];
   const n = COUNT.find(([re]) => re.test(about.replace(/\b\w+[ -]tomoe\b|\b(?:stage|level)\s*\w+/gi, "")))?.[1] ?? [3, 3, 4, 4, 5, 6][Math.floor(b * 6)];
-  const slim = Math.min(1, 4 / n);
   const flip = f > 0.5 ? -1 : 1;
-  const set = (from) => ring(n, `<g transform="scale(${n1(slim * flip * 10)[0] === "-" ? "-" : ""}${Math.abs(slim * flip).toFixed(2)} 1)">${arm(k, gap)}</g>`, from);
   const band = ["", `<circle r="14" fill="none" stroke="${k}" stroke-width="1.500"/>`, `<circle r="18.500" fill="none" stroke="${k}" stroke-width="2.200"/>`, `<circle r="11" fill="none" stroke="${k}" stroke-width="3"/>`][Math.floor(c * 4)];
   const between = ["", ring(n, `<circle cy="-18" r="2.200" fill="${k}"/>`, 180 / n), ring(n, path("M-3.500-25L3.500-25 0-17z", k), 180 / n), ring(n, ink("M0-24L0-9", k, 1.2), 180 / n)][Math.floor(d * 4)];
   const heart = [`<circle r="6" fill="${k}"/><circle r="2.400" fill="${gap}"/>`, `<circle r="5" fill="${k}"/>`, `<circle r="7.500" fill="${k}"/><circle r="4.600" fill="${gap}"/><circle r="2" fill="${k}"/>`][Math.floor(e * 3)];
-  return `${band}${between}${set(0)}${eternal ? `${ring(n, path("M0-24.500L3.200-16.500 0-10-3.200-16.500z", k), 180 / n)}<circle r="22" fill="none" stroke="${k}" stroke-width="1.300"/>` : ""}${heart}`;
+  return `${band}${between}${spin(n, arm(k, gap), flip)}${eternal ? `${ring(n, path("M0-24.500L3.200-16.500 0-10-3.200-16.500z", k), 180 / n)}<circle r="22" fill="none" stroke="${k}" stroke-width="1.300"/>` : ""}${heart}`;
 }
+var SHAPED = { wolf: "fang", dragon: "horn", serpent: "hood", bird: "wing", shade: "shroud" };
 var FORMS = [
   [/wol(?:f|ves)|fox|dog|hound|cat\b|lion|tiger|panther|leopard|jaguar|bear\b|weasel|badger|jackal|hyena|wolverine|raij[uū]|[oō]kami|neko|\btora\b/i, "fang"],
   [/dragon|\box\b|bull|\bram\b|goat|deer|stag|\belk\b|\boni\b|demon|kirin|unicorn|boar|rhino|ry[uū]+\b/i, "horn"],
   [/snake|serpent|cobra|viper|python|\beel\b|hydra|orochi|naga|hebi|leviathan|lizard/i, "hood"],
   [/bird|crow|raven|hawk|falcon|eagle|phoenix|\bowl\b|crane|heron|karasu|tengu|suzaku|vulture/i, "wing"]
 ];
-function ownBeast2(name) {
-  const hue = hueOf(name, name);
-  const form = FORMS.find(([re]) => re.test(name))?.[1] ?? "shroud";
+function ownBeast2(name, look = {}) {
+  const hue = look.hide ? toned(look.hide) : hueOf(name, name);
+  const form = look.shape ? SHAPED[look.shape] : FORMS.find(([re]) => re.test(name))?.[1] ?? "shroud";
   const r = dice(seedOf(name));
   const edge = ` stroke="${hue.mid}" stroke-width="1.100" stroke-opacity=".8" stroke-linejoin="round"`;
   const B = "url(#nlw-own-b)", H = "url(#nlw-own-h)", N = "#060406";
@@ -1562,7 +1703,7 @@ function ownBeast2(name) {
   const kind = /fire|flame|blaze|inferno|phoenix/i.test(name) ? "flame" : { fang: "fur", horn: "leaf", hood: "leaf", wing: "silk", shroud: "flame" }[form];
   return { art: { name, tail: kind, color: hue.mid, dark: hue.deep, tip: hue.light, glow: hue.glow }, body: { torso, head, eyes } };
 }
-var glowOf = (name) => hueOf(name, name).glow;
+var glowOf = (name, look = {}) => (look.hide ? toned(look.hide) : hueOf(name, name)).glow;
 
 // src/frontend/eyes.ts
 var INK = "#0a0405";
@@ -1588,64 +1729,151 @@ function mangekyo(wearer, eternal, about = "") {
     return `${ring(4, path("M4-24.500L-2-16-8-12-6 0 6 0C5-6 3-15 4-24.500z", INK))}<circle r="8" fill="${INK}"/><circle r="5" fill="#c8141a"/><circle r="2" fill="${INK}"/>`;
   return pattern(name.split(" ")[0], about, INK, spoken(about)?.mid ?? "#c8141a", eternal);
 }
-var RED = (inner, fill = "nlw-red") => `<circle r="25" fill="url(#${fill})"/>${inner}<circle r="25" fill="none" stroke="${INK}" stroke-width="2.600"/>`;
-var tint = (l) => l.kind === "own" ? hueOf(l.about ?? "", l.name ?? "") : l.kind === "mangekyo" || l.kind === "eternal" ? spoken(l.about ?? "") : null;
-function iris(look, name, own) {
-  const { kind, tomoe, about = "" } = look;
+var H = (light, mid, deep, glow) => ({ light, mid, deep, glow });
+var RED = H("#ff4a35", "#d3141a", "#5f0508", "#e0201c");
+var GOLD = H("#ffe27a", "#eba61f", "#7a3d06", "#e08a1c");
+var VIOLET = H("#c3b9de", "#a497cb", "#5f5288", "#8d76c9");
+var FILL = { 0: [], 1: [13.6], 2: [19, 11], 3: [21, 14.5, 8.5], 4: [21, 16.5, 12, 7.5] };
+function partsOf(kind, look, wearer) {
+  const { tomoe, about = "", name = "" } = look;
   switch (kind) {
     case "sharingan":
-      return RED(`<circle r="13.600" fill="none" stroke="${INK}" stroke-width="1.100" opacity=".85"/>${tomoe ? ring(tomoe, TOMOE, tomoe === 1 ? 140 : tomoe === 2 ? 50 : 0) : ""}<circle r="4.300" fill="${INK}"/>`);
+      return { hue: RED, rings: [13.6], tomoe, pupil: "round", dot: 4.3, lit: true };
     case "mangekyo":
-      return RED(mangekyo(name, false, about), tint(look) ? own : undefined);
     case "eternal":
-      return RED(mangekyo(name, true, about), tint(look) ? own : undefined);
+      return { hue: spoken(about) ?? RED, motif: mangekyo(wearer, kind === "eternal", about), rings: [], tomoe: 0, pupil: "", lit: true };
     case "byakugan":
-      return `<circle r="28" fill="url(#nlw-pearl)" stroke="#3d3850" stroke-width="1.500"/>${ring(40, ink("M0-17L0-14.400", "#8f89a8", 0.8))}<circle r="6.500" fill="#dcd7ea" stroke="#5c5675" stroke-width="1.200"/>`;
+      return { hue: H("#fbfaff", "#e2ddef", "#b3abc9", "#cfc8ee"), motif: `${ring(40, ink("M0-17L0-14.400", "#8f89a8", 0.8))}<circle r="6.500" fill="#dcd7ea" stroke="#5c5675" stroke-width="1.200"/>`, rings: [], tomoe: 0, pupil: "", lit: false };
     case "rinnegan":
-      return `${[62, 53, 44, 35.5, 27.5, 20, 13, 7].map((r) => `<circle r="${r}" fill="none" stroke="#1c1630" stroke-width="1.200"/>`).join("")}<circle r="2.800" fill="#120d20"/>${tomoe ? ring(3, `<g transform="translate(0 .600) scale(.95)">${TOMOE}</g>`) + (tomoe > 3 ? ring(3, `<g transform="translate(0 -6.500)">${TOMOE}</g>`, 60) : "") : ""}`;
+      return { hue: VIOLET, full: true, rings: [62, 53, 44, 35.5, 27.5, 20, 13, 7], tomoe, pupil: "round", dot: 2.8, lit: false };
     case "rinnesharingan":
-      return RED(NINE);
+      return { hue: RED, rings: FILL[3], tomoe: 9, pupil: "round", dot: 3, lit: true };
     case "ketsuryugan":
-      return RED(`${[21, 16.5, 12, 7.5].map((r) => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="1.500"/>`).join("")}<circle r="3.400" fill="${INK}"/>`);
-    case "own": {
-      const hue = tint(look), k = hue.mid === "#3a3344" ? "#d9d0ea" : INK;
-      const plain = /ranmaru|shion|prophe/i.test(about);
-      return RED(plain ? `${ring(36, ink("M0-22L0-12", hue.light, 0.9, ` opacity=".6"`))}<circle r="7" fill="${INK}"/>` : tomoe ? `<circle r="13.600" fill="none" stroke="${k}" stroke-width="1.100"/>${ring(tomoe, TOMOE.replaceAll(INK, k))}<circle r="4.300" fill="${k}"/>` : /ripple|rings?\b/i.test(about) ? `${[21, 16, 11, 6.5].map((r) => `<circle r="${r}" fill="none" stroke="${k}" stroke-width="1.300"/>`).join("")}<circle r="2.800" fill="${k}"/>` : pattern(look.name ?? "", about, k, hue.mid), own);
-    }
+      return { hue: RED, rings: FILL[4], tomoe: 0, pupil: "round", dot: 3.4, lit: true };
     case "tenseigan":
-      return `<circle r="25" fill="url(#nlw-moon)" stroke="#06263a" stroke-width="2.200"/>${ring(12, path("M0-23L2.200-11 0-6-2.200-11z", "#f4ffff", ` opacity=".85"`))}${ring(12, path("M0-17L1.500-9 0-6-1.500-9z", "#bdf3ff"), 15)}<circle r="6" fill="#0f5f86"/><circle r="3" fill="#042235"/>`;
+      return { hue: H("#e9ffff", "#55d0f5", "#0c5f95", "#3fc4ff"), motif: `${ring(12, path("M0-23L2.200-11 0-6-2.200-11z", "#f4ffff", ` opacity=".85"`))}${ring(12, path("M0-17L1.500-9 0-6-1.500-9z", "#bdf3ff"), 15)}<circle r="6" fill="#0f5f86"/><circle r="3" fill="#042235"/>`, rings: [], tomoe: 0, pupil: "", lit: true };
     case "toad":
-      return `<circle r="24" fill="url(#nlw-gold)" stroke="#2b1503" stroke-width="2.200"/><rect x="-14.500" y="-4" width="29" height="8" rx="2.600" fill="#140a02"/>`;
+      return { hue: GOLD, rings: [], tomoe: 0, pupil: "bar", lit: true };
     case "snake":
-      return `<circle r="24" fill="url(#nlw-gold)" stroke="#1c1203" stroke-width="2.200"/>${path("M0-21C4.400-8 4.400 8 0 21-4.400 8-4.400-8 0-21z", "#0c0702")}`;
+      return { hue: GOLD, rings: [], tomoe: 0, pupil: "slit", lit: true };
+    case "sixpaths":
+      return { hue: GOLD, rings: [], tomoe: 0, pupil: "cross", lit: true };
+    case "own": {
+      const hue = hueOf(about, name), dark = hue.mid === "#3a3344" ? "#d9d0ea" : undefined;
+      if (/ranmaru|shion|prophe/i.test(about))
+        return { hue, motif: ring(36, ink("M0-22L0-12", hue.light, 0.9, ` opacity=".6"`)), rings: [], tomoe: 0, pupil: "round", dot: 7, lit: true };
+      if (tomoe)
+        return { hue, rings: [13.6], tomoe, pupil: "round", dot: 4.3, ink: dark, lit: true };
+      if (/ripple|rings?\b/i.test(about))
+        return { hue, rings: FILL[4], tomoe: 0, pupil: "round", dot: 2.8, ink: dark, lit: true };
+      return { hue, motif: pattern(name, about, INK, hue.mid), rings: [], tomoe: 0, pupil: "", ink: dark, lit: true };
+    }
+    case "mix":
+      return blend(look.mix ?? [], look, wearer);
     default:
-      return `<circle r="23" fill="url(#nlw-dark)" stroke="#070403" stroke-width="2.200"/><circle r="8" fill="#050303"/>`;
+      return { hue: H("#6b4a36", "#40291d", "#150c08", "#000000"), rings: [], tomoe: 0, pupil: "round", dot: 8, lit: false };
   }
 }
-var CAST = { rinnesharingan: "#e0201c", ketsuryugan: "#e0201c", own: "#000", sharingan: "#e0201c", mangekyo: "#e0201c", eternal: "#e0201c", byakugan: "#cfc8ee", rinnegan: "#8d76c9", tenseigan: "#3fc4ff", toad: "#e08a1c", snake: "#8b52b0", plain: "#000" };
-var GLOWS = new Set(["sharingan", "mangekyo", "eternal", "tenseigan", "toad", "snake", "rinnesharingan", "ketsuryugan", "own"]);
+function blend(kinds, look, wearer) {
+  const all = kinds.filter((k) => k !== "mix").map((k) => ({ k, p: partsOf(k, look, wearer) }));
+  if (!all.length)
+    return partsOf("plain", look, wearer);
+  const first = all[0].p;
+  const has = (...k) => all.some((x) => k.includes(x.k));
+  const motif = all.find((x) => x.p.motif && x.k !== "byakugan")?.p.motif ?? first.motif;
+  const sage = ["sixpaths", "toad", "snake"].find((k) => has(k));
+  return {
+    ...first,
+    motif,
+    rings: first.full ? first.rings : has("rinnegan", "rinnesharingan", "ketsuryugan") ? FILL[motif ? 2 : 3] : motif ? [] : has("sharingan") ? FILL[1] : first.rings,
+    tomoe: has("rinnesharingan") ? 9 : has("sharingan") ? look.tomoe || (has("rinnegan") ? 6 : 3) : first.tomoe,
+    pupil: sage ? partsOf(sage, look, wearer).pupil : motif ? "" : "round",
+    dot: sage ? undefined : first.dot ?? 3.4,
+    lit: all.some((x) => x.p.lit)
+  };
+}
+function tomoeOn(n, full, crowded) {
+  if (!n)
+    return "";
+  if (n <= 3 && !crowded)
+    return ring(n, TOMOE, n === 1 ? 140 : n === 2 ? 50 : 0);
+  if (full && n <= 6)
+    return ring(Math.min(3, n), `<g transform="translate(0 .600) scale(.95)">${TOMOE}</g>`) + (n > 3 ? ring(n - 3, `<g transform="translate(0 -6.500)">${TOMOE}</g>`, 60) : "");
+  const rows = Math.ceil(n / 3), at = n <= 3 ? [20] : rows === 2 ? [12, 20.5] : [...FILL[3]].reverse();
+  return at.map((r, i) => ring(Math.min(3, n - i * 3), `<g transform="translate(0 ${-r}) scale(${r < 10 ? 0.5 : 0.62}) translate(0 13.600)">${TOMOE}</g>`, i % 2 ? 60 : 0)).join("");
+}
+function pupilOf(kind, dot, busy, hue, clear) {
+  const halo = hue.light;
+  if (!kind || kind === "none")
+    return "";
+  if (kind === "round")
+    return `<circle r="${dot}" fill="${INK}"/>`;
+  const slit = "M0-20C4.600-8 4.600 8 0 20-4.600 8-4.600-8 0-20z", bar = "M-15-4Q0-5.500 15-4Q17 0 15 4Q0 5.500-15 4Q-17 0-15-4z";
+  const d = kind === "slit" ? slit : kind === "bar" ? bar : slit + bar;
+  return `${clear ? `<circle r="12.500" fill="${hue.mid}" stroke="${INK}" stroke-width="1.200"/>` : ""}<g transform="scale(${clear ? 0.5 : busy ? 0.62 : 1})">${busy ? path(d, halo, ` stroke="${halo}" stroke-width="5" stroke-linejoin="round"`) : ""}${path(d, INK)}</g>`;
+}
+function resolve(look, wearer) {
+  const l = look.look ?? {};
+  const p = { ...l.mix?.length ? blend(l.mix, look, wearer) : partsOf(look.kind, look, wearer) };
+  const was = p.hue;
+  if (l.iris)
+    Object.assign(p, { hue: toned(l.iris), lit: true });
+  if (l.pattern)
+    p.motif = l.pattern === "none" ? "" : chosen(l.pattern, l.points ?? 3, INK, p.hue.mid);
+  else if (l.iris && p.motif)
+    p.motif = p.motif.replace(/#(?:c8141a|d0181d)/g, p.hue.mid).replaceAll("url(#nlw-red)", p.hue.mid).replaceAll(was.mid, p.hue.mid);
+  if (l.rings !== undefined)
+    p.rings = p.full && l.rings ? Array.from({ length: l.rings * 2 }, (_, i) => 7 + i * 55 / (l.rings * 2 - 1)) : FILL[l.rings];
+  if (l.tomoe !== undefined)
+    p.tomoe = l.tomoe;
+  if (l.pupil)
+    Object.assign(p, { pupil: l.pupil, dot: p.pupil === "round" ? p.dot : 6 });
+  else if (l.pattern && !p.pupil)
+    Object.assign(p, { pupil: "round", dot: 5 });
+  if (l.ink)
+    p.ink = l.ink;
+  return p;
+}
+function shadesOf(look, wearer) {
+  const p = resolve(look, wearer);
+  return { iris: p.hue.mid, ink: p.ink ?? INK, white: look.look?.white ?? "#d8cfc8", skin: look.look?.skin ?? "#6b4d22" };
+}
+function iris(p, id) {
+  const busy = !!p.motif || p.tomoe > 0 || p.rings.length > 0;
+  const lines = `${p.motif ?? ""}${p.rings.map((r) => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="1.200"/>`).join("")}${tomoeOn(p.tomoe, !!p.full, !!p.motif || p.rings.length > 1 && !p.full)}${pupilOf(p.pupil, p.dot ?? 8, busy, p.hue, !!p.motif)}`;
+  const drawn = p.ink ? lines.replaceAll(INK, p.ink) : lines;
+  return p.full ? drawn : `<circle r="25" fill="url(#${id})"/>${drawn}<circle r="25" fill="none" stroke="${INK}" stroke-width="2.400"/>`;
+}
 var OPEN = "M-47-3C-36-13-18-17.500 2-16.500 20-14.500 34 1 45 15 34 20 18 23 2 21-18 19-36 10-47-3z";
 var LID = "M-62-13C-47-15-24-27 2-24.500 25-21.500 39-3 50 18L45 15C34 1 20-13 2-14.500-18-16-36-11.500-47-2-52-3-57-6-62-13z";
 var BROW = "M-68-36C-44-55-12-52 50-24L56-11C22-31-18-44-68-36z";
 var VEINS = ["M-30-22C-46-26-50-38-66-42M-44-6C-58-8-62-20-80-22M-52-13C-62-28-72-28-84-38M-42 6C-56 8-60 20-78 20M-52 12C-60 24-68 28-82 40M-24 21C-34 28-38 40-54 46M-8 26C-12 36-20 40-26 50", "M-60-30C-60-42-56-46-58-56M-68-21C-74-16-78-16-88-14M-66 18C-72 12-80 12-88 8M-62 28C-62 38-68 42-70 52M-38 36C-30 42-32 48-36 54M-14 38C-6 42-4 46-4 52"];
-var DEFS = `<defs>${radial("nlw-red", `cx=".5" cy=".68" r=".62"`, "0 #ff4a35", ".45 #d3141a", "1 #5f0508")}${radial("nlw-pearl", `cx=".5" cy=".62" r=".6"`, "0 #fbfaff", ".7 #e2ddef", "1 #b3abc9")}${radial("nlw-moon", `cx=".5" cy=".5" r=".5"`, "0 #e9ffff", ".5 #55d0f5", "1 #0c5f95")}${radial("nlw-gold", `cx=".5" cy=".7" r=".62"`, "0 #ffe27a", ".5 #eba61f", "1 #7a3d06")}${radial("nlw-dark", `cx=".5" cy=".75" r=".6"`, "0 #6b4a36", "1 #150c08")}
-  ${linear("nlw-white", `x1="0" y1="0" x2="0" y2="1"`, "0 #8d817d", ".5 #d8cfc8", "1 #efe8e0")}${linear("nlw-violet", `x1="0" y1="0" x2="0" y2="1"`, "0 #5f5288", ".55 #a497cb", "1 #c3b9de")}
+var DEFS = `<defs>${radial("nlw-red", `cx=".5" cy=".68" r=".62"`, "0 #ff4a35", ".45 #d3141a", "1 #5f0508")}
+  ${linear("nlw-white", `x1="0" y1="0" x2="0" y2="1"`, "0 #8d817d", ".5 #d8cfc8", "1 #efe8e0")}
   ${linear("nlw-skin", `x1="0" y1="0" x2="0" y2="1"`, "0 #6f5c39", ".4 #c9b585", ".7 #d8c596", "1 #9c8554")}${radial("nlw-vig", `cx=".5" cy=".58" r=".62"`, ".42 #1a1008 0", "1 #1a1008 .62")}<clipPath id="nlw-open"><path d="${OPEN}"/></clipPath></defs>`;
 function eyePair(right, left, name, o = {}) {
+  const paints = (p, id, white) => {
+    const w = white ? toned(white) : p.full ? p.hue : null;
+    return `<defs>${radial(id, `cx=".5" cy=".68" r=".62"`, `0 ${p.hue.light}`, `.45 ${p.hue.mid}`, `1 ${p.hue.deep}`)}${w ? linear(`${id}-w`, `x1="0" y1="0" x2="0" y2="1"`, `0 ${w.deep}`, `.55 ${w.mid}`, `1 ${white ? w.mid : w.light}`) : ""}</defs>`;
+  };
   const one = (look, x, flip) => {
-    const hue = tint(look), own = `nlw-own-${flip ? "l" : "r"}`;
+    const p = resolve(look, name), id = `nlw-${o.id ?? "iris"}-${flip ? "l" : "r"}`, white = look.look?.white, skin = look.look?.skin;
     const f = flip ? ` transform="scale(-1 1)"` : "";
     const veins = look.kind !== "byakugan" ? "" : VEINS.map((d, i) => `${ink(d, "#6b4d22", i ? 2.8 : 4.6)}${ink(d, "#c4ae7c", i ? 1.9 : 3.6)}${ink(d, "#f3e7c4", i ? 0.5 : 0.9, ` transform="translate(-.4 -.9)" opacity=".7"`)}`).join("");
-    return `<g transform="translate(${x} 88) scale(1.26)"><ellipse class="cast" cx="0" cy="12" rx="56" ry="30" fill="${hue?.glow ?? CAST[look.kind]}"/>${hue ? `<defs>${radial(own, `cx=".5" cy=".68" r=".62"`, `0 ${hue.light}`, `.45 ${hue.mid}`, `1 ${hue.deep}`)}</defs>` : ""}<g${f}>
-      ${path("M-60-10C-40-32 0-36 30-20 44-10 54 4 58 20 40 2 20-22 0-24-24-26-46-14-60-10z", "#6b4d22", ` opacity=".5"`)}${o.pigment ? path("M-68-15C-42-38 6-40 34-20 46-10 54 4 57 21 40 28 14 31-8 27-34 22-54 6-68-15z", o.pigment) : ""}${veins}
-      <path d="${OPEN}" fill="url(#${o.blind ? "nlw-white" : look.kind === "rinnegan" ? "nlw-violet" : "nlw-white"})"/></g>
-      <g clip-path="url(#nlw-open)"${f}><g class="${GLOWS.has(look.kind) ? "lit" : ""}"${hue ? ` style="--lit:${hue.glow}"` : ""} transform="translate(1 1.500)${flip ? " scale(-1 1)" : ""} scale(.9)"${o.blind ? ` opacity=".22"` : ""}>${iris(look, name, own)}</g>
+    return `<g transform="translate(${x} 88) scale(1.26)">${paints(p, id, white)}<ellipse class="cast" cx="0" cy="12" rx="56" ry="30" fill="${p.hue.glow}"/><g${f}>
+      ${path("M-60-10C-40-32 0-36 30-20 44-10 54 4 58 20 40 2 20-22 0-24-24-26-46-14-60-10z", "#6b4d22", ` opacity=".5"`)}${skin ? path("M-68-15C-42-38 6-40 34-20 46-10 54 4 57 21 40 28 14 31-8 27-34 22-54 6-68-15z", skin) : ""}${veins}
+      <path d="${OPEN}" fill="url(#${!o.blind && (white || p.full) ? `${id}-w` : "nlw-white"})"/></g>
+      <g clip-path="url(#nlw-open)"${f}><g class="${p.lit ? "lit" : ""}" style="--lit:${p.hue.glow}" transform="translate(1 1.500)${flip ? " scale(-1 1)" : ""} scale(.9)"${o.blind ? ` opacity=".22"` : ""}>${iris(p, id)}</g>
         <path d="M-60-20L60-20 60 24 45 15C34 6 20-6 2-8-18-9.500-36-6-47-3z" fill="#050102" opacity=".3"/>${o.blind ? "" : `<ellipse cx="${flip ? 9 : -7}" cy="-4.500" rx="2.600" ry="2" fill="#fff" opacity=".9"/>`}</g>
       <g${f}>${path(LID, INK)}${path("M-50-9L-70-9-51-4zM-44-14L-60-24-37-17z", INK)}${ink("M-46-1C-36 10-18 19.500 2 21.800 14 23 26 21.500 36 18.500", "#1a0b0a", 1.8)}${ink("M-46-25C-26-37 6-36 28-22", "#4a3416", 1.5, ` opacity=".8"`)}${ink("M-14 30C4 35 24 33 40 25", "#4a3416", 1.3, ` opacity=".6"`)}${path(BROW, "#0b0607")}</g></g>`;
   };
-  const top = o.third ? -52 : 0, box = `y="${top}" width="340" height="${156 - top}"`;
-  const third = !o.third ? "" : `<g transform="translate(170 12)"><ellipse class="cast" rx="34" ry="44" fill="#e0201c"/>${path("M0-42C21-22 21 20 0 42-21 20-21-22 0-42z", "#6b4d22", ` opacity=".7"`)}<clipPath id="nlw-brow"><path d="M0-35C16-18 16 17 0 35-16 17-16-18 0-35z"/></clipPath><g clip-path="url(#nlw-brow)"><rect x="-20" y="-40" width="40" height="80" fill="url(#nlw-white)"/><g class="lit" transform="scale(.8)">${RED(NINE)}</g></g>${ink("M0-36C17-18 17 17 0 36-17 17-17-18 0-36z", INK, 3)}</g>`;
-  const hair = o.third ? path("M0-52L340-52 340 50 331 92 324 40 312 14 302 48 292 6 266-10 246 14 232-20 212-34 200-10 192-44 150-44 142-8 128-34 110-20 98 14 76-8 50 6 40 48 28 12 16 40 10 92 0 50z", "#070405") : path("M0 0L340 0 340 60 331 96 325 48 312 30 303 58 294 24 262 14 236 40 226 12 196 10 184 62 172 98 169 52 158 16 128 10 112 34 100 10 66 14 48 46 40 20 24 34 13 92 9 50 0 66z", "#070405");
+  const top = o.brow ? -52 : 0, box = `y="${top}" width="340" height="${156 - top}"`;
+  let third = "";
+  if (o.brow) {
+    const p = resolve(o.brow, name), id = `nlw-${o.id ?? "iris"}-b`, { white, skin } = o.brow.look ?? {};
+    third = `<g transform="translate(170 12)">${paints(p, id, white)}<ellipse class="cast" rx="34" ry="44" fill="${p.hue.glow}"/>${path("M0-42C21-22 21 20 0 42-21 20-21-22 0-42z", skin ?? "#6b4d22", skin ? "" : ` opacity=".7"`)}<clipPath id="nlw-brow"><path d="M0-35C16-18 16 17 0 35-16 17-16-18 0-35z"/></clipPath><g clip-path="url(#nlw-brow)"><rect x="-20" y="-40" width="40" height="80" fill="url(#${white || p.full ? `${id}-w` : "nlw-white"})"/><g class="${p.lit ? "lit" : ""}" style="--lit:${p.hue.glow}" transform="scale(.8)">${iris(p, id)}</g></g>${ink("M0-36C17-18 17 17 0 36-17 17-17-18 0-36z", INK, 3)}</g>`;
+  }
+  const hair = o.brow ? path("M0-52L340-52 340 50 331 92 324 40 312 14 302 48 292 6 266-10 246 14 232-20 212-34 200-10 192-44 150-44 142-8 128-34 110-20 98 14 76-8 50 6 40 48 28 12 16 40 10 92 0 50z", "#070405") : path("M0 0L340 0 340 60 331 96 325 48 312 30 303 58 294 24 262 14 236 40 226 12 196 10 184 62 172 98 169 52 158 16 128 10 112 34 100 10 66 14 48 46 40 20 24 34 13 92 9 50 0 66z", "#070405");
   return `<svg viewBox="0 ${top} 340 ${156 - top}" class="nlw-art nlw-eyes${o.dim ? " dim" : ""}" aria-hidden="true">${DEFS}<rect ${box} fill="url(#nlw-skin)"/>
     ${path("M156 74C163 66 177 66 184 74L190 156 150 156z", "#f0e2ba", ` opacity=".5"`)}${path("M150 60C158 84 154 120 146 156L132 156C146 120 148 90 142 66zM190 60C182 84 186 120 194 156L208 156C194 120 192 90 198 66z", "#6b4d22", ` opacity=".34"`)}
     <g class="look">${one(right, 88, false)}${one(left, 252, true)}${third}</g><rect ${box} fill="url(#nlw-vig)"/>
@@ -1896,12 +2124,15 @@ var GYUKI = {
   eyes: mirror(`${path("M14.500-4C18-8 23-9.500 26.500-9 28-3 25 4 20.500 4.200 16.500 4 14 0 14.500-4z", "#5a1014")}${path("M16.300-4.200C19-7 22.500-8 25-7.800 26 -3 24 2.400 20.600 2.600 17.500 2.500 15.900-.500 16.300-4.200z", "#ff8370")}<circle cx="20.800" cy="-2.200" r="1.900" fill="#fff3e6"/>`)
 };
 var BARK = ` stroke="#1d1713" stroke-width="1.300" stroke-linejoin="round"`;
-function needles(rx, ry, cy, count, long, shift) {
-  const r = dice(count);
+var TOP = [[62, 6], [48, -5], [33, -13], [17, -19], [0, -8]];
+var LOW = [[62, 6], [52, 33], [38, 57], [22, 76], [0, 83]];
+function tusks(from, to, count, seed, aim, w, shift) {
+  const r = dice(seed);
   return Array.from({ length: count }, (_, i) => {
-    const a = (i + shift) / count * Math.PI * 2, at = (t) => `${n1(Math.cos(t) * rx)} ${n1(cy + Math.sin(t) * ry)}`;
-    const s = Math.sin(a), flat = Math.abs(s) < 0.3 ? 0.5 : 1;
-    return `M${at(a - 0.085)}L${n1(Math.cos(a) * rx * 0.82)} ${n1(cy + s * ry * (1 - long * flat * (0.85 + r() * 0.35)))}L${at(a + 0.085)}z`;
+    const u = (i + shift) / count, a = along(from, u - w), b = along(from, u + w), m = along(from, u), t = along(to, u + 0.03);
+    const far = aim * (0.62 + r() * 0.62) * (u < 0.2 ? 0.75 : 1), sway = (r() - 0.5) * 5;
+    const tip = [m[0] + (t[0] - m[0]) * far + sway, m[1] + (t[1] - m[1]) * far], mid = [(b[0] + tip[0]) / 2 + 1.5, (b[1] + tip[1]) / 2];
+    return `M${n1(a[0])} ${n1(a[1])}L${n1(tip[0])} ${n1(tip[1])}Q${n1(mid[0])} ${n1(mid[1])} ${n1(b[0])} ${n1(b[1])}z`;
   }).join("");
 }
 var CROWN = [[0, -58, 74, 9, 2], [15, -56, 56, 9, 7], [29, -50, 48, 9, 14], [43, -42, 38, 9, 20], [58, -36, 40, 9, 24], [22, -46, 30, 8, 6], [8, -48, 36, 8, 3], [74, -32, 26, 8, 20], [38, -36, 22, 7, 12]];
@@ -1914,10 +2145,11 @@ var JUBI = {
       ${[[-22, 40], [-12, 50], [0, 54], [11, 50], [20, 40]].map(([x, y]) => path(`M${148 + x * 0.2} 14L${n1(149 + x * 0.75 - 4)} ${y - 14}L${149 + x} ${y + 6}L${n1(149 + x * 0.75 + 4)} ${y - 15}L${n1(151 + x * 0.35)} 16z`, "#8d7f6f", BARK)).join("")}
       ${ink("M72-44C92-60 114-68 136-68M142-66C150-50 150-24 149 6M146-40L154-38M144-20L154-18M100-52L106-44M118-62L122-54M48-46C62-30 70-8 70 16M36-50C50-30 58-6 58 22M78-10L88-6M76 12L90 16M72 34L88 40", "#2b221c", 1.3)}${ink("M66-48C86-64 112-76 138-74M4-60C40-62 72-48 88-24", "#d5c8b6", 1.3, ` opacity=".6"`)}`)}`,
   head: `<defs>${linear("nlw-ten-h", `gradientUnits="userSpaceOnUse" x1="0" y1="-66" x2="0" y2="84"`, "0 #cbbda9", ".45 #a59682", "1 #564a40")}${radial("nlw-ten-m", `gradientUnits="userSpaceOnUse" cx="0" cy="26" r="46"`, "0 #050203", ".6 #1c0708", "1 #4a1512")}${radial("nlw-ten-e", `cx=".5" cy=".6" r=".6"`, "0 #ff5a45", ".5 #c4141a", "1 #4a0508")}</defs>
-    ${mirror(`${path("M0-66C12-68 24-60 32-48 42-32 52-10 54 16 56 44 44 72 22 84 14 88 6 89 0 89z", "url(#nlw-ten-h)", BARK)}${path("M32-48C42-32 52-10 54 16 56 44 44 72 22 84 14 88 6 89 0 89L0 82C20 80 38 62 43 36 46 10 38-24 26-46z", "#2b221c", ` opacity=".5"`)}${path("M0-58C10-58 18-52 24-44L14-50 0-52z", "#efe4d2", ` opacity=".6"`)}`)}
-    <ellipse cx="0" cy="26" rx="41" ry="50" fill="#3d1a17"/><ellipse cx="0" cy="26" rx="38" ry="47" fill="url(#nlw-ten-m)"/>${path(needles(35, 44, 26, 34, 0.5, 0.5), "#75664f")}${path(needles(39, 48, 26, 34, 0.62, 0), "#e6dabd", ` stroke="#2b1c12" stroke-width=".7"`)}<ellipse cx="0" cy="26" rx="40" ry="49" fill="none" stroke="#1d1310" stroke-width="2.200"/>
+    ${mirror(`${path("M0-66C12-68 24-60 32-48 46-38 64-24 74-4 74 14 64 36 50 60 38 80 24 94 12 100L0 101z", "url(#nlw-ten-h)", BARK)}${path("M32-48C46-38 64-24 74-4 74 14 64 36 50 60 38 80 24 94 12 100L0 101 0 92C20 88 38 66 52 40 62 20 66 4 60-6 48-20 36-32 26-46z", "#2b221c", ` opacity=".5"`)}${path("M0-58C10-58 18-52 24-44L14-50 0-52z", "#efe4d2", ` opacity=".6"`)}`)}
+    ${mirror(`${path("M0-14L6-20 18-26 35-19 50-11 70 4 57 36 43 61 26 82 0 90z", "#5a211d")}${path("M0-8L17-19 33-13 48-5 62 6 52 33 38 57 22 76 0 83z", "url(#nlw-ten-m)")}${path(tusks(TOP, LOW, 9, 4, 0.42, 0.045, 0.6), "#6d5c46")}${path(tusks(LOW, TOP, 9, 9, 0.36, 0.045, 0.6), "#5d4e3b")}${path(tusks(LOW, TOP, 8, 21, 0.42, 0.056, 0.28), "#c9b994", ` stroke="#2b1c12" stroke-width=".7"`)}${path(tusks(TOP, LOW, 8, 12, 0.5, 0.058, 0.28), "#eadfc4", ` stroke="#2b1c12" stroke-width=".7"`)}
+      ${ink("M0-14L6-20 18-26 35-19 50-11 70 4 57 36 43 61 26 82 0 90", "#1d1310", 2.2)}${ink("M59 1C55 9 53 17 54 27M53-3C48 7 46 18 48 36M46-6C43 2 42 8 42 14", "#1d1310", 3.4)}${ink("M59 1C55 9 53 17 54 27M53-3C48 7 46 18 48 36M46-6C43 2 42 8 42 14", "#8e4a40", 1.8)}${ink("M16-31L14-26M30-27L28-22M46-19L42-15M64-8L59-4M66 22L61 20M56 46L51 44M44 68L39 65M30 87L26 82", "#2b1c12", 1.4)}`)}
     ${path("M0-26C10-28 22-34 34-48 28-44 22-43 17-43L26-58 11-50 5-66 0-53-5-66-11-50-26-58-17-43C-22-43-28-44-34-48-22-34-10-28 0-26z", "#140c0b")}${path("M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z", "#5f1a1c")}
-    ${mirror(ink("M38-36L46-30M44-16L52-14M47 4L54 4M48 28L55 30M45 50L51 54M36 66L42 71M24 78L28 83M10 81L11 87M36-44L40-52M28-30C36-24 40-14 42-4", "#3a2f27", 1.3))}`,
+    ${mirror(ink("M38-36L46-30M48-24L55-17M36-44L40-52M30-32C40-26 50-14 55-4M24-30C32-26 38-20 42-14", "#3a2f27", 1.3))}`,
   eyes: `<clipPath id="nlw-ten-c"><path d="M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z"/></clipPath><g clip-path="url(#nlw-ten-c)"><g transform="translate(0 -41) scale(.56)"><circle r="25" fill="url(#nlw-ten-e)"/>${NINE}</g></g>${ink("M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z", "#0a0405", 2.2)}`,
   front: `<g class="mist">${path("M-210 66C-150 40-110 62-70 52-30 44 10 64 50 54 90 44 130 60 210 44V100H-210z", "#5f7268", ` opacity=".6"`)}</g>`
 };
@@ -2035,17 +2267,27 @@ var SHAPE = {
   leaf: { x: 170, y: 122, dx: 96, spread: 50, bend: (s) => s * -46, wave: 9, len: 116 },
   fur: { x: 170, y: 128, dx: 46, spread: 80, bend: (s) => (s || 0.2) * (Math.round(Math.abs(s) * 4) % 2 ? 85 : -60), wave: 14, len: 200 }
 };
-function beastArt(n, pool, own = "") {
-  const { art, body } = own ? ownBeast2(own) : { art: BEASTS2[n], body: TITANS[n] };
+function dye(id, hex) {
+  const { light, mid, deep } = toned(hex);
+  const at = (i) => ["#060304", deep, mid, light].map((c) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(3)).join(" ");
+  return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".36 .5 .14 0 0 .36 .5 .14 0 0 .36 .5 .14 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${at(1)}"/><feFuncG type="table" tableValues="${at(3)}"/><feFuncB type="table" tableValues="${at(5)}"/></feComponentTransfer></filter>`;
+}
+function beastArt(n, pool, own = "", look = {}) {
+  own ||= look.shape ? BEASTS2[n].name : "";
+  const base = own ? ownBeast2(own, look) : { art: BEASTS2[n], body: TITANS[n] };
+  const { body } = base, hide = !own && look.hide ? toned(look.hide) : null;
+  const art = { ...base.art, ...look.tails ? { tail: look.tails } : {}, ...hide ? { glow: hide.glow, color: hide.mid, dark: hide.deep, tip: hide.light } : {} };
+  const coat = hide ? ` filter="url(#nlw-dye)"` : "", gaze = look.eyes ? ` filter="url(#nlw-gaze)"` : "";
   const per = pool ? pool.max / Math.max(1, n) : 1;
-  const form = SHAPE[art.tail];
+  const sand = art.tail === "sand" && n > 1;
+  const form = sand ? { ...SHAPE.sand, x: 170, dx: 50, tilt: 0, spread: 64, bend: (s) => (s || 0.3) * -70, len: 190 } : SHAPE[art.tail];
   const order = [...Array(n).keys()].sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
   const gid = own ? "nlw-tx" : `nlw-t${n}`;
   const is = (...list) => !own && list.includes(n);
   const tails = Array.from({ length: n }, (_, i) => {
     const s = n === 1 ? 0 : i / (n - 1) * 2 - 1;
     const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
-    const last = art.tail === "wing" && s === 0;
+    const last = is(7) && art.tail === "wing" && s === 0;
     const a = (form.tilt ?? 0) + s * form.spread;
     return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + (art.tail === "leaf" ? 44 : 16) * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
@@ -2053,44 +2295,56 @@ function beastArt(n, pool, own = "") {
   const embers = Array.from({ length: 26 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(20 + roll() * 170)}" r="${n1(0.4 + roll() * 1.3)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
   const at = `translate(170 122) scale(.98)`;
   const cage = pool ? "" : is(9) ? `<g class="cage">${[20, 63, 106, 149, 191, 234, 277, 320].map((x) => `<rect x="${x - 4}" y="0" width="8" height="206"/><rect x="${x - 2.5}" y="0" width="1.600" height="206" class="hi"/>`).join("")}<rect x="0" y="22" width="340" height="7"/><rect x="0" y="178" width="340" height="7"/></g>` : "";
-  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${is(7) ? 270 : 168}"`, `0 ${is(5) ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
-    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".58 #050303 0", "1 #050303 .8")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}</defs>
+  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${art.tail === "wing" ? 270 : 168}"`, `0 ${is(5) && !hide ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
+    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".58 #050303 0", "1 #050303 .8")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}${hide ? dye("nlw-dye", hide.mid) : ""}${look.eyes ? dye("nlw-gaze", look.eyes) : ""}</defs>
     <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
-    <g class="torso" transform="translate(170 140)">${body.torso}</g><g class="hd" transform="${at}">${body.head}</g>${own || is(3, 7, 10) ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
-    <g class="eyes" transform="${at}">${body.eyes}</g>${body.front ? `<g class="front" transform="translate(170 140)">${body.front}</g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
+    <g class="torso" transform="translate(170 140)"><g${coat}>${body.torso}</g></g><g class="hd" transform="${at}"><g${coat}>${body.head}</g></g>${own || is(3, 7, 10) ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
+    <g class="eyes" transform="${at}"><g${gaze}>${body.eyes}</g></g>${body.front ? `<g class="front" transform="translate(170 140)"><g${is(2) ? coat : ""}>${body.front}</g></g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
 }
 
 // src/frontend/powers.ts
 var plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 var num = (n) => n.toLocaleString("en-US");
-var EYE_NAME = { sharingan: "Sharingan", mangekyo: "Mangekyō Sharingan", eternal: "Eternal Mangekyō", byakugan: "Byakugan", rinnegan: "Rinnegan", tenseigan: "Tenseigan", rinnesharingan: "Rinne Sharingan", ketsuryugan: "Ketsuryūgan", own: "" };
+var EYE_NAME = { sharingan: "Sharingan", mangekyo: "Mangekyō Sharingan", eternal: "Eternal Mangekyō", byakugan: "Byakugan", rinnegan: "Rinnegan", tenseigan: "Tenseigan", rinnesharingan: "Rinne Sharingan", ketsuryugan: "Ketsuryūgan", sixpaths: "Six Paths Sage eyes", toad: "Toad Sage eyes", snake: "Snake Sage eyes", mix: "", own: "" };
 var TOMOE_RULE = ["", "Tracks fast movement.", "Reads hand seals, predicts the next move and sees through genjutsu.", "Copies techniques your body, natures and chakra allow, and casts eye genjutsu."];
-var pips = (now, max, label) => `<span class="nlw-pips" role="img" aria-label="${esc2(`${label}: ${now} of ${max}`)}">${Array.from({ length: max }, (_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("")}</span>`;
-var card = (cls, art, title, tag, body) => `<section class="nlw-pow p-${cls}">${art}<div class="nlw-pow__t"><h4>${esc2(title)}</h4>${tag ? `<span>${esc2(tag)}</span>` : ""}</div>${body}</section>`;
+var pips = (now, max, label) => `<span class="nlw-pips" role="img" aria-label="${esc(`${label}: ${now} of ${max}`)}">${Array.from({ length: max }, (_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("")}</span>`;
+var lookFor = (o, key) => (o.edit?.key === key ? o.edit.draft : o.looks[key]) ?? {};
+function card(cls, art, title, tag, body, own) {
+  const editing = !!own && own.o.edit?.key === own.key;
+  const foot = !own || editing ? "" : `<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
+  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}">${art}<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>${editing ? lookForm(own.o.edit, own.shades) : body}${foot}</section>`;
+}
 var text = (...lines) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
-var titleOf = (e) => e.kind === "own" ? e.name : EYE_NAME[e.kind];
+var titleOf = (e) => e.kind === "own" ? e.name : e.kind === "mix" ? e.mix.map((k) => EYE_NAME[k].replace(/ eyes$/, "")).join(" + ") : EYE_NAME[e.kind];
 function rareRule(e) {
   if (e.kind === "rinnesharingan")
     return "Casts the Infinite Tsukuyomi off the moon. Sharingan, Byakugan and Rinnegan all descend from it.";
   if (e.kind === "ketsuryugan")
     return "Casts genjutsu without hand seals and controls blood and other iron-rich liquids.";
+  if (e.kind === "sixpaths")
+    return "Senses what hides in other dimensions and draws on the natures of all nine tailed beasts.";
   if (/shion|prophe/i.test(e.about))
     return "Shows how someone nearby will die. It comes unasked and gives no edge in a fight.";
   if (/ranmaru/i.test(e.about))
     return "Sees through solid things and can blind even a Byakugan.";
-  return e.kind === "own" ? "Drawn from its name. If the header gives a colour or a shape, the drawing follows it." : "";
+  return e.kind === "own" ? "Drawn from its name and any colour or shape the header gives." : "";
 }
-function eyes(p, name) {
-  if (!p.eyes.length)
-    return "";
-  const order = ["rinnegan", "tenseigan", "eternal", "mangekyo", "own", "ketsuryugan", "sharingan", "byakugan"];
-  const brow = p.eyes.find((e) => e.kind === "rinnesharingan");
+function facing(p) {
+  const order = ["mix", "rinnesharingan", "rinnegan", "tenseigan", "eternal", "mangekyo", "own", "ketsuryugan", "sixpaths", "sharingan", "byakugan", "toad", "snake"];
+  const brow = p.eyes.find((e) => e.kind === "rinnesharingan" && !e.side && !/\bboth\b/i.test(e.about));
   const pair = p.eyes.filter((e) => e !== brow);
   const best = (list) => [...list].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
   const both = best(pair.filter((e) => !e.side));
-  const left = best(pair.filter((e) => e.side === "left")) ?? both;
-  const right = best(pair.filter((e) => e.side === "right")) ?? both;
-  const plain = { kind: "plain", tomoe: 0 };
+  return { brow, left: best(pair.filter((e) => e.side === "left")) ?? both, right: best(pair.filter((e) => e.side === "right")) ?? both };
+}
+var PLAIN2 = { kind: "plain", tomoe: 0 };
+var styled = (base, d, side) => ({ ...base, look: { ...base.look, ...base.kind === "plain" ? {} : d.both, ...d[side] } });
+var browOf = (e, d) => e || d.brow?.mix ? { ...e ?? { kind: "rinnesharingan", tomoe: 0 }, look: d.brow } : undefined;
+var eyeShades = (o, right, left, brow, name) => shadesOf(o.edit?.side === "brow" ? brow ?? { kind: "rinnesharingan", tomoe: 0 } : o.edit?.side === "left" || right.kind === "plain" && o.edit?.side !== "right" ? left : right, name);
+function eyes(p, name, o) {
+  if (!p.eyes.length)
+    return "";
+  const { brow, left, right } = facing(p);
   const shown = [...new Set([brow, right, left].filter((e) => !!e))];
   const one = shown[0];
   const sight = p.sight;
@@ -2099,18 +2353,23 @@ function eyes(p, name) {
   const stage = shown.find((e) => e.kind === "own")?.about.match(/\b(?:stage|level|phase) \w+|\b\w+ tomoe\b/i)?.[0];
   const tag = [stage ? stage[0].toUpperCase() + stage.slice(1) : "", tomoe ? `${tomoe.tomoe} tomoe` : "", left && !right ? "Left eye" : right && !left ? "Right eye" : "", shown.some((e) => e.transplant) ? "Transplanted" : ""].filter(Boolean).map((t, i) => i ? t.toLowerCase() : t).join(", ");
   const rule = (e) => e.kind === "sharingan" ? TOMOE_RULE[e.tomoe] : e.kind === "byakugan" ? "Sees almost all round, through walls and into the chakra network. One blind spot sits behind the upper spine." : e.kind === "mangekyo" ? "Each use costs 1 Sight, a long or forced one 2. Sight never comes back." : e.kind === "eternal" ? "Its Sight was restored to 10 for good." : rareRule(e);
-  return card("eyes", eyePair(right ?? plain, left ?? plain, name, { dim: !!sight && sight.now <= 3, blind, third: !!brow }), shown.map(titleOf).join(" and "), tag, `${sight ? `<div class="nlw-pow__m"><b>Sight</b>${pips(Math.min(sight.now, sight.max), Math.min(20, sight.max), "Sight")}<span>${sight.now}/${sight.max}</span></div>` : tomoe ? `<div class="nlw-pow__m"><b>Tomoe</b>${pips(tomoe.tomoe, 3, "Tomoe")}</div>` : ""}
-    ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`);
+  const key = `eyes:${shown.map((e) => e.kind === "own" ? e.name : e.mix?.join(" ") ?? e.kind).sort().join("+")}`.slice(0, 120);
+  const d = lookFor(o, key), r = styled(right ?? PLAIN2, d, "right"), l = styled(left ?? PLAIN2, d, "left"), third = browOf(brow, d);
+  return card("eyes", eyePair(r, l, name, { dim: !!sight && sight.now <= 3, blind, brow: third }), shown.map(titleOf).join(" and "), tag, `${sight ? `<div class="nlw-pow__m"><b>Sight</b>${pips(Math.min(sight.now, sight.max), Math.min(20, sight.max), "Sight")}<span>${sight.now}/${sight.max}</span></div>` : tomoe ? `<div class="nlw-pow__m"><b>Tomoe</b>${pips(tomoe.tomoe, 3, "Tomoe")}</div>` : ""}
+    ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`, { o, key, shades: eyeShades(o, r, l, third, name) });
 }
-function beast(b) {
+var beastKey = (b) => `beast:${b.name || b.tails}`.slice(0, 120);
+function beast(b, o) {
   if (!b)
     return "";
   const art = b.name ? { name: b.name } : BEASTS2[b.tails];
+  const key = beastKey(b), look = lookFor(o, key);
+  const own = art && { o, key, shades: { hide: look.hide ?? (BEASTS2[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } };
   const cloak = b.cloak ? b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak" : "";
   if (!b.pool)
-    return card("beast", beastArt(b.tails, null, b.name), art.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."));
+    return card("beast", beastArt(b.tails, null, b.name, look), art.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."), own);
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, b.pool.now / Math.max(1, b.pool.max) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
-  return card("beast", art ? beastArt(b.tails, b.pool, b.name) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(art && b.tails ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "", "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`);
+  return card("beast", art ? beastArt(b.tails, b.pool, b.name, look) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(art && b.tails ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "", "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`, own);
 }
 var GATES = [
   ["開", "Opening", 55, 13, "Lifts the mind's limit on the muscles."],
@@ -2142,21 +2401,34 @@ function gates(open, figure) {
   const art = `<svg viewBox="0 0 340 164" class="nlw-art nlw-gates" style="--glow:${hue}" aria-hidden="true"><defs>${radial("nlw-light", `cx=".5" cy=".55" r=".75"`, "0 #fffbe6", `.45 ${hue}`, "1 #1a0806")}${linear("nlw-wood", `x1="0" y1="0" x2="0" y2="1"`, "0 #3a2c20", "1 #1c140e")}${linear("nlw-post", `x1="0" y1="0" x2="0" y2="1"`, "0 #54231a", "1 #1f0c09")}${linear("nlw-man", `x1="0" y1="0" x2="0" y2="1"`, `0 ${open >= 3 ? "#e0705a" : "#d8c596"}`, `1 ${open >= 3 ? "#a8382a" : "#a8935f"}`)}</defs><g transform="translate(16 12) scale(.68)"><g class="aura">${figure}</g>${steam}<g class="man">${figure}</g>${nodes}</g>${doors}</svg>`;
   return card("gates", art, "Eight Gates", `${plural(open, "gate")} open`, text(GATES[open - 1][4], "The price is HP and injuries, never chakra."));
 }
-function sage(s) {
+var MODE = {
+  toad: { kind: "toad", look: { skin: TOAD_PAINT } },
+  "": { kind: "toad", look: { skin: TOAD_PAINT } },
+  snake: { kind: "snake", look: { skin: SNAKE_PAINT, white: SNAKE_WHITE } },
+  slug: { kind: "toad", look: { skin: "#1a1210", pupil: "round" } },
+  sixpaths: { kind: "sixpaths", look: {} }
+};
+function sage(p, name, o) {
+  const s = p.sage;
   if (!s)
     return "";
-  const eye = { kind: s.kind === "snake" ? "snake" : "toad", tomoe: 0 };
-  const art = eyePair(eye, eye, "", { pigment: s.kind === "snake" ? "#4d2766" : "#b8470f" });
-  return card("sage", art, "Sage Mode", s.now <= 0 ? "Spent" : "", `<div class="nlw-pow__m"><b>Nature</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, s.now / Math.max(1, s.max) * 100)).toFixed(1)}%"></i></span><span>${s.now}/${s.max}</span></div>
-    ${text("Holding it costs 10 an exchange. A senjutsu technique costs 50 at S rank, 25 at A and 10 below. At 0 it ends.")}`);
+  const mode = MODE[s.kind];
+  const look = s.kind === "toad" && p.beast?.cloak ? { ...mode.look, pupil: "cross", iris: "#e8761c" } : mode.look;
+  const base = (e) => !e ? { kind: mode.kind, tomoe: 0, look } : { ...e, kind: "mix", mix: [...e.mix ?? [e.kind], ...s.kind === "slug" ? [] : [mode.kind]], look: { skin: look.skin, white: look.white } };
+  const { brow, left, right } = facing(p);
+  const key = `sage:${s.kind || "any"}`, d = lookFor(o, key);
+  const r = styled(base(right), d, "right"), l = styled(base(left), d, "left"), third = browOf(brow, d);
+  return card("sage", eyePair(r, l, name, { brow: third, id: "sage" }), s.kind === "sixpaths" ? "Six Paths Sage Mode" : "Sage Mode", s.max && s.now <= 0 ? "Spent" : "", `${s.max ? `<div class="nlw-pow__m"><b>Nature</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, s.now / Math.max(1, s.max) * 100)).toFixed(1)}%"></i></span><span>${s.now}/${s.max}</span></div>` : ""}
+    ${text(s.kind === "sixpaths" ? "Flies freely, senses what hides in other dimensions and draws on the natures of all nine tailed beasts." : "", s.max ? "Holding it costs 10 an exchange. A senjutsu technique costs 50 at S rank, 25 at A and 10 below. At 0 it ends." : "")}`, { o, key, shades: eyeShades(o, r, l, third, name) });
 }
 var FLAME = ["M-5-16C-10-27 2-33-4-46-9-58 3-66 1-84 9-69 9-60 5-49 2-39 11-32 5-16z", "M-3.500-16C1-27-6-36 1-47 6-57 3-62 12-74 11-60 13-54 7-44 3-35 8-26 4-16z", "M-4-16C-8-25-2-31-7-41-10-49-5-54-9-64 0-56 0-50-1-42 0-33 6-26 4-16z"];
-function seal(s) {
+function seal(s, o) {
   if (!s)
     return "";
+  const key = `seal:${s.name || "any"}`, look = lookFor(o, key);
   const two = s.level >= 2;
-  const N = "#0a0304";
-  const mark = s.name === "Earth" ? ring(3, path("M-2.500-3L-2.500-15 2.500-15 2.500-3Q0-1-2.500-3zM-2.500-15L6-15 6-11 2.500-11z", N)) : ring(3, `<g transform="scale(1.1)">${TOMOE}</g>`);
+  const N = look.ink ?? "#0a0304", glow = look.glow ?? "#ff5a1c", shape = look.mark ?? s.name.toLowerCase();
+  const mark = chosen(shape, 3, N, two ? "#4a4356" : "#d8c596") || (shape === "earth" ? ring(3, path("M-2.500-3L-2.500-15 2.500-15 2.500-3Q0-1-2.500-3zM-2.500-15L6-15 6-11 2.500-11z", N)) : ring(3, `<g transform="scale(1.1)">${TOMOE}</g>`).replaceAll("#0a0405", N));
   const roll = dice(two ? 5 : 3);
   const all = two ? 15 : 9;
   const spread = Array.from({ length: all }, (_, i) => {
@@ -2164,22 +2436,23 @@ function seal(s) {
     return `<g transform="rotate(${n1(360 / all * i + roll() * 14)}) translate(0 ${n1(16 * tall - 23)}) scale(${n1((roll() > 0.5 ? 1 : -1) * (1 + roll() * 0.4))} ${n1(tall)})">${path(FLAME[i % 3], N)}</g>`;
   }).join("");
   const skin = two ? ["#8b8296", "#4a4356", "#14101a"] : ["#e6d5a8", "#d8c596", "#6f5c39"];
-  const art = `<svg viewBox="0 0 340 150" class="nlw-art nlw-curse" style="--glow:#ff5a1c" aria-hidden="true"><defs>${radial("nlw-hide", `gradientUnits="userSpaceOnUse" cx="170" cy="70" r="190"`, `0 ${skin[0]}`, `.42 ${skin[1]}`, `1 ${skin[2]}`)}${radial("nlw-cvig", `cx=".5" cy=".5" r=".6"`, ".5 #1a1008 0", "1 #1a1008 .6")}</defs><rect width="340" height="150" fill="url(#nlw-hide)"/>
+  const art = `<svg viewBox="0 0 340 150" class="nlw-art nlw-curse" style="--glow:${glow}" aria-hidden="true"><defs>${radial("nlw-hide", `gradientUnits="userSpaceOnUse" cx="170" cy="70" r="190"`, `0 ${skin[0]}`, `.42 ${skin[1]}`, `1 ${skin[2]}`)}${radial("nlw-cvig", `cx=".5" cy=".5" r=".6"`, ".5 #1a1008 0", "1 #1a1008 .6")}</defs><rect width="340" height="150" fill="url(#nlw-hide)"/>
     ${path("M0 0H104C98 40 74 72 0 88z", "#6b4d22", ` opacity=".4"`)}${ink("M108 0C102 44 78 78 0 96M340 112C280 104 236 116 206 150", "#6b4d22", 2.2, ` opacity=".75"`)}${path("M340 116C284 108 242 120 212 150H340z", "#6b4d22", ` opacity=".3"`)}
     <g transform="translate(170 74)"><circle class="halo" r="40"/><g class="spread">${spread}</g><g class="mark">${mark}</g></g><rect width="340" height="150" fill="url(#nlw-cvig)"/></svg>`;
-  return card("seal", art, s.name ? `Cursed Seal of ${s.name}` : "Cursed Seal", `Level ${s.level}`, text(two ? "Jutsu cost a tenth of the usual chakra." : "Jutsu cost half the usual chakra.", "It takes 5 HP each scene and erodes the body while it stays active."));
+  return card("seal", art, s.name ? `Cursed Seal of ${s.name}` : "Cursed Seal", `Level ${s.level}`, text(two ? "Jutsu cost a tenth of the usual chakra." : "Jutsu cost half the usual chakra.", "It takes 5 HP each scene and erodes the body while it stays active."), { o, key, shades: { ink: N, glow } });
 }
-function auraOf(h) {
+var hideOf = (b, looks) => looks[beastKey(b)] ?? {};
+function auraOf(h, looks = {}) {
   const p = powersOf(h);
-  return [p.gates ? `g${p.gates >= 8 ? 8 : p.gates >= 6 ? p.gates : p.gates >= 3 ? 3 : 1}` : p.beast && (p.beast.cloak || p.beast.pool && p.beast.pool.now > 0) ? `beast ${p.beast.name ? "own" : `b${p.beast.tails}`}` : p.sage && p.sage.now > 0 ? "sage" : p.seal ? "curse" : "", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
+  return [p.gates ? `g${p.gates >= 8 ? 8 : p.gates >= 6 ? p.gates : p.gates >= 3 ? 3 : 1}` : p.beast && (p.beast.cloak || p.beast.pool && p.beast.pool.now > 0) ? `beast ${p.beast.name || hideOf(p.beast, looks).hide ? "own" : `b${p.beast.tails}`}` : p.sage && (p.sage.now > 0 || !p.sage.max) ? "sage" : p.seal ? "curse" : "", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
 }
-function auraStyle(h) {
-  const b = powersOf(h).beast;
-  return b?.name ? ` style="--own:${glowOf(b.name)}"` : "";
+function auraStyle(h, looks = {}) {
+  const b = powersOf(h).beast, look = b ? hideOf(b, looks) : {};
+  return b && (b.name || look.hide) ? ` style="--own:${glowOf(b.name, look)}"` : "";
 }
-function renderPowers(h, figure) {
-  const p = powersOf(h);
-  return [beast(p.beast), gates(p.gates, figure), sage(p.sage), seal(p.seal), eyes(p, h.name)].join("");
+function renderPowers(h, figure, looks = {}, edit = null) {
+  const p = powersOf(h), o = { looks, edit: edit && { ...edit, draft: cleanLook(edit.key, edit.draft) ?? {} } };
+  return [beast(p.beast, o), gates(p.gates, figure), sage(p, h.name, o), seal(p.seal, o), eyes(p, h.name, o)].join("");
 }
 
 // src/frontend/body.ts
@@ -2188,7 +2461,7 @@ var REGION_NAME = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right
 var ARM = `<path d="M78 46q10 1 12 13l5 29 6 28q2 8-3 12-5 1-6-6l-7-29-7-25z"/>`;
 var LEG = `<path d="M61 115q8 2 15-1l1 27-3 28-1 31 7 9q0 5-8 5h-9l0-44-2-29z"/>`;
 var flip = (path) => `<g transform="matrix(-1 0 0 1 120 0)">${path}</g>`;
-var SHAPES = {
+var SHAPES2 = {
   head: `<path d="M54 33h12v11H54z"/><path d="M60 5c9 0 13 7 13 15S68 38 60 38 47 28 47 20 51 5 60 5z"/>`,
   torso: `<path d="M43 45q17-6 34 0l4 6-5 28-2 20 2 15q-16 6-32 0l2-15-2-20-5-28z"/>`,
   larm: ARM,
@@ -2196,8 +2469,8 @@ var SHAPES = {
   lleg: LEG,
   rleg: flip(LEG)
 };
-var FIGURE = Object.values(SHAPES).join("");
-var MARKS = `<g class="marks"><path d="M66 41q8 1 6 7 7-2 6 5-5-2-6 3-1-5-6-3 3-4-2-6 3-2 2-6zM80 56q7 4 3 10 7 1 4 8-3-4-6-1 1-6-3-7 4-4 2-10zM68 60q-2 7 3 9-5 2-3 8-6-4-4-9-3-3 4-8z"/><path class="more" d="M52 14q6 3 3 8 5 2 1 7-2-4-5-3 2-6 1-12zM48 58q6 5 2 10 6 3 1 9-3-4-6-2 3-8 3-17zM62 84q6 4 2 9 6 4 0 10-2-5-6-4 4-7 4-15zM33 64q5 5 0 11 5 4-1 12-1-6-4-7 5-8 5-16zM93 92q6 5 2 10 5 4 0 9-2-5-5-5 4-7 3-14zM50 132q6 6 1 12 6 5 0 13-2-6-5-7 5-9 4-18zM72 146q-6 6-1 12-6 5 0 13 2-6 5-7-5-9-4-18z"/></g>`;
+var FIGURE = Object.values(SHAPES2).join("");
+var MARKS2 = `<g class="marks"><path d="M66 41q8 1 6 7 7-2 6 5-5-2-6 3-1-5-6-3 3-4-2-6 3-2 2-6zM80 56q7 4 3 10 7 1 4 8-3-4-6-1 1-6-3-7 4-4 2-10zM68 60q-2 7 3 9-5 2-3 8-6-4-4-9-3-3 4-8z"/><path class="more" d="M52 14q6 3 3 8 5 2 1 7-2-4-5-3 2-6 1-12zM48 58q6 5 2 10 6 3 1 9-3-4-6-2 3-8 3-17zM62 84q6 4 2 9 6 4 0 10-2-5-6-4 4-7 4-15zM33 64q5 5 0 11 5 4-1 12-1-6-4-7 5-8 5-16zM93 92q6 5 2 10 5 4 0 9-2-5-5-5 4-7 3-14zM50 132q6 6 1 12 6 5 0 13-2-6-5-7 5-9 4-18zM72 146q-6 6-1 12-6 5 0 13 2-6 5-7-5-9-4-18z"/></g>`;
 var SPOTS = {
   head: [[/eye|brow/i, 65, 19], [/\bears?\b|temple/i, 72, 21], [/neck|throat/i, 60, 40], [/jaw|lip|mouth|chin/i, 60, 32], [/face|cheek|nose/i, 64, 26], [/./, 60, 11]],
   torso: [[/chest|heart|lung/i, 64, 59], [/rib/i, 70, 74], [/side|flank/i, 73, 88], [/stomach|belly|abdomen|gut|organ/i, 60, 92], [/waist/i, 60, 106], [/./, 60, 70]],
@@ -2212,11 +2485,11 @@ function spotOf(text, region) {
 }
 function figure(wounds, picked, aura) {
   const worst = (r) => ["Raw", "Treated", "Permanent", "Medical-Healed"].find((t) => wounds.some((w) => w.tag === t && w.regions.includes(r)));
-  const parts = Object.keys(SHAPES).map((r) => {
+  const parts = Object.keys(SHAPES2).map((r) => {
     const t = worst(r);
-    return `<g class="part ${t ? WOUND_CLASS[t] : ""}" data-part="${r}" role="button" tabindex="0" aria-pressed="${r === picked}" aria-label="${REGION_NAME[r]}: ${t ?? "unhurt"}"><title>${REGION_NAME[r]}: ${t ?? "unhurt"}</title>${SHAPES[r]}</g>`;
+    return `<g class="part ${t ? WOUND_CLASS[t] : ""}" data-part="${r}" role="button" tabindex="0" aria-pressed="${r === picked}" aria-label="${REGION_NAME[r]}: ${t ?? "unhurt"}"><title>${REGION_NAME[r]}: ${t ?? "unhurt"}</title>${SHAPES2[r]}</g>`;
   }).join("");
-  const reach = Object.keys(SHAPES).map((r) => `<g class="reach" data-part="${r}">${SHAPES[r]}</g>`).join("");
+  const reach = Object.keys(SHAPES2).map((r) => `<g class="reach" data-part="${r}">${SHAPES2[r]}</g>`).join("");
   const taken = [];
   const dots = wounds.flatMap((w, i) => w.regions.map((r) => {
     let [x, y] = spotOf(w.text, r);
@@ -2226,7 +2499,7 @@ function figure(wounds, picked, aura) {
     return `<g class="dot ${WOUND_CLASS[w.tag]}" data-part="${r}" transform="translate(${x} ${y})"><circle r="7.5"/><text y="3.8" text-anchor="middle">${i + 1}</text></g>`;
   })).join("");
   return `<svg viewBox="8 0 104 220" role="group" aria-label="Body. Pick a part to see its wounds">
-    ${aura ? `<g class="aura">${FIGURE}</g>` : ""}${reach}${parts}${aura.includes("marked") ? MARKS : ""}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
+    ${aura ? `<g class="aura">${FIGURE}</g>` : ""}${reach}${parts}${aura.includes("marked") ? MARKS2 : ""}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
 }
 var STEPS = ["Raw", "Treated", "Healed"];
 function wound(w, i, since) {
@@ -2234,18 +2507,18 @@ function wound(w, i, since) {
   const track = w.tag === "Permanent" ? `<span class="nlw-tag">Permanent</span>` : `<span class="nlw-heal" role="img" aria-label="${w.tag}">${STEPS.map((s, n) => `<i class="${n < at ? "past" : n === at ? `at ${WOUND_CLASS[w.tag]}` : ""}">${s}</i>`).join("")}</span>`;
   const deep = /shatter|fractur|broken|\bbones?\b|chakra.?network|\bcoils?\b|tenketsu/i.test(w.text);
   const next = w.tag === "Raw" ? deep ? "Needs days in hospital; field healing won't mend it." : "Needs treatment. Rest alone never closes it." : w.tag === "Treated" ? "Rest, hospital care or medical ninjutsu mends it." : "";
-  return `<li><span class="nlw-num ${WOUND_CLASS[w.tag]}">${i + 1}</span><div><div class="nlw-wound__h"><b>${esc2(w.text.replace(/^./, (c) => c.toUpperCase()))}</b>${since}</div>${track}
+  return `<li><span class="nlw-num ${WOUND_CLASS[w.tag]}">${i + 1}</span><div><div class="nlw-wound__h"><b>${esc(w.text.replace(/^./, (c) => c.toUpperCase()))}</b>${since}</div>${track}
     <div class="nlw-small">${WOUND_RULES[w.tag]}.${next ? ` ${next}` : ""}${w.regions.length ? "" : ` <span class="nlw-dim">The header doesn't say where.</span>`}</div></div>${w.tag === "Raw" ? btn("say", "Treat", { text: `I get my wound treated: ${w.text}.` }) : ""}</li>`;
 }
-function bodyPanel(h, aside, picked, since) {
+function bodyPanel(h, aside, picked, since, looks = {}) {
   const list = h.wounds.map((w, i) => ({ w, i })).filter(({ w }) => !picked || w.regions.includes(picked));
   const wounds = list.length ? `<ol class="nlw-wounds">${list.map(({ w, i }) => wound(w, i, since(w.text))).join("")}</ol>` : "";
   if (picked)
     aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
   else if (!h.wounds.length)
     aside += `<p class="nlw-dim nlw-body__none">No wounds.</p>`;
-  const aura = auraOf(h);
-  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h)}>${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
+  const aura = auraOf(h, looks);
+  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h, looks)}>${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
 
 // src/shared/parse.ts
@@ -2264,10 +2537,10 @@ var CAP = 3;
 var TABS = ["status", "sheet", "jutsu", "map", "world", "saves"];
 var SIZES = ["small", "medium", "large"];
 var SORTS = ["Rank", "Name", "Cost", "Casts left"];
-var head = (title, action = "") => `<h3 class="nlw-h">${esc2(title)}<span class="nlw-gap"></span>${action}</h3>`;
-var fold = (ui, id, title, inner, note = "", open = true) => inner && `<details class="nlw-fold" data-fold="${id}"${ui.open[id] ?? open ? " open" : ""}><summary class="nlw-h">${esc2(title)}<span class="nlw-gap"></span><small>${esc2(note)}</small></summary>${inner}</details>`;
-var row = (k, v) => v ? `<div class="nlw-row"><span class="nlw-k">${esc2(k)}</span><span class="nlw-v">${esc2(v)}</span></div>` : "";
-var empty = (text) => `<p class="nlw-empty">${esc2(text)}</p>`;
+var head = (title, action = "") => `<h3 class="nlw-h">${esc(title)}<span class="nlw-gap"></span>${action}</h3>`;
+var fold = (ui, id, title, inner, note = "", open = true) => inner && `<details class="nlw-fold" data-fold="${id}"${ui.open[id] ?? open ? " open" : ""}><summary class="nlw-h">${esc(title)}<span class="nlw-gap"></span><small>${esc(note)}</small></summary>${inner}</details>`;
+var row = (k, v) => v ? `<div class="nlw-row"><span class="nlw-k">${esc(k)}</span><span class="nlw-v">${esc(v)}</span></div>` : "";
+var empty = (text) => `<p class="nlw-empty">${esc(text)}</p>`;
 var renderEmpty = empty;
 function spiral() {
   let d = "M50 50";
@@ -2283,7 +2556,7 @@ function gauge(label, now, max, cls, was = null) {
   const pct = max > 0 ? Math.max(0, Math.min(100, now / max * 100)) : 0;
   const d = was === null ? 0 : now - was;
   const state = cls === "pool" ? "" : pct < 25 ? " low" : pct < 50 ? " half" : "";
-  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__k">${esc2(label)}</span><span class="nlw-g__t" role="meter" aria-label="${esc2(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${pct.toFixed(1)}%"></i></span></span>
+  return `<div class="nlw-g nlw-g--${cls}${state}"><span class="nlw-g__k">${esc(label)}</span><span class="nlw-g__t" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}"><span><i style="width:${pct.toFixed(1)}%"></i></span></span>
     <span class="nlw-g__n"><b>${now}</b>/${max}</span><span class="nlw-g__d ${d > 0 ? "up" : "down"}"${d ? ` title="Changed in this reply"` : ""}>${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</span></div>`;
 }
 function moodles(msg) {
@@ -2291,11 +2564,11 @@ function moodles(msg) {
     return "";
   const raw = msg.view.state.header.wounds.filter((w) => w.tag === "Raw");
   const seals = [
-    ...raw.length ? [`<i class="k-hp grave" title="${esc2(`Raw wound: ${raw.map((w) => w.text).join("; ")}`)}">傷</i>`] : [],
-    ...msg.view.conditions.filter((c) => !WELL.test(c.name)).map((c) => `<i class="k-${c.kind}${c.grave ? " grave" : ""}" title="${esc2([c.name, c.effect].filter(Boolean).join(": "))}">${sealOf(c)}</i>`)
+    ...raw.length ? [`<i class="k-hp grave" title="${esc(`Raw wound: ${raw.map((w) => w.text).join("; ")}`)}">傷</i>`] : [],
+    ...msg.view.conditions.filter((c) => !WELL.test(c.name)).map((c) => `<i class="k-${c.kind}${c.grave ? " grave" : ""}" title="${esc([c.name, c.effect].filter(Boolean).join(": "))}">${sealOf(c)}</i>`)
   ];
   const names = [...raw.length ? ["raw wound"] : [], ...msg.view.conditions.filter((c) => !WELL.test(c.name)).map((c) => c.name)];
-  return seals.length ? `<button type="button" class="nlw-moods" data-act="tab" data-tab="status" aria-label="${esc2(`Conditions: ${names.join(", ")}`)}">${seals.join("")}</button>` : "";
+  return seals.length ? `<button type="button" class="nlw-moods" data-act="tab" data-tab="status" aria-label="${esc(`Conditions: ${names.join(", ")}`)}">${seals.join("")}</button>` : "";
 }
 function renderHud(msg) {
   const h = msg?.view.state.header;
@@ -2308,7 +2581,7 @@ function renderHud(msg) {
   ].join("") : "";
   const when = h && h.day !== null ? `Day ${h.day}${time ? `, ${time}` : ""}` : "";
   const where = !h ? "" : h.transit ? "On the road" : h.place.at(-1) ?? "";
-  return `<div class="nlw-hud">${CREST}<div class="nlw-hud__top"><div class="nlw-hud__who"><b>${esc2(h?.name || "Living World")}</b>${when || where ? `<small>${when ? `<span>${when}</span>` : ""}${esc2(where)}</small>` : ""}</div>
+  return `<div class="nlw-hud">${CREST}<div class="nlw-hud__top"><div class="nlw-hud__who"><b>${esc(h?.name || "Living World")}</b>${when || where ? `<small>${when ? `<span>${when}</span>` : ""}${esc(where)}</small>` : ""}</div>
     ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Edit HP and chakra" title="Edit HP and chakra">✎</button>` : ""}
     <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars ? `<div class="nlw-bars">${bars}</div>` : ""}${moodles(msg)}</div>`;
 }
@@ -2316,7 +2589,7 @@ function renderPill(msg) {
   const h = msg?.view.state.header;
   const text = h ? [h.day === null ? "" : `Day ${h.day}`, h.hp ? `HP ${h.hp.now}` : "", h.chakra ? `Chakra ${h.chakra.now}` : ""].filter(Boolean).join(" · ") : "Living World";
   const low = !!h?.hp?.max && h.hp.now / h.hp.max < 0.25;
-  return `<button type="button" class="nlw-pill${low ? " low" : ""}" data-act="expand" aria-label="Open Living World">${CREST}<span>${esc2(text)}</span></button>`;
+  return `<button type="button" class="nlw-pill${low ? " low" : ""}" data-act="expand" aria-label="Open Living World">${CREST}<span>${esc(text)}</span></button>`;
 }
 var WELL = /^(?:healthy|unhurt|uninjured|rested|good|fine)\b/i;
 var SEAL = { hp: "体", chakra: "気", status: "印", flag: "印", seal: "呪", sight: "眼", pill: "丸" };
@@ -2335,16 +2608,16 @@ var SEAL_BY_NAME = [
 ];
 var sealOf = (c) => SEAL_BY_NAME.find(([re]) => re.test(c.name))?.[1] ?? SEAL[c.kind];
 var condition = (c, since) => `<li class="nlw-cond k-${c.kind}${c.grave ? " grave" : ""}"><span class="nlw-seal" aria-hidden="true">${sealOf(c)}</span>
-    <div><b>${esc2(c.name)}</b>${since}${c.effect ? `<div class="nlw-small">${esc2(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc2(c.detail)}</div>` : ""}</div></li>`;
+    <div><b>${esc(c.name)}</b>${since}${c.effect ? `<div class="nlw-small">${esc(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc(c.detail)}</div>` : ""}</div></li>`;
 function fighter(f) {
   const bar = (label, cls, pool, band, bands) => {
     if (!pool && !band)
       return "";
     const at = pool ? pool.now / Math.max(1, pool.max) : bands.includes(band) ? bands.indexOf(band) / (bands.length - 1) : 0;
-    return `<div class="nlw-fight__b ${cls}"><span>${label}</span><span class="nlw-track">${pool || bands.includes(band) ? `<i style="width:${Math.round(Math.min(1, at) * 100)}%"></i>` : ""}</span><span>${pool ? `${pool.now}/${pool.max}` : esc2(band)}</span></div>`;
+    return `<div class="nlw-fight__b ${cls}"><span>${label}</span><span class="nlw-track">${pool || bands.includes(band) ? `<i style="width:${Math.round(Math.min(1, at) * 100)}%"></i>` : ""}</span><span>${pool ? `${pool.now}/${pool.max}` : esc(band)}</span></div>`;
   };
-  return `<li><b>${esc2(f.name)}</b>${bar("Body", "hp", f.hp, f.body, BODY_BANDS)}${bar("Chakra", "ck", f.chakra, f.reserve, CHAKRA_BANDS)}
-    ${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc2(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<div class="nlw-small">${esc2(f.notes.join("; "))}</div>` : ""}</li>`;
+  return `<li><b>${esc(f.name)}</b>${bar("Body", "hp", f.hp, f.body, BODY_BANDS)}${bar("Chakra", "ck", f.chakra, f.reserve, CHAKRA_BANDS)}
+    ${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<div class="nlw-small">${esc(f.notes.join("; "))}</div>` : ""}</li>`;
 }
 var combat = (c) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
   <ul>${c.fighters.map(fighter).join("")}</ul>
@@ -2364,6 +2637,7 @@ function vitalsForm(h) {
   const line = (label, a, b) => `<div class="nlw-vital"><b>${label}</b>${a}<span>of</span>${b}</div>`;
   return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
+var powerCards = (msg, ui) => renderPowers(msg.view.state.header, FIGURE, msg.looks, lookKey(ui.editing) ? ui.look : null);
 function status(msg, ui) {
   const { state, conditions } = msg.view;
   const fresh = state.headerTurn === state.turn;
@@ -2374,12 +2648,12 @@ function status(msg, ui) {
   const ailing = conditions.filter((c) => !WELL.test(c.name));
   const changes = fresh ? state.changes : [];
   const h = state.header;
-  const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-good">${conditions[0] ? esc2(conditions[0].name) : "Nothing wrong"}</p>`;
-  const powers = renderPowers(h, FIGURE);
+  const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
+  const powers = powerCards(msg, ui);
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
-    ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc2(c.text)}</li>`).join("")}</ul></div>` : ""}
+    ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
-    ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since)}
+    ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
     ${recovery(msg)}
     ${h.objective || h.party ? head("Right now") : ""}${row("Goal", h.objective)}${row("With", h.party)}`;
 }
@@ -2399,7 +2673,7 @@ function wheel(h, effective) {
     const lost = now(s) < base(s);
     return `<g><title>${STAT_NAME[s]}: ${base(s)}${lost ? `, ${now(s)} with conditions` : ""}. Roll d20 +${now(s) * 2}</title><text text-anchor="${side}" x="${x.toFixed(1)}" y="${(y - 1).toFixed(1)}">${STAT_NAME[s]}</text><text class="val${lost ? " down" : ""}" text-anchor="${side}" x="${x.toFixed(1)}" y="${(y + 14).toFixed(1)}">${now(s)}${lost ? ` of ${base(s)}` : ""}<tspan class="roll"> +${now(s) * 2}</tspan></text></g>`;
   }).join("");
-  return `<svg class="nlw-wheel" viewBox="0 0 340 264" role="img" aria-label="${esc2(STATS.map((s) => `${STAT_NAME[s]} ${now(s)}`).join(", "))}">
+  return `<svg class="nlw-wheel" viewBox="0 0 340 264" role="img" aria-label="${esc(STATS.map((s) => `${STAT_NAME[s]} ${now(s)}`).join(", "))}">
     <circle class="rim" cx="${cx}" cy="${cy}" r="${R}"/>${[1, 2, 3, 4].map((n) => `<circle class="ring" cx="${cx}" cy="${cy}" r="${R * n / 5}"/>`).join("")}
     ${STATS.map((_, i) => {
     const [x, y] = at(i, R);
@@ -2412,7 +2686,7 @@ function dice2(msg) {
   const say = (text, label) => btn("say", label, { text });
   if (!on)
     return `${head("Dice / Stat Block Mode", say("Switch to Dice Mode", "Turn on"))}<p class="nlw-lead nlw-dim">Shows your stats and lets d20 checks decide uncertain actions.</p>`;
-  const list = [...rolls].reverse().slice(0, 8).map((r) => `<li class="nlw-roll"><span>${esc2(r.sum)}${r.against ? ` <b>vs ${esc2(r.against)}</b>` : ""}</span>${r.result ? `<span class="nlw-tag ${/success/i.test(r.result) ? "nlw-tag--healed" : /fail|complication/i.test(r.result) ? "nlw-tag--raw" : ""}">${esc2(r.result)}</span>` : ""}</li>`).join("");
+  const list = [...rolls].reverse().slice(0, 8).map((r) => `<li class="nlw-roll"><span>${esc(r.sum)}${r.against ? ` <b>vs ${esc(r.against)}</b>` : ""}</span>${r.result ? `<span class="nlw-tag ${/success/i.test(r.result) ? "nlw-tag--healed" : /fail|complication/i.test(r.result) ? "nlw-tag--raw" : ""}">${esc(r.result)}</span>` : ""}</li>`).join("");
   return `${head("Dice / Stat Block Mode", say("Drop Dice Mode", "Turn off"))}<p class="nlw-lead nlw-dim">Roll d20 + twice the stat against 10 routine, 15 hard, 20 expert or 25 heroic.</p>${list ? `<ul>${list}</ul>` : empty("No rolls yet.")}`;
 }
 function sheet(msg, ui) {
@@ -2423,7 +2697,7 @@ function sheet(msg, ui) {
   const styles = h.styles.map((s) => {
     const next = STYLE_RANKS[STYLE_RANKS.indexOf(s.rank) + 1];
     const at = s.progress ?? 0;
-    return `<div class="nlw-style"><div><b>${esc2(s.name)}</b><span class="nlw-tag">${s.rank}</span></div>${next && s.progress !== null ? `<div><span class="nlw-cells" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i class="${i < at ? "on" : ""}"></i>`).join("")}</span><small>${at >= 5 ? `Full: a test can make it ${next}` : `${at} of 5 to ${next}`}</small></div>` : ""}</div>`;
+    return `<div class="nlw-style"><div><b>${esc(s.name)}</b><span class="nlw-tag">${s.rank}</span></div>${next && s.progress !== null ? `<div><span class="nlw-cells" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i class="${i < at ? "on" : ""}"></i>`).join("")}</span><small>${at >= 5 ? `Full: a test can make it ${next}` : `${at} of 5 to ${next}`}</small></div>` : ""}</div>`;
   }).join("");
   const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
   return `${stats}
@@ -2434,7 +2708,7 @@ function sheet(msg, ui) {
 }
 function jutsuForm(j, shelf) {
   const opt = (list, v) => list.map((x) => `<option${x === v ? " selected" : ""}>${x}</option>`).join("");
-  const val = (v) => esc2(String(v ?? ""));
+  const val = (v) => esc(String(v ?? ""));
   const stage = j?.stage ?? (shelf === "stored" ? "Stored" : "Usable");
   return form("jutsu", j ? `Edit ${j.name}` : "Add a jutsu", `<div class="nlw-fields">
     ${j ? "" : `<label class="wide">Name<input name="name" list="nlw-found" data-search autocomplete="off" placeholder="Type to search the jutsu book" required></label><datalist id="nlw-found"></datalist>`}
@@ -2447,23 +2721,23 @@ function jutsuForm(j, shelf) {
     <label class="wide">Hand seals<input name="seals" value="${val(j?.seals)}"></label>
     <label class="wide">Learned or taken from<input name="from" value="${val(j?.from)}"></label></div>`, j ? btn("line", "Delete", { line: `-JUTSU ${j.name}` }, "nlw-btn--bad") : "", j ? { name: j.name } : {});
 }
-var foundOptions = (results) => results.map((r) => `<option value="${esc2(r.name)}">${esc2([r.rank && `${r.rank}-rank`, r.nature].filter(Boolean).join(" · "))}</option>`).join("");
+var foundOptions = (results) => results.map((r) => `<option value="${esc(r.name)}">${esc([r.rank && `${r.rank}-rank`, r.nature].filter(Boolean).join(" · "))}</option>`).join("");
 function jutsuCard(j, ui) {
   if (ui.editing === `jutsu:${j.key}`)
-    return `<li class="nlw-scroll-j open"><div class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc2(j.name)}</b></span></div><div class="nlw-scroll-j__paper">${jutsuForm(j, ui.shelf)}</div></li>`;
+    return `<li class="nlw-scroll-j open"><div class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b></span></div><div class="nlw-scroll-j__paper">${jutsuForm(j, ui.shelf)}</div></li>`;
   const c = j.cost;
   const eff = c.efficiency ?? 0;
   const blocked = j.learned && c.blocks.length > 0;
-  const cost = c.standing === null ? `<span class="nlw-dim">No cost known</span>` : `<div class="nlw-sum"><span>${j.baseFrom === "rank" ? "about " : ""}${j.base} base</span>${c.factors.map((f) => `<span>×${f.x} ${esc2(f.label)}</span>`).join("")}${c.factors.filter((f) => f.x > 1).reduce((n, f) => n * f.x, 1) > CAP ? `<span>waste stops at ×${CAP}</span>` : ""}<b>= ${c.now ?? c.standing} chakra</b></div>
+  const cost = c.standing === null ? `<span class="nlw-dim">No cost known</span>` : `<div class="nlw-sum"><span>${j.baseFrom === "rank" ? "about " : ""}${j.base} base</span>${c.factors.map((f) => `<span>×${f.x} ${esc(f.label)}</span>`).join("")}${c.factors.filter((f) => f.x > 1).reduce((n, f) => n * f.x, 1) > CAP ? `<span>waste stops at ×${CAP}</span>` : ""}<b>= ${c.now ?? c.standing} chakra</b></div>
       <div class="nlw-flow" aria-hidden="true"><i style="width:${eff}%"></i></div>
       <div class="nlw-dim nlw-small">${eff >= 100 ? "No chakra is wasted." : `${eff}% reaches the jutsu; the rest is wasted.`}${c.now !== c.standing ? ` Usually costs ${c.standing}.` : ""}${c.perClone ? ` +${c.perClone} for each extra clone.` : ""}</div>`;
   const study = j.study ? `<div class="nlw-study"><span class="nlw-cells">${Array.from({ length: Math.min(12, j.study.need) }, (_, i) => `<i class="${i < j.study.done ? "on" : ""}"></i>`).join("")}</span><span>${j.study.done}/${j.study.need} sessions</span></div>` : "";
-  const state = !j.learned ? "" : c.blocks.length ? `<div class="nlw-state nlw-bad">Can't cast: ${esc2(c.blocks.join("; "))}</div>` : c.risks.length ? `<div class="nlw-state nlw-warn">Risk: ${esc2(c.risks.join("; "))}</div>` : "";
+  const state = !j.learned ? "" : c.blocks.length ? `<div class="nlw-state nlw-bad">Can't cast: ${esc(c.blocks.join("; "))}</div>` : c.risks.length ? `<div class="nlw-state nlw-warn">Risk: ${esc(c.risks.join("; "))}</div>` : "";
   const brief = !j.learned ? j.study ? `${j.study.done}/${j.study.need} sessions` : j.stage === "Stored" ? "Not studied yet" : "" : c.standing === null ? "No cost known" : `${c.now ?? c.standing} chakra`;
   const verdict = !j.learned ? "" : blocked ? `<span class="nlw-bad">Can't cast</span>` : c.casts === null ? `<span class="nlw-good">Ready</span>` : `<span class="${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts} cast${c.casts === 1 ? "" : "s"}</span>`;
   const id = `jutsu:${j.key}`;
-  return `<li class="nlw-scroll-j" data-search-text="${esc2(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc2(id)}"${ui.open[id] ? " open" : ""}>
-    <summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc2(j.name)}</b><small>${esc2([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
+  return `<li class="nlw-scroll-j" data-search-text="${esc(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc(id)}"${ui.open[id] ? " open" : ""}>
+    <summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b><small>${esc([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
     <div class="nlw-scroll-j__paper"><div>${j.learned || j.base !== null ? cost : ""}${study}${state}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
     <div class="nlw-acts">${j.learned ? blocked ? "" : btn("say", "Use", { text: `I use ${j.name}.` }, "nlw-btn--main") : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
@@ -2479,7 +2753,7 @@ function jutsu(msg, ui) {
   };
   const many = mine.length > 5;
   const list = mine.filter((j) => !many || !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[many ? ui.sort : "Rank"]);
-  const tools = !many ? "" : `<div class="nlw-tools"><input type="search" data-filter aria-label="Find a jutsu" placeholder="Find a jutsu" value="${esc2(ui.filter)}"></div>${ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : ""}`;
+  const tools = !many ? "" : `<div class="nlw-tools"><input type="search" data-filter aria-label="Find a jutsu" placeholder="Find a jutsu" value="${esc(ui.filter)}"></div>${ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : ""}`;
   const seg = (id, label) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${all.filter((j) => j.learned === (id === "learned")).length}</button>`;
   return `<div class="nlw-tools"><div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>${ui.editing === "jutsu:new" ? "" : btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>
     ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
@@ -2489,17 +2763,17 @@ var kit = (gear) => gear.split(/,(?!\d)\s*/).filter((g) => !/×\s*\d+|^Ry[oō]\b
 function quest(q) {
   const code = q.match(/#\d+/);
   if (!code)
-    return `<li class="nlw-rec"><b>${esc2(q)}</b></li>`;
+    return `<li class="nlw-rec"><b>${esc(q)}</b></li>`;
   const title = q.slice(0, code.index).split("|").map((x) => x.trim()).filter(Boolean).join(" | ");
   const state = q.slice(code.index + code[0].length).replace(/^[\s|]+/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
-  return `<li class="nlw-rec"><b>${esc2(title)}</b>${state ? `<span class="nlw-tag">${esc2(state)}</span>` : ""}<div class="nlw-small nlw-dim">${esc2(code[0])}</div></li>`;
+  return `<li class="nlw-rec"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(state)}</span>` : ""}<div class="nlw-small nlw-dim">${esc(code[0])}</div></li>`;
 }
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 function records(msg, ui) {
   const s = msg.view.state;
   const line = (r) => {
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
-    return `<li class="nlw-rec"><b>${esc2(title)}</b>${r.day ? `<span class="nlw-dim">${esc2(r.day)}</span>` : ""}<div>${esc2(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc2(r.cause)}</div>` : ""}</li>`;
+    return `<li class="nlw-rec"><b>${esc(title)}</b>${r.day ? `<span class="nlw-dim">${esc(r.day)}</span>` : ""}<div>${esc(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc(r.cause)}</div>` : ""}</li>`;
   };
   const newest = [...s.records].reverse();
   const groups = RECORD_HEAD.map(([kind, title]) => {
@@ -2515,19 +2789,19 @@ function world(msg, ui) {
   const h = s.header;
   const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "";
-  return `<div class="nlw-id"><b>${esc2(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
-    <div class="nlw-map"><div><b>${esc2(here)}</b><small>${esc2(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
+  return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
+    <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
     ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${records(msg, ui)}
-    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc2(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
+    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
-    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc2(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc2(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc2(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc2(x)}</li>`).join("")}</ul></div>`).join("")}` : "", String(log.length))}`;
+    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}` : "", String(log.length))}`;
 }
 function saveCard(s, chatId, ui, newest) {
   const when = new Date(s.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const id = `save:${s.id}`;
   const sure = ui.confirming === s.id;
-  return `<li class="nlw-scroll-j"><details data-fold="${esc2(id)}"${ui.open[id] ?? newest ? " open" : ""}><summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank" aria-hidden="true">録</span><span class="nlw-card__t"><b>${esc2(s.label || s.place || "World State")}</b><small>${esc2([s.day === null ? "" : `Day ${s.day}`, when].filter(Boolean).join(" · "))}</small></span>${s.auto ? `<span class="nlw-tag">Auto</span>` : ""}${s.chatId === chatId ? "" : `<span class="nlw-tag">Other chat</span>`}</summary>
-    <div class="nlw-scroll-j__paper"><div><div>${esc2([s.name, s.place].filter(Boolean).join(" · "))}</div>
+  return `<li class="nlw-scroll-j"><details data-fold="${esc(id)}"${ui.open[id] ?? newest ? " open" : ""}><summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank" aria-hidden="true">録</span><span class="nlw-card__t"><b>${esc(s.label || s.place || "World State")}</b><small>${esc([s.day === null ? "" : `Day ${s.day}`, when].filter(Boolean).join(" · "))}</small></span>${s.auto ? `<span class="nlw-tag">Auto</span>` : ""}${s.chatId === chatId ? "" : `<span class="nlw-tag">Other chat</span>`}</summary>
+    <div class="nlw-scroll-j__paper"><div><div>${esc([s.name, s.place].filter(Boolean).join(" · "))}</div>
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id })}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", sure ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></div></div></details></li>`;
 }
 function settings(s, ui) {
@@ -2540,18 +2814,18 @@ function saves(msg, ui) {
     ${msg.saves.length ? `<ul class="nlw-cards">${msg.saves.map((s, i) => saveCard(s, msg.chatId, ui, i === 0)).join("")}</ul>` : empty("No saves yet.")}
     <p class="nlw-dim nlw-small nlw-hint">To continue from a save, open a new chat with the Naruto card, press Resume, then send the message.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
-    ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc2(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
+    ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
     ${settings(msg.settings, ui)}`;
 }
 function form(kind, title, inner, extra = "", data = {}) {
-  return `<form class="nlw-form" data-form="${kind}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc2(v)}"`).join("")}><b>${esc2(title)}</b>${inner}<p class="nlw-bad" role="alert" hidden></p>
+  return `<form class="nlw-form" data-form="${kind}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}><b>${esc(title)}</b>${inner}<p class="nlw-bad" role="alert" hidden></p>
     <div class="nlw-acts"><button type="submit" class="nlw-btn nlw-btn--main">Save</button>${btn("cancel", "Cancel")}<span class="nlw-gap"></span>${extra}</div></form>`;
 }
 function render(msg, ui) {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
   const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
-  return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc2(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
+  return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 var TAB_MARK = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
 var urgentCount = (msg) => msg.view.conditions.filter((c) => c.grave).length + Number(!!msg.view.state.header?.wounds.some((w) => w.tag === "Raw"));
@@ -2566,7 +2840,7 @@ function renderFoot(msg, checksOpen = false) {
   const step = (act, label, mark, off) => `<button type="button" class="nlw-btn nlw-btn--sq" data-act="${act}" aria-label="${label}"${off ? " disabled" : ""}>${mark}</button>`;
   const steps = msg.totalTurns < 2 ? "" : `${step("prev", "Earlier reply", "‹", msg.turn <= 1)}<span>Reply ${msg.turn} of ${msg.totalTurns}</span>${step("next", "Later reply", "›", !past)}${past ? btn("latest", "Latest") : ""}`;
   const toggle = checks.length ? `<button type="button" class="nlw-btn nlw-btn--check" data-act="checks" aria-expanded="${checksOpen}">${checks.length} to check</button>` : "";
-  return `${checks.length && checksOpen ? `<div class="nlw-checklist"><b>Worth checking</b><ul>${checks.map((c) => `<li>${esc2(c)}</li>`).join("")}</ul></div>` : ""}<div class="nlw-foot">${steps}<span class="nlw-gap"></span>${toggle}</div>`;
+  return `${checks.length && checksOpen ? `<div class="nlw-checklist"><b>Worth checking</b><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}<div class="nlw-foot">${steps}<span class="nlw-gap"></span>${toggle}</div>`;
 }
 
 // src/frontend.ts
@@ -2607,7 +2881,7 @@ function setup(ctx) {
   const shell = document.createElement("div");
   shell.className = "nlw";
   root.replaceChildren(style, shell);
-  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId = null;
   let viewTurn;
   let last = null;
@@ -2644,6 +2918,38 @@ function setup(ctx) {
     shell.querySelector(".nlw-scroll").scrollTop = top;
     applyFilter();
     sizeMap();
+  }
+  function redraw() {
+    const old = shell.querySelector(".nlw-pow.editing>.nlw-art");
+    if (!old || !last?.view.state.header)
+      return;
+    const box = document.createElement("div");
+    box.innerHTML = powerCards(last, ui);
+    old.replaceWith(box.querySelector(".nlw-pow.editing>.nlw-art"));
+  }
+  function lookInput(el) {
+    const e = ui.look;
+    if (el.matches("[data-look-preset]")) {
+      const preset = PRESETS[Number(el.value)];
+      if (!el.value || !preset)
+        return;
+      e.draft[e.side] = structuredClone(preset[1]);
+      paint();
+      return shell.querySelector("[data-look-preset]")?.focus({ preventScroll: true });
+    }
+    const field = el.dataset.look;
+    setField(e, field, el.value, el.checked);
+    if (field === "mix") {
+      const mix = e.draft[e.side]?.mix ?? [];
+      for (const box of shell.querySelectorAll('[data-look="mix"]')) {
+        box.checked = mix.includes(box.value);
+        box.parentElement.classList.toggle("first", mix[0] === box.value);
+      }
+    }
+    const auto = shell.querySelector(`[data-act="look.auto"][data-field="${field}"]`);
+    if (auto)
+      auto.hidden = false;
+    redraw();
   }
   const mapInfo = () => last?.view.state.header ? { header: last.view.state.header, journey: last.view.state.journey } : null;
   const mapSvg = () => shell.querySelector(".nlw-atlas__svg");
@@ -2909,12 +3215,29 @@ function setup(ctx) {
       case "shelf":
         Object.assign(ui, { shelf: b.dataset.shelf, editing: null });
         return paint();
-      case "edit":
+      case "edit": {
         ui.editing = b.dataset.target === "vitals" && ui.editing === "vitals" ? null : b.dataset.target;
         if (ui.editing === "vitals")
           ui.tab = "status";
+        const key = lookKey(ui.editing);
+        ui.look = key ? { key, draft: structuredClone(last?.looks[key] ?? {}), side: "both" } : null;
         paint();
+        if (key)
+          return shell.querySelector(".nlw-look button,.nlw-look select")?.focus({ preventScroll: true });
         return shell.querySelector(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
+      }
+      case "look.side":
+        ui.look.side = b.dataset.side;
+        paint();
+        return shell.querySelector(`[data-side="${b.dataset.side}"]`)?.focus({ preventScroll: true });
+      case "look.auto":
+        setField(ui.look, b.dataset.field, "");
+        paint();
+        return shell.querySelector(`[data-look="${b.dataset.field}"]`)?.focus({ preventScroll: true });
+      case "look.reset":
+        ui.look.draft = {};
+        paint();
+        return shell.querySelector('[data-act="look.reset"]')?.focus({ preventScroll: true });
       case "map.go":
         return openMap(goTo(b.dataset.layer, b.dataset.name));
       case "map.back": {
@@ -2993,6 +3316,10 @@ function setup(ctx) {
     } else if (form.dataset.form === "import") {
       pending = true;
       send({ type: "nlw:save.import", chatId, text: String(new FormData(form).get("text") ?? "") });
+    } else if (form.dataset.form === "look") {
+      const { key, draft } = ui.look;
+      pending = true;
+      send({ type: "nlw:look", chatId, key, look: cleanLook(key, draft), turn: viewTurn });
     } else {
       const lines = linesFor(form);
       if (lines.length)
@@ -3009,7 +3336,9 @@ function setup(ctx) {
     } else if (el.matches("[data-places]")) {
       ui.map.query = el.value;
       shell.querySelector(".nlw-atlas__found").innerHTML = searchResults(el.value);
-    } else if (el.matches("[data-search]")) {
+    } else if (ui.look && el.matches("[data-look],[data-look-preset]"))
+      lookInput(el);
+    else if (el.matches("[data-search]")) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => send({ type: "nlw:search", query: el.value }), 150);
     }

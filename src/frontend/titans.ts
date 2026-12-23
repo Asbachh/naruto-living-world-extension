@@ -260,13 +260,16 @@ const GYUKI: Titan = {
 /* ---------- The Ten-Tails: one eye, a pit of needles, arms like dead branches ---------- */
 
 const BARK = ` stroke="#1d1713" stroke-width="1.300" stroke-linejoin="round"`;
-/** Needle teeth all round the maw, bent towards its middle line. */
-function needles(rx: number, ry: number, cy: number, count: number, long: number, shift: number): string {
-  const r = dice(count);
+/** Half of each lip, from the corner to the middle. The jaw hangs open like a trap, never round. */
+const TOP: P[] = [[62, 6], [48, -5], [33, -13], [17, -19], [0, -8]], LOW: P[] = [[62, 6], [52, 33], [38, 57], [22, 76], [0, 83]];
+/** Long uneven fangs along a lip. `aim` is how far each reaches towards the other lip. */
+function tusks(from: P[], to: P[], count: number, seed: number, aim: number, w: number, shift: number): string {
+  const r = dice(seed);
   return Array.from({ length: count }, (_, i) => {
-    const a = ((i + shift) / count) * Math.PI * 2, at = (t: number) => `${n1(Math.cos(t) * rx)} ${n1(cy + Math.sin(t) * ry)}`;
-    const s = Math.sin(a), flat = Math.abs(s) < 0.3 ? 0.5 : 1;
-    return `M${at(a - 0.085)}L${n1(Math.cos(a) * rx * 0.82)} ${n1(cy + s * ry * (1 - long * flat * (0.85 + r() * 0.35)))}L${at(a + 0.085)}z`;
+    const u = (i + shift) / count, a = along(from, u - w), b = along(from, u + w), m = along(from, u), t = along(to, u + 0.03);
+    const far = aim * (0.62 + r() * 0.62) * (u < 0.2 ? 0.75 : 1), sway = (r() - 0.5) * 5;
+    const tip: P = [m[0] + (t[0] - m[0]) * far + sway, m[1] + (t[1] - m[1]) * far], mid: P = [(b[0] + tip[0]) / 2 + 1.500, (b[1] + tip[1]) / 2];
+    return `M${n1(a[0])} ${n1(a[1])}L${n1(tip[0])} ${n1(tip[1])}Q${n1(mid[0])} ${n1(mid[1])} ${n1(b[0])} ${n1(b[1])}z`;
   }).join("");
 }
 /** The dead wood growing out of its head and back: x, y, height, width, lean. */
@@ -280,10 +283,11 @@ const JUBI: Titan = {
       ${[[-22, 40], [-12, 50], [0, 54], [11, 50], [20, 40]].map(([x, y]) => path(`M${148 + x! * 0.2} 14L${n1(149 + x! * 0.75 - 4)} ${y! - 14}L${149 + x!} ${y! + 6}L${n1(149 + x! * 0.75 + 4)} ${y! - 15}L${n1(151 + x! * 0.35)} 16z`, "#8d7f6f", BARK)).join("")}
       ${ink("M72-44C92-60 114-68 136-68M142-66C150-50 150-24 149 6M146-40L154-38M144-20L154-18M100-52L106-44M118-62L122-54M48-46C62-30 70-8 70 16M36-50C50-30 58-6 58 22M78-10L88-6M76 12L90 16M72 34L88 40", "#2b221c", 1.300)}${ink("M66-48C86-64 112-76 138-74M4-60C40-62 72-48 88-24", "#d5c8b6", 1.300, ` opacity=".6"`)}`)}`,
   head: `<defs>${linear("nlw-ten-h", `gradientUnits="userSpaceOnUse" x1="0" y1="-66" x2="0" y2="84"`, "0 #cbbda9", ".45 #a59682", "1 #564a40")}${radial("nlw-ten-m", `gradientUnits="userSpaceOnUse" cx="0" cy="26" r="46"`, "0 #050203", ".6 #1c0708", "1 #4a1512")}${radial("nlw-ten-e", `cx=".5" cy=".6" r=".6"`, "0 #ff5a45", ".5 #c4141a", "1 #4a0508")}</defs>
-    ${mirror(`${path("M0-66C12-68 24-60 32-48 42-32 52-10 54 16 56 44 44 72 22 84 14 88 6 89 0 89z", "url(#nlw-ten-h)", BARK)}${path("M32-48C42-32 52-10 54 16 56 44 44 72 22 84 14 88 6 89 0 89L0 82C20 80 38 62 43 36 46 10 38-24 26-46z", "#2b221c", ` opacity=".5"`)}${path("M0-58C10-58 18-52 24-44L14-50 0-52z", "#efe4d2", ` opacity=".6"`)}`)}
-    <ellipse cx="0" cy="26" rx="41" ry="50" fill="#3d1a17"/><ellipse cx="0" cy="26" rx="38" ry="47" fill="url(#nlw-ten-m)"/>${path(needles(35, 44, 26, 34, 0.5, 0.5), "#75664f")}${path(needles(39, 48, 26, 34, 0.62, 0), "#e6dabd", ` stroke="#2b1c12" stroke-width=".7"`)}<ellipse cx="0" cy="26" rx="40" ry="49" fill="none" stroke="#1d1310" stroke-width="2.200"/>
+    ${mirror(`${path("M0-66C12-68 24-60 32-48 46-38 64-24 74-4 74 14 64 36 50 60 38 80 24 94 12 100L0 101z", "url(#nlw-ten-h)", BARK)}${path("M32-48C46-38 64-24 74-4 74 14 64 36 50 60 38 80 24 94 12 100L0 101 0 92C20 88 38 66 52 40 62 20 66 4 60-6 48-20 36-32 26-46z", "#2b221c", ` opacity=".5"`)}${path("M0-58C10-58 18-52 24-44L14-50 0-52z", "#efe4d2", ` opacity=".6"`)}`)}
+    ${mirror(`${path("M0-14L6-20 18-26 35-19 50-11 70 4 57 36 43 61 26 82 0 90z", "#5a211d")}${path("M0-8L17-19 33-13 48-5 62 6 52 33 38 57 22 76 0 83z", "url(#nlw-ten-m)")}${path(tusks(TOP, LOW, 9, 4, 0.42, 0.045, 0.6), "#6d5c46")}${path(tusks(LOW, TOP, 9, 9, 0.36, 0.045, 0.6), "#5d4e3b")}${path(tusks(LOW, TOP, 8, 21, 0.42, 0.056, 0.28), "#c9b994", ` stroke="#2b1c12" stroke-width=".7"`)}${path(tusks(TOP, LOW, 8, 12, 0.5, 0.058, 0.28), "#eadfc4", ` stroke="#2b1c12" stroke-width=".7"`)}
+      ${ink("M0-14L6-20 18-26 35-19 50-11 70 4 57 36 43 61 26 82 0 90", "#1d1310", 2.200)}${ink("M59 1C55 9 53 17 54 27M53-3C48 7 46 18 48 36M46-6C43 2 42 8 42 14", "#1d1310", 3.400)}${ink("M59 1C55 9 53 17 54 27M53-3C48 7 46 18 48 36M46-6C43 2 42 8 42 14", "#8e4a40", 1.800)}${ink("M16-31L14-26M30-27L28-22M46-19L42-15M64-8L59-4M66 22L61 20M56 46L51 44M44 68L39 65M30 87L26 82", "#2b1c12", 1.400)}`)}
     ${path("M0-26C10-28 22-34 34-48 28-44 22-43 17-43L26-58 11-50 5-66 0-53-5-66-11-50-26-58-17-43C-22-43-28-44-34-48-22-34-10-28 0-26z", "#140c0b")}${path("M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z", "#5f1a1c")}
-    ${mirror(ink("M38-36L46-30M44-16L52-14M47 4L54 4M48 28L55 30M45 50L51 54M36 66L42 71M24 78L28 83M10 81L11 87M36-44L40-52M28-30C36-24 40-14 42-4", "#3a2f27", 1.300))}`,
+    ${mirror(ink("M38-36L46-30M48-24L55-17M36-44L40-52M30-32C40-26 50-14 55-4M24-30C32-26 38-20 42-14", "#3a2f27", 1.300))}`,
   eyes: `<clipPath id="nlw-ten-c"><path d="M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z"/></clipPath><g clip-path="url(#nlw-ten-c)"><g transform="translate(0 -41) scale(.56)"><circle r="25" fill="url(#nlw-ten-e)"/>${NINE}</g></g>${ink("M-22-41C-14-52 14-52 22-41 14-31-14-31-22-41z", "#0a0405", 2.200)}`,
   front: `<g class="mist">${path("M-210 66C-150 40-110 62-70 52-30 44 10 64 50 54 90 44 130 60 210 44V100H-210z", "#5f7268", ` opacity=".6"`)}</g>`,
 };

@@ -1,10 +1,12 @@
 import { PER_TAIL, powersOf, type Beast, type Eye, type EyeKind, type Powers } from "../shared/powers";
 import type { Header } from "../shared/types";
 import { BEASTS, beastArt } from "./beasts";
-import { eyePair, TOMOE, type Look } from "./eyes";
+import { eyePair, shadesOf, TOMOE, type Look } from "./eyes";
 import { dice, ink, linear, n1, path, radial, ring } from "./draw";
-import { esc } from "./html";
-import { glowOf } from "./own";
+import { btn, esc } from "./html";
+import { lookForm, SNAKE_PAINT, SNAKE_WHITE, TOAD_PAINT, type LookEdit, type Shades } from "./lookform";
+import { chosen, glowOf } from "./own";
+import { cleanLook, type BeastLook, type EyeLook, type EyesLook, type Looks, type PowerLook, type SealLook } from "../shared/looks";
 
 /** Drawn eyes, beasts and forms. Looks follow the anime; numbers and rules are the card's. */
 
@@ -13,33 +15,52 @@ const num = (n: number) => n.toLocaleString("en-US");
 
 /* ---------- eyes ---------- */
 
-const EYE_NAME: Record<EyeKind, string> = { sharingan: "Sharingan", mangekyo: "Mangekyō Sharingan", eternal: "Eternal Mangekyō", byakugan: "Byakugan", rinnegan: "Rinnegan", tenseigan: "Tenseigan", rinnesharingan: "Rinne Sharingan", ketsuryugan: "Ketsuryūgan", own: "" };
+const EYE_NAME: Record<EyeKind, string> = { sharingan: "Sharingan", mangekyo: "Mangekyō Sharingan", eternal: "Eternal Mangekyō", byakugan: "Byakugan", rinnegan: "Rinnegan", tenseigan: "Tenseigan", rinnesharingan: "Rinne Sharingan", ketsuryugan: "Ketsuryūgan", sixpaths: "Six Paths Sage eyes", toad: "Toad Sage eyes", snake: "Snake Sage eyes", mix: "", own: "" };
 const TOMOE_RULE = ["", "Tracks fast movement.", "Reads hand seals, predicts the next move and sees through genjutsu.", "Copies techniques your body, natures and chakra allow, and casts eye genjutsu."];
 
 const pips = (now: number, max: number, label: string) => `<span class="nlw-pips" role="img" aria-label="${esc(`${label}: ${now} of ${max}`)}">${Array.from({ length: max }, (_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("")}</span>`;
-const card = (cls: string, art: string, title: string, tag: string, body: string) => `<section class="nlw-pow p-${cls}">${art}<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>${body}</section>`;
+/** Saved designs, and the one being edited. */
+interface Opts { looks: Looks; edit: LookEdit | null }
+const lookFor = (o: Opts, key: string): PowerLook => (o.edit?.key === key ? o.edit.draft : o.looks[key]) ?? {};
+/** `own` makes the card's picture the player's to change. */
+function card(cls: string, art: string, title: string, tag: string, body: string, own?: { o: Opts; key: string; shades: Shades }): string {
+  const editing = !!own && own.o.edit?.key === own.key;
+  const foot = !own || editing ? "" : `<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
+  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}">${art}<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>${editing ? lookForm(own.o.edit!, own.shades) : body}${foot}</section>`;
+}
 const text = (...lines: string[]) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
 
-const titleOf = (e: Eye) => (e.kind === "own" ? e.name : EYE_NAME[e.kind]);
+const titleOf = (e: Eye) => (e.kind === "own" ? e.name : e.kind === "mix" ? e.mix!.map((k) => EYE_NAME[k].replace(/ eyes$/, "")).join(" + ") : EYE_NAME[e.kind]);
 /** The card's own words for the rarer eyes, and how to steer the drawing of an original one. */
 function rareRule(e: Eye): string {
   if (e.kind === "rinnesharingan") return "Casts the Infinite Tsukuyomi off the moon. Sharingan, Byakugan and Rinnegan all descend from it.";
   if (e.kind === "ketsuryugan") return "Casts genjutsu without hand seals and controls blood and other iron-rich liquids.";
+  if (e.kind === "sixpaths") return "Senses what hides in other dimensions and draws on the natures of all nine tailed beasts.";
   if (/shion|prophe/i.test(e.about)) return "Shows how someone nearby will die. It comes unasked and gives no edge in a fight.";
   if (/ranmaru/i.test(e.about)) return "Sees through solid things and can blind even a Byakugan.";
-  return e.kind === "own" ? "Drawn from its name. If the header gives a colour or a shape, the drawing follows it." : "";
+  return e.kind === "own" ? "Drawn from its name and any colour or shape the header gives." : "";
 }
 
-function eyes(p: Powers, name: string): string {
-  if (!p.eyes.length) return "";
-  const order: EyeKind[] = ["rinnegan", "tenseigan", "eternal", "mangekyo", "own", "ketsuryugan", "sharingan", "byakugan"];
-  const brow = p.eyes.find((e) => e.kind === "rinnesharingan");
+/** Which eye sits where. A Rinne Sharingan opens on the brow unless the header gives it a side. */
+function facing(p: Powers): { right?: Eye; left?: Eye; brow?: Eye } {
+  const order: EyeKind[] = ["mix", "rinnesharingan", "rinnegan", "tenseigan", "eternal", "mangekyo", "own", "ketsuryugan", "sixpaths", "sharingan", "byakugan", "toad", "snake"];
+  const brow = p.eyes.find((e) => e.kind === "rinnesharingan" && !e.side && !/\bboth\b/i.test(e.about));
   const pair = p.eyes.filter((e) => e !== brow);
   const best = (list: Eye[]) => [...list].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
   const both = best(pair.filter((e) => !e.side));
-  const left = best(pair.filter((e) => e.side === "left")) ?? both;
-  const right = best(pair.filter((e) => e.side === "right")) ?? both;
-  const plain: Look = { kind: "plain", tomoe: 0 };
+  return { brow, left: best(pair.filter((e) => e.side === "left")) ?? both, right: best(pair.filter((e) => e.side === "right")) ?? both };
+}
+const PLAIN: Look = { kind: "plain", tomoe: 0 };
+/** The player's design over one eye. "Both" leaves an ordinary eye alone. */
+const styled = (base: Look, d: EyesLook, side: "right" | "left"): Look => ({ ...base, look: { ...base.look, ...(base.kind === "plain" ? {} : d.both), ...d[side] } });
+const browOf = (e: Eye | undefined, d: EyesLook): Look | undefined => (e || d.brow?.mix ? { ...(e ?? { kind: "rinnesharingan", tomoe: 0 }), look: d.brow } : undefined);
+/** The colours of the eye whose fields are open. */
+const eyeShades = (o: Opts, right: Look, left: Look, brow: Look | undefined, name: string): Shades =>
+  shadesOf(o.edit?.side === "brow" ? brow ?? { kind: "rinnesharingan", tomoe: 0 } : o.edit?.side === "left" || right.kind === "plain" && o.edit?.side !== "right" ? left : right, name);
+
+function eyes(p: Powers, name: string, o: Opts): string {
+  if (!p.eyes.length) return "";
+  const { brow, left, right } = facing(p);
   const shown = [...new Set([brow, right, left].filter((e): e is Eye => !!e))];
   const one = shown[0]!;
   const sight = p.sight;
@@ -49,22 +70,27 @@ function eyes(p: Powers, name: string): string {
   const tag = [stage ? stage[0]!.toUpperCase() + stage.slice(1) : "", tomoe ? `${tomoe.tomoe} tomoe` : "", left && !right ? "Left eye" : right && !left ? "Right eye" : "", shown.some((e) => e.transplant) ? "Transplanted" : ""].filter(Boolean).map((t, i) => (i ? t.toLowerCase() : t)).join(", ");
   const rule = (e: Eye) => e.kind === "sharingan" ? TOMOE_RULE[e.tomoe]! : e.kind === "byakugan" ? "Sees almost all round, through walls and into the chakra network. One blind spot sits behind the upper spine."
     : e.kind === "mangekyo" ? "Each use costs 1 Sight, a long or forced one 2. Sight never comes back." : e.kind === "eternal" ? "Its Sight was restored to 10 for good." : rareRule(e);
-  return card("eyes", eyePair(right ?? plain, left ?? plain, name, { dim: !!sight && sight.now <= 3, blind, third: !!brow }), shown.map(titleOf).join(" and "), tag,
+  const key = `eyes:${shown.map((e) => (e.kind === "own" ? e.name : e.mix?.join(" ") ?? e.kind)).sort().join("+")}`.slice(0, 120);
+  const d: EyesLook = lookFor(o, key), r = styled(right ?? PLAIN, d, "right"), l = styled(left ?? PLAIN, d, "left"), third = browOf(brow, d);
+  return card("eyes", eyePair(r, l, name, { dim: !!sight && sight.now <= 3, blind, brow: third }), shown.map(titleOf).join(" and "), tag,
     `${sight ? `<div class="nlw-pow__m"><b>Sight</b>${pips(Math.min(sight.now, sight.max), Math.min(20, sight.max), "Sight")}<span>${sight.now}/${sight.max}</span></div>` : tomoe ? `<div class="nlw-pow__m"><b>Tomoe</b>${pips(tomoe.tomoe, 3, "Tomoe")}</div>` : ""}
-    ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`);
+    ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`, { o, key, shades: eyeShades(o, r, l, third, name) });
 }
 
 /* ---------- tailed beasts ---------- */
 
-function beast(b: Beast | null): string {
+const beastKey = (b: Beast) => `beast:${b.name || b.tails}`.slice(0, 120);
+function beast(b: Beast | null, o: Opts): string {
   if (!b) return "";
   const art = b.name ? { name: b.name } : BEASTS[b.tails];
+  const key = beastKey(b), look: BeastLook = lookFor(o, key);
+  const own = art && { o, key, shades: { hide: look.hide ?? (BEASTS[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } };
   const cloak = b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
-  if (!b.pool) return card("beast", beastArt(b.tails, null, b.name), art!.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."));
+  if (!b.pool) return card("beast", beastArt(b.tails, null, b.name, look), art!.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."), own);
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (b.pool.now / Math.max(1, b.pool.max)) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
-  return card("beast", art ? beastArt(b.tails, b.pool, b.name) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(
+  return card("beast", art ? beastArt(b.tails, b.pool, b.name, look) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(
     art && b.tails ? `${b.half ? "This is half its chakra. " : ""}Each tail holds ${num(Math.round(b.pool.max / b.tails))}.` : "",
-    "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`);
+    "A quarter of the pool returns each night. Every tail beyond your control costs 5 HP a scene.")}`, own);
 }
 
 /* ---------- eight gates ---------- */
@@ -90,45 +116,62 @@ function gates(open: number, figure: string): string {
 
 /* ---------- sage mode and the cursed seal ---------- */
 
-function sage(s: Powers["sage"]): string {
+/** What each mode does to the eyes: pupil, colour and the paint on the lids, as the anime draws them. */
+const MODE: Record<NonNullable<Powers["sage"]>["kind"], { kind: "toad" | "snake" | "sixpaths"; look: EyeLook }> = {
+  toad: { kind: "toad", look: { skin: TOAD_PAINT } }, "": { kind: "toad", look: { skin: TOAD_PAINT } },
+  snake: { kind: "snake", look: { skin: SNAKE_PAINT, white: SNAKE_WHITE } },
+  // No slug sage's eyes are ever shown; Hashirama's mode has yellow irises in black paint.
+  slug: { kind: "toad", look: { skin: "#1a1210", pupil: "round" } },
+  sixpaths: { kind: "sixpaths", look: {} },
+};
+function sage(p: Powers, name: string, o: Opts): string {
+  const s = p.sage;
   if (!s) return "";
-  const eye: Look = { kind: s.kind === "snake" ? "snake" : "toad", tomoe: 0 };
-  const art = eyePair(eye, eye, "", { pigment: s.kind === "snake" ? "#4d2766" : "#b8470f" });
-  return card("sage", art, "Sage Mode", s.now <= 0 ? "Spent" : "", `<div class="nlw-pow__m"><b>Nature</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (s.now / Math.max(1, s.max)) * 100)).toFixed(1)}%"></i></span><span>${s.now}/${s.max}</span></div>
-    ${text("Holding it costs 10 an exchange. A senjutsu technique costs 50 at S rank, 25 at A and 10 below. At 0 it ends.")}`);
+  const mode = MODE[s.kind];
+  // Naruto's eyes when the fox's cloak joins the toads' mode: orange, with both pupils crossed.
+  const look = s.kind === "toad" && p.beast?.cloak ? { ...mode.look, pupil: "cross" as const, iris: "#e8761c" } : mode.look;
+  /** A dōjutsu stays in the eye and takes on the mode's pupil and paint. */
+  const base = (e?: Eye): Look => !e ? { kind: mode.kind, tomoe: 0, look } : { ...e, kind: "mix", mix: [...(e.mix ?? [e.kind]), ...(s.kind === "slug" ? [] : [mode.kind])], look: { skin: look.skin, white: look.white } };
+  const { brow, left, right } = facing(p);
+  const key = `sage:${s.kind || "any"}`, d: EyesLook = lookFor(o, key);
+  const r = styled(base(right), d, "right"), l = styled(base(left), d, "left"), third = browOf(brow, d);
+  return card("sage", eyePair(r, l, name, { brow: third, id: "sage" }), s.kind === "sixpaths" ? "Six Paths Sage Mode" : "Sage Mode", s.max && s.now <= 0 ? "Spent" : "", `${s.max ? `<div class="nlw-pow__m"><b>Nature</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (s.now / Math.max(1, s.max)) * 100)).toFixed(1)}%"></i></span><span>${s.now}/${s.max}</span></div>` : ""}
+    ${text(s.kind === "sixpaths" ? "Flies freely, senses what hides in other dimensions and draws on the natures of all nine tailed beasts." : "", s.max ? "Holding it costs 10 an exchange. A senjutsu technique costs 50 at S rank, 25 at A and 10 below. At 0 it ends." : "")}`, { o, key, shades: eyeShades(o, r, l, third, name) });
 }
 
 /** Black flames that creep over the skin: a thick root, a kink, then a long thin tip. */
 const FLAME = ["M-5-16C-10-27 2-33-4-46-9-58 3-66 1-84 9-69 9-60 5-49 2-39 11-32 5-16z", "M-3.500-16C1-27-6-36 1-47 6-57 3-62 12-74 11-60 13-54 7-44 3-35 8-26 4-16z", "M-4-16C-8-25-2-31-7-41-10-49-5-54-9-64 0-56 0-50-1-42 0-33 6-26 4-16z"];
-function seal(s: Powers["seal"]): string {
+function seal(s: Powers["seal"], o: Opts): string {
   if (!s) return "";
+  const key = `seal:${s.name || "any"}`, look: SealLook = lookFor(o, key);
   const two = s.level >= 2;
-  const N = "#0a0304";
-  const mark = s.name === "Earth" ? ring(3, path("M-2.500-3L-2.500-15 2.500-15 2.500-3Q0-1-2.500-3zM-2.500-15L6-15 6-11 2.500-11z", N)) : ring(3, `<g transform="scale(1.1)">${TOMOE}</g>`);
+  const N = look.ink ?? "#0a0304", glow = look.glow ?? "#ff5a1c", shape = look.mark ?? s.name.toLowerCase();
+  const mark = chosen(shape, 3, N, two ? "#4a4356" : "#d8c596") || (shape === "earth" ? ring(3, path("M-2.500-3L-2.500-15 2.500-15 2.500-3Q0-1-2.500-3zM-2.500-15L6-15 6-11 2.500-11z", N)) : ring(3, `<g transform="scale(1.1)">${TOMOE}</g>`).replaceAll("#0a0405", N));
   const roll = dice(two ? 5 : 3);
   const all = two ? 15 : 9;
   const spread = Array.from({ length: all }, (_, i) => { const tall = (two ? 1.500 : 0.75) + roll() * 0.6; return `<g transform="rotate(${n1((360 / all) * i + roll() * 14)}) translate(0 ${n1(16 * tall - 23)}) scale(${n1((roll() > 0.5 ? 1 : -1) * (1 + roll() * 0.4))} ${n1(tall)})">${path(FLAME[i % 3]!, N)}</g>`; }).join("");
   const skin = two ? ["#8b8296", "#4a4356", "#14101a"] : ["#e6d5a8", "#d8c596", "#6f5c39"];
-  const art = `<svg viewBox="0 0 340 150" class="nlw-art nlw-curse" style="--glow:#ff5a1c" aria-hidden="true"><defs>${radial("nlw-hide", `gradientUnits="userSpaceOnUse" cx="170" cy="70" r="190"`, `0 ${skin[0]}`, `.42 ${skin[1]}`, `1 ${skin[2]}`)}${radial("nlw-cvig", `cx=".5" cy=".5" r=".6"`, ".5 #1a1008 0", "1 #1a1008 .6")}</defs><rect width="340" height="150" fill="url(#nlw-hide)"/>
+  const art = `<svg viewBox="0 0 340 150" class="nlw-art nlw-curse" style="--glow:${glow}" aria-hidden="true"><defs>${radial("nlw-hide", `gradientUnits="userSpaceOnUse" cx="170" cy="70" r="190"`, `0 ${skin[0]}`, `.42 ${skin[1]}`, `1 ${skin[2]}`)}${radial("nlw-cvig", `cx=".5" cy=".5" r=".6"`, ".5 #1a1008 0", "1 #1a1008 .6")}</defs><rect width="340" height="150" fill="url(#nlw-hide)"/>
     ${path("M0 0H104C98 40 74 72 0 88z", "#6b4d22", ` opacity=".4"`)}${ink("M108 0C102 44 78 78 0 96M340 112C280 104 236 116 206 150", "#6b4d22", 2.200, ` opacity=".75"`)}${path("M340 116C284 108 242 120 212 150H340z", "#6b4d22", ` opacity=".3"`)}
     <g transform="translate(170 74)"><circle class="halo" r="40"/><g class="spread">${spread}</g><g class="mark">${mark}</g></g><rect width="340" height="150" fill="url(#nlw-cvig)"/></svg>`;
-  return card("seal", art, s.name ? `Cursed Seal of ${s.name}` : "Cursed Seal", `Level ${s.level}`, text(two ? "Jutsu cost a tenth of the usual chakra." : "Jutsu cost half the usual chakra.", "It takes 5 HP each scene and erodes the body while it stays active."));
+  return card("seal", art, s.name ? `Cursed Seal of ${s.name}` : "Cursed Seal", `Level ${s.level}`, text(two ? "Jutsu cost a tenth of the usual chakra." : "Jutsu cost half the usual chakra.", "It takes 5 HP each scene and erodes the body while it stays active."), { o, key, shades: { ink: N, glow } });
 }
 
+const hideOf = (b: Beast, looks: Looks): BeastLook => looks[beastKey(b)] ?? {};
 /** Class for the glow and marks on the body figure; the strongest active form wins. */
-export function auraOf(h: Header): string {
+export function auraOf(h: Header, looks: Looks = {}): string {
   const p = powersOf(h);
-  return [p.gates ? `g${p.gates >= 8 ? 8 : p.gates >= 6 ? p.gates : p.gates >= 3 ? 3 : 1}` : p.beast && (p.beast.cloak || (p.beast.pool && p.beast.pool.now > 0)) ? `beast ${p.beast.name ? "own" : `b${p.beast.tails}`}` : p.sage && p.sage.now > 0 ? "sage" : p.seal ? "curse" : "", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
+  return [p.gates ? `g${p.gates >= 8 ? 8 : p.gates >= 6 ? p.gates : p.gates >= 3 ? 3 : 1}` : p.beast && (p.beast.cloak || (p.beast.pool && p.beast.pool.now > 0)) ? `beast ${p.beast.name || hideOf(p.beast, looks).hide ? "own" : `b${p.beast.tails}`}` : p.sage && (p.sage.now > 0 || !p.sage.max) ? "sage" : p.seal ? "curse" : "", p.seal ? `marked m${p.seal.level}` : ""].filter(Boolean).join(" ");
 }
 
-/** Inline colour for the glow of an original beast; canon's are in the styles. */
-export function auraStyle(h: Header): string {
-  const b = powersOf(h).beast;
-  return b?.name ? ` style="--own:${glowOf(b.name)}"` : "";
+/** Inline colour for the glow of an original beast; canon's are in the styles until the player recolours one. */
+export function auraStyle(h: Header, looks: Looks = {}): string {
+  const b = powersOf(h).beast, look = b ? hideOf(b, looks) : {};
+  return b && (b.name || look.hide) ? ` style="--own:${glowOf(b.name, look)}"` : "";
 }
 
 /** Every eye, beast and form in the header. Empty for a shinobi who has none. */
-export function renderPowers(h: Header, figure: string): string {
-  const p = powersOf(h);
-  return [beast(p.beast), gates(p.gates, figure), sage(p.sage), seal(p.seal), eyes(p, h.name)].join("");
+export function renderPowers(h: Header, figure: string, looks: Looks = {}, edit: LookEdit | null = null): string {
+  const p = powersOf(h), o: Opts = { looks, edit: edit && { ...edit, draft: cleanLook(edit.key, edit.draft) ?? {} } };
+  return [beast(p.beast, o), gates(p.gates, figure), sage(p, h.name, o), seal(p.seal, o), eyes(p, h.name, o)].join("");
 }

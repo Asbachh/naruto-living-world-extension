@@ -1,7 +1,9 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
+import { lookKey, PRESETS, setField } from "./frontend/lookform";
 import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, viewOf, type MapInfo, type MapUi } from "./frontend/map";
-import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
+import { foundOptions, powerCards, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
+import { cleanLook, type EyesLook, type Side } from "./shared/looks";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { STATS, type Region, type Settings } from "./shared/types";
@@ -46,7 +48,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -84,6 +86,37 @@ export function setup(ctx: SpindleFrontendContext) {
     shell.querySelector(".nlw-scroll")!.scrollTop = top;
     applyFilter();
     sizeMap();
+  }
+
+  /** Redraw the design being edited without touching its form, so a colour picker stays open. */
+  function redraw(): void {
+    const old = shell.querySelector(".nlw-pow.editing>.nlw-art");
+    if (!old || !last?.view.state.header) return;
+    const box = document.createElement("div");
+    box.innerHTML = powerCards(last, ui);
+    old.replaceWith(box.querySelector(".nlw-pow.editing>.nlw-art")!);
+  }
+  function lookInput(el: HTMLInputElement): void {
+    const e = ui.look!;
+    if (el.matches("[data-look-preset]")) {
+      const preset = PRESETS[Number(el.value)];
+      if (!el.value || !preset) return;
+      (e.draft as EyesLook)[e.side] = structuredClone(preset[1]);
+      paint();
+      return shell.querySelector<HTMLElement>("[data-look-preset]")?.focus({ preventScroll: true });
+    }
+    const field = el.dataset.look!;
+    setField(e, field, el.value, el.checked);
+    if (field === "mix") {
+      const mix: string[] = (e.draft as EyesLook)[e.side]?.mix ?? [];
+      for (const box of shell.querySelectorAll<HTMLInputElement>('[data-look="mix"]')) {
+        box.checked = mix.includes(box.value); // a fifth is refused
+        box.parentElement!.classList.toggle("first", mix[0] === box.value);
+      }
+    }
+    const auto = shell.querySelector<HTMLElement>(`[data-act="look.auto"][data-field="${field}"]`);
+    if (auto) auto.hidden = false;
+    redraw();
   }
 
   /* ---------- map ---------- */
@@ -329,11 +362,18 @@ export function setup(ctx: SpindleFrontendContext) {
         ui.size = b.dataset.size as Size;
         return collapse(false);
       case "shelf": Object.assign(ui, { shelf: b.dataset.shelf, editing: null }); return paint();
-      case "edit":
+      case "edit": {
         ui.editing = b.dataset.target === "vitals" && ui.editing === "vitals" ? null : b.dataset.target!; // the pencil closes its form too
         if (ui.editing === "vitals") ui.tab = "status"; // its button sits in the HUD, on every tab
+        const key = lookKey(ui.editing);
+        ui.look = key ? { key, draft: structuredClone(last?.looks[key] ?? {}), side: "both" } : null;
         paint();
+        if (key) return shell.querySelector<HTMLElement>(".nlw-look button,.nlw-look select")?.focus({ preventScroll: true });
         return shell.querySelector<HTMLElement>(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
+      }
+      case "look.side": ui.look!.side = b.dataset.side as Side; paint(); return shell.querySelector<HTMLElement>(`[data-side="${b.dataset.side}"]`)?.focus({ preventScroll: true });
+      case "look.auto": setField(ui.look!, b.dataset.field!, ""); paint(); return shell.querySelector<HTMLElement>(`[data-look="${b.dataset.field}"]`)?.focus({ preventScroll: true });
+      case "look.reset": ui.look!.draft = {}; paint(); return shell.querySelector<HTMLElement>('[data-act="look.reset"]')?.focus({ preventScroll: true });
       case "map.go": return openMap(goTo(b.dataset.layer as Layer, b.dataset.name!));
       case "map.back": { const { ui: to, left } = goBack(ui.map); return openMap(to, left); }
       case "map.in": return moveMap(0, 0, 1.5);
@@ -391,6 +431,10 @@ export function setup(ctx: SpindleFrontendContext) {
     } else if (form.dataset.form === "import") {
       pending = true;
       send({ type: "nlw:save.import", chatId, text: String(new FormData(form).get("text") ?? "") });
+    } else if (form.dataset.form === "look") {
+      const { key, draft } = ui.look!;
+      pending = true;
+      send({ type: "nlw:look", chatId, key, look: cleanLook(key, draft), turn: viewTurn });
     } else {
       const lines = linesFor(form);
       if (lines.length) edit(lines);
@@ -405,7 +449,8 @@ export function setup(ctx: SpindleFrontendContext) {
     } else if (el.matches("[data-places]")) {
       ui.map.query = el.value;
       shell.querySelector(".nlw-atlas__found")!.innerHTML = searchResults(el.value);
-    } else if (el.matches("[data-search]")) {
+    } else if (ui.look && el.matches("[data-look],[data-look-preset]")) lookInput(el);
+    else if (el.matches("[data-search]")) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => send({ type: "nlw:search", query: el.value }), 150);
     }

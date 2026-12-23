@@ -1,5 +1,6 @@
 import { capacityOf, type CondKind, type Condition } from "../shared/conditions";
 import { bodyPanel, FIGURE } from "./body";
+import { lookKey, type LookEdit } from "./lookform";
 import { renderPowers } from "./powers";
 import { btn, esc } from "./html";
 import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
@@ -32,8 +33,10 @@ export interface Ui {
   part: Region | null;
   /** The edit just accepted, for the Undo on its notice. */
   undo: string | null;
-  /** Open form: "vitals", "stats", "import", "jutsu:new" or "jutsu:<key>". */
+  /** Open form: "vitals", "stats", "import", "jutsu:new", "jutsu:<key>" or "look:<power>". */
   editing: string | null;
+  /** The design in an open "look:" form. */
+  look: LookEdit | null;
   notice: string;
   /** Save waiting for a second click before it is deleted. */
   confirming: string | null;
@@ -147,6 +150,8 @@ function vitalsForm(h: Header): string {
   return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
 
+export const powerCards = (msg: StateMsg, ui: Ui) => renderPowers(msg.view.state.header!, FIGURE, msg.looks, lookKey(ui.editing) ? ui.look : null);
+
 function status(msg: StateMsg, ui: Ui): string {
   const { state, conditions } = msg.view;
   const fresh = state.headerTurn === state.turn;
@@ -159,11 +164,11 @@ function status(msg: StateMsg, ui: Ui): string {
   const h = state.header!;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
     : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
-  const powers = renderPowers(h, FIGURE);
+  const powers = powerCards(msg, ui);
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
-    ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since)}
+    ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
     ${recovery(msg)}
     ${h.objective || h.party ? head("Right now") : ""}${row("Goal", h.objective)}${row("With", h.party)}`;
 }

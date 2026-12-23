@@ -1,5 +1,6 @@
 import { dice, ink, linear, n1, path, radial } from "./draw";
-import { ownBeast } from "./own";
+import type { BeastLook, TailKind } from "../shared/looks";
+import { ownBeast, toned } from "./own";
 import { TITANS } from "./titans";
 
 /**
@@ -7,7 +8,6 @@ import { TITANS } from "./titans";
  * and chakra. Each has its canon head, build and tails. Tails show the pool:
  * one goes dark for every share of chakra spent. An original beast is drawn by own.ts.
  */
-type TailKind = "fur" | "sand" | "flame" | "shrimp" | "spike" | "silk" | "slug" | "wing" | "tentacle" | "leaf";
 export interface BeastArt { name: string; tail: TailKind; color: string; dark: string; tip: string; glow?: string }
 const K = "#0b0605";
 export const BEASTS: Record<number, BeastArt> = {
@@ -92,11 +92,24 @@ const SHAPE: Record<TailKind, Fan> = {
   fur: { x: 170, y: 128, dx: 46, spread: 80, bend: (s) => (s || 0.2) * (Math.round(Math.abs(s) * 4) % 2 ? 85 : -60), wave: 14, len: 200 },
 };
 
+/** Repaints a drawing in tones of one colour and keeps its shading. */
+function dye(id: string, hex: string): string {
+  const { light, mid, deep } = toned(hex);
+  const at = (i: number) => ["#060304", deep, mid, light].map((c) => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(3)).join(" ");
+  return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".36 .5 .14 0 0 .36 .5 .14 0 0 .36 .5 .14 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${at(1)}"/><feFuncG type="table" tableValues="${at(3)}"/><feFuncB type="table" tableValues="${at(5)}"/></feComponentTransfer></filter>`;
+}
+
 /** `now` and `max` are the beast's pool, or null while it sleeps behind its seal. `own` names a beast that isn't canon's. */
-export function beastArt(n: number, pool: { now: number; max: number } | null, own = ""): string {
-  const { art, body } = own ? ownBeast(own) : { art: BEASTS[n]!, body: TITANS[n]! };
+export function beastArt(n: number, pool: { now: number; max: number } | null, own = "", look: BeastLook = {}): string {
+  // A new body for a canon beast is drawn the way an original one is.
+  own ||= look.shape ? BEASTS[n]!.name : "";
+  const base = own ? ownBeast(own, look) : { art: BEASTS[n]!, body: TITANS[n]! };
+  const { body } = base, hide = !own && look.hide ? toned(look.hide) : null;
+  const art: BeastArt = { ...base.art, ...(look.tails ? { tail: look.tails } : {}), ...(hide ? { glow: hide.glow, color: hide.mid, dark: hide.deep, tip: hide.light } : {}) };
+  const coat = hide ? ` filter="url(#nlw-dye)"` : "", gaze = look.eyes ? ` filter="url(#nlw-gaze)"` : "";
   const per = pool ? pool.max / Math.max(1, n) : 1;
-  const form = SHAPE[art.tail];
+  const sand = art.tail === "sand" && n > 1; // the One-Tail's single tail curls to one side
+  const form: Fan = sand ? { ...SHAPE.sand, x: 170, dx: 50, tilt: 0, spread: 64, bend: (s) => (s || 0.3) * -70, len: 190 } : SHAPE[art.tail];
   const order = [...Array(n).keys()].sort((p, q) => Math.abs(p - (n - 1) / 2) - Math.abs(q - (n - 1) / 2) || p - q);
   const gid = own ? "nlw-tx" : `nlw-t${n}`;
   const is = (...list: number[]) => !own && list.includes(n);
@@ -104,7 +117,7 @@ export function beastArt(n: number, pool: { now: number; max: number } | null, o
     const s = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
     // Chakra leaves the outer tails first, so the fan empties evenly.
     const lit = pool ? Math.max(0, Math.min(1, pool.now / per - order.indexOf(i))) : 0;
-    const last = art.tail === "wing" && s === 0; // the beetle's one true tail
+    const last = is(7) && art.tail === "wing" && s === 0; // the beetle's one true tail
     const a = (form.tilt ?? 0) + s * form.spread;
     return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + (art.tail === "leaf" ? 44 : 16) * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
@@ -113,9 +126,9 @@ export function beastArt(n: number, pool: { now: number; max: number } | null, o
   const at = `translate(170 122) scale(.98)`;
   const cage = pool ? "" : is(9)
     ? `<g class="cage">${[20, 63, 106, 149, 191, 234, 277, 320].map((x) => `<rect x="${x - 4}" y="0" width="8" height="206"/><rect x="${x - 2.5}" y="0" width="1.600" height="206" class="hi"/>`).join("")}<rect x="0" y="22" width="340" height="7"/><rect x="0" y="178" width="340" height="7"/></g>` : "";
-  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${is(7) ? 270 : 168}"`, `0 ${is(5) ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
-    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".58 #050303 0", "1 #050303 .8")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}</defs>
+  return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}" style="--glow:${art.glow ?? art.color}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${art.tail === "wing" ? 270 : 168}"`, `0 ${is(5) && !hide ? "#4c607e" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
+    ${linear("nlw-fall", `x1="0" y1="0" x2="0" y2="1"`, ".58 #050303 0", "1 #050303 .8")}${radial("nlw-side", `cx=".5" cy=".5" r=".5"`, "0 #020101 .78", ".5 #020101 .5", "1 #020101 0")}${radial("nlw-edge", `cx=".5" cy=".55" r=".62"`, ".5 #000 0", "1 #000 .8")}${hide ? dye("nlw-dye", hide.mid) : ""}${look.eyes ? dye("nlw-gaze", look.eyes) : ""}</defs>
     <ellipse class="halo" cx="170" cy="110" rx="120" ry="70"/>${tails}<g class="embers">${embers}</g>
-    <g class="torso" transform="translate(170 140)">${body.torso}</g><g class="hd" transform="${at}">${body.head}</g>${own || is(3, 7, 10) ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
-    <g class="eyes" transform="${at}">${body.eyes}</g>${body.front ? `<g class="front" transform="translate(170 140)">${body.front}</g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
+    <g class="torso" transform="translate(170 140)"><g${coat}>${body.torso}</g></g><g class="hd" transform="${at}"><g${coat}>${body.head}</g></g>${own || is(3, 7, 10) ? "" : `<ellipse cx="212" cy="132" rx="58" ry="84" fill="url(#nlw-side)"/>`}<rect width="340" height="206" fill="url(#nlw-fall)"/><rect width="340" height="206" fill="url(#nlw-edge)"/>
+    <g class="eyes" transform="${at}"><g${gaze}>${body.eyes}</g></g>${body.front ? `<g class="front" transform="translate(170 140)"><g${is(2) ? coat : ""}>${body.front}</g></g>` : ""}${cage}${pool ? "" : `<g transform="translate(170 ${is(9) ? 74 : 166})"><path d="M-14-25L14-24 13 25-13 24z" fill="#d8c8a0" stroke="#5c421d" stroke-width="1.300"/><text y="9" text-anchor="middle" font-size="24" font-weight="700" fill="#7c1812">封</text></g>`}</svg>`;
 }

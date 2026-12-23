@@ -2,6 +2,7 @@ import { WOUND_RULES } from "../shared/conditions";
 import type { Header, Region, Wound } from "../shared/types";
 import { btn, esc } from "./html";
 import { auraOf, auraStyle } from "./powers";
+import type { Looks } from "../shared/looks";
 
 export const WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" } as const;
 const REGION_NAME: Record<Region, string> = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
@@ -67,11 +68,11 @@ function wound(w: Wound, i: number, since: string): string {
 }
 
 /** The figure beside `aside` with every wound below. A picked part's wounds take the place of both. */
-export function bodyPanel(h: Header, aside: string, picked: Region | null, since: (text: string) => string): string {
+export function bodyPanel(h: Header, aside: string, picked: Region | null, since: (text: string) => string, looks: Looks = {}): string {
   const list = h.wounds.map((w, i) => ({ w, i })).filter(({ w }) => !picked || w.regions.includes(picked));
   const wounds = list.length ? `<ol class="nlw-wounds">${list.map(({ w, i }) => wound(w, i, since(w.text))).join("")}</ol>` : "";
   if (picked) aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
   else if (!h.wounds.length) aside += `<p class="nlw-dim nlw-body__none">No wounds.</p>`;
-  const aura = auraOf(h);
-  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h)}>${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
+  const aura = auraOf(h, looks);
+  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h, looks)}>${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
