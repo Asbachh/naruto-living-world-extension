@@ -503,11 +503,11 @@ describe("eyes, beasts and forms", () => {
     // Kurama's stages: chakra seeping out, the shroud, dark flesh, a skeleton at six tails, bare muscle at eight.
     const drawn = (tag: string) => html(tag).match(/<svg[^]*?nlw-host[^]*?<\/svg>/)![0];
     expect(drawn("chakra cloak")).not.toContain('class="tail"');
-    expect(new Set(["chakra cloak", "chakra cloak: 1 tail", "chakra cloak: 4 tails", "chakra cloak: 6 tails", "chakra cloak: 7 tails", "chakra cloak: 8 tails"].map(drawn)).size).toBe(6);
+    expect(new Set(["chakra cloak", "chakra cloak: 1 tail", ...[2, 3, 4, 5, 6, 7, 8].map((n) => `chakra cloak: ${n} tails`)].map(drawn)).size).toBe(9);
     expect(html("chakra cloak: 4 tails")).not.toContain("skeleton");
     expect(html("chakra cloak: 6 tails")).toContain("skeleton");
     // Every stage stands on the same sheet, and an id is never used twice in one picture.
-    for (const tag of ["chakra cloak", "chakra cloak: 3 tails", "chakra cloak: 4 tails", "chakra cloak: 6 tails", "chakra cloak: 8 tails", "Nine-Tails Chakra Mode", "Kurama Mode"]) {
+    for (const tag of ["chakra cloak", "chakra cloak: 3 tails", "chakra cloak: 4 tails", "chakra cloak: 6 tails", "chakra cloak: 7 tails", "chakra cloak: 8 tails", "Nine-Tails Chakra Mode", "Kurama Mode"]) {
       const ids = [...drawn(tag).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
       expect(drawn(tag)).toContain('viewBox="0 0 340 334"');
       // The host is the Status page's own body figure in every stage.
@@ -516,7 +516,7 @@ describe("eyes, beasts and forms", () => {
       expect([tag, [...drawn(tag).matchAll(/(?:url\(|href=")#([\w-]+)/g)].map((m) => m[1]!).filter((id) => !ids.includes(id))]).toEqual([tag, []]);
       expect(drawn(tag)).not.toMatch(/NaN|undefined|Infinity/);
     }
-    for (const n of [1, 4, 6, 8]) expect(drawn(`chakra cloak: ${n} tails`).match(/class="tail"/g)).toHaveLength(n);
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) expect(drawn(`chakra cloak: ${n} tails`).match(/class="tail"/g)).toHaveLength(n);
     expect(html("Version 2", 80000)).toContain("Version 2 Cloak");
     expect(html("Nine-Tails Chakra Mode")).toMatch(/nlw-host mode[^]*Nine-Tails Chakra Mode/);
     expect(html("Nine-Tails Chakra Mode")).toContain("drains your own chakra");
