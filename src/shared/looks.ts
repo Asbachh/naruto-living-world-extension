@@ -20,6 +20,8 @@ export interface EyeLook {
   iris?: string; ink?: string; white?: string; skin?: string;
   pattern?: (typeof PATTERNS)[number]; points?: number; rings?: number; tomoe?: number;
   pupil?: (typeof PUPILS)[number];
+  /** This eye stays as the header has it although the shared design changes the other. */
+  bare?: true;
 }
 export type EyesLook = Partial<Record<Side, EyeLook>>;
 export interface BeastLook { shape?: (typeof SHAPES)[number]; hide?: string; eyes?: string; tails?: TailKind }
@@ -28,6 +30,49 @@ export type PowerLook = EyesLook & BeastLook & SealLook;
 /** One character's designs, by power: "eyes:mangekyo", "beast:9", "sage:toad", "seal:Heaven". */
 export type Looks = Record<string, PowerLook>;
 export interface StoredLook { who: string; key: string; look: PowerLook }
+
+/* ---------- what goes together ---------- */
+
+const SAGES: readonly string[] = ["toad", "snake", "sixpaths"];
+const WHOLE: Array<[string, string]> = [["rinnesharingan", "Rinne Sharingan"], ["byakugan", "Byakugan"], ["tenseigan", "Tenseigan"], ["ketsuryugan", "Ketsuryūgan"]];
+export type Field = "pattern" | "points" | "tomoe" | "rings";
+const drawn = (l: EyeLook) => !!l.pattern && l.pattern !== "none";
+
+/**
+ * The fields that would clutter this eye, each with the reason it is locked.
+ * An iris has room for one of these: a pattern, tomoe or rings of its own.
+ */
+export function locksOf(base: readonly string[], l: EyeLook): Partial<Record<Field, string>> {
+  const whole = WHOLE.find(([k]) => base.includes(k));
+  if (whole) return Object.fromEntries((["pattern", "points", "tomoe", "rings"] as const).map((f) => [f, `Part of the ${whole[1]}`]));
+  const out: Partial<Record<Field, string>> = {};
+  if (base.includes("rinnegan")) out.pattern = "Rinnegan has rings";
+  else if (l.tomoe) out.pattern = "Tomoe are in use";
+  if (!drawn(l) || out.pattern) out.points = "Pick a pattern first";
+  if (drawn(l) && !out.pattern) out.tomoe = out.rings = "Pattern is in use";
+  else if (l.pattern !== "none" && ["mangekyo", "eternal", "own"].some((k) => base.includes(k))) out.tomoe = out.rings = "Eye has a pattern";
+  else if ((l.tomoe ?? 0) > 3) out.rings = "Six tomoe need them";
+  return out;
+}
+/** Tomoe counts that sit well: a ring of three, or two rings on a Rinnegan. */
+export const tomoeFor = (base: readonly string[]) => (base.includes("rinnegan") ? [0, 3, 6] : [0, 1, 2, 3]);
+/** One dōjutsu, or Sharingan with Rinnegan, and at most one sage's pupil. */
+export function tidyMix(mix: readonly Mixable[]): Mixable[] {
+  const eye = mix.find((m) => !SAGES.includes(m)), sage = mix.find((m) => SAGES.includes(m));
+  const pair: Array<string | undefined> = eye === "sharingan" || eye === "rinnegan" ? ["sharingan", "rinnegan"] : [eye];
+  return mix.filter((m) => m === sage || pair.includes(m));
+}
+/** The design without anything its eye has locked. */
+export function tidyEye(base: readonly string[], look: EyeLook): EyeLook {
+  const l = { ...look };
+  if (l.mix) base = l.mix = tidyMix(l.mix);
+  // Tomoe the player had before choosing a pattern give way to it, not the other way round.
+  if (drawn(l) && !base.includes("rinnegan")) delete l.tomoe;
+  const locks = locksOf(base, l);
+  for (const f of Object.keys(locks) as Field[]) delete l[f];
+  if (l.tomoe !== undefined) l.tomoe = tomoeFor(base).filter((n) => n <= l.tomoe!).at(-1)!;
+  return l;
+}
 
 const HEX = /^#[0-9a-f]{6}$/;
 const hex = (v: unknown) => (typeof v === "string" && HEX.test(v.toLowerCase()) ? v.toLowerCase() : undefined);
@@ -45,7 +90,7 @@ function cleanEye(raw: unknown): EyeLook | null {
   return kept<EyeLook>({
     mix: Array.isArray(r.mix) ? [...new Set(r.mix)].map((m) => one(MIXABLE, m)).filter((m): m is Mixable => !!m).slice(0, 4) : undefined,
     iris: hex(r.iris), ink: hex(r.ink), white: hex(r.white), skin: hex(r.skin),
-    pattern: one(PATTERNS, r.pattern), points: whole(r.points, 2, 8), rings: whole(r.rings, 0, 4), tomoe: whole(r.tomoe, 0, 9), pupil: one(PUPILS, r.pupil),
+    pattern: one(PATTERNS, r.pattern), points: whole(r.points, 2, 8), rings: whole(r.rings, 0, 4), tomoe: whole(r.tomoe, 0, 9), pupil: one(PUPILS, r.pupil), bare: r.bare === true || undefined,
   } as EyeLook);
 }
 /** Keeps only known fields with safe values. Null means there is no design. */

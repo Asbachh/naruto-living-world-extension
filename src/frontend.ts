@@ -1,9 +1,9 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
-import { lookKey, PRESETS, setField } from "./frontend/lookform";
+import { lookKey, sameAsBoth, setEye, setField } from "./frontend/lookform";
 import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, viewOf, type MapInfo, type MapUi } from "./frontend/map";
 import { foundOptions, powerCards, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
-import { cleanLook, type EyesLook, type Side } from "./shared/looks";
+import { cleanLook, type Side } from "./shared/looks";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { STATS, type Region, type Settings } from "./shared/types";
@@ -52,6 +52,8 @@ export function setup(ctx: SpindleFrontendContext) {
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
+  /** The last state as text, to tell when a refresh brings nothing new. */
+  let shown = "";
   let message = "Loading…";
   let disposed = false;
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -88,35 +90,33 @@ export function setup(ctx: SpindleFrontendContext) {
     sizeMap();
   }
 
-  /** Redraw the design being edited without touching its form, so a colour picker stays open. */
-  function redraw(): void {
-    const old = shell.querySelector(".nlw-pow.editing>.nlw-art");
+  /** Redraw only the card being edited. `form` too, unless a colour picker is open in it. */
+  function redraw(form = true): void {
+    const old = shell.querySelector(".nlw-pow.editing");
     if (!old || !last?.view.state.header) return;
     const box = document.createElement("div");
-    box.innerHTML = powerCards(last, ui);
-    old.replaceWith(box.querySelector(".nlw-pow.editing>.nlw-art")!);
+    box.innerHTML = powerCards(last, ui, true);
+    const card = box.firstElementChild!;
+    if (form) old.replaceWith(card);
+    else old.querySelector(".nlw-art")!.replaceWith(card.querySelector(".nlw-art")!);
+  }
+  let drawing = 0;
+  const under = () => (shell.querySelector<HTMLElement>(".nlw-pow.editing")?.dataset.base ?? "").split(" ").filter(Boolean);
+  /** Change the design, then give the same control the focus back in the new form. */
+  function relook(change: () => void, focus: string): void {
+    change();
+    redraw();
+    shell.querySelector<HTMLElement>(`.nlw-look ${focus}`)?.focus({ preventScroll: true });
   }
   function lookInput(el: HTMLInputElement): void {
-    const e = ui.look!;
-    if (el.matches("[data-look-preset]")) {
-      const preset = PRESETS[Number(el.value)];
-      if (!el.value || !preset) return;
-      (e.draft as EyesLook)[e.side] = structuredClone(preset[1]);
-      paint();
-      return shell.querySelector<HTMLElement>("[data-look-preset]")?.focus({ preventScroll: true });
-    }
-    const field = el.dataset.look!;
-    setField(e, field, el.value, el.checked);
-    if (field === "mix") {
-      const mix: string[] = (e.draft as EyesLook)[e.side]?.mix ?? [];
-      for (const box of shell.querySelectorAll<HTMLInputElement>('[data-look="mix"]')) {
-        box.checked = mix.includes(box.value); // a fifth is refused
-        box.parentElement!.classList.toggle("first", mix[0] === box.value);
-      }
-    }
-    const auto = shell.querySelector<HTMLElement>(`[data-act="look.auto"][data-field="${field}"]`);
-    if (auto) auto.hidden = false;
-    redraw();
+    const e = ui.look!, field = el.dataset.look!;
+    if (el.type !== "color") return relook(() => setField(e, field, el.value, under()), `[data-look="${field}"]`);
+    setField(e, field, el.value, under());
+    const back = el.closest("div")!.querySelector<HTMLElement>(`button[data-value=""]`);
+    if (back) back.hidden = false;
+    for (const b of el.closest("div")!.querySelectorAll("[aria-pressed=true]")) b.setAttribute("aria-pressed", "false");
+    // A dragged colour fires far more often than the screen refreshes.
+    drawing ||= requestAnimationFrame(() => { drawing = 0; redraw(false); });
   }
 
   /* ---------- map ---------- */
@@ -198,6 +198,7 @@ export function setup(ctx: SpindleFrontendContext) {
     if (next !== chatId) {
       chatId = next;
       last = null;
+      shown = "";
       viewTurn = undefined;
       pending = false;
       Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { ...AT_HOME } });
@@ -206,6 +207,16 @@ export function setup(ctx: SpindleFrontendContext) {
     }
     if (chatId) send({ type: "nlw:get", chatId, turn: viewTurn });
   }
+
+  /** Several events follow one reply; ask once, and not at all while the page is out of sight. */
+  let asking: ReturnType<typeof setTimeout> | undefined;
+  let missed = false;
+  function refresh(): void {
+    missed = document.hidden;
+    clearTimeout(asking);
+    if (!missed) asking = setTimeout(request, 150);
+  }
+  const onSight = () => { if (missed && !document.hidden) refresh(); };
 
   function collapse(collapsed: boolean): void {
     prefs.collapsed = collapsed;
@@ -273,7 +284,11 @@ export function setup(ctx: SpindleFrontendContext) {
           // The scene moved: let the map follow it again.
           if (whereabouts(msg) !== whereabouts(last)) ui.map = { ...AT_HOME };
           const known = new Set(last?.edits.map((x) => x.id));
+          const text = JSON.stringify(msg);
+          const same = text === shown && !pending;
+          shown = text;
           last = msg;
+          if (same) return; // nothing to redraw
           if (pending) {
             pending = false;
             ui.editing = null;
@@ -284,7 +299,7 @@ export function setup(ctx: SpindleFrontendContext) {
           // Don't wipe a half-filled form; it repaints when the form closes.
           if (!ui.editing || !shell.querySelector(".nlw-form")) paint();
           break;
-        case "nlw:changed": if (msg.chatId === chatId) request(); break;
+        case "nlw:changed": if (msg.chatId === chatId) refresh(); break;
         case "nlw:save.text": void useSave(msg.text, msg.use); break;
         case "nlw:found": {
           const list = shell.querySelector("#nlw-found");
@@ -300,9 +315,9 @@ export function setup(ctx: SpindleFrontendContext) {
       persist();
     }),
   ];
-  for (const event of ["CHAT_SWITCHED", "GENERATION_ENDED"]) {
+  for (const [event, run] of [["CHAT_SWITCHED", request], ["GENERATION_ENDED", refresh]] as const) {
     try {
-      offs.push(ctx.events.on(event, request));
+      offs.push(ctx.events.on(event, run));
     } catch { /* not offered by this host; backend pushes still refresh */ }
   }
 
@@ -366,14 +381,16 @@ export function setup(ctx: SpindleFrontendContext) {
         ui.editing = b.dataset.target === "vitals" && ui.editing === "vitals" ? null : b.dataset.target!; // the pencil closes its form too
         if (ui.editing === "vitals") ui.tab = "status"; // its button sits in the HUD, on every tab
         const key = lookKey(ui.editing);
-        ui.look = key ? { key, draft: structuredClone(last?.looks[key] ?? {}), side: "both" } : null;
+        ui.look = key ? { key, draft: structuredClone(last?.looks[key] ?? {}), side: "both", more: false } : null;
         paint();
         if (key) return shell.querySelector<HTMLElement>(".nlw-look button,.nlw-look select")?.focus({ preventScroll: true });
         return shell.querySelector<HTMLElement>(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
       }
-      case "look.side": ui.look!.side = b.dataset.side as Side; paint(); return shell.querySelector<HTMLElement>(`[data-side="${b.dataset.side}"]`)?.focus({ preventScroll: true });
-      case "look.auto": setField(ui.look!, b.dataset.field!, ""); paint(); return shell.querySelector<HTMLElement>(`[data-look="${b.dataset.field}"]`)?.focus({ preventScroll: true });
-      case "look.reset": ui.look!.draft = {}; paint(); return shell.querySelector<HTMLElement>('[data-act="look.reset"]')?.focus({ preventScroll: true });
+      case "look.side": return relook(() => { ui.look!.side = b.dataset.side as Side; }, `[data-side="${b.dataset.side}"]`);
+      case "look.eye": return relook(() => setEye(ui.look!, b.dataset.eye ? Number(b.dataset.eye) : null), `[data-eye="${b.dataset.eye}"]`);
+      case "look.set": return relook(() => setField(ui.look!, b.dataset.field!, b.dataset.value!, under()), b.dataset.value || b.dataset.field === "pupil" ? `[data-field="${b.dataset.field}"][data-value="${b.dataset.value}"]` : `[data-look="${b.dataset.field}"]`);
+      case "look.same": return relook(() => sameAsBoth(ui.look!), `[data-side="${ui.look!.side}"]`);
+      case "look.reset": return relook(() => { ui.look!.draft = {}; }, '[data-act="look.reset"]');
       case "map.go": return openMap(goTo(b.dataset.layer as Layer, b.dataset.name!));
       case "map.back": { const { ui: to, left } = goBack(ui.map); return openMap(to, left); }
       case "map.in": return moveMap(0, 0, 1.5);
@@ -449,7 +466,7 @@ export function setup(ctx: SpindleFrontendContext) {
     } else if (el.matches("[data-places]")) {
       ui.map.query = el.value;
       shell.querySelector(".nlw-atlas__found")!.innerHTML = searchResults(el.value);
-    } else if (ui.look && el.matches("[data-look],[data-look-preset]")) lookInput(el);
+    } else if (ui.look && el.matches("[data-look]")) lookInput(el);
     else if (el.matches("[data-search]")) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => send({ type: "nlw:search", query: el.value }), 150);
@@ -509,6 +526,7 @@ export function setup(ctx: SpindleFrontendContext) {
   for (const [t, fn] of listeners) shell.addEventListener(t, fn);
   const onFold = (e: Event) => {
     const d = e.target as HTMLDetailsElement;
+    if (ui.look && d.dataset?.more !== undefined && d.isConnected) return void (ui.look.more = d.open);
     if (!d.dataset?.fold || !d.isConnected || ui.open[d.dataset.fold] === d.open) return;
     ui.open[d.dataset.fold] = d.open;
     persist();
@@ -520,6 +538,7 @@ export function setup(ctx: SpindleFrontendContext) {
   window.addEventListener("pointerup", onMapUp);
   window.addEventListener("pointercancel", onMapUp);
   window.addEventListener("resize", onResize);
+  document.addEventListener("visibilitychange", onSight);
 
   paint();
   request();
@@ -527,6 +546,7 @@ export function setup(ctx: SpindleFrontendContext) {
   return () => {
     disposed = true;
     clearTimeout(searchTimer);
+    clearTimeout(asking);
     for (const off of offs) off();
     for (const [t, fn] of listeners) shell.removeEventListener(t, fn);
     shell.removeEventListener("toggle", onFold, true);
@@ -536,6 +556,7 @@ export function setup(ctx: SpindleFrontendContext) {
     window.removeEventListener("pointerup", onMapUp);
     window.removeEventListener("pointercancel", onMapUp);
     window.removeEventListener("resize", onResize);
+    document.removeEventListener("visibilitychange", onSight);
     widget.destroy();
     freePictures();
   };

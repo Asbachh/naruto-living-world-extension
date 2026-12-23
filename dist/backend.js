@@ -2823,7 +2823,8 @@ function cleanEye(raw) {
     points: whole(r.points, 2, 8),
     rings: whole(r.rings, 0, 4),
     tomoe: whole(r.tomoe, 0, 9),
-    pupil: one(PUPILS, r.pupil)
+    pupil: one(PUPILS, r.pupil),
+    bare: r.bare === true || undefined
   });
 }
 function cleanLook(key, raw) {
@@ -3040,9 +3041,23 @@ async function load(chatId, userId, excludeMessageId) {
   const [settings, source, edits] = await Promise.all([loadSettings(userId), sourceMessages(chatId, excludeMessageId), loadList(editsPath(chatId), userId)]);
   return { settings, source, edits };
 }
+var folds = [];
+var sameChat = (a, b) => a.length === b.length && a.every((m, i) => {
+  const n = b[i];
+  return m.id === n.id && m.index === n.index && m.isUser === n.isUser && m.swipe === n.swipe && m.text === n.text;
+});
+function fold2(source, list, upTo) {
+  const edits = JSON.stringify(list);
+  const known = folds.find((f) => f.upTo === upTo && f.edits === edits && sameChat(f.source, source));
+  if (known)
+    return known.result;
+  const result = fold(source, list, upTo);
+  folds = [{ source, edits, upTo, result }, ...folds].slice(0, 3);
+  return result;
+}
 spindle.registerInterceptor(async (messages, ctx) => {
   const { settings, source, edits } = await load(ctx.chatId, ctx.userId, ctx.excludeMessageId);
-  const { state } = fold(source, edits);
+  const { state } = fold2(source, edits);
   if (!state.active)
     return messages;
   const stripped = stripHistory(messages);
@@ -3072,7 +3087,7 @@ async function autosave(chatId, userId) {
   const { settings, source, edits } = await load(chatId, userId);
   if (!settings.autosave)
     return;
-  const { state } = fold(source, edits);
+  const { state } = fold2(source, edits);
   const day = state.header?.day;
   if (day == null || state.turn === 0)
     return;
@@ -3084,10 +3099,10 @@ async function autosave(chatId, userId) {
 var reply = (msg, userId) => spindle.sendToFrontend(msg, userId);
 async function sendState(chatId, wanted, userId) {
   const [{ settings, source, edits }, saves, looks] = await Promise.all([load(chatId, userId), loadList(SAVE_INDEX, userId), loadList(LOOKS, userId)]);
-  const full = fold(source, edits);
+  const full = fold2(source, edits);
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
-  const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
+  const state = turn === totalTurns ? full.state : fold2(source, edits, turn).state;
   reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
 }
 function cleanLines(lines) {
@@ -3140,7 +3155,7 @@ async function handle(msg, userId) {
       const look = msg.look === null ? null : cleanLook(key, msg.look);
       await exclusive(userId, async () => {
         const { source, edits } = await load(msg.chatId, userId);
-        const who = fold(source, edits, msg.turn).state.header?.name;
+        const who = fold2(source, edits, msg.turn).state.header?.name;
         if (!who)
           throw new Error("There's no character in this chat yet.");
         const rest = (await loadList(LOOKS, userId)).filter((l) => l && !(l.who === who && l.key === key));
@@ -3151,7 +3166,7 @@ async function handle(msg, userId) {
     case "nlw:save":
       await exclusive(userId, async () => {
         const { source, edits } = await load(msg.chatId, userId);
-        await saveState(fold(source, edits, msg.turn).state, msg.chatId, msg.label, false, userId);
+        await saveState(fold2(source, edits, msg.turn).state, msg.chatId, msg.label, false, userId);
       });
       reply({ type: "nlw:notice", message: "World State saved." }, userId);
       return sendState(msg.chatId, msg.turn, userId);

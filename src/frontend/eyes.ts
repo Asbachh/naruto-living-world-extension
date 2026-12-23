@@ -1,6 +1,6 @@
 import type { EyeKind } from "../shared/powers";
 import { ink, linear, path, radial, ring, turn } from "./draw";
-import type { EyeLook } from "../shared/looks";
+import { type EyeLook, tidyEye } from "../shared/looks";
 import { chosen, hueOf, pattern, spoken, toned, type Hue } from "./own";
 
 /**
@@ -122,20 +122,31 @@ function pupilOf(kind: string, dot: number, busy: boolean, hue: Hue, clear: bool
   // Over a pattern the pupil shrinks and gets a bright edge, or it would be lost in the lines.
   return `${clear ? `<circle r="12.500" fill="${hue.mid}" stroke="${INK}" stroke-width="1.200"/>` : ""}<g transform="scale(${clear ? 0.5 : busy ? 0.62 : 1})">${busy ? path(d, halo, ` stroke="${halo}" stroke-width="5" stroke-linejoin="round"`) : ""}${path(d, INK)}</g>`;
 }
+const dark = (hex: string) => [0.3, 0.59, 0.11].reduce((sum, w, i) => sum + w * parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16), 0) < 62;
+/** The eyes a drawing is made of: the player's pick, or the header's. */
+export const baseOf = (look: Look): readonly string[] => look.look?.mix ?? (look.kind === "mix" ? look.mix ?? [] : [look.kind]);
 /** The parts to draw, after the player's changes. */
 function resolve(look: Look, wearer: string): Parts {
-  const l = look.look ?? {};
+  const l = tidyEye(baseOf(look), look.look ?? {});
   const p = { ...(l.mix?.length ? blend(l.mix, look, wearer) : partsOf(look.kind, look, wearer)) };
   const was = p.hue;
   if (l.iris) Object.assign(p, { hue: toned(l.iris), lit: true });
-  if (l.pattern) p.motif = l.pattern === "none" ? "" : chosen(l.pattern, l.points ?? 3, INK, p.hue.mid);
+  if (l.pattern) Object.assign(p, { motif: l.pattern === "none" ? "" : chosen(l.pattern, l.points ?? 3, INK, p.hue.mid), pupil: p.pupil || "round", dot: p.pupil ? p.dot : 5 });
   else if (l.iris && p.motif) p.motif = p.motif.replace(/#(?:c8141a|d0181d)/g, p.hue.mid).replaceAll("url(#nlw-red)", p.hue.mid).replaceAll(was.mid, p.hue.mid);
+  if (l.pattern && l.pattern !== "none") Object.assign(p, { rings: [], tomoe: 0 });
   if (l.rings !== undefined) p.rings = p.full && l.rings ? Array.from({ length: l.rings * 2 }, (_, i) => 7 + (i * 55) / (l.rings! * 2 - 1)) : FILL[l.rings]!;
   if (l.tomoe !== undefined) p.tomoe = l.tomoe;
   if (l.pupil) Object.assign(p, { pupil: l.pupil, dot: p.pupil === "round" ? p.dot : 6 });
-  else if (l.pattern && !p.pupil) Object.assign(p, { pupil: "round", dot: 5 });
-  if (l.ink) p.ink = l.ink;
+  // Black lines on a nearly black iris would vanish.
+  if (l.ink || (l.iris && dark(l.iris))) p.ink = l.ink ?? "#d9d0ea";
   return p;
+}
+/** A small round picture of one eye, for choosing from a list. */
+export function thumb(look: EyeLook, wearer: string, id: string): string {
+  const p = resolve({ kind: "plain", tomoe: 0, look }, wearer), h = p.hue;
+  // Sasuke's pattern is painted with the red from the big drawing.
+  const inner = iris(p, id).replaceAll("url(#nlw-red)", `url(#${id})`);
+  return `<svg viewBox="-27 -27 54 54" aria-hidden="true"><defs>${radial(id, `cx=".5" cy=".68" r=".62"`, `0 ${h.light}`, `.45 ${h.mid}`, `1 ${h.deep}`)}<clipPath id="${id}-c"><circle r="26"/></clipPath></defs><g clip-path="url(#${id}-c)">${p.full ? `<circle r="26" fill="url(#${id})"/>` : ""}${inner}</g>${p.full ? `<circle r="25.500" fill="none" stroke="${INK}" stroke-width="1.600"/>` : ""}</svg>`;
 }
 /** The colours an eye is drawn in now. */
 export function shadesOf(look: Look, wearer: string) {

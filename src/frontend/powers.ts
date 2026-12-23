@@ -1,10 +1,10 @@
 import { PER_TAIL, powersOf, type Beast, type Eye, type EyeKind, type Powers } from "../shared/powers";
 import type { Header } from "../shared/types";
 import { BEASTS, beastArt } from "./beasts";
-import { eyePair, shadesOf, TOMOE, type Look } from "./eyes";
+import { baseOf, eyePair, shadesOf, TOMOE, type Look } from "./eyes";
 import { dice, ink, linear, n1, path, radial, ring } from "./draw";
 import { btn, esc } from "./html";
-import { lookForm, SNAKE_PAINT, SNAKE_WHITE, TOAD_PAINT, type LookEdit, type Shades } from "./lookform";
+import { lookForm, SNAKE_PAINT, SNAKE_WHITE, TOAD_PAINT, type LookEdit, type Sheet } from "./lookform";
 import { chosen, glowOf } from "./own";
 import { cleanLook, type BeastLook, type EyeLook, type EyesLook, type Looks, type PowerLook, type SealLook } from "../shared/looks";
 
@@ -23,10 +23,10 @@ const pips = (now: number, max: number, label: string) => `<span class="nlw-pips
 interface Opts { looks: Looks; edit: LookEdit | null }
 const lookFor = (o: Opts, key: string): PowerLook => (o.edit?.key === key ? o.edit.draft : o.looks[key]) ?? {};
 /** `own` makes the card's picture the player's to change. */
-function card(cls: string, art: string, title: string, tag: string, body: string, own?: { o: Opts; key: string; shades: Shades }): string {
+function card(cls: string, art: string, title: string, tag: string, body: string, own?: { o: Opts; key: string; sheet: Sheet }): string {
   const editing = !!own && own.o.edit?.key === own.key;
   const foot = !own || editing ? "" : `<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
-  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}">${art}<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>${editing ? lookForm(own.o.edit!, own.shades) : body}${foot}</section>`;
+  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}"${editing ? ` data-base="${(own.sheet.base ?? []).join(" ")}"` : ""}>${art}<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>${editing ? lookForm(own.o.edit!, own.sheet) : body}${foot}</section>`;
 }
 const text = (...lines: string[]) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
 
@@ -51,12 +51,15 @@ function facing(p: Powers): { right?: Eye; left?: Eye; brow?: Eye } {
   return { brow, left: best(pair.filter((e) => e.side === "left")) ?? both, right: best(pair.filter((e) => e.side === "right")) ?? both };
 }
 const PLAIN: Look = { kind: "plain", tomoe: 0 };
-/** The player's design over one eye. "Both" leaves an ordinary eye alone. */
-const styled = (base: Look, d: EyesLook, side: "right" | "left"): Look => ({ ...base, look: { ...base.look, ...(base.kind === "plain" ? {} : d.both), ...d[side] } });
+/** The player's design over one eye: its own, or the shared one, which leaves an ordinary eye alone. */
+const styled = (base: Look, d: EyesLook, side: "right" | "left"): Look => ({ ...base, look: { ...base.look, ...(d[side] ?? (base.kind === "plain" ? {} : d.both)) } });
 const browOf = (e: Eye | undefined, d: EyesLook): Look | undefined => (e || d.brow?.mix ? { ...(e ?? { kind: "rinnesharingan", tomoe: 0 }), look: d.brow } : undefined);
-/** The colours of the eye whose fields are open. */
-const eyeShades = (o: Opts, right: Look, left: Look, brow: Look | undefined, name: string): Shades =>
-  shadesOf(o.edit?.side === "brow" ? brow ?? { kind: "rinnesharingan", tomoe: 0 } : o.edit?.side === "left" || right.kind === "plain" && o.edit?.side !== "right" ? left : right, name);
+/** What the form shows for the eye whose fields are open. */
+function eyeSheet(o: Opts, right: Look, left: Look, brow: Look | undefined, wearer: string): Sheet {
+  const side = o.edit?.side;
+  const look = side === "brow" ? brow ?? { kind: "rinnesharingan", tomoe: 0 } as const : side === "left" || (right.kind === "plain" && side !== "right") ? left : right;
+  return { shades: shadesOf(look, wearer), base: baseOf(look), wearer };
+}
 
 function eyes(p: Powers, name: string, o: Opts): string {
   if (!p.eyes.length) return "";
@@ -74,7 +77,7 @@ function eyes(p: Powers, name: string, o: Opts): string {
   const d: EyesLook = lookFor(o, key), r = styled(right ?? PLAIN, d, "right"), l = styled(left ?? PLAIN, d, "left"), third = browOf(brow, d);
   return card("eyes", eyePair(r, l, name, { dim: !!sight && sight.now <= 3, blind, brow: third }), shown.map(titleOf).join(" and "), tag,
     `${sight ? `<div class="nlw-pow__m"><b>Sight</b>${pips(Math.min(sight.now, sight.max), Math.min(20, sight.max), "Sight")}<span>${sight.now}/${sight.max}</span></div>` : tomoe ? `<div class="nlw-pow__m"><b>Tomoe</b>${pips(tomoe.tomoe, 3, "Tomoe")}</div>` : ""}
-    ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`, { o, key, shades: eyeShades(o, r, l, third, name) });
+    ${text(...shown.map(rule), one.kind === "sharingan" && one.transplant ? "A transplanted Sharingan never switches off, so it drains chakra every scene." : "", blind ? "The light is gone from these eyes." : sight && sight.now <= 3 ? "The world blurs. In poor light you are blind." : "")}`, { o, key, sheet: eyeSheet(o, r, l, third, name) });
 }
 
 /* ---------- tailed beasts ---------- */
@@ -84,7 +87,7 @@ function beast(b: Beast | null, o: Opts): string {
   if (!b) return "";
   const art = b.name ? { name: b.name } : BEASTS[b.tails];
   const key = beastKey(b), look: BeastLook = lookFor(o, key);
-  const own = art && { o, key, shades: { hide: look.hide ?? (BEASTS[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } };
+  const own = art && { o, key, sheet: { shades: { hide: look.hide ?? (BEASTS[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } } };
   const cloak = b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
   if (!b.pool) return card("beast", beastArt(b.tails, null, b.name, look), art!.name, cloak || "Sealed", text("Its chakra shows here once you draw on it."), own);
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (b.pool.now / Math.max(1, b.pool.max)) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
@@ -136,7 +139,7 @@ function sage(p: Powers, name: string, o: Opts): string {
   const key = `sage:${s.kind || "any"}`, d: EyesLook = lookFor(o, key);
   const r = styled(base(right), d, "right"), l = styled(base(left), d, "left"), third = browOf(brow, d);
   return card("sage", eyePair(r, l, name, { brow: third, id: "sage" }), s.kind === "sixpaths" ? "Six Paths Sage Mode" : "Sage Mode", s.max && s.now <= 0 ? "Spent" : "", `${s.max ? `<div class="nlw-pow__m"><b>Nature</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (s.now / Math.max(1, s.max)) * 100)).toFixed(1)}%"></i></span><span>${s.now}/${s.max}</span></div>` : ""}
-    ${text(s.kind === "sixpaths" ? "Flies freely, senses what hides in other dimensions and draws on the natures of all nine tailed beasts." : "", s.max ? "Holding it costs 10 an exchange. A senjutsu technique costs 50 at S rank, 25 at A and 10 below. At 0 it ends." : "")}`, { o, key, shades: eyeShades(o, r, l, third, name) });
+    ${text(s.kind === "sixpaths" ? "Flies freely, senses what hides in other dimensions and draws on the natures of all nine tailed beasts." : "", s.max ? "Holding it costs 10 an exchange. A senjutsu technique costs 50 at S rank, 25 at A and 10 below. At 0 it ends." : "")}`, { o, key, sheet: eyeSheet(o, r, l, third, name) });
 }
 
 /** Black flames that creep over the skin: a thick root, a kink, then a long thin tip. */
@@ -154,7 +157,7 @@ function seal(s: Powers["seal"], o: Opts): string {
   const art = `<svg viewBox="0 0 340 150" class="nlw-art nlw-curse" style="--glow:${glow}" aria-hidden="true"><defs>${radial("nlw-hide", `gradientUnits="userSpaceOnUse" cx="170" cy="70" r="190"`, `0 ${skin[0]}`, `.42 ${skin[1]}`, `1 ${skin[2]}`)}${radial("nlw-cvig", `cx=".5" cy=".5" r=".6"`, ".5 #1a1008 0", "1 #1a1008 .6")}</defs><rect width="340" height="150" fill="url(#nlw-hide)"/>
     ${path("M0 0H104C98 40 74 72 0 88z", "#6b4d22", ` opacity=".4"`)}${ink("M108 0C102 44 78 78 0 96M340 112C280 104 236 116 206 150", "#6b4d22", 2.200, ` opacity=".75"`)}${path("M340 116C284 108 242 120 212 150H340z", "#6b4d22", ` opacity=".3"`)}
     <g transform="translate(170 74)"><circle class="halo" r="40"/><g class="spread">${spread}</g><g class="mark">${mark}</g></g><rect width="340" height="150" fill="url(#nlw-cvig)"/></svg>`;
-  return card("seal", art, s.name ? `Cursed Seal of ${s.name}` : "Cursed Seal", `Level ${s.level}`, text(two ? "Jutsu cost a tenth of the usual chakra." : "Jutsu cost half the usual chakra.", "It takes 5 HP each scene and erodes the body while it stays active."), { o, key, shades: { ink: N, glow } });
+  return card("seal", art, s.name ? `Cursed Seal of ${s.name}` : "Cursed Seal", `Level ${s.level}`, text(two ? "Jutsu cost a tenth of the usual chakra." : "Jutsu cost half the usual chakra.", "It takes 5 HP each scene and erodes the body while it stays active."), { o, key, sheet: { shades: { ink: N, glow } } });
 }
 
 const hideOf = (b: Beast, looks: Looks): BeastLook => looks[beastKey(b)] ?? {};
@@ -170,8 +173,10 @@ export function auraStyle(h: Header, looks: Looks = {}): string {
   return b && (b.name || look.hide) ? ` style="--own:${glowOf(b.name, look)}"` : "";
 }
 
-/** Every eye, beast and form in the header. Empty for a shinobi who has none. */
-export function renderPowers(h: Header, figure: string, looks: Looks = {}, edit: LookEdit | null = null): string {
+/** Every eye, beast and form in the header, or only the one being edited. Empty for a shinobi who has none. */
+export function renderPowers(h: Header, figure: string, looks: Looks = {}, edit: LookEdit | null = null, editedOnly = false): string {
   const p = powersOf(h), o: Opts = { looks, edit: edit && { ...edit, draft: cleanLook(edit.key, edit.draft) ?? {} } };
-  return [beast(p.beast, o), gates(p.gates, figure), sage(p, h.name, o), seal(p.seal, o), eyes(p, h.name, o)].join("");
+  const cards: Record<string, () => string> = { beast: () => beast(p.beast, o), gates: () => gates(p.gates, figure), sage: () => sage(p, h.name, o), seal: () => seal(p.seal, o), eyes: () => eyes(p, h.name, o) };
+  if (editedOnly) return cards[edit?.key.split(":")[0] ?? ""]?.() ?? "";
+  return Object.values(cards).map((draw) => draw()).join("");
 }

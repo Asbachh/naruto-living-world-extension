@@ -122,6 +122,17 @@ describe("backend", () => {
     expect(state().saves).toHaveLength(1);
     expect([...storage.keys()].filter((k) => k.startsWith("saves/id"))).toHaveLength(1);
   });
+  test("refreshes of an unchanged chat reuse the last reading, and any change is still seen", async () => {
+    setChat(START, reply({ hp: "90/100" }));
+    const hp = async () => { await front({ type: "nlw:get", chatId: "c" }, "u"); return state().view.state.header.hp.now; };
+    expect([await hp(), await hp()]).toEqual([90, 90]);
+    chat[1]!.content = reply({ hp: "80/100" });
+    expect(await hp()).toBe(80);
+    await front({ type: "nlw:edit", chatId: "c", lines: ["HP 7/100"] }, "u");
+    expect([await hp(), await hp()]).toEqual([7, 7]);
+    await front({ type: "nlw:undo", chatId: "c", id: state().edits[0].id }, "u");
+    expect(await hp()).toBe(80);
+  });
   test("a design is cleaned, belongs to the character, and can be cleared", async () => {
     const look = (key: unknown, l: unknown, u = "u") => front({ type: "nlw:look", chatId: "c", key, look: l }, u);
     setChat(START, reply());
@@ -189,7 +200,7 @@ describe("backend", () => {
 describe("window", () => {
   test("mounts, shows every tab, edits, resumes a save and tears down", async () => {
     const win = new Window({ url: "http://localhost/", width: 1200, height: 900 });
-    Object.assign(globalThis, { window: win, document: win.document, localStorage: win.localStorage, FormData: win.FormData });
+    Object.assign(globalThis, { window: win, document: win.document, localStorage: win.localStorage, FormData: win.FormData, requestAnimationFrame: (f: any) => setTimeout(f, 5) });
     const { setup } = await import("../src/frontend");
     const root = win.document.createElement("div") as any;
     win.document.body.append(root);
@@ -284,28 +295,31 @@ describe("window", () => {
     await flush({ type: "nlw:get", chatId: "c" });
     const art = () => root.querySelector(".p-eyes .nlw-art").outerHTML;
     const auto = art();
-    const set = (sel: string, value: string, checked?: boolean) => { const el = root.querySelector(sel); if (checked === undefined) el.value = value; else el.checked = checked; el.dispatchEvent(new win.Event("input", { bubbles: true })); };
+    const set = (sel: string, value: string) => { const el = root.querySelector(sel); el.value = value; el.dispatchEvent(new win.Event("input", { bubbles: true })); };
     await click('[data-target="look:eyes:sharingan"]');
-    set('[data-look="mix"][value="rinnegan"]', "", true);
-    set('[data-look="mix"][value="sixpaths"]', "", true);
-    set('[data-look="iris"]', "#2a6ae0");
+    set('[data-look="pattern"]', "star");
+    expect(root.querySelector('[data-look="tomoe"]').disabled).toBe(true);
+    expect(root.querySelector('[data-look="tomoe"]').textContent).toBe("Pattern is in use");
+    await click('[data-field="iris"][data-value="#2769d0"]');
+    expect(art()).toContain("#2769d0");
+    set('.nlw-dyes [data-look="iris"]', "#2a6ae0");
+    await Bun.sleep(40);
     expect(art()).toContain("#2a6ae0");
-    await click('[data-act="look.side"][data-side="left"]');
-    set('[data-look="pupil"]', "slit");
     const drawn = art();
     await click('[data-act="cancel"]');
     expect(art()).toBe(auto);
     await click('[data-target="look:eyes:sharingan"]');
-    set("[data-look-preset]", "0");
+    await click('[data-eye="0"]');
+    expect(root.querySelector('[data-look="pattern"]').disabled).toBe(true);
     await click('[data-act="look.side"][data-side="left"]');
-    set('[data-look="pupil"]', "slit");
+    await click('[data-field="pupil"][data-value="slit"]');
     const wanted = art();
     expect(wanted).not.toBe(drawn);
     root.querySelector('form[data-form="look"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
     await pump();
     expect(root.querySelector("form")).toBeNull();
     expect(art()).toBe(wanted);
-    expect(storage.get("looks.json")).toEqual([{ who: "Sora Takahashi", key: "eyes:sharingan", look: { both: { mix: ["rinnegan", "sharingan", "sixpaths"], tomoe: 6 }, left: { pupil: "slit" } } }]);
+    expect(storage.get("looks.json")).toEqual([{ who: "Sora Takahashi", key: "eyes:sharingan", look: { both: { mix: ["rinnegan", "sharingan", "sixpaths"], tomoe: 6 }, left: { mix: ["rinnegan", "sharingan", "sixpaths"], tomoe: 6, pupil: "slit" } } }]);
     await click('[data-target="look:eyes:sharingan"]');
     await click('[data-act="look.reset"]');
     root.querySelector('form[data-form="look"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));

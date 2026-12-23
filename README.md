@@ -11,7 +11,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It r
 | World | Place, arc, scene, gear, and the latest state of every mission, promise, bond, secret, person, contract and operation on the card's ledger lines, which you can search |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings |
 
-**Change look** opens a form with a live picture. Eyes and Sage Mode: blend up to four eyes, start from a ready design, and set the pupil, tomoe, pattern, rings and colours for both eyes, one eye or a third eye on the brow. Tailed beasts: body, tails, hide and eye colour. Cursed seals: mark and colours. A design belongs to the character's name, so it stays when you resume a save in a new chat, and it never changes the story or the rules.
+**Change look** opens a form with a live picture. Eyes and Sage Mode: tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours; choices that would clutter the eye are locked and say why. Tailed beasts: body, tails, hide and eye colour. Cursed seals: mark and colours. A design belongs to the character's name, so it stays when you resume a save in a new chat, and it never changes the story or the rules.
 
 Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar. **Treat**, **Do it** and **Use** write a line in the message box for you to change or send; they never send it themselves.
 

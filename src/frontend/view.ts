@@ -150,7 +150,7 @@ function vitalsForm(h: Header): string {
   return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
 
-export const powerCards = (msg: StateMsg, ui: Ui) => renderPowers(msg.view.state.header!, FIGURE, msg.looks, lookKey(ui.editing) ? ui.look : null);
+export const powerCards = (msg: StateMsg, ui: Ui, editedOnly = false) => renderPowers(msg.view.state.header!, FIGURE, msg.looks, lookKey(ui.editing) ? ui.look : null, editedOnly);
 
 function status(msg: StateMsg, ui: Ui): string {
   const { state, conditions } = msg.view;

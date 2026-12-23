@@ -1,6 +1,6 @@
 import type { ChatGetMessageDTO, SpindleAPI } from "lumiverse-spindle-types";
 import { search } from "./shared/catalog";
-import { buildView, fold, type SourceMessage } from "./shared/engine";
+import { buildView, fold as foldChat, type FoldResult, type SourceMessage } from "./shared/engine";
 import { cleanLook, looksOf, type StoredLook } from "./shared/looks";
 import { lastSave, parseHeader, parseLine } from "./shared/parse";
 import { inject, renderTracker, stripHistory } from "./shared/prompt";
@@ -90,6 +90,19 @@ async function sourceMessages(chatId: string, excludeMessageId?: string): Promis
 async function load(chatId: string, userId?: string, excludeMessageId?: string) {
   const [settings, source, edits] = await Promise.all([loadSettings(userId), sourceMessages(chatId, excludeMessageId), loadList<ManualEdit>(editsPath(chatId), userId)]);
   return { settings, source, edits };
+}
+
+/** The last few results: one reply sets off several refreshes that would each read the whole chat again. */
+let folds: Array<{ source: SourceMessage[]; edits: string; upTo: number | undefined; result: FoldResult }> = [];
+const sameChat = (a: SourceMessage[], b: SourceMessage[]) =>
+  a.length === b.length && a.every((m, i) => { const n = b[i]!; return m.id === n.id && m.index === n.index && m.isUser === n.isUser && m.swipe === n.swipe && m.text === n.text; });
+function fold(source: SourceMessage[], list: ManualEdit[], upTo?: number): FoldResult {
+  const edits = JSON.stringify(list);
+  const known = folds.find((f) => f.upTo === upTo && f.edits === edits && sameChat(f.source, source));
+  if (known) return known.result;
+  const result = foldChat(source, list, upTo);
+  folds = [{ source, edits, upTo, result }, ...folds].slice(0, 3);
+  return result;
 }
 
 spindle.registerInterceptor(

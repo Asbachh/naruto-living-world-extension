@@ -1,4 +1,5 @@
-import { cleanLook, MARKS, MIXABLE, PATTERNS, type PowerLook, PUPILS, SHAPES, TAIL_KINDS } from "../src/shared/looks";
+import { cleanLook, locksOf, MARKS, MIXABLE, PATTERNS, type PowerLook, PUPILS, SHAPES, TAIL_KINDS, tidyEye, tidyMix } from "../src/shared/looks";
+import { EYES, type LookEdit, setEye, setField } from "../src/frontend/lookform";
 import { describe, expect, test } from "bun:test";
 import { conditionsOf, statsOn } from "../src/shared/conditions";
 import { bodyPanel, spotOf } from "../src/frontend/body";
@@ -398,6 +399,34 @@ describe("eyes, beasts and forms", () => {
     for (const html of all) expect(html).not.toMatch(/undefined|NaN|\[object/);
     // Three picks are what this character already has (Mangekyō, shrimp tails, the mark of Heaven), so they draw the same plain card.
     expect(new Set(all).size).toBe(all.length - 2);
+  });
+  test("whatever a player taps, an iris never carries a pattern, tomoe and rings at once", () => {
+    const e: LookEdit = { key: "eyes:own", draft: {}, side: "both", more: true };
+    const l = () => e.draft.both ?? {};
+    const picks: Array<[string, string[]]> = [["pattern", ["", ...PATTERNS]], ["points", ["2", "8"]], ["tomoe", ["", "0", "1", "3", "6", "9"]], ["rings", ["", "0", "2", "4"]], ["pupil", ["", ...PUPILS]]];
+    let seed = 7;
+    const roll = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let i = 0; i < 4000; i++) {
+      if (roll(4) === 0) setEye(e, roll(EYES.length + 1) - 1 < 0 ? null : roll(EYES.length));
+      else { const [field, values] = picks[roll(picks.length)]!; setField(e, field, values[roll(values.length)]!, l().mix ?? ["own"]); }
+      const now = l(), drawn = !!now.pattern && now.pattern !== "none", base: readonly string[] = now.mix ?? ["own"];
+      expect(drawn && (!!now.tomoe || now.rings !== undefined)).toBe(false);
+      expect(drawn && base.includes("rinnegan")).toBe(false);
+      for (const field of Object.keys(locksOf(base, now))) expect(now).not.toHaveProperty(field);
+      expect(tidyEye(base, now)).toEqual(now);
+    }
+    expect(tidyMix(["mangekyo", "rinnegan", "toad", "snake"])).toEqual(["mangekyo", "toad"]);
+    expect(tidyMix(["sharingan", "toad", "rinnegan"])).toEqual(["sharingan", "toad", "rinnegan"]);
+    for (const [, eye] of EYES) expect(tidyEye([], eye)).toEqual(eye);
+  });
+  test("one eye starts from the shared design and can leave it", () => {
+    const e: LookEdit = { key: "eyes:sharingan", draft: { both: { mix: ["rinnegan"], iris: "#112233" } }, side: "left", more: false };
+    setField(e, "pupil", "slit", ["rinnegan"]);
+    expect(e.draft.left).toEqual({ mix: ["rinnegan"], iris: "#112233", pupil: "slit" });
+    setEye(e, null);
+    expect(e.draft.left).toEqual({ bare: true });
+    const art = (draft: PowerLook) => renderPowers(with_("Sharingan 3 tomoe"), "", { "eyes:sharingan": draft }).match(/id="nlw-iris-l"[^]*?<\/defs>/)![0];
+    expect(art(e.draft)).toBe(art({}));
   });
   test("a stored design keeps only safe, known values", () => {
     expect(cleanLook("eyes:x", { both: { iris: "red;}<b>", ink: "#ABCDEF", mix: ["toad", "toad", "nope", 5], tomoe: 99, pupil: "<i>" }, left: {}, evil: { iris: "#000000" } })).toEqual({ both: { ink: "#abcdef", mix: ["toad"] } });
