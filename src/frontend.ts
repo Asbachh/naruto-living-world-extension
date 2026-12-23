@@ -64,7 +64,7 @@ export function setup(ctx: SpindleFrontendContext) {
     } catch { /* private window: position just isn't remembered */ }
   };
   function applyFilter(): void {
-    const q = ui.filter.trim().toLowerCase();
+    const q = shell.querySelector("[data-filter]") ? ui.filter.trim().toLowerCase() : "";
     let shown = 0;
     for (const el of shell.querySelectorAll<HTMLElement>("[data-search-text]")) {
       el.hidden = !!q && !el.dataset.searchText!.includes(q);
@@ -80,7 +80,7 @@ export function setup(ctx: SpindleFrontendContext) {
       return;
     }
     const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0;
-    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last)}`;
+    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last, !!ui.open.checks)}`;
     shell.querySelector(".nlw-scroll")!.scrollTop = top;
     applyFilter();
     sizeMap();
@@ -309,13 +309,18 @@ export function setup(ctx: SpindleFrontendContext) {
         paint();
         shell.querySelector(".nlw-scroll")!.scrollTop = scrolls[ui.tab] ?? 0;
         return shell.querySelector<HTMLElement>(`[role=tab][data-tab="${ui.tab}"]`)?.focus();
+      case "checks":
+        ui.open.checks = !ui.open.checks;
+        persist();
+        paint();
+        return shell.querySelector<HTMLElement>("[data-act=checks]")?.focus();
       case "part.all": ui.part = null; return paint();
       case "size":
         ui.size = b.dataset.size as Size;
         return collapse(false);
       case "shelf": Object.assign(ui, { shelf: b.dataset.shelf, editing: null }); return paint();
       case "edit":
-        ui.editing = b.dataset.target!;
+        ui.editing = b.dataset.target === "vitals" && ui.editing === "vitals" ? null : b.dataset.target!; // the pencil closes its form too
         if (ui.editing === "vitals") ui.tab = "status"; // its button sits in the HUD, on every tab
         paint();
         return shell.querySelector<HTMLElement>(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();

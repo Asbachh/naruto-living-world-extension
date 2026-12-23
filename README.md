@@ -11,7 +11,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It r
 | World | Place, arc, scene, gear, and the latest state of every mission, promise, bond, secret, person, contract and operation on the card's ledger lines, which you can search |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings |
 
-Conditions also show as small seals under the HP bar on every tab. **Treat**, **Do it** and **Use** write a line in the message box for you to change or send; they never send it themselves.
+Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar. **Treat**, **Do it** and **Use** write a line in the message box for you to change or send; they never send it themselves.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.

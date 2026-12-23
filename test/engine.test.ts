@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { conditionsOf, statsOn } from "../src/shared/conditions";
 import { bodyPanel, spotOf } from "../src/frontend/body";
+import { quest } from "../src/frontend/view";
 import { lookup, search } from "../src/shared/catalog";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
@@ -293,6 +294,12 @@ describe("body", () => {
     expect(s.changes).toEqual([{ text: "deep cut on left forearm: Raw → Treated", good: true }, { text: "Cleared: soaked", good: true }]);
     expect(s.since).toEqual({ "deep cut on left forearm": { day: 4, turn: 2 } });
     expect(run(START, reply({ day: 3, tags: cut("Raw") })).changes).toEqual([]);
+  });
+  test("a header mission shows its title and status apart", () => {
+    const html = quest("The Scroll of Seals Trap #7101101 | OPEN");
+    expect(html).toContain("<b>The Scroll of Seals Trap</b>");
+    expect(html).toContain(">Open</span>");
+    expect(quest("Find the cat")).toContain("<b>Find the cat</b>");
   });
   test("wound marks land on the right part, mirrored for the right side", () => {
     for (const [text, region] of [["cut on left hand", "larm"], ["torn left calf", "lleg"]] as const) {

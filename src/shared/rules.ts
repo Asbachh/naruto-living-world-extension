@@ -7,7 +7,7 @@ export const TIER_RANGE: Record<string, [number, number]> = {
 const BIG_TIERS = ["Jōnin", "S-Rank", "Kage", "Vast", "Legend"];
 export const BASE_RANGE: Record<Rank, [number, number]> = { E: [2, 5], D: [5, 10], C: [10, 25], B: [25, 50], A: [50, 100], S: [100, 250] };
 const BASE_GUESS: Record<Rank, number> = { E: 3, D: 7, C: 17, B: 37, A: 75, S: 175 };
-const CAP = 3;
+export const CAP = 3;
 
 export const baseGuess = (rank: Rank) => BASE_GUESS[rank];
 export const isLearned = (s: Stage) => s === "Unstable" || s === "Usable" || s === "Mastered";

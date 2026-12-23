@@ -174,7 +174,8 @@ describe("window", () => {
     chat = plain;
     await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="jutsu"]');
-    expect(root.textContent).toContain("50% efficient");
+    expect(root.textContent).toContain("50% reaches the jutsu");
+    expect(root.querySelector("[data-filter]")).toBeNull(); // three jutsu need no search
     await click('[data-shelf="stored"]');
     expect(root.textContent).toContain("1/3 sessions");
     await click('[data-act="line"]');
@@ -205,6 +206,9 @@ describe("window", () => {
     await click('[data-tab="world"]');
     expect(root.textContent).toContain("Training Ground 3");
     await click('[data-tab="status"]');
+    await click('[data-target="vitals"]');
+    await click('[data-target="vitals"]');
+    expect(root.querySelector("form")).toBeNull();
     await click('[data-target="vitals"]');
     root.querySelector('[name="hp"]').value = "33";
     root.querySelector("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));

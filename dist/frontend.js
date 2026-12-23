@@ -2,7 +2,7 @@
 var STYLES = `
 .nlw{--gold:#c9a24b;--gold-hi:#f0cf72;--ink:#1c140d;--ink-2:#64441d;--red:#9e231c;--jade:#1f7361;--blue:#0f6a96;--paper:#fbf4df;--rule:rgba(110,74,28,.38);
   position:relative;display:flex;flex-direction:column;height:100%;min-height:0;box-sizing:border-box;overflow:hidden;border:2px solid #4f3418;border-radius:8px;
-  background:#120d08;box-shadow:inset 0 0 0 1px var(--gold);color:var(--ink);font:13px/1.45 Georgia,'Palatino Linotype',serif}
+  background:#120d08;box-shadow:inset 0 0 0 1px var(--gold);color:var(--ink);font:13.5px/1.45 Georgia,'Palatino Linotype',serif;font-variant-numeric:lining-nums;color-scheme:light}
 .nlw *{box-sizing:border-box}
 .nlw ul{list-style:none;margin:0;padding:0}
 .nlw button{font-family:inherit}
@@ -34,7 +34,7 @@ var STYLES = `
 .nlw-g--ck i{background:linear-gradient(180deg,#e4feff,#4ae0ff 38%,#148ec9)}
 .nlw-g--pool .nlw-g__t{height:10px;margin-right:28px}
 .nlw-g--pool i{background:linear-gradient(180deg,#fff2b2,#f0c659 40%,#b8761c)}
-.nlw-g__n{font-size:11.5px;font-variant-numeric:tabular-nums;color:#e9d9ae;white-space:nowrap}.nlw-g__n b{font-size:14px;color:#fff8e6}
+.nlw-g__n{font-size:11.5px;font-variant-numeric:lining-nums tabular-nums;color:#e9d9ae;white-space:nowrap}.nlw-g__n b{font-size:14px;color:#fff8e6}
 .nlw-g__n em{font-style:normal;font-weight:700}.nlw-g__n .up{color:#8fe39a}.nlw-g__n .down{color:#ff9a8a}
 .nlw-g.low .nlw-g__n b{color:#ff9a8a}
 .nlw-g.low .nlw-g__t{animation:nlw-low 1.1s ease-in-out infinite alternate}
@@ -59,6 +59,7 @@ var STYLES = `
 .nlw-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px 18px;scrollbar-width:thin;scrollbar-color:#9e7a38 transparent;
   background:linear-gradient(180deg,#efe2bf,#e2cfa0 52%,#eadbb4);box-shadow:inset 0 0 26px rgba(96,65,24,.34)}
 .nlw-foot{flex:none;display:flex;align-items:center;gap:6px;min-height:30px;padding:3px 8px;border-top:2px solid var(--gold);background:linear-gradient(90deg,#1e140c,#0b0806 50%,#1e140c);color:#d6b25e;font-size:11.5px}
+.nlw-checklist{flex:none;max-height:40%;overflow:auto;padding:8px 12px;border-top:2px solid #b8761c;background:var(--paper)}.nlw-checklist b{color:#8a4a08}.nlw-checklist li{padding:3px 0}
 .nlw-foot .nlw-btn{border-color:#6d5226;background:#160f09;color:var(--gold-hi)}
 .nlw-h{display:flex;align-items:center;gap:8px;margin:16px 0 7px;padding-bottom:3px;border-bottom:2px solid var(--red);color:var(--red);font-size:15px;font-weight:700;line-height:1.3}
 .nlw-scroll [role=tabpanel]>.nlw-h:first-child{margin-top:0}
@@ -93,8 +94,8 @@ var STYLES = `
 .nlw-fight__b{display:grid;grid-template-columns:52px minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:12.5px}
 .nlw-fight .nlw-track{border-color:#8a7846;background:#0a0d10}.nlw-fight .hp i{background:linear-gradient(90deg,#c83228,#f0a030)}.nlw-fight .ck i{background:linear-gradient(180deg,#e4feff,#4ae0ff 38%,#148ec9)}
 .nlw-fight .nlw-k{color:var(--gold-hi)}.nlw-fight .nlw-chips{margin:4px 0}
-.nlw-lead{margin:0 0 6px}
-.nlw-rest{width:100%;border-collapse:collapse;background:var(--paper)}.nlw-rest th,.nlw-rest td{padding:4px 10px;border:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
+.nlw-lead{margin:0 0 6px}.nlw-hint{margin:12px 0 8px}
+.nlw-rest{width:100%;border-collapse:collapse;background:var(--paper)}.nlw-rest th,.nlw-rest td{padding:4px 10px;border:1px solid var(--rule);text-align:right;font-variant-numeric:lining-nums tabular-nums}
 .nlw-rest em{color:var(--jade);font-style:normal;font-weight:700}.nlw-rest td:last-child{width:1%}.nlw-rest th{color:var(--red)}.nlw-rest tbody th{color:var(--ink);text-align:left}
 
 /* body */
@@ -107,6 +108,7 @@ var STYLES = `
 .nlw-num{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff6e8;font-size:12px;font-weight:700}
 .nlw .dot.raw circle{fill:#8c1d16}.nlw .dot.treated circle{fill:#94500c}.nlw .dot.healed circle{fill:var(--jade)}.nlw .dot.perm circle{fill:#37312c}
 .nlw-num.raw,.nlw-heal .raw{background:#8c1d16}.nlw-num.treated,.nlw-heal .treated{background:#94500c}.nlw-num.healed,.nlw-heal .healed{background:var(--jade)}.nlw-num.perm{background:#37312c}
+.nlw-body.whole{align-items:center}.nlw-body.whole svg{max-height:210px}.nlw .nlw-body__none{margin:4px 0 0}
 .nlw .nlw-body__t{margin:0 0 6px;color:var(--red);font-size:14px;line-height:1.3}.nlw-body .nlw-good{margin:0}
 .nlw-body .nlw-cond{grid-template-columns:30px minmax(0,1fr);gap:0 8px;min-height:38px;overflow-wrap:anywhere}.nlw-body .nlw-seal{width:30px;height:30px;font-size:16px}
 .nlw-body [data-part]{cursor:pointer}.nlw-body .line,.nlw-body .plate{pointer-events:none}.nlw-body .reach{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke}
@@ -118,7 +120,6 @@ var STYLES = `
 .nlw-wound__h{margin-bottom:4px;line-height:1.35}.nlw-wounds .nlw-small{margin-top:4px}
 .nlw-heal{display:inline-flex;overflow:hidden;border:1px solid #9e7a38;border-radius:3px;font-size:11.5px;font-weight:700}.nlw-heal i{padding:0 8px;font-style:normal;color:#7a6240}.nlw-heal i+i{border-left:1px solid #9e7a38}.nlw-heal .past{background:#e4d3a4}.nlw-heal .at{color:#fff6e8}
 .nlw-new,.nlw-since{display:inline-block;font-size:11.5px;color:var(--ink-2);white-space:nowrap}.nlw-new{padding:0 6px;border-radius:3px;background:var(--red);color:#fff6e8;font-weight:700}
-.nlw .nlw-unhurt{margin:8px 0 0;padding:8px 12px;border:1px solid var(--rule);border-left:4px solid var(--jade);background:var(--paper);color:var(--jade);font-weight:700}
 .nlw-changes{margin-bottom:12px;padding:7px 12px;border:1px solid #9e7a38;border-radius:4px;background:var(--paper)}.nlw-changes b{color:var(--ink-2);font-size:12px}
 .nlw-changes li{padding-left:16px;text-indent:-16px;overflow-wrap:anywhere}.nlw-changes li::before{display:inline-block;width:16px;text-indent:0;font-weight:700}.nlw-changes .bad{color:var(--red)}.nlw-changes .bad::before{content:"▾"}.nlw-changes .good{color:var(--jade)}.nlw-changes .good::before{content:"▴"}
 .nlw-tag{display:inline-block;padding:0 6px;border:1px solid #9e7a38;border-radius:3px;background:#f3e8c8;color:#5b3612;font-size:11.5px;font-weight:700;white-space:nowrap}
@@ -132,27 +133,24 @@ var STYLES = `
 .nlw-id{margin-bottom:4px;overflow-wrap:anywhere}.nlw-id>b{font-size:16px;line-height:1.3}
 .nlw-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;padding:3px 0}
 .nlw-row--act{grid-template-columns:minmax(0,1fr) auto;align-items:center}
-.nlw-k{color:var(--red);font-weight:700;font-size:12.5px;overflow-wrap:anywhere}.nlw-v{min-width:0;overflow-wrap:anywhere}
+.nlw-k{color:var(--red);font-weight:700;font-size:12.5px;overflow-wrap:anywhere}.nlw-v{min-width:0;overflow-wrap:anywhere}.nlw-v::first-letter{text-transform:uppercase}
 .nlw-wheel{display:block;width:100%;max-width:300px;margin:0 auto}
 .nlw-wheel .ring{fill:none;stroke:#9e7a38;stroke-opacity:.45}.nlw-wheel .rim{fill:var(--paper);stroke:#784a18;stroke-width:2}
 .nlw-wheel .spoke{stroke:#9e7a38;stroke-opacity:.45}.nlw-wheel .base{fill:rgba(158,35,28,.14);stroke:#9e231c;stroke-width:1.5;stroke-dasharray:4 3}
 .nlw-wheel .now{fill:rgba(217,83,40,.5);stroke:#9e231c;stroke-width:2;stroke-linejoin:round}
 .nlw-wheel text{font:700 12px Georgia,serif;fill:#1c140d}.nlw-wheel .val{font-size:14px;fill:#5b3612}.nlw-wheel .val.down{fill:#c21f1f}.nlw-wheel .roll{font-size:11.5px;fill:#1f7361}
-.nlw-roll{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}.nlw-roll .nlw-tag{white-space:normal}
-.nlw-style{display:grid;grid-template-columns:minmax(0,1fr) 92px 66px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}
-.nlw-style b{overflow-wrap:anywhere}.nlw-style>span:last-child{text-align:right;color:var(--ink-2);font-weight:700}
+.nlw-roll{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--rule);font-variant-numeric:lining-nums tabular-nums}.nlw-roll .nlw-tag{white-space:normal}
+.nlw-style{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.nlw-style b{margin-right:8px;overflow-wrap:anywhere}.nlw-style small{color:var(--ink-2);font-size:12px}
 .nlw-cells{display:flex;gap:2px}.nlw-cells i{flex:1;min-width:8px;height:10px;transform:skewX(-14deg);border:1px solid #8a6a34;background:#d9c79a}.nlw-cells i.on{background:linear-gradient(180deg,#5fcbb0,#1f7361)}
 
 /* jutsu scrolls */
 .nlw-segs{display:grid;grid-template-columns:1fr 1fr;margin-bottom:9px;border:1px solid #784a18;border-radius:4px;overflow:hidden}
 .nlw-seg{min-height:32px;border:0;background:var(--paper);color:#5b3612;font-size:13.5px;font-weight:700;cursor:pointer}
 .nlw-seg[aria-pressed=true]{background:linear-gradient(180deg,#3d1a10,#220e08);color:var(--gold-hi)}
-.nlw-tools{display:flex;gap:6px;margin-bottom:10px}.nlw-tools input{flex:1;min-width:0}
+.nlw-tools{display:flex;gap:6px;margin-bottom:10px}.nlw-tools .nlw-segs{flex:1;margin:0}.nlw-tools input{flex:1;min-width:0}
 .nlw-segs--3{grid-template-columns:repeat(3,auto);margin:0}.nlw-segs--3 .nlw-seg{padding:0 10px;font-size:12.5px}
 .nlw-cards{display:grid;gap:8px}.nlw-cards+.nlw-note{margin-top:14px}
-.nlw-card{position:relative;padding:9px 16px 10px;border:1px solid #9e7a38;border-width:1px 0;background:var(--paper);box-shadow:0 2px 5px rgba(96,65,24,.25)}
-.nlw-card::before,.nlw-card::after{content:"";position:absolute;top:-3px;bottom:-3px;width:8px;border-radius:4px;background:linear-gradient(90deg,#4d1b12,#b93227 45%,#4d1b12);box-shadow:inset 0 3px 0 #d6b25e,inset 0 -3px 0 #d6b25e}
-.nlw-card::before{left:0}.nlw-card::after{right:0}
 .nlw [hidden]{display:none}
 /* a jutsu scroll: rolled up when closed, paper hanging between two rolls when open */
 .nlw-scroll-j{padding:0 10px;filter:drop-shadow(0 2px 2px rgba(60,38,12,.4))}
@@ -168,17 +166,14 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-scroll-j__paper{position:relative;margin:0 6px;padding-bottom:16px;background:linear-gradient(180deg,#94713a,#f6ebca 30%,#fbf4df 48%,#dcc48c 80%,#94713a) bottom/100% 16px no-repeat,linear-gradient(90deg,#e2cfa0,transparent 9px calc(100% - 9px),#e2cfa0),linear-gradient(180deg,rgba(96,65,24,.45),transparent 10px),var(--paper)}
 .nlw-scroll-j__paper::before,.nlw-scroll-j__paper::after{bottom:2px;height:12px}
 .nlw-scroll-j__paper>*{overflow:hidden;padding:12px 13px}
-.nlw-card__t{flex:1;min-width:0}.nlw-card__t b,.nlw-card__t small{display:block}.nlw-card__t small{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}.nlw-card__h>.nlw-good,.nlw-card__h>.nlw-warn,.nlw-card__h>.nlw-bad{flex:none;font-size:12.5px}
+.nlw-card__t{flex:1;min-width:0}.nlw-card__t b,.nlw-card__t small{display:block}.nlw-card__t small{color:var(--ink-2);font-size:12px;font-variant-numeric:lining-nums tabular-nums}.nlw-card__h>.nlw-good,.nlw-card__h>.nlw-warn,.nlw-card__h>.nlw-bad{flex:none;font-size:12.5px}
 .nlw-sort{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:-2px 0 10px;color:var(--ink-2);font-size:12.5px}.nlw-sort label{display:flex;align-items:center;gap:6px}.nlw .nlw-sort select{width:auto;min-height:28px}
 .nlw-card__h{display:flex;align-items:center;gap:7px;margin-bottom:6px}.nlw-card__h b{min-width:0;overflow-wrap:anywhere;font-size:14.5px;line-height:1.25}
 .nlw-rank{flex:none;width:25px;height:25px;border-radius:50%;background:#5d5650;box-shadow:inset 0 0 0 1.5px rgba(255,246,232,.75);color:#fff8e8;font-size:14px;font-weight:700;line-height:25px;text-align:center}
 .r-S{background:#e6c229;color:#140e08}.r-A{background:#b93f1a}.r-B{background:#7c3f9f}.r-C{background:#1f6fae}.r-D{background:#3d7a22}
-.nlw-cast{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;align-items:center}
-.nlw-orb{display:grid;place-items:center;align-content:center;width:54px;height:54px;border-radius:50%;border:2px solid #cfa955;background:radial-gradient(circle at 50% 42%,#0f5f8a 0,#0c4d72 45%,#4ae0ff 88%,#e4feff);box-shadow:0 0 8px rgba(20,142,201,.55);color:#fff;font-size:18px;font-weight:700;line-height:1;text-shadow:0 1px 2px #001c2b;font-variant-numeric:tabular-nums}
-.nlw-orb.no{background:radial-gradient(circle at 50% 42%,#5d5650 0,#4a443e 55%,#9c9284);box-shadow:none}
+.nlw-sum{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:7px}.nlw-sum span{padding:1px 7px;border:1px solid #9e7a38;border-radius:3px;background:#f3e8c8}.nlw-sum b{color:#0c5478;font-size:15px}
 .nlw-flow{display:flex;height:12px;border:1px solid #8a6a34;border-radius:3px;overflow:hidden;background:repeating-linear-gradient(135deg,#c98a6a 0 4px,#e2b79a 4px 8px)}
 .nlw-flow i{background:linear-gradient(180deg,#8eeeff,#148ec9);border-right:2px solid var(--paper)}
-.nlw-cast__n{display:flex;justify-content:space-between;gap:8px;font-weight:700}.nlw-cast .nlw-dim{font-size:12px;line-height:1.35}
 .nlw-state{margin-top:6px}.nlw-scroll-j .nlw-row{margin-top:2px;font-size:12.5px}
 .nlw-study{display:flex;align-items:center;gap:10px;margin:6px 0}.nlw-study .nlw-cells{flex:1}
 .nlw-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
@@ -212,7 +207,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 
 /* world */
 .nlw-map{display:flex;align-items:center;gap:8px;margin:4px 0 8px;padding:6px 10px;border:1px solid #cfa955;border-radius:4px;background:linear-gradient(90deg,#2d1d11,#160f09);color:#faf1d6}
-.nlw-map b{display:block;font-size:14.5px}.nlw-map small{color:#d6b25e;font-size:12px}
+.nlw-map>div{flex:1;min-width:0}.nlw-map b{display:block;font-size:14.5px}.nlw-map small{color:#d6b25e;font-size:12px}
 .nlw-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}.nlw-chips span{padding:1px 8px;border:1px solid #9e7a38;border-radius:3px;background:var(--paper);font-weight:700}
 .nlw-chips small{font-weight:400}.nlw-chips .few{border-color:#784a18;background:#a3560d;color:#fff6e8}.nlw-chips .out{border-color:#5c100c;background:var(--red);color:#fff6e8}
 .nlw-checks{margin:0 0 10px;padding:5px 10px;border:1px dashed #b8761c;background:var(--paper)}.nlw-checks summary{color:#8a4a08;font-weight:700;cursor:pointer}.nlw-checks li{padding:3px 0}
@@ -224,6 +219,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 /* forms */
 .nlw-form{display:grid;gap:9px;margin:2px 0 10px;padding:10px 12px;border:1.5px solid #9e7a38;border-radius:4px;background:var(--paper)}.nlw-form>b{color:var(--red);font-size:14.5px}
 .nlw-scroll-j .nlw-form{margin:0;border:0;background:none}
+.nlw-vital{display:grid;grid-template-columns:62px minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .nlw-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nlw-fields label{display:grid;gap:2px;min-width:0;color:var(--ink-2);font-size:12px;font-weight:700}.nlw-fields .wide{grid-column:1/-1}
 .nlw input:not([type=checkbox]),.nlw select,.nlw textarea{width:100%;min-height:30px;padding:4px 8px;border:1px solid #8a6a34;border-radius:3px;background:#fffaf0;color:var(--ink);font:13px Georgia,serif}
 .nlw ::placeholder{color:#7a6240;opacity:1}
@@ -730,6 +726,7 @@ function renderMap(i, ui) {
 // src/shared/types.ts
 var STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"];
 var RANKS = ["E", "D", "C", "B", "A", "S"];
+var STYLE_RANKS = ["Untrained", "Novice", "Adept", "Skilled", "Expert", "Master"];
 var STAGES = ["Stored", "Studying", "Unstable", "Usable", "Mastered"];
 
 // src/shared/conditions.ts
@@ -803,7 +800,9 @@ function bodyPanel(h, aside, picked, since) {
   const wounds = list.length ? `<ol class="nlw-wounds">${list.map(({ w, i }) => wound(w, i, since(w.text))).join("")}</ol>` : "";
   if (picked)
     aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
-  return `<div class="nlw-body">${figure(h.wounds, picked)}<div>${aside}</div></div>${picked ? "" : wounds || `<p class="nlw-unhurt">No wounds.</p>`}`;
+  else if (!h.wounds.length)
+    aside += `<p class="nlw-dim nlw-body__none">No wounds.</p>`;
+  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}">${figure(h.wounds, picked)}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
 
 // src/shared/records.ts
@@ -811,6 +810,9 @@ var clean = (s) => s.replace(/\s+/g, " ").trim();
 var splitLedger = (text) => text.split(/[ \t]+·[ \t]+/).map(clean).filter(Boolean);
 var BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"];
 var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
+
+// src/shared/rules.ts
+var CAP = 3;
 
 // src/frontend/view.ts
 var TABS = ["status", "sheet", "jutsu", "map", "world", "saves"];
@@ -912,9 +914,11 @@ function recovery(msg) {
     <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th><th></th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${gain(o.hp, h.hp)}</td><td>${gain(o.chakra, h.chakra)}</td><td>${btn("say", "Do it", { text: o.say })}</td></tr>`).join("")}</tbody></table>`;
 }
 function vitalsForm(h) {
-  const n = (name, label, v) => `<label>${label}<input type="number" name="${name}" min="0" value="${v ?? 0}"></label>`;
-  return form("vitals", "Correct vitals", `<div class="nlw-fields">${n("hp", "HP", h.hp?.now)}${n("hpmax", "HP max", h.hp?.max)}${h.chakra ? n("ck", "Chakra", h.chakra.now) + n("ckmax", "Chakra max", h.chakra.max) : ""}</div>`);
+  const n = (name, label, v) => `<input type="number" name="${name}" min="0" value="${v ?? 0}" aria-label="${label}">`;
+  const line = (label, a, b) => `<div class="nlw-vital"><b>${label}</b>${a}<span>of</span>${b}</div>`;
+  return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
+var whereIs = (h) => h.transit || (h.place.at(-1) ?? "");
 function status(msg, ui) {
   const { state, conditions } = msg.view;
   const fresh = state.headerTurn === state.turn;
@@ -929,7 +933,8 @@ function status(msg, ui) {
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc2(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since)}
-    ${recovery(msg)}`;
+    ${recovery(msg)}
+    ${head("Right now")}${row("Where", whereIs(h))}${row("Goal", h.objective)}${row("With", h.party)}`;
 }
 var STAT_NAME = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Genjutsu", Int: "Intelligence", Str: "Strength", Spd: "Speed", Sta: "Stamina", Seals: "Hand seals" };
 function wheel(h, effective) {
@@ -968,7 +973,11 @@ function sheet(msg, ui) {
   const h = state.header;
   const total = STATS.reduce((n, s) => n + (h.stats[s] ?? 0), 0);
   const statForm = form("stats", "Correct stats", `<div class="nlw-fields">${STATS.map((s) => `<label>${STAT_NAME[s]}<input type="number" name="${s}" min="0.5" max="5" step="0.5" value="${h.stats[s] ?? 0.5}"></label>`).join("")}</div>`);
-  const styles = h.styles.map((s) => `<div class="nlw-style"><b>${esc2(s.name)}</b><span class="nlw-cells" role="img" aria-label="Progress ${s.progress ?? 0} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < (s.progress ?? 0) ? "on" : ""}"></i>`).join("")}</span><span>${s.rank}</span></div>`).join("");
+  const styles = h.styles.map((s) => {
+    const next = STYLE_RANKS[STYLE_RANKS.indexOf(s.rank) + 1];
+    const at = s.progress ?? 0;
+    return `<div class="nlw-style"><div><b>${esc2(s.name)}</b><span class="nlw-tag">${s.rank}</span></div>${next && s.progress !== null ? `<div><span class="nlw-cells" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i class="${i < at ? "on" : ""}"></i>`).join("")}</span><small>${at >= 5 ? `Full: a test can make it ${next}` : `${at} of 5 to ${next}`}</small></div>` : ""}</div>`;
+  }).join("");
   const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
   return `${stats}
     ${state.dice ? dice(msg) : ""}
@@ -998,12 +1007,11 @@ function jutsuCard(j, ui) {
   const c = j.cost;
   const eff = c.efficiency ?? 0;
   const blocked = j.learned && c.blocks.length > 0;
-  const cost = c.standing === null ? `<span class="nlw-dim">No cost known</span>` : `<div class="nlw-cast"><span class="nlw-orb${blocked ? " no" : ""}" role="img" aria-label="Costs ${c.now ?? c.standing} chakra">${c.now ?? c.standing}</span><div>
-      <div class="nlw-cast__n"><span>${eff}% efficient</span>${c.now !== c.standing ? `<span class="nlw-dim">usually ${c.standing}</span>` : ""}</div>
-      <div class="nlw-flow" title="Blue reaches the jutsu, the rest is wasted"><i style="width:${eff}%"></i></div>
-      <div class="nlw-dim">${j.baseFrom === "rank" ? "About " : ""}${j.base} needed${c.factors.length ? `. ${c.factors.map((f) => `${f.label} ×${f.x}`).join(", ")}` : ", none wasted"}${c.perClone ? `. +${c.perClone} for each extra clone` : ""}</div></div></div>`;
+  const cost = c.standing === null ? `<span class="nlw-dim">No cost known</span>` : `<div class="nlw-sum"><span>${j.baseFrom === "rank" ? "about " : ""}${j.base} base</span>${c.factors.map((f) => `<span>×${f.x} ${esc2(f.label)}</span>`).join("")}${c.factors.filter((f) => f.x > 1).reduce((n, f) => n * f.x, 1) > CAP ? `<span>waste stops at ×${CAP}</span>` : ""}<b>= ${c.now ?? c.standing} chakra</b></div>
+      <div class="nlw-flow" aria-hidden="true"><i style="width:${eff}%"></i></div>
+      <div class="nlw-dim nlw-small">${eff >= 100 ? "No chakra is wasted." : `${eff}% reaches the jutsu; the rest is wasted.`}${c.now !== c.standing ? ` Usually costs ${c.standing}.` : ""}${c.perClone ? ` +${c.perClone} for each extra clone.` : ""}</div>`;
   const study = j.study ? `<div class="nlw-study"><span class="nlw-cells">${Array.from({ length: Math.min(12, j.study.need) }, (_, i) => `<i class="${i < j.study.done ? "on" : ""}"></i>`).join("")}</span><span>${j.study.done}/${j.study.need} sessions</span></div>` : "";
-  const state = !j.learned ? "" : c.blocks.length ? `<div class="nlw-state nlw-bad">Can't cast: ${esc2(c.blocks.join("; "))}</div>` : `<div class="nlw-state ${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts === null ? "Ready" : `${c.casts} cast${c.casts === 1 ? "" : "s"} left`}${c.risks.length ? `; ${esc2(c.risks.join("; "))}` : ""}</div>`;
+  const state = !j.learned ? "" : c.blocks.length ? `<div class="nlw-state nlw-bad">Can't cast: ${esc2(c.blocks.join("; "))}</div>` : c.risks.length ? `<div class="nlw-state nlw-warn">Risk: ${esc2(c.risks.join("; "))}</div>` : "";
   const brief = !j.learned ? j.study ? `${j.study.done}/${j.study.need} sessions` : j.stage === "Stored" ? "Not studied yet" : "" : c.standing === null ? "No cost known" : `${c.now ?? c.standing} chakra`;
   const verdict = !j.learned ? "" : blocked ? `<span class="nlw-bad">Can't cast</span>` : c.casts === null ? `<span class="nlw-good">Ready</span>` : `<span class="${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts} cast${c.casts === 1 ? "" : "s"}</span>`;
   const id = `jutsu:${j.key}`;
@@ -1022,14 +1030,22 @@ function jutsu(msg, ui) {
     Cost: (a, b) => (a.cost.now ?? a.cost.standing ?? Infinity) - (b.cost.now ?? b.cost.standing ?? Infinity) || 0,
     "Casts left": (a, b) => (b.cost.blocks.length ? -1 : b.cost.casts ?? 0) - (a.cost.blocks.length ? -1 : a.cost.casts ?? 0)
   };
-  const list = mine.filter((j) => !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[ui.sort]);
-  const tools = mine.length > 1 && ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : "";
+  const many = mine.length > 5;
+  const list = mine.filter((j) => !many || !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[many ? ui.sort : "Rank"]);
+  const tools = !many ? "" : `<div class="nlw-tools"><input type="search" data-filter aria-label="Find a jutsu" placeholder="Find a jutsu" value="${esc2(ui.filter)}"></div>${ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : ""}`;
   const seg = (id, label) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${all.filter((j) => j.learned === (id === "learned")).length}</button>`;
-  return `<div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>
-    ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : `<div class="nlw-tools"><input data-filter aria-label="Filter jutsu" placeholder="Filter" value="${esc2(ui.filter)}">${btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>`}${tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
+  return `<div class="nlw-tools"><div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>${ui.editing === "jutsu:new" ? "" : btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>
+    ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
     ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
 }
 var kit = (gear) => gear.split(/,(?!\d)\s*/).filter((g) => !/×\s*\d+|^Ry[oō]\b/i.test(g)).join(", ");
+function quest(q) {
+  const m = q.match(/^(.*?)[\s|]*(#\d+)[\s|]*(.*)$/);
+  if (!m)
+    return `<li class="nlw-rec"><b>${esc2(q)}</b></li>`;
+  const state = m[3].toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  return `<li class="nlw-rec"><b>${esc2(m[1])}</b>${state ? `<span class="nlw-tag">${esc2(state)}</span>` : ""}<div class="nlw-small nlw-dim">${m[2]}</div></li>`;
+}
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 function records(msg, ui) {
   const s = msg.view.state;
@@ -1041,7 +1057,7 @@ function records(msg, ui) {
   const groups = RECORD_HEAD.map(([kind, title]) => {
     const open = newest.filter((r) => r.kind === kind && r.open);
     const fresh = kind === "mission" ? s.header.quests.filter((q) => !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
-    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map((q) => `<li class="nlw-rec"><b>${esc2(q)}</b></li>`).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
+    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map(quest).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
   }).join("");
   const done = newest.filter((r) => !r.open);
   return groups + (done.length ? `<details class="nlw-checks nlw-done"><summary>${done.length} closed</summary><ul>${done.map(line).join("")}</ul></details>` : "");
@@ -1054,15 +1070,17 @@ function world(msg, ui) {
   return `<div class="nlw-id"><b>${esc2(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc2(here)}</b><small>${esc2(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
     ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${records(msg, ui)}
-    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : t.count <= 2 ? "few" : ""}">${esc2(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
+    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc2(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
-    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc2(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc2(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc2(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc2(x)}</li>`).join("")}</ul></div>`).join("")}` : empty("Lasting changes show here once the card writes a [LEDGER] line."), log.length ? String(log.length) : "")}`;
+    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc2(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc2(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc2(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc2(x)}</li>`).join("")}</ul></div>`).join("")}` : "", String(log.length))}`;
 }
-function saveCard(s, chatId, confirming) {
+function saveCard(s, chatId, ui, newest) {
   const when = new Date(s.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-  return `<li class="nlw-card"><div class="nlw-card__h"><b>${esc2(s.label || s.place || "World State")}</b>${s.auto ? `<span class="nlw-tag">Auto</span>` : ""}${s.chatId === chatId ? "" : `<span class="nlw-tag">Other chat</span>`}</div>
-    <div class="nlw-dim">${esc2([s.name, s.day === null ? "" : `Day ${s.day}`, s.place, when].filter(Boolean).join(" · "))}</div>
-    <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id }, "nlw-btn--main")}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", confirming ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></li>`;
+  const id = `save:${s.id}`;
+  const sure = ui.confirming === s.id;
+  return `<li class="nlw-scroll-j"><details data-fold="${esc2(id)}"${ui.open[id] ?? newest ? " open" : ""}><summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank" aria-hidden="true">録</span><span class="nlw-card__t"><b>${esc2(s.label || s.place || "World State")}</b><small>${esc2([s.day === null ? "" : `Day ${s.day}`, when].filter(Boolean).join(" · "))}</small></span>${s.auto ? `<span class="nlw-tag">Auto</span>` : ""}${s.chatId === chatId ? "" : `<span class="nlw-tag">Other chat</span>`}</summary>
+    <div class="nlw-scroll-j__paper"><div><div>${esc2([s.name, s.place].filter(Boolean).join(" · "))}</div>
+    <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id })}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", sure ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></div></div></details></li>`;
 }
 function settings(s, ui) {
   const check = (k, label) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] ? " checked" : ""}></label>`;
@@ -1071,8 +1089,8 @@ function settings(s, ui) {
 function saves(msg, ui) {
   const edits = [...msg.edits].reverse().slice(0, 10);
   return `<form class="nlw-tools" data-form="save"><input name="label" aria-label="Save name" placeholder="Name this save" maxlength="80" autocomplete="off"><button type="submit" class="nlw-btn nlw-btn--main">Save</button></form>
-    ${msg.saves.length ? `<ul class="nlw-cards">${msg.saves.map((s) => saveCard(s, msg.chatId, ui.confirming === s.id)).join("")}</ul>` : empty("No saves yet.")}
-    <p class="nlw-note">Resume puts the save in the message box. Open a new chat with the Naruto card first, then send it.</p>
+    ${msg.saves.length ? `<ul class="nlw-cards">${msg.saves.map((s, i) => saveCard(s, msg.chatId, ui, i === 0)).join("")}</ul>` : empty("No saves yet.")}
+    <p class="nlw-dim nlw-small nlw-hint">To continue from a save, open a new chat with the Naruto card, press Resume, then send the message.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
     ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc2(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
     ${settings(msg.settings, ui)}`;
@@ -1084,19 +1102,23 @@ function form(kind, title, inner, extra = "", data = {}) {
 function render(msg, ui) {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
-  const checks = msg.view.checks.length && ui.tab !== "saves" ? `<details class="nlw-checks" data-fold="checks"${ui.open.checks ? " open" : ""}><summary>${msg.view.checks.length} thing${msg.view.checks.length === 1 ? "" : "s"} to check</summary><ul>${msg.view.checks.map((c) => `<li>${esc2(c)}</li>`).join("")}</ul></details>` : "";
   const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
-  return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc2(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}${checks}<div role="tabpanel">${inner}</div>`;
+  return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc2(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 var TAB_MARK = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
 var urgentCount = (msg) => msg.view.conditions.filter((c) => c.grave).length + Number(!!msg.view.state.header?.wounds.some((w) => w.tag === "Raw"));
 var renderTabs = (tab, urgent = 0) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
-function renderFoot(msg) {
+function renderFoot(msg, checksOpen = false) {
   if (!msg?.totalTurns)
     return "";
   const past = msg.turn < msg.totalTurns;
+  const checks = msg.view.checks;
+  if (msg.totalTurns < 2 && !checks.length)
+    return "";
   const step = (act, label, mark, off) => `<button type="button" class="nlw-btn nlw-btn--sq" data-act="${act}" aria-label="${label}"${off ? " disabled" : ""}>${mark}</button>`;
-  return `<div class="nlw-foot">${step("prev", "Earlier reply", "‹", msg.turn <= 1)}<span>Reply ${msg.turn} of ${msg.totalTurns}</span>${step("next", "Later reply", "›", !past)}<span class="nlw-gap"></span>${past ? btn("latest", "Latest") : ""}</div>`;
+  const steps = msg.totalTurns < 2 ? "" : `${step("prev", "Earlier reply", "‹", msg.turn <= 1)}<span>Reply ${msg.turn} of ${msg.totalTurns}</span>${step("next", "Later reply", "›", !past)}${past ? btn("latest", "Latest") : ""}`;
+  const toggle = checks.length ? `<button type="button" class="nlw-btn nlw-btn--check" data-act="checks" aria-expanded="${checksOpen}">${checks.length} to check</button>` : "";
+  return `${checks.length && checksOpen ? `<div class="nlw-checklist"><b>Worth checking</b><ul>${checks.map((c) => `<li>${esc2(c)}</li>`).join("")}</ul></div>` : ""}<div class="nlw-foot">${steps}<span class="nlw-gap"></span>${toggle}</div>`;
 }
 
 // src/frontend.ts
@@ -1153,7 +1175,7 @@ function setup(ctx) {
     } catch {}
   };
   function applyFilter() {
-    const q = ui.filter.trim().toLowerCase();
+    const q = shell.querySelector("[data-filter]") ? ui.filter.trim().toLowerCase() : "";
     let shown = 0;
     for (const el of shell.querySelectorAll("[data-search-text]")) {
       el.hidden = !!q && !el.dataset.searchText.includes(q);
@@ -1170,7 +1192,7 @@ function setup(ctx) {
       return;
     }
     const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0;
-    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last)}`;
+    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last, !!ui.open.checks)}`;
     shell.querySelector(".nlw-scroll").scrollTop = top;
     applyFilter();
     sizeMap();
@@ -1415,6 +1437,11 @@ function setup(ctx) {
         paint();
         shell.querySelector(".nlw-scroll").scrollTop = scrolls[ui.tab] ?? 0;
         return shell.querySelector(`[role=tab][data-tab="${ui.tab}"]`)?.focus();
+      case "checks":
+        ui.open.checks = !ui.open.checks;
+        persist();
+        paint();
+        return shell.querySelector("[data-act=checks]")?.focus();
       case "part.all":
         ui.part = null;
         return paint();
@@ -1425,7 +1452,7 @@ function setup(ctx) {
         Object.assign(ui, { shelf: b.dataset.shelf, editing: null });
         return paint();
       case "edit":
-        ui.editing = b.dataset.target;
+        ui.editing = b.dataset.target === "vitals" && ui.editing === "vitals" ? null : b.dataset.target;
         if (ui.editing === "vitals")
           ui.tab = "status";
         paint();

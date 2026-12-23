@@ -66,5 +66,6 @@ export function bodyPanel(h: Header, aside: string, picked: Region | null, since
   const list = h.wounds.map((w, i) => ({ w, i })).filter(({ w }) => !picked || w.regions.includes(picked));
   const wounds = list.length ? `<ol class="nlw-wounds">${list.map(({ w, i }) => wound(w, i, since(w.text))).join("")}</ol>` : "";
   if (picked) aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
-  return `<div class="nlw-body">${figure(h.wounds, picked)}<div>${aside}</div></div>${picked ? "" : wounds || `<p class="nlw-unhurt">No wounds.</p>`}`;
+  else if (!h.wounds.length) aside += `<p class="nlw-dim nlw-body__none">No wounds.</p>`;
+  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}">${figure(h.wounds, picked)}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
