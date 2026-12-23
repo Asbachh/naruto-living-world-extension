@@ -181,6 +181,8 @@ describe("window", () => {
     await click('[data-act="line"]');
     expect(root.textContent).toContain("2/3 sessions");
     await click('[data-tab="map"]');
+    expect(root.querySelector(".p.here").getAttribute("data-place")).toBe("Konohagakure"); // always the world first
+    await click(".nlw-atlas__near");
     expect(root.querySelector(".p.here").getAttribute("data-place")).toBe("Training Ground 3");
     const find = root.querySelector('[data-places]');
     find.value = 'waves';
@@ -189,17 +191,24 @@ describe("window", () => {
     expect(root.querySelector('.nlw-atlas__about').textContent).toContain('small, humble island nation');
     expect(root.querySelector('.nlw-atlas__found').textContent).toBe('');
     await click('[data-act="map.go"][data-name="Great Naruto Bridge"]');
-    expect(root.querySelector('.p.pick').getAttribute('data-place')).toBe('Great Naruto Bridge');
-    await click('[data-layer="world"]');
+    expect(root.querySelector('.nlw-atlas__crumb').textContent).toContain('Great Naruto Bridge');
+    expect(root.querySelector('.nlw-atlas__view')).not.toBeNull();
+    await click('[data-act="map.back"]');
+    expect(root.querySelector('.nlw-atlas__view')).toBeNull();
     await click('[data-place="Sunagakure"]');
+    expect(root.querySelector('.nlw-atlas__svg').getAttribute('data-shows')).toBe('suna');
     expect(root.querySelector(".nlw-atlas__about").textContent).toContain("about 3 days at shinobi pace");
     await click('[data-act="map.in"]');
-    await click('[data-layer="konoha"]');
+    await click('[data-place="Suna Hospital"]');
+    expect(root.querySelector('.p.pick').getAttribute('data-place')).toBe('Suna Hospital');
+    await click('[data-act="map.back"]');
+    expect(root.querySelector('.nlw-atlas__svg').getAttribute('data-shows')).toBe('world');
+    await click('[data-place="Konohagakure"]');
     expect(root.querySelector('[data-place="Ichiraku Ramen"]')).not.toBeNull();
     const home = chat;
     setChat(START, reply().replace(/^◆.*$/m, "◆ Land of Waves"));
     await flush({ type: "nlw:get", chatId: "c" });
-    expect(root.querySelector('[data-layer="world"]').getAttribute("aria-pressed")).toBe("true");
+    expect(root.querySelector(".nlw-atlas__svg").getAttribute("data-shows")).toBe("world");
     expect(root.querySelector(".p.here").getAttribute("data-place")).toBe("Land of Waves");
     chat = home;
     await flush({ type: "nlw:get", chatId: "c" });

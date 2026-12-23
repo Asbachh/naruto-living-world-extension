@@ -193,7 +193,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-atlas .p{cursor:pointer;outline:none}.nlw-atlas .hit{fill:transparent}.nlw-atlas .dot{fill:var(--paper);stroke:var(--ink);stroke-width:1.8}
 .nlw-atlas text{font:700 11.5px Georgia,serif;fill:var(--ink);stroke:#fbf2d8;stroke-width:3.6px;paint-order:stroke;stroke-linejoin:round}
 .nlw-atlas .area{font-size:11px;font-style:italic;fill:#7a4a1a}.nlw-atlas .l-world .k-great .area{font-size:13px;font-style:normal;fill:var(--red)}
-.nlw-atlas .been .dot{fill:var(--red)}.nlw-atlas .been text{fill:var(--red)}
+.nlw-atlas .opens .dot{fill:#ffc83d}.nlw-atlas .been .dot{fill:var(--red)}.nlw-atlas .been text{fill:var(--red)}
 .nlw-atlas .pick text,.nlw-atlas .p:hover text{fill:#d95328}.nlw-atlas .pick .dot,.nlw-atlas .p:hover .dot{stroke:#d95328}
 .nlw-atlas .p:focus-visible .hit{stroke:#d95328;stroke-width:2}
 .nlw-atlas .mute text{display:none}.nlw-atlas .mute:hover text,.nlw-atlas .mute:focus-visible text{display:inline}
@@ -201,10 +201,13 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-atlas .l-world[data-zoom=mid] .k-site:not(.here,.pick,.been){display:none}
 .nlw-atlas .me{pointer-events:none}.nlw-atlas .me path{fill:var(--red);stroke:#fff6e8;stroke-width:1.5}.nlw-atlas .me circle{fill:var(--gold-hi)}
 .nlw-atlas__tools{position:absolute;bottom:6px;right:6px;display:grid;gap:4px}.nlw-atlas__tools .nlw-btn{width:32px;height:32px;padding:0;font-size:17px;line-height:1}
-.nlw-atlas__bar{position:relative;display:grid;gap:6px;margin-bottom:9px}.nlw-atlas__bar .nlw-segs{margin:0;grid-template-columns:repeat(6,1fr)}.nlw-atlas__bar .nlw-seg{padding:0 2px;font-size:13px}.nlw-atlas__bar input{flex:1;min-width:0;width:auto}
+.nlw-atlas__bar{position:relative;display:grid;gap:6px;margin-bottom:9px}.nlw-atlas__bar input{flex:1;min-width:0;width:auto}
 .nlw-atlas__found{position:absolute;z-index:2;top:100%;right:0;left:0;margin-top:3px;border:1px solid #784a18;border-radius:4px;background:var(--paper);box-shadow:0 4px 12px rgba(30,16,6,.45)}.nlw-atlas__found:empty{display:none}
 .nlw-atlas__found button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:5px 10px;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);font:13px Georgia,serif;text-align:left;cursor:pointer}.nlw-atlas__found button:hover{background:#f3e3b8}.nlw-atlas__found button span{color:var(--ink-2)}.nlw-atlas__found p{margin:0;padding:8px 10px}
-.nlw-atlas__view{display:block;width:calc(100% + 20px);height:auto;margin:-6px -10px 6px;aspect-ratio:9/4;border-bottom:1px solid #9e7a38}.nlw-atlas__about p{margin:5px 0;line-height:1.45}.nlw-atlas__about .nlw-btn{justify-self:start;margin-top:6px}
+.nlw-atlas__crumb{display:flex;align-items:center;gap:10px;margin-bottom:7px}.nlw-atlas__crumb b{min-width:0;font-size:16px}.nlw-atlas__near{width:100%;margin-bottom:8px}.nlw-atlas__view{display:block;width:100%;height:auto;aspect-ratio:9/4}
+@media (prefers-reduced-motion:no-preference){.nlw-atlas.in{animation:nlw-enter .22s ease-out}.nlw-atlas.out>svg{animation:nlw-leave .22s ease-out}}
+@keyframes nlw-enter{from{opacity:.2;transform:scale(.9)}}@keyframes nlw-leave{from{opacity:.2;transform:scale(1.12)}}
+.nlw-atlas__about p{margin:5px 0;line-height:1.45}.nlw-atlas__about .nlw-btn{justify-self:start;margin-top:6px}
 .nlw-links{display:flex;flex-wrap:wrap;gap:3px 12px}.nlw-link{padding:2px 0;border:0;background:none;color:#8a3a12;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.nlw-link:hover{color:#d95328}
 .nlw-atlas__about{display:grid;gap:1px;margin-bottom:8px;padding:6px 10px;border:1px solid #9e7a38;border-left:4px solid var(--red);background:var(--paper)}.nlw-atlas__about b{font-size:14.5px}
 
@@ -608,8 +611,7 @@ var esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 var OURS = { w: 1400, h: 1300 };
 var SIZE = { world: { w: 2100, h: 1757 }, konoha: { w: 1409, h: 1336 }, suna: OURS, kiri: OURS, iwa: OURS, kumo: OURS };
 var SHOWN = Object.fromEntries(Object.keys(SIZE).map((l) => [l, l === "world" ? { x: 38, y: 38, w: 2024, h: 1680 } : { x: 0, y: 0, ...SIZE[l] }]));
-var NAME = { world: "World", ...VILLAGE };
-var TAB = { world: "World", konoha: "Leaf", suna: "Sand", kiri: "Mist", iwa: "Stone", kumo: "Cloud" };
+var NAME = { world: "World map", ...VILLAGE };
 var ART = { world: world_default, konoha: konoha_default, suna: suna_default, kiri: kiri_default, iwa: iwa_default, kumo: kumo_default };
 var VIEW = { Amegakure: ame_default, "Valley of the End": valley_default, "Great Naruto Bridge": bridge_default, "Forest of Death": death_default, "Land of Iron": iron_default, "Tanzaku Quarters": tanzaku_default, "Land of Waves": waves_default };
 var pictures = new Map;
@@ -631,7 +633,8 @@ function freePictures() {
 }
 var SEAS = [["Hokubu Ocean", 1590, 240], ["Kaijuu Ocean", 1650, 860], ["Kanashii Ocean", 1060, 1190], ["Nanmen Ocean", 390, 1550], ["Kaizoku Sea", 1290, 610]];
 var here = (i, layer) => locate(layer, i.header.place);
-var layerOf = (i, ui) => ui.layer ?? VILLAGES.find((v) => here(i, v)) ?? "world";
+var AT_HOME = { layer: "world", view: null, pick: null };
+var villageAt = (layer, name) => layer === "world" ? VILLAGES.find((v) => VILLAGE[v] === name) : undefined;
 function road(i) {
   const [a, b] = i.header.transit.split("→").map((x) => findPlace("world", x));
   return a && b && a !== b ? [a, b] : null;
@@ -645,7 +648,7 @@ function clampView(layer, v) {
   return { w, x: Math.max(s.x + w / 2, Math.min(s.x + s.w - w / 2, v.x)), y: Math.max(s.y + h / 2, Math.min(s.y + s.h - h / 2, v.y)) };
 }
 function viewOf(i, ui) {
-  const layer = layerOf(i, ui);
+  const { layer } = ui;
   if (ui.view)
     return ui.view;
   const at = here(i, layer)?.place;
@@ -696,7 +699,7 @@ function declutter(svg, unit, edge, whole) {
     if (last && marks.some((m) => m.g === g) && !g.classList.contains("mute"))
       continue;
     const area = isArea(g);
-    const wide = (g.dataset.place ?? g.dataset.name ?? "").length * (rank === SEA ? 10.5 : area && g.matches(".k-great") ? 7.6 : 6.7);
+    const wide = ((g.dataset.place ?? g.dataset.name ?? "").length + (g.matches(".opens") ? 2 : 0)) * (rank === SEA ? 10.5 : area && g.matches(".k-great") ? 7.6 : 6.7);
     const slide = Math.max(0, edge.left + 4 - (x - wide / 2)) - Math.max(0, x + wide / 2 - (edge.right - 4));
     const under = (dy) => ({ box: [x + slide - wide / 2, y + dy - 7, x + slide + wide / 2, y + dy + 7], x: slide, y: 4 + dy, anchor: "middle" });
     const right = { box: [x + 6, y - 7, x + 8 + wide, y + 7], x: 8, y: 4, anchor: "start" };
@@ -732,11 +735,13 @@ function trail(i, layer) {
 }
 function mark(p, layer, cls) {
   const area = layer === "world" ? p.kind === "great" || p.kind === "land" : p.kind === "land";
-  const inner = area ? `<circle class="hit" r="13"/><text class="area" text-anchor="middle" y="4">${esc(p.name)}</text>` : `<circle class="hit" r="11"/><circle class="dot" r="${p.kind === "site" ? 3 : 4.5}"/><text x="8" y="4">${esc(p.name)}</text>`;
-  return `<g class="p k-${p.kind} ${cls}" data-place="${esc(p.name)}" data-n="${PLACES[layer].indexOf(p)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
+  const opens = villageAt(layer, p.name) || VIEW[p.name];
+  const label = esc(p.name) + (opens ? " ›" : "");
+  const inner = area ? `<circle class="hit" r="13"/><text class="area" text-anchor="middle" y="4">${label}</text>` : `<circle class="hit" r="11"/><circle class="dot" r="${p.kind === "site" ? 3 : 4.5}"/><text x="8" y="4">${label}</text>`;
+  return `<g class="p k-${p.kind}${opens ? " opens" : ""} ${cls}" data-place="${esc(p.name)}" data-n="${PLACES[layer].indexOf(p)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="${opens ? "Open " : ""}${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
 }
 function svg(i, ui) {
-  const layer = layerOf(i, ui);
+  const { layer } = ui;
   const at = here(i, layer)?.place ?? null;
   const steps = trail(i, layer);
   const been = new Set(i.journey.flatMap((s) => within(layer, s.path)));
@@ -768,17 +773,22 @@ function about(i, layer, name) {
   const links = (label, html) => html ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v nlw-links">${html}</span></div>` : "";
   const parent = Object.keys(INFO).filter((n) => INFO[n].inside?.includes(p.name));
   const near = layer !== "world" ? PLACES[layer].filter((x) => x !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3).map((x) => x.name) : [];
-  const map = layer === "world" ? VILLAGES.find((v) => VILLAGE[v] === p.name) : undefined;
-  const view = map ? `<svg class="nlw-atlas__view" viewBox="0 ${SIZE[map].h * 0.27} ${SIZE[map].w} ${SIZE[map].w * 4 / 9}" aria-hidden="true"><image href="${picture(ART[map])}" width="${SIZE[map].w}" height="${SIZE[map].h}" preserveAspectRatio="none"/></svg>` : VIEW[p.name] ? `<img class="nlw-atlas__view" src="${picture(VIEW[p.name])}" width="900" height="400" alt="">` : "";
-  return `<div class="nlw-atlas__about" role="status">${view}<b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
+  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
     <p>${esc(info?.text ?? "The World book doesn't describe this place.")}</p>
     ${row("Run by", info?.run)}${row("Prices", info?.prices)}${row("Rules", info?.rules)}${row("Dangers", info?.danger)}
-    ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}
-    ${map ? `<button type="button" class="nlw-btn" data-act="map.layer" data-layer="${map}">Open the village map</button>` : ""}</div>`;
+    ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}</div>`;
 }
-function goTo(layer, name) {
+function goTo(layer, name, from) {
   const p = PLACES[layer].find((x) => x.name === name);
-  return { layer, view: p ? clampView(layer, { x: p.x, y: p.y, w: layer === "world" ? 760 : 800 }) : null, pick: p ? name : null };
+  const view = p ? clampView(layer, { x: p.x, y: p.y, w: layer === "world" ? 760 : 800 }) : null;
+  const village = villageAt(layer, name);
+  return village ? { layer: village, view: null, pick: null, back: from ?? view } : { layer, view, pick: p ? name : null };
+}
+function goBack(ui) {
+  if (ui.layer === "world" || ui.pick && VIEW[ui.pick])
+    return { ui: { ...ui, pick: null }, left: ui.pick ?? "" };
+  const left = NAME[ui.layer];
+  return { ui: { ...AT_HOME, view: ui.back ?? goTo("world", left).back }, left };
 }
 function searchResults(query) {
   if (!query.trim())
@@ -787,19 +797,22 @@ function searchResults(query) {
   return found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(place.name)}</b><span>${layer === "world" ? "" : `in ${NAME[layer]}`}</span></button>`).join("") || `<p>No place by that name is on the maps.</p>`;
 }
 function renderMap(i, ui) {
-  const layer = layerOf(i, ui);
+  const { layer } = ui;
   const h = i.header;
   const found = here(i, layer);
   const step = (act, label, text) => `<button type="button" class="nlw-btn" data-act="${act}" aria-label="${label}" title="${label}">${text}</button>`;
-  const seg = (l) => `<button type="button" class="nlw-seg" data-act="map.layer" data-layer="${l}" aria-pressed="${layer === l}" aria-label="${NAME[l]}" title="${NAME[l]}">${TAB[l]}</button>`;
+  const scene = ui.pick ? VIEW[ui.pick] : undefined;
+  const inside = scene || layer !== "world";
+  const bar = inside ? `<div class="nlw-atlas__crumb"><button type="button" class="nlw-btn" data-act="map.back">‹ ${scene ? NAME[layer] : NAME.world}</button><b>${esc(scene ? ui.pick : NAME[layer])}</b></div>` : "";
+  const near = layer === "world" && !scene ? VILLAGES.find((v) => here(i, v)) : undefined;
   const finest = h.place.at(-1) ?? "";
   const note = h.transit ? layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "" : !found ? layer !== "world" ? here(i, "world")?.place.name === VILLAGE[layer] ? `${finest} isn't marked on this map.` : `You're not in ${VILLAGE[layer]}.` : finest ? `${finest} isn't marked on this map.` : "" : found.exact ? "" : `${finest} isn't marked, so the pin shows ${found.place.name}.`;
   const stops = [...i.journey].reverse().slice(0, 30);
-  return `<div class="nlw-atlas__bar"><div class="nlw-segs">${Object.keys(SIZE).map(seg).join("")}</div>
-      <input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
+  return `${bar}<div class="nlw-atlas__bar"${scene ? " hidden" : ""}><input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
       <div class="nlw-atlas__found">${searchResults(ui.query ?? "")}</div></div>
-    <div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>
-    ${ui.pick ? about(i, layer, ui.pick) : ""}${note ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
+    ${scene ? `<div class="nlw-atlas"><img class="nlw-atlas__view" src="${picture(scene)}" width="900" height="400" alt="A view of ${esc(ui.pick)}"></div>` : `<div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>`}
+    ${near ? `<button type="button" class="nlw-btn nlw-atlas__near" data-act="map.go" data-layer="world" data-name="${NAME[near]}">See where you are in ${NAME[near]}</button>` : ""}
+    ${ui.pick ? about(i, layer, ui.pick) : layer === "world" ? `<p class="nlw-lead nlw-dim">Tap a place marked › to see it up close.</p>` : about(i, "world", NAME[layer])}${note && !scene && !near ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
     <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;
 }
 
@@ -1238,7 +1251,7 @@ function setup(ctx) {
   const shell = document.createElement("div");
   shell.className = "nlw";
   root.replaceChildren(style, shell);
-  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
+  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId = null;
   let viewTurn;
   let last = null;
@@ -1291,18 +1304,32 @@ function setup(ctx) {
       return;
     const v = viewOf(info, ui.map);
     const ratio = svg.clientHeight / (svg.clientWidth || 1);
-    const w = clampView(layerOf(info, ui.map), { ...v, w: v.w / zoom }).w;
-    ui.map.view = clampView(layerOf(info, ui.map), { x: v.x + dx + at.x * (v.w - w), y: v.y + dy + at.y * ratio * (v.w - w), w });
+    const w = clampView(ui.map.layer, { ...v, w: v.w / zoom }).w;
+    ui.map.view = clampView(ui.map.layer, { x: v.x + dx + at.x * (v.w - w), y: v.y + dy + at.y * ratio * (v.w - w), w });
     sizeMap();
   }
   function pickPlace(name) {
     const info = mapInfo();
     if (!info)
       return;
-    ui.map.view = viewOf(info, ui.map);
-    ui.map.pick = ui.map.pick === name ? null : name;
+    const view = viewOf(info, ui.map);
+    const to = goTo(ui.map.layer, name, view);
+    if (to.layer !== ui.map.layer || VIEW[name])
+      return openMap(to.layer !== ui.map.layer ? to : { ...ui.map, view, pick: name });
+    Object.assign(ui.map, { view, pick: ui.map.pick === name ? null : name });
     paint();
-    [...shell.querySelectorAll("[data-place]")].find((g) => g.dataset.place === name)?.focus({ preventScroll: true });
+    focusPlace(name);
+  }
+  const focusPlace = (name) => [...shell.querySelectorAll("[data-place]")].find((g) => g.dataset.place === name)?.focus({ preventScroll: true });
+  function openMap(to, left) {
+    ui.map = to;
+    paint();
+    shell.querySelector(".nlw-scroll").scrollTop = 0;
+    shell.querySelector(".nlw-atlas")?.classList.add(left ? "out" : "in");
+    if (left)
+      focusPlace(left);
+    else
+      shell.querySelector('[data-act="map.back"]')?.focus({ preventScroll: true });
   }
   const fingers = new Map;
   let dragged = 0;
@@ -1350,7 +1377,7 @@ function setup(ctx) {
       last = null;
       viewTurn = undefined;
       pending = false;
-      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { layer: null, view: null, pick: null } });
+      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { ...AT_HOME } });
       message = chatId ? "Loading…" : "Open a chat to see your shinobi.";
       paint();
     }
@@ -1422,7 +1449,7 @@ function setup(ctx) {
           if (msg.chatId !== chatId)
             return;
           if (whereabouts(msg) !== whereabouts(last))
-            ui.map = { layer: null, view: null, pick: null };
+            ui.map = { ...AT_HOME };
           const known = new Set(last?.edits.map((x) => x.id));
           last = msg;
           if (pending) {
@@ -1536,20 +1563,18 @@ function setup(ctx) {
           ui.tab = "status";
         paint();
         return shell.querySelector(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
-      case "map.layer":
-        ui.map = { layer: b.dataset.layer, view: null, pick: null };
-        return paint();
       case "map.go":
-        ui.map = goTo(b.dataset.layer, b.dataset.name);
-        paint();
-        shell.querySelector(".nlw-scroll").scrollTop = 0;
-        return;
+        return openMap(goTo(b.dataset.layer, b.dataset.name));
+      case "map.back": {
+        const { ui: to, left } = goBack(ui.map);
+        return openMap(to, left);
+      }
       case "map.in":
         return moveMap(0, 0, 1.5);
       case "map.out":
         return moveMap(0, 0, 1 / 1.5);
       case "map.me":
-        ui.map = { layer: null, view: null, pick: null };
+        ui.map = { ...ui.map, view: null, pick: null };
         return paint();
       case "cancel":
         ui.editing = null;
@@ -1678,6 +1703,8 @@ function setup(ctx) {
       }
       return;
     }
+    if (key === "Escape" && !ui.editing && ui.tab === "map")
+      return shell.querySelector('[data-act="map.back"]')?.click();
     if (key !== "Escape" || !ui.editing)
       return;
     ui.editing = null;

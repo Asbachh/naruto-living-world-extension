@@ -1,6 +1,6 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
-import { applyView, clampView, freePictures, goTo, layerOf, searchResults, viewOf, type MapInfo } from "./frontend/map";
+import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, VIEW, viewOf, type MapInfo, type MapUi } from "./frontend/map";
 import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
@@ -46,7 +46,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, notice: "", confirming: null, map: { layer: null, view: null, pick: null } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -102,17 +102,30 @@ export function setup(ctx: SpindleFrontendContext) {
     if (!svg || !info) return;
     const v = viewOf(info, ui.map);
     const ratio = svg.clientHeight / (svg.clientWidth || 1);
-    const w = clampView(layerOf(info, ui.map), { ...v, w: v.w / zoom }).w;
-    ui.map.view = clampView(layerOf(info, ui.map), { x: v.x + dx + at.x * (v.w - w), y: v.y + dy + at.y * ratio * (v.w - w), w });
+    const w = clampView(ui.map.layer, { ...v, w: v.w / zoom }).w;
+    ui.map.view = clampView(ui.map.layer, { x: v.x + dx + at.x * (v.w - w), y: v.y + dy + at.y * ratio * (v.w - w), w });
     sizeMap();
   }
   function pickPlace(name: string): void {
     const info = mapInfo();
     if (!info) return;
-    ui.map.view = viewOf(info, ui.map); // don't jump when the pick repaints
-    ui.map.pick = ui.map.pick === name ? null : name;
+    const view = viewOf(info, ui.map); // don't jump when the pick repaints
+    const to = goTo(ui.map.layer, name, view);
+    if (to.layer !== ui.map.layer || VIEW[name]) return openMap(to.layer !== ui.map.layer ? to : { ...ui.map, view, pick: name });
+    Object.assign(ui.map, { view, pick: ui.map.pick === name ? null : name });
     paint();
+    focusPlace(name);
+  }
+  const focusPlace = (name: string) =>
     [...shell.querySelectorAll<SVGGElement>("[data-place]")].find((g) => g.dataset.place === name)?.focus({ preventScroll: true });
+  /** Go into a place or back out of it; the map is above the card its links sit in. */
+  function openMap(to: MapUi, left?: string): void {
+    ui.map = to;
+    paint();
+    shell.querySelector(".nlw-scroll")!.scrollTop = 0;
+    shell.querySelector(".nlw-atlas")?.classList.add(left ? "out" : "in");
+    if (left) focusPlace(left);
+    else shell.querySelector<HTMLElement>('[data-act="map.back"]')?.focus({ preventScroll: true });
   }
 
   const fingers = new Map<number, { x: number; y: number }>();
@@ -157,7 +170,7 @@ export function setup(ctx: SpindleFrontendContext) {
       last = null;
       viewTurn = undefined;
       pending = false;
-      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { layer: null, view: null, pick: null } });
+      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { ...AT_HOME } });
       message = chatId ? "Loading…" : "Open a chat to see your shinobi.";
       paint();
     }
@@ -228,7 +241,7 @@ export function setup(ctx: SpindleFrontendContext) {
         case "nlw:state":
           if (msg.chatId !== chatId) return;
           // The scene moved: let the map follow it again.
-          if (whereabouts(msg) !== whereabouts(last)) ui.map = { layer: null, view: null, pick: null };
+          if (whereabouts(msg) !== whereabouts(last)) ui.map = { ...AT_HOME };
           const known = new Set(last?.edits.map((x) => x.id));
           last = msg;
           if (pending) {
@@ -324,15 +337,11 @@ export function setup(ctx: SpindleFrontendContext) {
         if (ui.editing === "vitals") ui.tab = "status"; // its button sits in the HUD, on every tab
         paint();
         return shell.querySelector<HTMLElement>(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
-      case "map.layer": ui.map = { layer: b.dataset.layer as Layer, view: null, pick: null }; return paint();
-      case "map.go":
-        ui.map = goTo(b.dataset.layer as Layer, b.dataset.name!);
-        paint();
-        shell.querySelector(".nlw-scroll")!.scrollTop = 0; // the map is above the card its links sit in
-        return;
+      case "map.go": return openMap(goTo(b.dataset.layer as Layer, b.dataset.name!));
+      case "map.back": { const { ui: to, left } = goBack(ui.map); return openMap(to, left); }
       case "map.in": return moveMap(0, 0, 1.5);
       case "map.out": return moveMap(0, 0, 1 / 1.5);
-      case "map.me": ui.map = { layer: null, view: null, pick: null }; return paint();
+      case "map.me": ui.map = { ...ui.map, view: null, pick: null }; return paint();
       case "cancel": ui.editing = null; return paint();
       case "say": return void say(b.dataset.text!);
       case "line": return edit([b.dataset.line!]);
@@ -441,6 +450,7 @@ export function setup(ctx: SpindleFrontendContext) {
       }
       return;
     }
+    if (key === "Escape" && !ui.editing && ui.tab === "map") return shell.querySelector<HTMLElement>('[data-act="map.back"]')?.click();
     if (key !== "Escape" || !ui.editing) return;
     ui.editing = null;
     paint();

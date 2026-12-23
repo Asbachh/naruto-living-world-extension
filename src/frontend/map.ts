@@ -21,9 +21,7 @@ const OURS = { w: 1400, h: 1300 };
 export const SIZE: Record<Layer, { w: number; h: number }> = { world: { w: 2100, h: 1757 }, konoha: { w: 1409, h: 1336 }, suna: OURS, kiri: OURS, iwa: OURS, kumo: OURS };
 /** The part shown: inside the source map's frame, so land runs off the edge instead of stopping short. */
 export const SHOWN = Object.fromEntries((Object.keys(SIZE) as Layer[]).map((l) => [l, l === "world" ? { x: 38, y: 38, w: 2024, h: 1680 } : { x: 0, y: 0, ...SIZE[l] }])) as Record<Layer, { x: number; y: number; w: number; h: number }>;
-const NAME: Record<Layer, string> = { world: "World", ...VILLAGE };
-/** Short names, so all six fit across a phone. */
-const TAB: Record<Layer, string> = { world: "World", konoha: "Leaf", suna: "Sand", kiri: "Mist", iwa: "Stone", kumo: "Cloud" };
+const NAME: Record<Layer, string> = { world: "World map", ...VILLAGE };
 const ART: Record<Layer, string> = { world: worldArt, konoha: konohaArt, suna: sunaArt, kiri: kiriArt, iwa: iwaArt, kumo: kumoArt };
 /** Views of places that have no map of their own. */
 export const VIEW: Record<string, string> = { Amegakure: ameArt, "Valley of the End": valleyArt, "Great Naruto Bridge": bridgeArt, "Forest of Death": deathArt, "Land of Iron": ironArt, "Tanzaku Quarters": tanzakuArt, "Land of Waves": wavesArt };
@@ -47,11 +45,13 @@ export function freePictures(): void {
 const SEAS: Array<[string, number, number]> = [["Hokubu Ocean", 1590, 240], ["Kaijuu Ocean", 1650, 860], ["Kanashii Ocean", 1060, 1190], ["Nanmen Ocean", 390, 1550], ["Kaizoku Sea", 1290, 610]];
 
 export interface MapUi {
-  /** null follows the scene. */
-  layer: Layer | null;
+  layer: Layer;
   /** Centre and width in map pixels; null centres on the player. */
   view: { x: number; y: number; w: number } | null;
+  /** The place tapped. One with a painted view shows that instead of the map. */
   pick: string | null;
+  /** In a village: the part of the world to go back to. */
+  back?: MapUi["view"];
   /** What is typed in the search box. */
   query?: string;
 }
@@ -59,7 +59,10 @@ export interface MapUi {
 export interface MapInfo { header: Header; journey: Stop[] }
 
 const here = (i: MapInfo, layer: Layer) => locate(layer, i.header.place);
-export const layerOf = (i: MapInfo, ui: MapUi): Layer => ui.layer ?? VILLAGES.find((v) => here(i, v)) ?? "world";
+/** Every visit starts on the world map. */
+export const AT_HOME: Readonly<MapUi> = { layer: "world", view: null, pick: null };
+/** The village map behind a place on the world map. */
+const villageAt = (layer: Layer, name: string) => (layer === "world" ? VILLAGES.find((v) => VILLAGE[v] === name) : undefined);
 
 /** Both ends of "[In Transit: A → B]". */
 function road(i: MapInfo): [Place, Place] | null {
@@ -79,7 +82,7 @@ export function clampView(layer: Layer, v: { x: number; y: number; w: number }) 
 }
 
 export function viewOf(i: MapInfo, ui: MapUi): { x: number; y: number; w: number } {
-  const layer = layerOf(i, ui);
+  const { layer } = ui;
   if (ui.view) return ui.view;
   const at = here(i, layer)?.place;
   const way = layer === "world" ? road(i) : null;
@@ -135,7 +138,7 @@ function declutter(svg: SVGSVGElement, unit: number, edge: { left: number; right
     const last = n >= turns.length;
     if (last && marks.some((m) => m.g === g) && !g.classList.contains("mute")) continue;
     const area = isArea(g);
-    const wide = (g.dataset.place ?? g.dataset.name ?? "").length * (rank === SEA ? 10.5 : area && g.matches(".k-great") ? 7.6 : 6.7);
+    const wide = ((g.dataset.place ?? g.dataset.name ?? "").length + (g.matches(".opens") ? 2 : 0)) * (rank === SEA ? 10.5 : area && g.matches(".k-great") ? 7.6 : 6.7);
     // Centred names slide inward at the map's sides.
     const slide = Math.max(0, edge.left + 4 - (x - wide / 2)) - Math.max(0, x + wide / 2 - (edge.right - 4));
     const under = (dy: number) => ({ box: [x + slide - wide / 2, y + dy - 7, x + slide + wide / 2, y + dy + 7] as Box, x: slide, y: 4 + dy, anchor: "middle" });
@@ -171,14 +174,16 @@ function trail(i: MapInfo, layer: Layer): Array<{ place: Place; stop: Stop }> {
 
 function mark(p: Place, layer: Layer, cls: string): string {
   const area = layer === "world" ? p.kind === "great" || p.kind === "land" : p.kind === "land";
+  const opens = villageAt(layer, p.name) || VIEW[p.name];
+  const label = esc(p.name) + (opens ? " ›" : "");
   // Lands are names on the map; everything else is a dot with a name beside it.
-  const inner = area ? `<circle class="hit" r="13"/><text class="area" text-anchor="middle" y="4">${esc(p.name)}</text>`
-    : `<circle class="hit" r="11"/><circle class="dot" r="${p.kind === "site" ? 3 : 4.5}"/><text x="8" y="4">${esc(p.name)}</text>`;
-  return `<g class="p k-${p.kind} ${cls}" data-place="${esc(p.name)}" data-n="${PLACES[layer].indexOf(p)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
+  const inner = area ? `<circle class="hit" r="13"/><text class="area" text-anchor="middle" y="4">${label}</text>`
+    : `<circle class="hit" r="11"/><circle class="dot" r="${p.kind === "site" ? 3 : 4.5}"/><text x="8" y="4">${label}</text>`;
+  return `<g class="p k-${p.kind}${opens ? " opens" : ""} ${cls}" data-place="${esc(p.name)}" data-n="${PLACES[layer].indexOf(p)}" data-x="${p.x}" data-y="${p.y}" role="button" tabindex="0" aria-label="${opens ? "Open " : ""}${esc(p.name)}" transform="translate(${p.x} ${p.y})"><g class="s">${inner}</g></g>`;
 }
 
 function svg(i: MapInfo, ui: MapUi): string {
-  const layer = layerOf(i, ui);
+  const { layer } = ui;
   const at = here(i, layer)?.place ?? null;
   const steps = trail(i, layer);
   const been = new Set(i.journey.flatMap((s) => within(layer, s.path)));
@@ -212,21 +217,25 @@ function about(i: MapInfo, layer: Layer, name: string): string {
   const links = (label: string, html: string) => (html ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v nlw-links">${html}</span></div>` : "");
   const parent = Object.keys(INFO).filter((n) => INFO[n]!.inside?.includes(p.name));
   const near = layer !== "world" ? PLACES[layer].filter((x) => x !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3).map((x) => x.name) : [];
-  const map = layer === "world" ? VILLAGES.find((v) => VILLAGE[v] === p.name) : undefined;
-  // A village shows the middle of its own map; other places a painted view, where there is one.
-  const view = map ? `<svg class="nlw-atlas__view" viewBox="0 ${SIZE[map].h * .27} ${SIZE[map].w} ${SIZE[map].w * 4 / 9}" aria-hidden="true"><image href="${picture(ART[map])}" width="${SIZE[map].w}" height="${SIZE[map].h}" preserveAspectRatio="none"/></svg>`
-    : VIEW[p.name] ? `<img class="nlw-atlas__view" src="${picture(VIEW[p.name]!)}" width="900" height="400" alt="">` : "";
-  return `<div class="nlw-atlas__about" role="status">${view}<b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
+  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
     <p>${esc(info?.text ?? "The World book doesn't describe this place.")}</p>
     ${row("Run by", info?.run)}${row("Prices", info?.prices)}${row("Rules", info?.rules)}${row("Dangers", info?.danger)}
-    ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}
-    ${map ? `<button type="button" class="nlw-btn" data-act="map.layer" data-layer="${map}">Open the village map</button>` : ""}</div>`;
+    ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}</div>`;
 }
 
-/** The place's map, centred on it and open. */
-export function goTo(layer: Layer, name: string): MapUi {
+/** Opens a place: a village's own map, or the map it is on, centred on it. `from` is the part of the world to go back to. */
+export function goTo(layer: Layer, name: string, from?: MapUi["view"]): MapUi {
   const p = PLACES[layer].find((x) => x.name === name);
-  return { layer, view: p ? clampView(layer, { x: p.x, y: p.y, w: layer === "world" ? 760 : 800 }) : null, pick: p ? name : null };
+  const view = p ? clampView(layer, { x: p.x, y: p.y, w: layer === "world" ? 760 : 800 }) : null;
+  const village = villageAt(layer, name);
+  return village ? { layer: village, view: null, pick: null, back: from ?? view } : { layer, view, pick: p ? name : null };
+}
+
+/** One step out, and the place just left. */
+export function goBack(ui: MapUi): { ui: MapUi; left: string } {
+  if (ui.layer === "world" || (ui.pick && VIEW[ui.pick])) return { ui: { ...ui, pick: null }, left: ui.pick ?? "" };
+  const left = NAME[ui.layer];
+  return { ui: { ...AT_HOME, view: ui.back ?? goTo("world", left).back! }, left };
 }
 
 export function searchResults(query: string): string {
@@ -237,20 +246,24 @@ export function searchResults(query: string): string {
 }
 
 export function renderMap(i: MapInfo, ui: MapUi): string {
-  const layer = layerOf(i, ui);
+  const { layer } = ui;
   const h = i.header;
   const found = here(i, layer);
   const step = (act: string, label: string, text: string) => `<button type="button" class="nlw-btn" data-act="${act}" aria-label="${label}" title="${label}">${text}</button>`;
-  const seg = (l: Layer) => `<button type="button" class="nlw-seg" data-act="map.layer" data-layer="${l}" aria-pressed="${layer === l}" aria-label="${NAME[l]}" title="${NAME[l]}">${TAB[l]}</button>`;
+  const scene = ui.pick ? VIEW[ui.pick] : undefined;
+  const inside = scene || layer !== "world";
+  const bar = inside ? `<div class="nlw-atlas__crumb"><button type="button" class="nlw-btn" data-act="map.back">‹ ${scene ? NAME[layer] : NAME.world}</button><b>${esc(scene ? ui.pick! : NAME[layer])}</b></div>` : "";
+  // The world map shows which village you're in; this opens it at your spot.
+  const near = layer === "world" && !scene ? VILLAGES.find((v) => here(i, v)) : undefined;
   const finest = h.place.at(-1) ?? "";
   const note = h.transit ? (layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "")
     : !found ? (layer !== "world" ? (here(i, "world")?.place.name === VILLAGE[layer] ? `${finest} isn't marked on this map.` : `You're not in ${VILLAGE[layer]}.`) : finest ? `${finest} isn't marked on this map.` : "")
     : found.exact ? "" : `${finest} isn't marked, so the pin shows ${found.place.name}.`;
   const stops = [...i.journey].reverse().slice(0, 30);
-  return `<div class="nlw-atlas__bar"><div class="nlw-segs">${(Object.keys(SIZE) as Layer[]).map(seg).join("")}</div>
-      <input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
+  return `${bar}<div class="nlw-atlas__bar"${scene ? " hidden" : ""}><input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
       <div class="nlw-atlas__found">${searchResults(ui.query ?? "")}</div></div>
-    <div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>
-    ${ui.pick ? about(i, layer, ui.pick) : ""}${note ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
+    ${scene ? `<div class="nlw-atlas"><img class="nlw-atlas__view" src="${picture(scene)}" width="900" height="400" alt="A view of ${esc(ui.pick!)}"></div>` : `<div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>`}
+    ${near ? `<button type="button" class="nlw-btn nlw-atlas__near" data-act="map.go" data-layer="world" data-name="${NAME[near]}">See where you are in ${NAME[near]}</button>` : ""}
+    ${ui.pick ? about(i, layer, ui.pick) : layer === "world" ? `<p class="nlw-lead nlw-dim">Tap a place marked › to see it up close.</p>` : about(i, "world", NAME[layer])}${note && !scene && !near ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
     <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;
 }

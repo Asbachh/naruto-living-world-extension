@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { applyView, clampView, layerOf, renderMap, SHOWN, SIZE, viewOf, type MapInfo, type MapUi } from "../src/frontend/map";
+import { applyView, clampView, goBack, goTo, renderMap, SHOWN, SIZE, VIEW, viewOf, type MapInfo, type MapUi } from "../src/frontend/map";
 import { fold } from "../src/shared/engine";
 import { PLACES, VILLAGE, VILLAGES, type Layer } from "../src/shared/places";
 import { msgs, reply, START } from "./fixtures";
@@ -51,6 +51,7 @@ for (const [layer, path, zooms] of [["world", ["Konohagakure"], [900, 500]], ["k
     const at = path.at(-1)!;
     const usual = zooms.map((w) => names(zoomTo(plain, layer, at, w)));
     for (const p of PLACES[layer]) {
+      if (VIEW[p.name]) continue; // opens a picture instead
       const svg = draw(layer, [...path], undefined, p.name);
       for (const [i, w] of zooms.entries()) {
         const before = usual[i]!;
@@ -84,11 +85,13 @@ test("zoomed right out, the five great lands and all seas are named", () => {
   expect(muted).toEqual([]);
 });
 
-test("at rest, every place in the small villages is named and the scene opens its village", () => {
+test("at rest, every place in the small villages is named, and every village opens and closes", () => {
   for (const v of VILLAGES.filter((x) => x !== "konoha")) {
     const home = PLACES[v][0]!.name;
     expect([...draw(v, [VILLAGE[v], home]).querySelectorAll<SVGGElement>(".mute")].map((g) => g.dataset.place)).toEqual([]);
-    expect(layerOf({ header: { ...base.header!, place: [VILLAGE[v], home], transit: "" }, journey: [] }, { layer: null, view: null, pick: null })).toBe(v);
+    const open = goTo("world", VILLAGE[v]);
+    expect(open.layer).toBe(v);
+    expect(goBack(open)).toEqual({ ui: { layer: "world", view: open.back!, pick: null }, left: VILLAGE[v] });
   }
 });
 
