@@ -13,12 +13,16 @@ from PIL import Image, ImageDraw, ImageFilter
 
 FOLDER = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent.parent / "src" / "frontend" / "map-data.ts"
-STEP = 2  # trace at half size
-
 # The frame, legend, compass and a blurred patch are not land.
 NOT_LAND = [(0, 0, 2100, 34), (0, 1722, 2100, 1757), (0, 0, 34, 1757), (2066, 0, 2100, 1757), (1690, 1195, 2100, 1757), (1810, 60, 2030, 285), (1435, 1300, 1625, 1390)]
 # Labels pasted over land.
 LAND = [(1490, 450, 1576, 500), (150, 985, 260, 1070), (292, 608, 418, 686), (172, 574, 280, 604), (458, 806, 512, 842), (543, 868, 595, 914), (120, 540, 200, 570)]
+# Coast hidden behind lettering, joined up by eye.
+PATCH = [
+    [(1182, 745), (1250, 745), (1250, 815), (1228, 812), (1207, 792), (1184, 775)], [(1108, 772), (1150, 772), (1150, 794), (1112, 798)],
+    [(1066, 965), (1170, 965), (1170, 1012), (1142, 1008), (1100, 996), (1078, 988)],
+]
+LAKES = [(122, 1175), (280, 222)]
 SEA = ("ocean", "sea", "gulf", "bay", "strai")
 
 
@@ -46,15 +50,19 @@ def area(p):
 
 def coast():
     im = Image.open(FOLDER / "naruto_map_detailed.png").convert("RGB")
-    w, h = im.width // STEP, im.height // STEP
-    px = im.filter(ImageFilter.GaussianBlur(1.2)).resize((w, h)).tobytes()
-    # Land is warm or green; the sea is blue-grey.
-    mask = Image.frombytes("L", (w, h), bytes(255 if px[i] - px[i + 2] > 4 or px[i + 1] - px[i + 2] > 9 else 0 for i in range(0, len(px), 3)))
+    w, h = im.size
+    px = im.tobytes()
+    # Land is warm or green; the sea is blue-grey, with a faint green glow by the shore.
+    mask = Image.frombytes("L", (w, h), bytes(255 if px[i] - px[i + 2] > 10 or px[i + 1] - px[i + 2] > 22 else 0 for i in range(0, len(px), 3)))
+    mask = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(5))
     draw = ImageDraw.Draw(mask)
-    for boxes, fill in ((NOT_LAND, 0), (LAND, 255)):
-        for box in boxes:
-            draw.rectangle([v // STEP for v in box], fill=fill)
-    mask = mask.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MedianFilter(3))
+    for box in NOT_LAND:
+        draw.rectangle(box, fill=0)
+    for box in LAND:
+        draw.rectangle(box, fill=255)
+    for shape in PATCH:
+        draw.polygon(shape, fill=255)
+    mask = mask.filter(ImageFilter.MedianFilter(7))
     dots = mask.load()
     on = lambda x, y: 0 <= x < w and 0 <= y < h and dots[x, y] > 127
     edge = {}
@@ -76,9 +84,10 @@ def coast():
             at = step
             if at == start: break
         size = area(loop)
-        if size > 60 or size < -300:  # islands, and lakes big enough to see
+        lake = any(min(x for x, _ in loop) < x < max(x for x, _ in loop) and min(y for _, y in loop) < y < max(y for _, y in loop) for x, y in LAKES)
+        if size > 90 or (size < 0 and lake):  # other holes are lettering
             half = len(loop) // 2
-            shapes.append([(x * STEP, y * STEP) for x, y in simplify(loop[:half + 1], 1.2)[:-1] + simplify(loop[half:] + loop[:1], 1.2)[:-1]])
+            shapes.append(simplify(loop[:half + 1], 1.3)[:-1] + simplify(loop[half:] + loop[:1], 1.3)[:-1])
     return shapes
 
 
@@ -109,7 +118,7 @@ data = {
         "buildings": path(pick(lambda n: n.startswith(("Hokage Tower", "Battle Arena", "Konohagakure Hotel", "Keibu", "Uchiha Police")) and not n.endswith(("Walkway", "Entrance", "ft"))), True),
     },
 }
-OUT.write_text("// Built by scripts/build-map.py. Outlines only, in the source map's pixels.\n" + f"export const MAP_PATHS = {json.dumps(data, indent=2)} as const;\n", encoding="utf-8", newline="\n")
+OUT.write_text("// Built by scripts/build-map.py. Outlines only, in the source map's pixels.\n" + f"export const BORDERS = {json.dumps(data['world']['borders'])};\n/** Used by the painters only. */\nexport const MAP_PATHS = {json.dumps(data, indent=2)} as const;\n", encoding="utf-8", newline="\n")
 for n, p in village:
     if n != "a" and not n.endswith(("Street", "Avenue")):
         print(n[:42], round(sum(x for x, _ in p) / len(p)), round(sum(y for _, y in p) / len(p)), end=" ; ")

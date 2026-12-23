@@ -1,6 +1,6 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
-import { applyView, clampView, layerOf, viewOf, type MapInfo } from "./frontend/map";
+import { applyView, clampView, freePictures, layerOf, viewOf, type MapInfo } from "./frontend/map";
 import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, TABS, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
@@ -401,5 +401,6 @@ export function setup(ctx: SpindleFrontendContext) {
     window.removeEventListener("pointercancel", onMapUp);
     window.removeEventListener("resize", onResize);
     widget.destroy();
+    freePictures();
   };
 }

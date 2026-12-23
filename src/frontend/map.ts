@@ -1,10 +1,30 @@
 import { locate, findPlace, PLACES, TRAVEL, type Layer, type Place } from "../shared/places";
 import type { Header, Stop } from "../shared/types";
-import { MAP_PATHS } from "./map-data";
+import konohaArt from "./art/konoha.webp";
+import worldArt from "./art/world.webp";
+import { BORDERS } from "./map-data";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const SIZE: Record<Layer, { w: number; h: number }> = { world: { w: 2100, h: 1757 }, konoha: { w: 1409, h: 1336 } };
 const NAME: Record<Layer, string> = { world: "World", konoha: "Konohagakure" };
+
+/** One address per picture, so repainting the window doesn't handle a megabyte of text. */
+const pictures: Partial<Record<Layer, string>> = {};
+function picture(layer: Layer): string {
+  const data = layer === "world" ? worldArt : konohaArt;
+  if (pictures[layer]) return pictures[layer];
+  const body = data.match(/^data:image\/webp;base64,(.+)$/s)?.[1];
+  if (!body) return data;
+  return (pictures[layer] = URL.createObjectURL(new Blob([Uint8Array.from(atob(body), (c) => c.charCodeAt(0))], { type: "image/webp" })));
+}
+export function freePictures(): void {
+  for (const l of Object.keys(pictures) as Layer[]) {
+    URL.revokeObjectURL(pictures[l]!);
+    delete pictures[l];
+  }
+}
+
+const SEAS: Array<[string, number, number]> = [["Hokubu Ocean", 1590, 240], ["Kaijuu Ocean", 1690, 1340], ["Kanashii Ocean", 1060, 1190], ["Nanmen Ocean", 390, 1550], ["Kaizoku Sea", 1290, 610]];
 
 export interface MapUi {
   /** null follows the scene. */
@@ -59,14 +79,14 @@ export function applyView(svg: SVGSVGElement, v: { x: number; y: number; w: numb
   const unit = v.w / width;
   svg.style.setProperty("--u", unit.toFixed(3));
   svg.dataset.zoom = unit > 3.4 ? "far" : unit > 1.45 ? "mid" : "near";
-  declutter(svg, unit);
+  declutter(svg, unit, (v.x + v.w / 2) / unit);
 }
 
 const RANK = ["here", "pick", "been", "k-great", "k-hidden", "k-land", "k-site"];
 type Box = [x0: number, y0: number, x1: number, y1: number];
 
 /** Where two names would overlap, only the more important one is written; its dot stays. */
-function declutter(svg: SVGSVGElement, unit: number): void {
+function declutter(svg: SVGSVGElement, unit: number, edge: number): void {
   const zoom = svg.dataset.zoom;
   const world = svg.classList.contains("l-world");
   const marks = [...svg.querySelectorAll<SVGGElement>(".p")].map((g) => ({ g, rank: RANK.findIndex((c) => g.classList.contains(c)), x: Number(g.dataset.x) / unit, y: Number(g.dataset.y) / unit }))
@@ -75,7 +95,14 @@ function declutter(svg: SVGSVGElement, unit: number): void {
   const taken: Array<{ box: Box; g: Element }> = marks.filter((m) => !isArea(m.g)).map(({ g, x, y }) => ({ g, box: [x - 5, y - 5, x + 5, y + 5] }));
   for (const { g, x, y } of marks.sort((a, b) => a.rank - b.rank)) {
     const wide = g.dataset.place!.length * 6.7;
-    const box: Box = isArea(g) ? [x - wide / 2, y - 7, x + wide / 2, y + 7] : [x + 6, y - 7, x + 8 + wide, y + 7];
+    // A name that would run off the right side goes on the left of its dot.
+    const flip = !isArea(g) && x < edge && x + 10 + wide > edge;
+    const label = g.querySelector("text")!;
+    if (!isArea(g)) {
+      label.setAttribute("x", flip ? "-8" : "8");
+      label.setAttribute("text-anchor", flip ? "end" : "start");
+    }
+    const box: Box = flip ? [x - 8 - wide, y - 7, x - 6, y + 7] : isArea(g) ? [x - wide / 2, y - 7, x + wide / 2, y + 7] : [x + 6, y - 7, x + 8 + wide, y + 7];
     const clash = taken.some((t) => t.g !== g && t.box[0] < box[2] && t.box[2] > box[0] && t.box[1] < box[3] && t.box[3] > box[1]);
     g.classList.toggle("mute", clash);
     if (!clash) taken.push({ g, box });
@@ -105,11 +132,10 @@ function svg(i: MapInfo, ui: MapUi): string {
   const at = here(i, layer)?.place ?? null;
   const steps = trail(i, layer);
   const been = new Set(steps.map((s) => s.place));
-  const base = layer === "world"
-    ? `<path class="shore" d="${MAP_PATHS.world.land}"/><path class="land" fill-rule="evenodd" d="${MAP_PATHS.world.land}"/><path class="border" d="${MAP_PATHS.world.borders}"/>`
-    : `<path class="wall" d="${MAP_PATHS.konoha.wall}"/><path class="quarter" d="${MAP_PATHS.konoha.districts}"/><path class="street" d="${MAP_PATHS.konoha.streets}"/><path class="river" d="${MAP_PATHS.konoha.river}"/><path class="house" d="${MAP_PATHS.konoha.buildings}"/>`;
+  const base = `<image href="${picture(layer)}" width="${SIZE[layer].w}" height="${SIZE[layer].h}" preserveAspectRatio="none"/>`
+    + (layer === "world" ? `<path class="border" d="${BORDERS}"/>${SEAS.map(([n, x, y]) => `<g class="sea" transform="translate(${x} ${y})"><text class="s" text-anchor="middle">${n}</text></g>`).join("")}` : "");
   const way = layer === "world" ? road(i) : null;
-  const line = steps.length > 1 ? `<polyline class="trail" points="${steps.map((s) => `${s.place.x},${s.place.y}`).join(" ")}"/>` : "";
+  const line = steps.length > 1 ? `${["trail under", "trail"].map((c) => `<polyline class="${c}" points="${steps.map((s) => `${s.place.x},${s.place.y}`).join(" ")}"/>`).join("")}` : "";
   const going = way ? `<line class="going" x1="${way[0].x}" y1="${way[0].y}" x2="${way[1].x}" y2="${way[1].y}"/>` : "";
   const me = at ?? (way ? { x: (way[0].x + way[1].x) / 2, y: (way[0].y + way[1].y) / 2 } : null);
   // Drawn last, so your own place and the one you tapped sit on top.

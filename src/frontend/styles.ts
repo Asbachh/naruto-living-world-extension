@@ -145,17 +145,15 @@ export const STYLES = `
 
 /* map: marks sit in .s groups that undo the zoom, so they stay readable */
 .nlw-atlas{position:relative;height:340px;margin-bottom:8px;border:2px solid #784a18;border-radius:4px;overflow:hidden;background:#8fb0b4;box-shadow:inset 0 0 0 1px var(--gold)}
-.nlw-atlas__svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;background:#9dbcbb}.nlw-atlas__svg:active{cursor:grabbing}
-.nlw-atlas__svg.l-konoha{background:#a9b780}
+.nlw-atlas__svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;background:#2a5f72}.nlw-atlas__svg:active{cursor:grabbing}.nlw-atlas__svg.l-konoha{background:#2c4a20}
 .nlw-atlas__svg path,.nlw-atlas__svg polyline,.nlw-atlas__svg line{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
-.nlw-atlas .shore{fill:none;stroke:#c6d8d0;stroke-width:9}.nlw-atlas .land{fill:#efe0b8;stroke:#4f3418;stroke-width:1.4}
-.nlw-atlas .border{fill:none;stroke:#9e6a3a;stroke-width:1.1;stroke-dasharray:4 4}
-.nlw-atlas .wall{fill:#efe0b8;stroke:#4f3418;stroke-width:4}.nlw-atlas .quarter{fill:rgba(31,115,97,.16);stroke:var(--jade);stroke-width:1.3}
-.nlw-atlas .street{fill:none;stroke:#c4a771;stroke-width:3}.nlw-atlas .river{fill:none;stroke:#5fa3b8;stroke-width:7}.nlw-atlas .house{fill:#c98a6a;stroke:#6b3416;stroke-width:1}
-.nlw-atlas .trail{fill:none;stroke:var(--red);stroke-width:2;stroke-dasharray:1 6}.nlw-atlas .going{stroke:var(--red);stroke-width:2.5;stroke-dasharray:8 6}
+.nlw-atlas .border{fill:none;stroke:#3a2412;stroke-opacity:.6;stroke-width:1.2;stroke-dasharray:5 4}
+.nlw-atlas .sea{pointer-events:none}.nlw-atlas .sea text{font-size:14px;font-style:italic;letter-spacing:.12em;fill:#d9ecec;stroke:#1d4a5a;stroke-width:2.5px}
+.nlw-atlas .trail{fill:none;stroke:#ffe9b0;stroke-width:2.6;stroke-dasharray:1 7}.nlw-atlas .trail.under{stroke:#6b120c;stroke-width:5.5}
+.nlw-atlas .going{stroke:#fff1c4;stroke-width:3;stroke-dasharray:9 7;filter:drop-shadow(0 0 1.5px #6b120c) drop-shadow(0 0 1.5px #6b120c)}
 .nlw-atlas .s{transform:scale(var(--u,1))}
 .nlw-atlas .p{cursor:pointer;outline:none}.nlw-atlas .hit{fill:transparent}.nlw-atlas .dot{fill:var(--paper);stroke:var(--ink);stroke-width:1.8}
-.nlw-atlas text{font:700 11.5px Georgia,serif;fill:var(--ink);stroke:#f6ecd0;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.nlw-atlas text{font:700 11.5px Georgia,serif;fill:var(--ink);stroke:#fbf2d8;stroke-width:3.6px;paint-order:stroke;stroke-linejoin:round}
 .nlw-atlas .area{font-size:11px;font-style:italic;fill:#7a4a1a}.nlw-atlas .l-world .k-great .area{font-size:13px;font-style:normal;fill:var(--red)}
 .nlw-atlas .been .dot{fill:var(--red)}.nlw-atlas .been text{fill:var(--red)}
 .nlw-atlas .pick text,.nlw-atlas .p:hover text{fill:#d95328}.nlw-atlas .pick .dot,.nlw-atlas .p:hover .dot{stroke:#d95328}
@@ -164,7 +162,7 @@ export const STYLES = `
 .nlw-atlas .l-world[data-zoom=far] .p:not(.k-great,.here,.pick,.been){display:none}
 .nlw-atlas .l-world[data-zoom=mid] .k-site:not(.here,.pick,.been){display:none}
 .nlw-atlas .me{pointer-events:none}.nlw-atlas .me path{fill:var(--red);stroke:#fff6e8;stroke-width:1.5}.nlw-atlas .me circle{fill:var(--gold-hi)}
-.nlw-atlas__tools{position:absolute;top:6px;right:6px;display:grid;gap:4px}.nlw-atlas__tools .nlw-btn{width:32px;height:32px;padding:0;font-size:17px;line-height:1}
+.nlw-atlas__tools{position:absolute;bottom:6px;right:6px;display:grid;gap:4px}.nlw-atlas__tools .nlw-btn{width:32px;height:32px;padding:0;font-size:17px;line-height:1}
 .nlw-atlas__about{display:grid;gap:1px;margin-bottom:8px;padding:6px 10px;border:1px solid #9e7a38;border-left:4px solid var(--red);background:var(--paper)}.nlw-atlas__about b{font-size:14.5px}
 
 /* world */

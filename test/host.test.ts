@@ -180,7 +180,8 @@ describe("window", () => {
     await click('[data-act="line"]');
     expect(root.textContent).toContain("2/3 sessions");
     await click('[data-tab="map"]');
-    expect(root.textContent).toContain("Training Ground 3 isn't marked, so the pin shows Konohagakure.");
+    expect(root.querySelector(".p.here").getAttribute("data-place")).toBe("Training Ground 3");
+    await click('[data-layer="world"]');
     await click('[data-place="Sunagakure"]');
     expect(root.querySelector(".nlw-atlas__about").textContent).toContain("about 3 days at shinobi pace");
     await click('[data-act="map.in"]');
