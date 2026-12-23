@@ -41,8 +41,3 @@ export function limb({ joints, toes, from, shade, fur, fill, dark, line = "#0d07
   return `${claw ? path(claws, "#ece2d0", ` stroke="${line}" stroke-width="3" stroke-linejoin="round"`) : ""}${ink(outline, line, 7)}${ink(fingers.map(whole).join("") + palm, line, 7)}
     ${path(whole(arm), fill)}${path(palm, fill)}${fingers.map((f) => path(whole(f), fill)).join("")}${path(shadow(arm, Math.min(...from)), dark)}${fingers.map((f) => path(shadow(f, 0.25), dark)).join("")}${ink(fingers.map((f) => `M${f.at(3, shade)}L${f.at(8, shade)}M${f.at(9, -0.5)}L${f.at(10, 0.2)}`).join(""), line, 2, ` opacity=".7"`)}`;
 }
-
-/** The outline of a whole limb with its hand, for what surrounds it. */
-export function hull({ joints, toes }: Pick<Limb, "joints" | "toes">): string {
-  return [joints, ...toes].map((j) => { const t = sweep(j); return `M${t.edge(1).join("L")}L${t.edge(-1).reverse().join("L")}z`; }).join("");
-}
