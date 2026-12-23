@@ -19,7 +19,7 @@ export const flipped = (pts: readonly Pt[], x: number): Pt[] => pts.map(([a, b, 
 /** Where the middle of a limb or tail runs, and half its width there. */
 export type Knot = readonly [number, number, number];
 export interface Tube { d: string; at: (t: number, share: number) => [number, number]; angle: (t: number) => number }
-/** A round limb or tail along its knots. */
+/** A round limb, finger or tail along its knots. */
 export function tube(knots: readonly Knot[], step = 7): Tube {
   const last = knots.length - 1, K = (i: number) => knots[Math.max(0, Math.min(last, i))]!, mid: number[][] = [];
   for (let i = 0; i <= last; i++) for (let s = 0; s < (i === last ? 1 : step); s++) {
@@ -70,18 +70,6 @@ export const licks = (spots: ReadonlyArray<readonly [number, number, number, num
   const t = ((a - 90) * Math.PI) / 180, o = (u: number, v: number) => `${n1(x + Math.cos(t) * u - Math.sin(t) * v)} ${n1(y + Math.sin(t) * u + Math.cos(t) * v)}`, w = h * 0.2;
   return `M${o(0, -w)}C${o(h * 0.24, -w * 1.500)} ${o(h * 0.42, -w * 0.1)} ${o(h * 0.6, -w * 0.45)}C${o(h * 0.76, -w * 0.8)} ${o(h * 0.9, -w * 0.4)} ${o(h, w * 0.6)}C${o(h * 0.86, w * 0.4)} ${o(h * 0.76, w * 0.3)} ${o(h * 0.62, w * 0.8)}C${o(h * 0.46, w * 1.500)} ${o(h * 0.2, w * 1.500)} ${o(0, w * 0.9)}Q${o(-h * 0.14, 0)} ${o(0, -w)}z`;
 }).join("");
-/** Hooked spikes: claws, and hide or chakra torn outward. Each is x, y, the way it leans in degrees from straight up, and its length. */
-export const shards = (spots: ReadonlyArray<readonly [number, number, number, number]>, fat = 0.2): string => spots.map(([x, y, a, h]) => {
-  const t = ((a - 90) * Math.PI) / 180, w = h * fat, o = (u: number, v: number) => `${n1(x + Math.cos(t) * u - Math.sin(t) * v)} ${n1(y + Math.sin(t) * u + Math.cos(t) * v)}`;
-  return `M${o(-h * 0.15, -w)}Q${o(h * 0.55, -w * 1.150)} ${o(h, w * 0.7)}Q${o(h * 0.45, w * 0.35)} ${o(-h * 0.15, w)}z`;
-}).join("");
-/** Jaws forced open: the corners pull down, never up, and the long teeth stand a little off the middle. */
-export function maw(half: number, y: number, open: number, drop: number, count: number, tooth: string, throat: string): string {
-  const lip = (u: number, k: number): [number, number] => [u * half, y + drop * u * u + k * open * 0.5 * Math.sqrt(1 - u * u)], N = 10, us = Array.from({ length: N + 1 }, (_, i) => (i / N) * 2 - 1);
-  const edge: Pt[] = [...us.map((u, i): Pt => (i % N ? lip(u, -1) : [...lip(u, -1), 1])), ...us.slice(1, -1).reverse().map((u) => lip(u, 1))];
-  const row = (k: number, n: number, fang: number) => Array.from({ length: n }, (_, i) => { const a = ((i + 0.04) / n) * 1.840 - 0.92, b = ((i + 0.96) / n) * 1.840 - 0.92, m = (a + b) / 2, [x, v] = lip(a, k), [z, q] = lip(b, k), long = open * (Math.abs(Math.abs(m) - fang) < 0.92 / n ? 0.86 : 0.42) * (0.35 + 0.65 * Math.sqrt(1 - m * m)); return `M${n1(x)} ${n1(v)}L${n1((x + z) / 2 - m * 2)} ${n1((v + q) / 2 - k * long)} ${n1(z)} ${n1(q)}z`; }).join("");
-  return `<path d="${blob(edge)}" fill="${throat}" stroke="${throat}" stroke-width="5"/><path d="${row(-1, count, 0.5)}${row(1, count - 1, 0.32)}" fill="${tooth}"/>`;
-}
 /** Soft torn clouds of chakra. */
 export const puffs = (spots: ReadonlyArray<readonly [number, number]>, seed: number, size = 22): string => { const r = dice(seed); return spots.map(([x, y]) => { const s = size * (0.6 + r()); return blob(Array.from({ length: 8 }, (_, i): Pt => { const a = (i / 8) * Math.PI * 2, d = s * (0.4 + r() * 0.85); return [x + Math.cos(a) * d, y + Math.sin(a) * d * 1.250]; })); }).join(""); };
 /** A tile of short tapered flecks, like boiling blood. Those that cross the edge come back in on the other side. */
