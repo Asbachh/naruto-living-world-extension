@@ -181,6 +181,14 @@ describe("window", () => {
     expect(root.textContent).toContain("2/3 sessions");
     await click('[data-tab="map"]');
     expect(root.querySelector(".p.here").getAttribute("data-place")).toBe("Training Ground 3");
+    const find = root.querySelector('[data-places]');
+    find.value = 'waves';
+    find.dispatchEvent(new win.Event('input', { bubbles: true }));
+    await click('.nlw-atlas__found button');
+    expect(root.querySelector('.nlw-atlas__about').textContent).toContain('small, humble island nation');
+    expect(root.querySelector('.nlw-atlas__found').textContent).toBe('');
+    await click('[data-act="map.go"][data-name="Great Naruto Bridge"]');
+    expect(root.querySelector('.p.pick').getAttribute('data-place')).toBe('Great Naruto Bridge');
     await click('[data-layer="world"]');
     await click('[data-place="Sunagakure"]');
     expect(root.querySelector(".nlw-atlas__about").textContent).toContain("about 3 days at shinobi pace");

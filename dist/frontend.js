@@ -160,6 +160,11 @@ var STYLES = `
 .nlw-atlas .l-world[data-zoom=mid] .k-site:not(.here,.pick,.been){display:none}
 .nlw-atlas .me{pointer-events:none}.nlw-atlas .me path{fill:var(--red);stroke:#fff6e8;stroke-width:1.5}.nlw-atlas .me circle{fill:var(--gold-hi)}
 .nlw-atlas__tools{position:absolute;bottom:6px;right:6px;display:grid;gap:4px}.nlw-atlas__tools .nlw-btn{width:32px;height:32px;padding:0;font-size:17px;line-height:1}
+.nlw-atlas__bar{position:relative;display:flex;gap:6px;margin-bottom:9px}.nlw-atlas__bar .nlw-segs{flex:1.5;margin:0;grid-template-columns:auto auto}.nlw-atlas__bar .nlw-seg{padding:0 6px;font-size:13px}.nlw-atlas__bar input{flex:1;min-width:0;width:auto}
+.nlw-atlas__found{position:absolute;z-index:2;top:100%;right:0;left:0;margin-top:3px;border:1px solid #784a18;border-radius:4px;background:var(--paper);box-shadow:0 4px 12px rgba(30,16,6,.45)}.nlw-atlas__found:empty{display:none}
+.nlw-atlas__found button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:5px 10px;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);font:13px Georgia,serif;text-align:left;cursor:pointer}.nlw-atlas__found button:hover{background:#f3e3b8}.nlw-atlas__found button span{color:var(--ink-2)}.nlw-atlas__found p{margin:0;padding:8px 10px}
+.nlw-atlas__about p{margin:5px 0;line-height:1.45}.nlw-atlas__about .nlw-btn{justify-self:start;margin-top:6px}
+.nlw-links{display:flex;flex-wrap:wrap;gap:3px 12px}.nlw-link{padding:2px 0;border:0;background:none;color:#8a3a12;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.nlw-link:hover{color:#d95328}
 .nlw-atlas__about{display:grid;gap:1px;margin-bottom:8px;padding:6px 10px;border:1px solid #9e7a38;border-left:4px solid var(--red);background:var(--paper)}.nlw-atlas__about b{font-size:14.5px}
 
 /* world */
@@ -183,6 +188,121 @@ var STYLES = `
 .nlw input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--red)}
 @media (prefers-reduced-motion:reduce){.nlw-g.low .nlw-g__t{animation:none}}
 `;
+
+// src/shared/place-info.ts
+var INFO = {
+  "Land of Fire": { text: "The wealthiest and most populous nation: old hardwood forest, green plains, clear rivers and rich farmland, with mild weather all year. Its central position makes it the hub of world trade.", danger: "Border patrols, and ambush spots under the dense canopy.", inside: ["Konohagakure", "Tanzaku Quarters", "Valley of the End", "Kisaragi Village"] },
+  "Land of Wind": { text: "A vast southwestern desert of shifting dunes and sandstone canyons. Days are lethally hot and nights freeze, so people live around underground oases and in fortified rock.", run: "The Wind Daimyō; defended by Sunagakure.", danger: "Blinding sandstorms, quicksand, scorpions and very little water.", inside: ["Sunagakure", "Ceramic Village", "Rōran"] },
+  "Land of Earth": { text: "A rugged northwestern land of stone plateaus, granite canyons and dry, howling winds. Natural ramparts and guarded canyon passes make it very hard to invade.", danger: "Rockslides and ambushes in steep canyons.", inside: ["Iwagakure"] },
+  "Land of Lightning": { text: "A mountainous northeastern peninsula whose peaks rise above the clouds and draw constant thunderstorms. Lower down are deep valleys, waterfalls and coastal hot springs.", run: "The Lightning Daimyō; defended by Kumogakure.", danger: "Cold at altitude, lightning strikes and aggressive mountain patrols.", inside: ["Kumogakure"] },
+  "Land of Water": { text: "An archipelago of lush volcanic islands ringed by reefs and whirlpools, almost always under thick sea fog. It keeps to itself and is wary of outsiders.", danger: "Strong currents, fog that hides the coast, and hunter-nin squads.", inside: ["Kirigakure", "Nadeshiko Village"] },
+  "Land of Waves": { text: "A small, humble island nation of fishing hamlets, mangrove swamps and tidal canals joined by wooden docks. Its people are fishermen, boat-builders and merchants. It has no hidden village and no ninja.", danger: "Sea fog in the channel.", inside: ["Great Naruto Bridge"] },
+  "Land of Iron": { text: "A neutral country of blizzards and eternal snow under the three peaks of the Three Wolves. It has no shinobi at all; samurai govern and guard it.", run: "The samurai, under General Mifune.", rules: "Neutral ground by treaty: hidden villages may not fight or spy here.", danger: "Snowstorms, crevasses and samurai checkpoints." },
+  "Land of Snow": { text: "A nation of the far north. The World book marks it as movie material, for campaigns that include the movie stories." },
+  "Land of Sound": { text: "A small, quiet farming country of terraced rice fields and bamboo valleys, once called the Land of Rice Fields.", inside: ["Otogakure"] },
+  "Land of Hot Water": { text: "A warm coastal resort country with thousands of natural hot springs, steam vents and waterfalls. The air smells of sulfur and plum blossom.", inside: ["Yugakure", "Bamboo Village"] },
+  "Land of Frost": { text: "A small country between the Land of Hot Water and the Land of Lightning.", run: "The Frost Daimyō.", inside: ["Shimogakure"] },
+  "Land of Waterfalls": { text: "A small country between the Land of Earth's eastern flank and the northern border of Fire and Sound.", inside: ["Takigakure"] },
+  "Land of Grass": { text: "A buffer state of tall grass, giant bamboo groves and caverns, with networks of tunnels underground. It gets by on cunning, spying and selling passage.", danger: "Easy country for ambushes.", inside: ["Kusagakure", "Tenchi Bridge", "Hōzuki Castle", "Cemetery of the Mountains"] },
+  "Land of Rain": { text: "A bleak country under permanent storm clouds, where rain never stops. Flooded marshes and muddy valleys are crossed by huge steel pipelines. Its neighbours' wars have often been fought here.", inside: ["Amegakure"] },
+  "Land of Rivers": { text: "An isolated, forested borderland between Wind and Fire, cut by rugged gorges and river caves.", inside: ["Tanigakure", "Takumi Village"] },
+  "Land of Tea": { text: "A small country near the Land of Fire, known for its tea-houses. Its two islands, Nagi and Ouza, host the Todoroki Shrine race.", inside: ["Degarashi Port", "Nagi Island", "Modoroki Shrine", "Ouza Island", "Todoroki Great Shrine"] },
+  "Land of Birds": { text: "A small country between Wind and Earth, named for the great flocks that migrate to it each year.", run: "Its daimyō." },
+  "Land of Bears": { text: "A heavily forested, lightly settled country over the mountains west of the Land of Earth.", danger: "The Devil's Ravine, a canyon of poisonous gas around its hidden village.", inside: ["Hoshigakure"] },
+  "Land of Mountain Streams": { text: "A small country that the World book only mentions as a mission destination." },
+  "Land of Silence": { text: "A small, rural, samurai-led country ringed by mountains, beyond the reach of shinobi authority. Its capital is Curtain Village." },
+  "Land of Haze": { text: "A country about a day's walk from the Land of Silence.", danger: "Its shinobi are known for a poison that kills in an instant." },
+  "Land of Valleys": { text: "A country a considerable distance from the Land of Fire." },
+  "Land of Vegetables": { text: "A small mountain country that hires Leaf genin to escort its peddlers.", run: "Its daimyō." },
+  "Land of Flowers": { text: "A small country with extraordinarily fertile soil. Flowers are its main export, and the neighbouring Land of Earth relies on it for crops." },
+  "Land of Stone": { text: "A small country in rocky terrain, with many temples in its capital.", run: "A priesthood, which handles politics, trade and defence." },
+  "Land of Bean Jam": { text: "A minor province, noted only briefly in regional ledgers." },
+  "Land of Neck": { text: "A small country. The World book says little else about it." },
+  "Land of Honey": { text: "A minor province. Not much is known about it." },
+  "Land of Noodles": { text: "A country that specialises in making noodles, which gave it its name.", run: "Its daimyō, Chikara." },
+  "Land of Mountains": { text: "The country where Kagerō Village once stood." },
+  "Land of Bamboo": { text: "A small country on friendly terms with the Land of Fire.", run: "A king, rather than a daimyō." },
+  "Land of Fangs": { text: "A small country that once came close to war with the Land of Claws.", run: "Its daimyō, a fan of the Icha Icha novels." },
+  "Land of the Sky": { text: "An isolated nation founded by ninja from several countries who could shape their chakra to fly." },
+  "Land of Forests": { text: "A country so thickly forested that its capital can only be reached by river. It has no ninja, but its police are trained swordsmen." },
+  "Land of Swamps": { text: "A country near the Land of Demons.", run: "Its daimyō, Chichiatsu." },
+  "Land of Demons": { text: "An isolated nation whose techniques use hand seals unlike the standard twelve.", run: "Its priestess, who can seal demons and foresee deaths." },
+  "Land of Woods": { text: "A country that was once home to an Anbu group called the Prajñā Group." },
+  "Land of Keys": { text: "A small country whose shinobi are experts in espionage.", inside: ["Jōmae Village"] },
+  "Land of the Sea": { text: "An island country made up of Hahajima, the main island, with Jiro, Taro and Demon Islands around it. It isn't prosperous, and relies on Kirigakure for protection.", inside: ["Jiro Island"] },
+  "Land of the Moon": { text: "A crescent-shaped island kingdom in the southern seas, and a very wealthy one. Its guards carry sabres and spears." },
+  Konohagakure: { text: "The Hidden Leaf: a large village in a forest basin beneath the Hokage Rock, ringed by a great wooden wall. About 80,000 people live here, 12,000–20,000 of them shinobi.", run: "The Hokage.", prices: "Ramen 60–90 Ryō · ten kunai 500 Ryō · a night at an inn 1,500–3,000 Ryō.", rules: "An invisible barrier senses unregistered chakra, and alerts guards within minutes. Street fights bring ANBU or the Military Police." },
+  Sunagakure: { text: "The Hidden Sand: a fortress village in a natural canyon basin, entered through a single guarded cleft in the rock.", run: "The Kazekage.", rules: "Water is rationed by law.", danger: "Poison, crossfire from the cliffs and freezing nights." },
+  Kirigakure: { text: "The Hidden Mist: tiered, steep alleys inside a volcanic caldera on the main island, always wrapped in thick mist.", run: "The Mizukage.", rules: "Carry valid trade seals, or face the hunter-nin.", danger: "Silent ambushes in the mist." },
+  Kumogakure: { text: "The Hidden Cloud: a military stronghold built on mountain pinnacles above the clouds, full of training grounds, boxing gyms and sword dojos. It is one of the richest villages.", run: "The Raikage.", rules: "Foreigners caught spying on bloodlines are detained at once.", danger: "Sheer drops from the cloud bridges." },
+  Iwagakure: { text: "The Hidden Stone: stone towers joined by high suspension bridges, behind heavy earthen ramparts. Sensor squads track anyone underground.", run: "The Tsuchikage.", danger: "Mines, and artillery on the cliffs." },
+  Otogakure: { text: "The Hidden Sound: a covert village in the Land of Sound, with no ordinary town to visit." },
+  Amegakure: { text: "The Hidden Rain: a dark industrial city of tall towers and pipes under endless rain. Its people are very secretive toward travellers.", rules: "Foreigners need papers in perfect order." },
+  Kusagakure: { text: "The Hidden Grass: homes in the canopy and hollows beneath the grass, hidden among bamboo and reeds. It is known for its trackers, and for copying foreign jutsu." },
+  Takigakure: { text: "The Hidden Waterfall: hidden by a giant tree that yields a chakra-boosting water once every hundred years." },
+  Yugakure: { text: 'The Hidden Hot Water: it gave up its military after the wars and became a peaceful resort, "the village that forgot battles".' },
+  Shimogakure: { text: "The Hidden Frost: the hidden village of the Land of Frost." },
+  Hoshigakure: { text: "The Hidden Star: a lesser-known village founded two hundred years ago, where a meteorite fell. A canyon of poisonous gas protects it from raids.", run: "The Hoshikage.", danger: "The gas in the Devil's Ravine." },
+  Tanigakure: { text: "The Hidden Valley: the hidden village of the Land of Rivers." },
+  Tsukigakure: { text: "The Hidden Moon: a village where positions pass from parent to child. By custom, strangers and newcomers get a warm welcome.", run: "Tsukino's family." },
+  "Jōmae Village": { text: "The Lock Village: its shinobi gather information to bargain with larger nations, and are trained to give none away.", run: "The village head." },
+  Ishigakure: { text: "The Village Hidden in Stones: the hidden village of a country between Earth and Wind." },
+  Uzushiogakure: { text: "The ancestral island home of the Uzumaki clan, known as the Village of Longevity. Its shinobi were unmatched masters of sealing jutsu." },
+  "Tanzaku Quarters": { text: "A lively pleasure town of lantern-lit streets, gambling dens, taverns, food stalls and hot spring resorts, with Tanzaku Castle on the hillside. Merchants, nobles and off-duty shinobi all mix here." },
+  "Valley of the End": { text: "A monumental canyon on the northern border of the Land of Fire, where two giant statues face each other. It is remembered as a legendary battleground." },
+  "Great Naruto Bridge": { text: "The great bridge over the sea channel between the Land of Waves and the mainland.", danger: "Sea fog cuts how far you can see." },
+  "Tenchi Bridge": { text: "A rickety wooden suspension bridge, hundreds of feet above a roaring gorge and often lost in fog.", danger: "The drop." },
+  "Hōzuki Castle": { text: "The Blood Prison: a high-security prison where many villages send their most dangerous rogue ninja.", run: "Kusagakure." },
+  "Cemetery of the Mountains": { text: "A desolate mountain valley where the giant bones of ancient beasts jut out of the ground like dead trees." },
+  "Takumi Village": { text: "A village of artisans, founded over a century ago, whose weapons are sold to ninja villages all over the world." },
+  "Ceramic Village": { text: "A small village in an unusually wooded corner of the Land of Wind, famous for its ceramics. Tiles cover its buildings and tall kiln chimneys stand throughout.", run: "The Ceramics Gods, a family of master potters." },
+  "Bamboo Village": { text: "A small, remote village in a bamboo forest, where most buildings and goods are made of bamboo.", run: "Iō." },
+  "Nadeshiko Village": { text: "A shinobi village run by women, built like a stronghold across three steep hills joined by bridges.", rules: "By custom its kunoichi seek out men strong enough to defeat them, to marry." },
+  "Rōran": { text: "A desert kingdom, later a ruin. The World book marks it as movie material, for campaigns that include the movie stories." },
+  "Degarashi Port": { text: "A port town on the east coast of the Land of Tea, popular with tourists.", run: "Contested by the Wasabi and Wagarashi families.", danger: "Skirmishes between the two families." },
+  "Todoroki Great Shrine": { text: "A shrine on the southern point of Ouza Island, and the finish of the Todoroki Shrine race." },
+  "Modoroki Shrine": { text: "A shrine on the southern shore of Nagi Island, and the halfway point of the Todoroki Shrine race. A giant staircase called the Stone Steps that Tear Hearts Apart leads up to it." },
+  "Nagi Island": { text: "A large island east of the Land of Tea, joined to Ouza Island by a suspension bridge." },
+  "Ouza Island": { text: "A large island east of the Land of Tea, joined to Nagi Island by a suspension bridge." },
+  "Jiro Island": { text: "One of the three islands around Hahajima, the main island of the Land of the Sea." },
+  "Kisaragi Village": { text: "A village south of Konohagakure.", danger: "Bandits." },
+  "Hokage Tower": { text: "The round red seat of the village's government, at the foot of the Hokage Rock, looking straight down the North–South Avenue.", run: "The Hokage.", rules: "The Mission Desk on the ground floor hands out D, C and B-rank missions. The Hokage's office needs an appointment. The vault holds sealed scrolls." },
+  "Konoha Ninja Academy": { text: "A large brick-and-timber school with tiered classrooms, dojos and target courtyards. A big tree with a rope swing stands in the front yard. It was founded by the Second Hokage." },
+  "Konoha Hospital": { text: "The village's white, many-winged medical centre, for civilians and shinobi alike. Its emergency ward treats chakra exhaustion, poison and jutsu burns. Water tanks stand on the flat roof." },
+  "Ichiraku Ramen": { text: "A small open-air noodle stall with wooden stools behind white noren curtains. Rank matters less here, over hot food.", run: "Teuchi and his daughter Ayame.", prices: "Standard bowl 60–80 Ryō · Miso Pork Char Siu Special 100–120 Ryō.", rules: "Neutral, peaceful ground." },
+  "East Gate": { text: "The eastern end of the East–West Avenue, with a security outpost just inside." },
+  "South Gate": { text: "The southern end of the North–South Avenue, which runs straight to the Hokage Tower. A security outpost stands just inside." },
+  "West Gate": { text: "The western end of the East–West Avenue, with a security outpost just inside." },
+  "Hyūga Compound": { text: "The largest clan compound in the village: a formal grid of estates and private courtyards, from the northern cliff down to the Inuzuka border.", run: "The Hyūga clan." },
+  "Uchiha Compound": { text: "A walled district on the far eastern edge, almost a village of its own, with tatami estates, weapon yards and family shops. The Naka Shrine is here.", run: "The Uchiha clan." },
+  "Inuzuka Compound": { text: "The Inuzuka and their ninja dogs live where the river enters the village, with water and parkland on the doorstep.", run: "The Inuzuka clan." },
+  "Akimichi Compound": { text: "The northernmost of the three Ino–Shika–Chō clans' quarters, just south of the East Gate avenue.", run: "The Akimichi clan." },
+  "Nara Compound": { text: "Home of the clan known for its tacticians, its shadow techniques and the deer it raises for medicine.", run: "The Nara clan." },
+  "Yamanaka Compound": { text: "Home of the clan known for mind techniques, sensing and telepathy, reaching toward the South Gate.", run: "The Yamanaka clan." },
+  "Aburame Compound": { text: "A secluded quarter where the river leaves the village, between Southwest Lake Park and the cemetery.", run: "The Aburame clan." },
+  "Hokage Monument": { text: "The cliff behind the Hokage Tower, carved with the giant faces of the village's Hokage. The rim looks out over the whole village, and emergency shelters are cut into the rock.", rules: "Climbing or defacing the faces brings a patrol, or Academy discipline.", danger: "A sheer drop." },
+  "Konoha Hot Springs": { text: "A wooden bathhouse with bamboo-walled outdoor baths, fed by a natural spring, where off-duty shinobi and travellers rest.", rules: "Men and women bathe separately. Peeping is against village rules, and risky." },
+  "Chūnin Exam Stadium": { text: "A huge open-air round arena with a dirt floor, a small wooded patch, spectator tiers and a roofed box for Kage.", rules: "Matches run until surrender, knockout or the proctor's call. Winning doesn't guarantee promotion; judgement and composure earn it." },
+  "Market Square II": { text: "The central crossroads and shopping district, where the North–South and East–West Avenues meet. A security outpost watches the junction.", prices: "Ten kunai 500 Ryō." },
+  "Yamanaka Flowers": { text: "A flower shop in business since the First Hokage's day.", run: "The Yamanaka clan; usually Inoichi." },
+  "Konoha Library": { text: "The public library, with everything from advanced medical textbooks to self-help books.", rules: "Open to every villager." },
+  "Konoha Archive Library": { text: "Records on the village's ninja, past and present, and other sensitive information, kept inside the Hokage Rock." },
+  "Kaguraoka Zoo": { text: "The village zoo, along the far northwestern wall." },
+  "Fire Plaza": { text: "Also called Market Square I: the busiest cluster of shops and taverns in the village, just south of the Hokage Tower. The hotel district is nearby.", prices: "A night at an inn 1,500–3,000 Ryō." },
+  "Research Facility": { text: "The village's research building, across the avenue from the hospital." },
+  "Jōnin Standby Station": { text: "Beside the Academy: where jōnin wait for the Hokage's orders or an emergency, and spend time off duty." },
+  "Dango Shop": { text: "A bustling sweet shop famous for its skewered mitarashi dango. Anko Mitarashi is a regular." },
+  "Konoha Cemetery": { text: "The village's burial ground, near the southwest wall. A sculpture of the Will of Fire stands at the front." },
+  "Intelligence Division": { text: "The village's intelligence service, a large organisation with many branches.", run: "Ibiki Morino." },
+  "Police Headquarters": { text: "The Military Police handle civilian crime, unruly genin and chūnin, curfews and the prison.", run: "The Uchiha clan.", rules: "They have no authority over the ANBU." },
+  "Naka River": { text: "The river through the village, tied to the Uchiha clan. It passes through a deep ravine on its way." },
+  "Southwest Lake Park": { text: "The largest park in the village, where the river widens into a lake dotted with small islands." },
+  "Eastern River Park": { text: "A riverside park around a small island, inside Inuzuka territory." },
+  "Training Ground 3": { text: "A riverside clearing with three wooden training posts. The Memorial Stone nearby bears the names of Konoha shinobi killed in action.", danger: "Live traps and stray jutsu during sparring." },
+  "Training Ground 7": { text: "A quiet riverside meadow by a pine forest, with three weathered logs for target practice." },
+  "Forest of Death": { text: "Training Ground 44: a round, ten-kilometre reserve of enormous trees behind a locked fence with 44 numbered gates. A tower stands at the centre.", rules: "Locked, and used for the Chūnin Exams.", danger: "Giant leeches, centipedes and serpents, flesh-eating plants, and no rescue." },
+  "Nara Clan Forest": { text: "A large forest on the outskirts where the Nara raise deer, whose antlers go into their medicines.", run: "The Nara clan.", rules: "No one outside the clan may enter without permission." }
+};
 
 // src/shared/places.ts
 var list = (kind, rows) => rows.map(([name, x, y, also = "", about]) => ({ name, x, y, kind, also: also.split("|").filter(Boolean), ...about ? { about } : {} }));
@@ -338,6 +458,22 @@ function locate(layer, path) {
   }
   return null;
 }
+function within(layer, path) {
+  const from = layer === "konoha" ? path.findIndex((s) => findPlace("world", s)?.name === "Konohagakure") + 1 : 0;
+  if (layer === "konoha" && from === 0)
+    return [];
+  return [...new Set(path.slice(from).flatMap((s) => findPlace(layer, s) ?? []))];
+}
+function searchPlaces(words) {
+  const q = plain(words).trim();
+  if (!q)
+    return [];
+  const score = (p) => Math.min(...[p.name, ...p.also].map((n, i) => {
+    const at = plain(n).indexOf(` ${q}`);
+    return at < 0 ? 9 : (at === 0 ? 0 : 1) + (i ? 2 : 0);
+  }));
+  return Object.keys(PLACES).flatMap((layer) => PLACES[layer].map((place) => ({ layer, place, n: score(place) }))).filter((r) => r.n < 9).sort((a, b) => a.n - b.n).map(({ layer, place }) => ({ layer, place }));
+}
 var TRAVEL = {
   "Land of Waves": "2–3 days on foot at civilian pace",
   "Great Naruto Bridge": "2–3 days on foot at civilian pace",
@@ -486,7 +622,7 @@ function svg(i, ui) {
   const layer = layerOf(i, ui);
   const at = here(i, layer)?.place ?? null;
   const steps = trail(i, layer);
-  const been = new Set(steps.map((s) => s.place));
+  const been = new Set(i.journey.flatMap((s) => within(layer, s.path)));
   const base = `<image href="${picture(layer)}" width="${SIZE[layer].w}" height="${SIZE[layer].h}" preserveAspectRatio="none"/>` + (layer === "world" ? `<path class="border" d="${BORDERS}"/>${SEAS.map(([n, x, y]) => `<g class="sea" data-name="${n}" data-x="${x}" data-y="${y}" transform="translate(${x} ${y})"><g class="s"><text text-anchor="middle" y="4">${n}</text></g></g>`).join("")}` : "");
   const way = layer === "world" ? road(i) : null;
   const line = steps.length > 1 ? `${["trail under", "trail"].map((c) => `<polyline class="${c}" points="${steps.map((s) => `${s.place.x},${s.place.y}`).join(" ")}"/>`).join("")}` : "";
@@ -502,14 +638,34 @@ function about(i, layer, name) {
   if (!p)
     return "";
   const at = here(i, layer)?.place;
-  const days = [...new Set(i.journey.filter((s) => locate(layer, s.path)?.place === p && s.day !== null).map((s) => s.day))];
+  const days = [...new Set(i.journey.filter((s) => within(layer, s.path).includes(p) && s.day !== null).map((s) => s.day))];
   const inKonoha = here(i, "world")?.place.name === "Konohagakure";
   const facts = [
-    p === at ? "You're here." : days.length ? `You were here on Day ${days.slice(-6).join(", ")}.` : "Not visited yet.",
+    p === at ? "You're here." : within(layer, i.header.place).includes(p) ? "You're in this area now." : days.length ? `You were here on Day ${days.slice(-6).join(", ")}.` : "Not visited yet.",
     inKonoha && layer === "world" && TRAVEL[p.name] ? `From Konohagakure: ${TRAVEL[p.name]}.` : "",
     p.about ? "The position is approximate." : ""
   ];
-  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span>${esc(facts.filter(Boolean).join(" "))}</span></div>`;
+  const info = INFO[p.name];
+  const row = (label, text) => text ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v">${esc(text)}</span></div>` : "";
+  const go = (names, to = layer) => names.map((n) => `<button type="button" class="nlw-link" data-act="map.go" data-layer="${to}" data-name="${esc(n)}">${esc(n)}</button>`).join("");
+  const links = (label, html) => html ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v nlw-links">${html}</span></div>` : "";
+  const parent = Object.keys(INFO).filter((n) => INFO[n].inside?.includes(p.name));
+  const near = layer === "konoha" ? PLACES.konoha.filter((x) => x !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3).map((x) => x.name) : [];
+  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
+    <p>${esc(info?.text ?? "The World book doesn't describe this place.")}</p>
+    ${row("Run by", info?.run)}${row("Prices", info?.prices)}${row("Rules", info?.rules)}${row("Dangers", info?.danger)}
+    ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}
+    ${p.name === "Konohagakure" ? `<button type="button" class="nlw-btn" data-act="map.layer" data-layer="konoha">Open the village map</button>` : ""}</div>`;
+}
+function goTo(layer, name) {
+  const p = PLACES[layer].find((x) => x.name === name);
+  return { layer, view: p ? clampView(layer, { x: p.x, y: p.y, w: layer === "world" ? 760 : 800 }) : null, pick: p ? name : null };
+}
+function searchResults(query) {
+  if (!query.trim())
+    return "";
+  const found = searchPlaces(query).slice(0, 7);
+  return found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(place.name)}</b><span>${layer === "konoha" ? "in Konohagakure" : ""}</span></button>`).join("") || `<p>No place by that name is on the maps.</p>`;
 }
 function renderMap(i, ui) {
   const layer = layerOf(i, ui);
@@ -520,7 +676,9 @@ function renderMap(i, ui) {
   const finest = h.place.at(-1) ?? "";
   const note = h.transit ? layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "" : !found ? layer === "konoha" ? here(i, "world")?.place.name === "Konohagakure" ? `${finest} isn't marked on this map.` : "You're not in Konohagakure." : finest ? `${finest} isn't marked on this map.` : "" : found.exact ? "" : `${finest} isn't marked, so the pin shows ${found.place.name}.`;
   const stops = [...i.journey].reverse().slice(0, 30);
-  return `<div class="nlw-segs">${seg("world")}${seg("konoha")}</div>
+  return `<div class="nlw-atlas__bar"><div class="nlw-segs">${seg("world")}${seg("konoha")}</div>
+      <input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
+      <div class="nlw-atlas__found">${searchResults(ui.query ?? "")}</div></div>
     <div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>
     ${ui.pick ? about(i, layer, ui.pick) : ""}${note ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
     <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;
@@ -1111,6 +1269,11 @@ function setup(ctx) {
       case "map.layer":
         ui.map = { layer: b.dataset.layer, view: null, pick: null };
         return paint();
+      case "map.go":
+        ui.map = goTo(b.dataset.layer, b.dataset.name);
+        paint();
+        shell.querySelector(".nlw-scroll").scrollTop = 0;
+        return;
       case "map.in":
         return moveMap(0, 0, 1.5);
       case "map.out":
@@ -1196,6 +1359,9 @@ function setup(ctx) {
     if (el.matches("[data-filter]")) {
       ui.filter = el.value;
       applyFilter();
+    } else if (el.matches("[data-places]")) {
+      ui.map.query = el.value;
+      shell.querySelector(".nlw-atlas__found").innerHTML = searchResults(el.value);
     } else if (el.matches("[data-search]")) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => send({ type: "nlw:search", query: el.value }), 150);
@@ -1213,6 +1379,16 @@ function setup(ctx) {
     if (spot && (key === "Enter" || key === " ")) {
       e.preventDefault();
       return pickPlace(spot.dataset.place);
+    }
+    if (e.target.matches("[data-places]")) {
+      if (key === "Enter")
+        shell.querySelector(".nlw-atlas__found button")?.click();
+      if (key === "Escape" && ui.map.query) {
+        ui.map.query = "";
+        paint();
+        shell.querySelector("[data-places]")?.focus();
+      }
+      return;
     }
     if (key !== "Escape" || !ui.editing)
       return;

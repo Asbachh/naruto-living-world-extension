@@ -89,6 +89,25 @@ export function locate(layer: Layer, path: string[]): { place: Place; exact: boo
   return null;
 }
 
+/** Every marked place a ◆ path names, largest first: at Ichiraku you are also in Konohagakure and the Land of Fire. */
+export function within(layer: Layer, path: string[]): Place[] {
+  const from = layer === "konoha" ? path.findIndex((s) => findPlace("world", s)?.name === "Konohagakure") + 1 : 0;
+  if (layer === "konoha" && from === 0) return [];
+  return [...new Set(path.slice(from).flatMap((s) => findPlace(layer, s) ?? []))];
+}
+
+/** Places on both maps whose name, or another name for them, matches; names that start with the words come first. */
+export function searchPlaces(words: string): Array<{ layer: Layer; place: Place }> {
+  const q = plain(words).trim();
+  if (!q) return [];
+  const score = (p: Place) => Math.min(...[p.name, ...p.also].map((n, i) => {
+    const at = plain(n).indexOf(` ${q}`);
+    return at < 0 ? 9 : (at === 0 ? 0 : 1) + (i ? 2 : 0);
+  }));
+  return (Object.keys(PLACES) as Layer[]).flatMap((layer) => PLACES[layer].map((place) => ({ layer, place, n: score(place) })))
+    .filter((r) => r.n < 9).sort((a, b) => a.n - b.n).map(({ layer, place }) => ({ layer, place }));
+}
+
 /** Travel times the card itself gives (World book, Cross-country travel), all from Konohagakure. */
 export const TRAVEL: Record<string, string> = {
   "Land of Waves": "2–3 days on foot at civilian pace", "Great Naruto Bridge": "2–3 days on foot at civilian pace", Sunagakure: "about 3 days at shinobi pace", Kumogakure: "4–5 days", "Land of Iron": "4–6 days across mountain passes",

@@ -1,4 +1,5 @@
-import { locate, findPlace, PLACES, TRAVEL, type Layer, type Place } from "../shared/places";
+import { INFO } from "../shared/place-info";
+import { locate, findPlace, PLACES, searchPlaces, TRAVEL, within, type Layer, type Place } from "../shared/places";
 import type { Header, Stop } from "../shared/types";
 import konohaArt from "./art/konoha.webp";
 import worldArt from "./art/world.webp";
@@ -34,6 +35,8 @@ export interface MapUi {
   /** Centre and width in map pixels; null centres on the player. */
   view: { x: number; y: number; w: number } | null;
   pick: string | null;
+  /** What is typed in the search box. */
+  query?: string;
 }
 
 export interface MapInfo { header: Header; journey: Stop[] }
@@ -160,7 +163,7 @@ function svg(i: MapInfo, ui: MapUi): string {
   const layer = layerOf(i, ui);
   const at = here(i, layer)?.place ?? null;
   const steps = trail(i, layer);
-  const been = new Set(steps.map((s) => s.place));
+  const been = new Set(i.journey.flatMap((s) => within(layer, s.path)));
   const base = `<image href="${picture(layer)}" width="${SIZE[layer].w}" height="${SIZE[layer].h}" preserveAspectRatio="none"/>`
     + (layer === "world" ? `<path class="border" d="${BORDERS}"/>${SEAS.map(([n, x, y]) => `<g class="sea" data-name="${n}" data-x="${x}" data-y="${y}" transform="translate(${x} ${y})"><g class="s"><text text-anchor="middle" y="4">${n}</text></g></g>`).join("")}` : "");
   const way = layer === "world" ? road(i) : null;
@@ -178,14 +181,37 @@ function about(i: MapInfo, layer: Layer, name: string): string {
   const p = PLACES[layer].find((x) => x.name === name);
   if (!p) return "";
   const at = here(i, layer)?.place;
-  const days = [...new Set(i.journey.filter((s) => locate(layer, s.path)?.place === p && s.day !== null).map((s) => s.day!))];
+  const days = [...new Set(i.journey.filter((s) => within(layer, s.path).includes(p) && s.day !== null).map((s) => s.day!))];
   const inKonoha = here(i, "world")?.place.name === "Konohagakure";
   const facts = [
-    p === at ? "You're here." : days.length ? `You were here on Day ${days.slice(-6).join(", ")}.` : "Not visited yet.",
+    p === at ? "You're here." : within(layer, i.header.place).includes(p) ? "You're in this area now." : days.length ? `You were here on Day ${days.slice(-6).join(", ")}.` : "Not visited yet.",
     inKonoha && layer === "world" && TRAVEL[p.name] ? `From Konohagakure: ${TRAVEL[p.name]}.` : "",
     p.about ? "The position is approximate." : "",
   ];
-  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span>${esc(facts.filter(Boolean).join(" "))}</span></div>`;
+  const info = INFO[p.name];
+  const row = (label: string, text?: string) => (text ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v">${esc(text)}</span></div>` : "");
+  const go = (names: string[], to: Layer = layer) => names.map((n) => `<button type="button" class="nlw-link" data-act="map.go" data-layer="${to}" data-name="${esc(n)}">${esc(n)}</button>`).join("");
+  const links = (label: string, html: string) => (html ? `<div class="nlw-row"><span class="nlw-k">${label}</span><span class="nlw-v nlw-links">${html}</span></div>` : "");
+  const parent = Object.keys(INFO).filter((n) => INFO[n]!.inside?.includes(p.name));
+  const near = layer === "konoha" ? PLACES.konoha.filter((x) => x !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3).map((x) => x.name) : [];
+  return `<div class="nlw-atlas__about" role="status"><b>${esc(p.name)}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
+    <p>${esc(info?.text ?? "The World book doesn't describe this place.")}</p>
+    ${row("Run by", info?.run)}${row("Prices", info?.prices)}${row("Rules", info?.rules)}${row("Dangers", info?.danger)}
+    ${links("Part of", go(parent))}${links("Inside", go(info?.inside ?? []))}${links("Nearby", go(near))}
+    ${p.name === "Konohagakure" ? `<button type="button" class="nlw-btn" data-act="map.layer" data-layer="konoha">Open the village map</button>` : ""}</div>`;
+}
+
+/** The place's map, centred on it and open. */
+export function goTo(layer: Layer, name: string): MapUi {
+  const p = PLACES[layer].find((x) => x.name === name);
+  return { layer, view: p ? clampView(layer, { x: p.x, y: p.y, w: layer === "world" ? 760 : 800 }) : null, pick: p ? name : null };
+}
+
+export function searchResults(query: string): string {
+  if (!query.trim()) return "";
+  const found = searchPlaces(query).slice(0, 7);
+  return found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(place.name)}</b><span>${layer === "konoha" ? "in Konohagakure" : ""}</span></button>`).join("")
+    || `<p>No place by that name is on the maps.</p>`;
 }
 
 export function renderMap(i: MapInfo, ui: MapUi): string {
@@ -199,7 +225,9 @@ export function renderMap(i: MapInfo, ui: MapUi): string {
     : !found ? (layer === "konoha" ? (here(i, "world")?.place.name === "Konohagakure" ? `${finest} isn't marked on this map.` : "You're not in Konohagakure.") : finest ? `${finest} isn't marked on this map.` : "")
     : found.exact ? "" : `${finest} isn't marked, so the pin shows ${found.place.name}.`;
   const stops = [...i.journey].reverse().slice(0, 30);
-  return `<div class="nlw-segs">${seg("world")}${seg("konoha")}</div>
+  return `<div class="nlw-atlas__bar"><div class="nlw-segs">${seg("world")}${seg("konoha")}</div>
+      <input type="search" data-places aria-label="Find a place" placeholder="Find a place" autocomplete="off" value="${esc(ui.query ?? "")}">
+      <div class="nlw-atlas__found">${searchResults(ui.query ?? "")}</div></div>
     <div class="nlw-atlas" data-map style="aspect-ratio:${SHOWN[layer].w}/${SHOWN[layer].h}">${svg(i, ui)}<div class="nlw-atlas__tools">${step("map.in", "Zoom in", "+")}${step("map.out", "Zoom out", "−")}${step("map.me", "Centre on you", "◎")}</div></div>
     ${ui.pick ? about(i, layer, ui.pick) : ""}${note ? `<p class="nlw-lead nlw-dim">${esc(note)}</p>` : ""}
     <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;

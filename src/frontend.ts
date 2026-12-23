@@ -1,6 +1,6 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { STYLES } from "./frontend/styles";
-import { applyView, clampView, freePictures, layerOf, viewOf, type MapInfo } from "./frontend/map";
+import { applyView, clampView, freePictures, goTo, layerOf, searchResults, viewOf, type MapInfo } from "./frontend/map";
 import { foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, TABS, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
@@ -282,6 +282,11 @@ export function setup(ctx: SpindleFrontendContext) {
         paint();
         return shell.querySelector<HTMLElement>(".nlw-form input,.nlw-form select,.nlw-form textarea")?.focus();
       case "map.layer": ui.map = { layer: b.dataset.layer as Layer, view: null, pick: null }; return paint();
+      case "map.go":
+        ui.map = goTo(b.dataset.layer as Layer, b.dataset.name!);
+        paint();
+        shell.querySelector(".nlw-scroll")!.scrollTop = 0; // the map is above the card its links sit in
+        return;
       case "map.in": return moveMap(0, 0, 1.5);
       case "map.out": return moveMap(0, 0, 1 / 1.5);
       case "map.me": ui.map = { layer: null, view: null, pick: null }; return paint();
@@ -348,6 +353,9 @@ export function setup(ctx: SpindleFrontendContext) {
     if (el.matches("[data-filter]")) {
       ui.filter = el.value;
       applyFilter();
+    } else if (el.matches("[data-places]")) {
+      ui.map.query = el.value;
+      shell.querySelector(".nlw-atlas__found")!.innerHTML = searchResults(el.value);
     } else if (el.matches("[data-search]")) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => send({ type: "nlw:search", query: el.value }), 150);
@@ -364,6 +372,15 @@ export function setup(ctx: SpindleFrontendContext) {
     if (spot && (key === "Enter" || key === " ")) {
       e.preventDefault();
       return pickPlace(spot.dataset.place!);
+    }
+    if ((e.target as Element).matches("[data-places]")) {
+      if (key === "Enter") shell.querySelector<HTMLButtonElement>(".nlw-atlas__found button")?.click();
+      if (key === "Escape" && ui.map.query) {
+        ui.map.query = "";
+        paint();
+        shell.querySelector<HTMLElement>("[data-places]")?.focus();
+      }
+      return;
     }
     if (key !== "Escape" || !ui.editing) return;
     ui.editing = null;
