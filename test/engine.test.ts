@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { conditionsOf, statsOn } from "../src/shared/conditions";
 import { bodyPanel, spotOf } from "../src/frontend/body";
+import { auraOf, renderPowers } from "../src/frontend/powers";
 import { quest } from "../src/frontend/view";
 import { lookup, search } from "../src/shared/catalog";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
+import { powersOf } from "../src/shared/powers";
 import { renderTracker } from "../src/shared/prompt";
 import { chakraMax, costOf } from "../src/shared/rules";
 import { buildSave, RESUME } from "../src/shared/save";
@@ -337,4 +339,46 @@ test("long runs of filler don't stall the parser", () => {
       expect(performance.now() - t).toBeLessThan(1000);
     }
   }
+});
+
+describe("eyes, beasts and forms", () => {
+  const with_ = (blood: string, vitals = "", o = {}) => parseHeader(header({ ...o, ck: `92/120${vitals && ` · ${vitals}`}` }).replace("| Wind · Fire", `| Wind · Fire${blood && ` | ${blood}`}`))!;
+  const eye = (blood: string) => powersOf(with_(blood)).eyes.map((e) => [e.kind, e.tomoe, e.side, e.transplant].join());
+  test("an ordinary shinobi shows none", () => {
+    expect(powersOf(with_(""))).toEqual({ eyes: [], sight: null, beast: null, gates: 0, sage: null, seal: null });
+    expect(renderPowers(with_(""), "")).toBe("");
+    expect(auraOf(with_(""))).toBe("");
+    const orphan = parseHeader(header().replace("Konoha orphan", "orphan of the Nine-Tails attack, Uchiha clan"))!;
+    expect(powersOf(orphan)).toMatchObject({ eyes: [], beast: null });
+  });
+  test("eyes keep their stage and side", () => {
+    expect(eye("Sharingan 2 tomoe")).toEqual(["sharingan,2,,false"]);
+    expect(eye("Sharingan 3 tomoe (left eye, transplanted)")).toEqual(["sharingan,3,left,true"]);
+    expect(eye("Eternal Mangekyō (right), Rinnegan six tomoe (left)")).toEqual(["eternal,0,right,false", "rinnegan,6,left,false"]);
+    expect(eye("Sharingan 3 tomoe (Mangekyō not awakened)")).toEqual(["sharingan,3,,false"]);
+    expect(eye("Sharingan not yet awakened")).toEqual([]);
+    expect(powersOf(with_("Sharingan 3 tomoe", "Sight 7/10")).eyes[0]!.kind).toBe("mangekyo");
+  });
+  test("a beast is known by its pool, 10000 a tail", () => {
+    for (let n = 1; n <= 9; n++) expect(powersOf(with_("", `Tailed Beast 5000/${n * 10000}`)).beast).toMatchObject({ tails: n, half: false });
+    expect(powersOf(with_("Jinchūriki", "Tailed Beast 45000/45000")).beast).toMatchObject({ tails: 9, half: true });
+    expect(powersOf(with_("Jinchūriki of the Two-Tails")).beast).toMatchObject({ tails: 2, pool: null });
+    expect(powersOf(with_("Jinchūriki"))).toMatchObject({ beast: null });
+    expect(powersOf(with_("", "Tailed Beast 120/700")).beast).toMatchObject({ tails: 0 });
+    expect(renderPowers(with_("", "Tailed Beast 120/700"), "")).toContain("Tailed Beast");
+    const html = renderPowers(with_("", "Tailed Beast 25000/90000"), "");
+    expect(html.match(/class="tail lit"/g)).toHaveLength(3);
+    expect(html.match(/class="tail"/g)).toHaveLength(6);
+  });
+  test("the cloak counts tails only when the header does", () => {
+    const cloak = (tag: string) => powersOf(with_("", "Tailed Beast 45000/45000", { tags: `[${tag}]` })).beast;
+    expect(cloak("chakra cloak: 3 tails")).toMatchObject({ cloak: true, out: 3 });
+    expect(cloak("Nine-Tails cloak")).toMatchObject({ cloak: true, out: 0 });
+    expect(cloak("fatigue")).toMatchObject({ cloak: false, out: 0 });
+  });
+  test("gates, sage mode and the cursed seal", () => {
+    expect(powersOf(with_("", "Gates 6/8 · Sage 70/100 · Cursed Seal: Lv 2"))).toMatchObject({ gates: 6, sage: { now: 70, max: 100 }, seal: { level: 2 } });
+    expect(auraOf(with_("", "Gates 6/8 · Cursed Seal: Lv 2"))).toBe("g6 marked m2");
+    expect(renderPowers(with_("", "Gates 6/8"), "").match(/class="door on"/g)).toHaveLength(6);
+  });
 });

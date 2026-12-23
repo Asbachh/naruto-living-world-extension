@@ -1,5 +1,6 @@
 import { capacityOf, type CondKind, type Condition } from "../shared/conditions";
-import { bodyPanel } from "./body";
+import { bodyPanel, FIGURE } from "./body";
+import { renderPowers } from "./powers";
 import { btn, esc } from "./html";
 import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
 import { renderMap, type MapUi } from "./map";
@@ -158,8 +159,10 @@ function status(msg: StateMsg, ui: Ui): string {
   const h = state.header!;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
     : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
+  const powers = renderPowers(h, FIGURE);
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
+    ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since)}
     ${recovery(msg)}
     ${h.objective || h.party ? head("Right now") : ""}${row("Goal", h.objective)}${row("With", h.party)}`;

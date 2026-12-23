@@ -1,6 +1,7 @@
 import { WOUND_RULES } from "../shared/conditions";
 import type { Header, Region, Wound } from "../shared/types";
 import { btn, esc } from "./html";
+import { auraOf } from "./powers";
 
 export const WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" } as const;
 const REGION_NAME: Record<Region, string> = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
@@ -14,6 +15,10 @@ const SHAPES: Record<Region, string> = {
   torso: `<path d="M43 45q17-6 34 0l4 6-5 28-2 20 2 15q-16 6-32 0l2-15-2-20-5-28z"/>`,
   larm: ARM, rarm: flip(ARM), lleg: LEG, rleg: flip(LEG),
 };
+
+export const FIGURE = Object.values(SHAPES).join("");
+/** The cursed seal's flame marks: from the neck and left shoulder at level 1, everywhere at level 2. */
+const MARKS = `<g class="marks"><path d="M66 41q8 1 6 7 7-2 6 5-5-2-6 3-1-5-6-3 3-4-2-6 3-2 2-6zM80 56q7 4 3 10 7 1 4 8-3-4-6-1 1-6-3-7 4-4 2-10zM68 60q-2 7 3 9-5 2-3 8-6-4-4-9-3-3 4-8z"/><path class="more" d="M52 14q6 3 3 8 5 2 1 7-2-4-5-3 2-6 1-12zM48 58q6 5 2 10 6 3 1 9-3-4-6-2 3-8 3-17zM62 84q6 4 2 9 6 4 0 10-2-5-6-4 4-7 4-15zM33 64q5 5 0 11 5 4-1 12-1-6-4-7 5-8 5-16zM93 92q6 5 2 10 5 4 0 9-2-5-5-5 4-7 3-14zM50 132q6 6 1 12 6 5 0 13-2-6-5-7 5-9 4-18zM72 146q-6 6-1 12-6 5 0 13 2-6 5-7-5-9-4-18z"/></g>`;
 
 /** Where on the figure a wound's own words put it, for the left side; the right side is mirrored. */
 const SPOTS: Record<"head" | "torso" | "arm" | "leg", Array<[RegExp, number, number]>> = {
@@ -29,7 +34,7 @@ export function spotOf(text: string, region: Region): [number, number] {
   return [right ? 120 - x : x, y];
 }
 
-function figure(wounds: Wound[], picked: Region | null): string {
+function figure(wounds: Wound[], picked: Region | null, aura: string): string {
   const worst = (r: Region) => (["Raw", "Treated", "Permanent", "Medical-Healed"] as const).find((t) => wounds.some((w) => w.tag === t && w.regions.includes(r)));
   const parts = (Object.keys(SHAPES) as Region[]).map((r) => {
     const t = worst(r);
@@ -45,7 +50,7 @@ function figure(wounds: Wound[], picked: Region | null): string {
     return `<g class="dot ${WOUND_CLASS[w.tag]}" data-part="${r}" transform="translate(${x} ${y})"><circle r="7.5"/><text y="3.8" text-anchor="middle">${i + 1}</text></g>`;
   })).join("");
   return `<svg viewBox="8 0 104 220" role="group" aria-label="Body. Pick a part to see its wounds">
-    ${reach}${parts}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
+    ${aura ? `<g class="aura">${FIGURE}</g>` : ""}${reach}${parts}${aura.includes("marked") ? MARKS : ""}<path class="line" d="M47 17q13-5 26 0M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0"/><path class="plate" d="M53 12.6q7-2 14 0v5.2q-7-2-14 0z"/>${dots}</svg>`;
 }
 
 const STEPS = ["Raw", "Treated", "Healed"];
@@ -67,5 +72,6 @@ export function bodyPanel(h: Header, aside: string, picked: Region | null, since
   const wounds = list.length ? `<ol class="nlw-wounds">${list.map(({ w, i }) => wound(w, i, since(w.text))).join("")}</ol>` : "";
   if (picked) aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
   else if (!h.wounds.length) aside += `<p class="nlw-dim nlw-body__none">No wounds.</p>`;
-  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}">${figure(h.wounds, picked)}<div>${aside}</div></div>${picked ? "" : wounds}`;
+  const aura = auraOf(h);
+  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}">${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
