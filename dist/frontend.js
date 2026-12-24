@@ -425,7 +425,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 
 /* squad and nearby */
 .nlw-cast{display:grid;grid-auto-flow:row dense;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.nlw-cast.four{grid-template-columns:repeat(4,minmax(0,1fr))}.nlw .nlw-cast__h{margin:12px 0 6px;color:var(--ink-2);font-size:13.5px}
-.nlw-face{position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,var(--nation-hi),var(--nation) 52%,var(--nation-lo))}.nlw-face>*{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}.nlw-face:has(i){background:radial-gradient(circle at 50% 38%,#e6d6ab,#a98c54 60%,#4d3a1c)}.nlw-face i{display:grid;place-items:center;color:#2b1a0c;font-size:2.6em;font-style:normal;font-weight:700}
+.nlw-face{position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,var(--nation-hi),var(--nation) 52%,var(--nation-lo))}.nlw-face>*{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}.nlw-face.plain{background:radial-gradient(circle at 50% 38%,#e6d6ab,#a98c54 60%,#4d3a1c)}.nlw-face.stand img{filter:saturate(.72)}.nlw-face i{display:grid;place-items:center;color:#2b1a0c;font-size:2.6em;font-style:normal;font-weight:700}
 .nlw-who button{position:relative;display:block;width:100%;padding:0;overflow:hidden;border:2px solid #7a5a24;border-radius:6px;background:#160d08;color:#faf1d6;font:inherit;text-align:left;box-shadow:0 2px 0 #b89c62;cursor:pointer}.nlw-who .nlw-face{aspect-ratio:1/.88}.nlw-cast:has(.nlw-who img) .nlw-who .nlw-face{aspect-ratio:1/1.14}.nlw-who button:hover{border-color:var(--gold-hi)}
 .nlw-who button[aria-expanded=true]{border-color:var(--red);box-shadow:0 0 0 2px #f0cf72}.nlw-who__n{position:absolute;inset:auto 0 0;display:grid;gap:1px;padding:26px 7px 6px;background:linear-gradient(180deg,transparent,rgba(16,8,4,.82) 42%,#100804)}
 .nlw-who__n b,.nlw-who__n small{display:-webkit-box;overflow:hidden;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}.nlw-who__n b{color:#f7cf60;font-size:15px;line-height:1.2}.nlw-who__n small{color:#eadfc0;font-size:12px;line-height:1.25}.nlw-who__n .nlw-fight__b{display:block}.nlw-who__n .nlw-track{height:6px}
@@ -3830,6 +3830,155 @@ function bodyPanel(h, aside, picked, since, looks = {}) {
   return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h, looks)}>${figure2(h.wounds, picked, aura, bandOf(h))}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
 
+// src/shared/forms.ts
+var TAIL2 = "(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d)[ -]?tail(?:s|ed)?|tailed[ -]beast|fox|demon|beast|kurama|chakra|jinch[uū]riki)";
+var FORMS3 = [
+  ["sixpaths", /\bsix paths (?:sage|senjutsu|chakra|mode|form|state|power)\b|^six paths$/i, "sage"],
+  ["beast", /\b(?:tailed[ -]beast|bij[uū]+|full[ -]beast|kurama|link(?:ed)?) mode\b|\bfull nine[ -]tails chakra mode\b|\bkcm ?2\b/i, "chakra"],
+  ["chakra", /\b(?:nine[ -]tails )?chakra mode\b|\bkcm ?1?\b/i],
+  ["version2", /\bversion (?:2|two|ii)\b|\bv2\b/i, "cloak"],
+  ["cloak", new RegExp(`\\b${TAIL2}(?:['’]s?)?(?: [\\w-]+)?[ -](?:cloak|shroud)\\b|\\b(?:cloak|shroud) (?:of (?:[\\w-]+ )?chakra|(?:with|at) \\S+ tails?)\\b|\\bversion (?:1|one|i)\\b|\\bv1\\b`, "i")],
+  ["sage", /\b(?:perfect |toad |snake |slug )?sage mode\b/i],
+  ["susanoo", /\bsusan[oō]+(?:['’]?o)?(?!\p{L})/iu, "mangekyo", "sharingan"],
+  ["rinnegan", /\brinnegan\b/i],
+  ["mangekyo", /\b(?:eternal )?mangeky[oō]u?(?!\p{L})/iu, "sharingan"],
+  ["sharingan", /\bsharingan\b/i],
+  ["byakugan", /\bbyakugan\b/i],
+  ["seal2", /\bcursed? (?:seal|mark)\b.*\b(?:lv\.?|level|stage) ?(?:2|two|ii)\b|\bsecond (?:stage|level) (?:of (?:the |his |her )?)?cursed? (?:seal|mark)\b/i, "seal"],
+  ["seal", /\bcursed? (?:seal|mark)\b/i],
+  ["gates", /\b(?:eight|third|fourth|fifth|sixth|seventh|eighth|[3-8](?:rd|th)?) (?:inner )?gates?\b|\bgates? [3-8]\b/i],
+  ["hundred", /\bbyakug(?:ou|[oō])(?!\p{L})|\bhundred(?: healings?)? (?:seal|mark)\b|\bstrength of a hundred\b/iu]
+];
+var BEAST = ["beast", "chakra", "version2", "cloak"];
+var LEAD = /^(?:(?:in|into|with|and|now|still|already|full(?:y)?|partial|his|her|their|its|the|a|an|both|left|right|one|two|three|four|[1-9]|single|eyes?|red|crimson|golden|dark|enter\w*|open\w*|activat\w*|active|awaken\w*|releas\w*|us(?:es|ing)|wear(?:s|ing)|wrapped|wreathed|manifest\w*|summon\w*|spread\w*|[\w]+-tomoe|tomoe|[\w]+-tail(?:s|ed)?|of)[ -]+)*$/i;
+var OFF = /\b(?:clos(?:es|ed|ing)|shut|off|inactive|covered|suppressed|drop(?:s|ped|ping)?|fad(?:es|ing))\b|\b(?:in|under)\b.*\bgenjutsu\b/i;
+var plain2 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+var phrases = (said) => said.flatMap((s) => s.split(/[,;·|]| — |:(?! ?(?:lv|level|stage)\b)/i)).map((s) => s.trim()).filter((s) => s && !NOT_NOW.test(s) && !OFF.test(s));
+function formsIn(said) {
+  const now = phrases(said);
+  const on = FORMS3.filter(([id, is]) => now.some((s) => {
+    const at = s.search(is);
+    return at >= 0 && LEAD.test(s.slice(0, at)) && !(BEAST.includes(id) && NOT_BEAST.test(s));
+  }));
+  return [...new Set([...on.map(([id]) => id), ...on.flatMap(([, , ...also]) => also)])];
+}
+var formNamed = (label) => formsIn([label])[0] ?? plain2(label);
+var isIn = (said, label) => phrases(said).some((s) => {
+  const at = plain2(s).indexOf(plain2(label));
+  return at >= 0 && LEAD.test(plain2(s).slice(0, at));
+});
+
+// src/shared/standins.ts
+var PERSON = "(?:(?:wo)?m[ae]n|boys?|girls?|child(?:ren)?|kids?|toddlers?|bab(?:y|ies)|elders?|lad(?:y|ies)|lords?|nobles?|figures?|strangers?|persons?|people|someone|villagers?|civilians?|townsfolk|locals?|guests?|customers?|patrons?|clients?|" + "guards?|gatekeepers?|sentr(?:y|ies)|soldiers?|warriors?|fighters?|captains?|leaders?|officers?|bodyguards?|scouts?|lookouts?|messengers?|couriers?|proctors?|examiners?|instructors?|teachers?|students?|pupils?|apprentices?|recruits?|" + "shinobi|kunoichi|ninjas?|(?:\\p{L}+-)?nins?|genins?|ch[uū]nins?|j[oō]nins?|anbu|samurai|r[oō]nin|mercenar(?:y|ies)|bandits?|thugs?|thie(?:f|ves)|robbers?|pirates?|smugglers?|assassins?|prisoners?|hostages?|" + "medics?|nurses?|doctors?|healers?|patients?|monks?|nuns?|priests?|priestess(?:es)?|merchants?|traders?|pedd?lers?|vendors?|sellers?|shopkeepers?|storekeepers?|innkeepers?|barkeeps?|bartenders?|keepers?|owners?|cooks?|chefs?|waiters?|waitress(?:es)?|maids?|servants?|attendants?|stewards?|clerks?|secretar(?:y|ies)|receptionists?|librarians?|assistants?|officials?|headm[ae]n|" + "workers?|labou?rers?|miners?|builders?|carpenters?|smiths?|blacksmiths?|farmers?|fishers?|sailors?|drivers?|porters?|travell?ers?|pilgrims?|wanderers?|beggars?|refugees?|orphans?|widows?|musicians?|performers?|dancers?|artists?|painters?|hunters?|artisans?|tailors?|members?|agents?|operatives?|survivors?|" + "mothers?|fathers?|parents?|sons?|daughters?|brothers?|sisters?|twins?|wi(?:fe|ves)|husbands?|grand(?:mothers?|fathers?|sons?|daughters?)|grann(?:y|ies)|aunts?|uncles?|\\p{Ll}{3,}(?:wo)?m[ae]n)";
+var IS_PERSON = new RegExp(`^${PERSON}$`, "iu");
+var FEW = "(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few) of the|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few|a pair of|a couple of|a group of|a dozen";
+var PLACES2 = "Leaf|Sand|Mist|Cloud|Stone|Rain|Sound|Grass|Waterfall|Star|Snow|Moon";
+var CROWD = new RegExp(`^(?:(?:${PLACES2}) )?(?=\\p{L}+(?:s|men|children|people|folk)(?!\\p{L}))${PERSON}(?![\\p{L}'’-])`, "iu");
+var OPENS = new RegExp(`^(${FEW}|an?|the|one|another|this|that)\\s+`, "iu");
+var LINKS = /^(?:of|at|in|on|to|by|for|from|near|behind|beside|under|over|who|whose|that|which|is|are|was|were|has|have|and|or|with|without|the|an?|his|her|their|its|dead|body)$/i;
+var GONE = /^(?:(?:is|are|was|were|has|have|had|lies?|lying|been|already|now|just|all) )*(?:gone|left|leaves?|leaving|dead|died|dies|killed|slain|fled|flees?|fleeing|depart(?:s|ed)?|vanish(?:es|ed)?|absent|missing|buried)\b/i;
+function someone(phrase, bare = false) {
+  const text = phrase.trim(), open = OPENS.exec(text);
+  if (!open && !bare && !CROWD.test(text))
+    return null;
+  const words = text.slice(open?.[0].length ?? 0).split(/\s+/), clean = (w) => w.replace(/[^\p{L}\p{N}'’-]/gu, "");
+  let end = -1;
+  for (let i = 0;i < Math.min(words.length, 7); i++) {
+    const w = clean(words[i]);
+    if (IS_PERSON.test(w)) {
+      end = i;
+      if (w !== words[i])
+        break;
+      continue;
+    }
+    if (end >= 0 || LINKS.test(w) || !w || i > 4)
+      break;
+  }
+  if (end < 0 || GONE.test(words.slice(end + 1).join(" ")))
+    return null;
+  const count = open && new RegExp(`^(?:${FEW})$`, "i").test(open[1]) ? `${open[1]} ` : "";
+  return (count + words.slice(0, end + 1).map(clean).join(" ")).replace(/^./u, (c) => c.toUpperCase());
+}
+var isLabel = (name) => {
+  const who = someone(name, true);
+  return !!who && /^(?:\s+(?:#?\d+|\p{Lu}|\p{Ll}.*))?$/u.test(name.slice(who.length));
+};
+var inText = (label) => `${/ of the |^(?:several|some) /i.test(label) ? "" : "the "}${new RegExp(`^(?:${PLACES2}|Anbu|Hy[uū]+ga|Uchiha)(?!\\p{L})|^\\p{Lu}\\S* \\p{Lu}\\S*$`, "u").test(label) && !new RegExp(`^(?:${FEW}) `, "i").test(label) ? label : label.replace(/^./u, (c) => c.toLowerCase())}`;
+var NIN2 = "(?:\\p{L}+-)?nins?|ninjas?|shinobi|kunoichi|genins?|ch[uū]nins?|j[oō]nins?";
+var SERVES = new RegExp(`\\b(?:(${PLACES2})|(?:Hy[uū]+ga|Uchiha|Inuzuka|Aburame|Akimichi|Nara|Yamanaka))(?=(?: [\\p{L}-]+){0,2}? (?:${NIN2}|anbu|guards?|medics?|scouts?|captains?|officers?|messengers?|sentr(?:y|ies)|soldiers?|agents?|patrol)(?!\\p{L}))`, "u");
+var ROGUE = /\b(?:missing|rogue|ex|former)[- ]?(?:nin|ninja|shinobi)\b|\bnuke-?nin\b|\b(?:renegade|deserter)s?\b/i;
+function villageOf(about) {
+  const text = about.join("; ");
+  if (ROGUE.test(text))
+    return null;
+  const serves = SERVES.exec(text);
+  return villageIn(text) ?? (serves && (serves[1]?.toLowerCase() ?? "leaf"));
+}
+var ROLES = [
+  ["anbu", /\banbu\b/i],
+  ["medic", /\b(?:medic(?:al)?s?|nurses?|healers?)\b/i],
+  ["doctor", /\b(?:doctors?|physicians?|scientists?|researchers?)\b/i],
+  ["samurai", /\bsamurai\b/i],
+  ["monk", /\b(?:monks?|priests?|abbot)\b/i],
+  ["nun", /\b(?:nuns?|priestess(?:es)?|matron)\b/i],
+  ["noble", /\b(?:nobles?|noble(?:wo)?m[ae]n|lords?|daimy[oō]|courtiers?|princess|prince|aristocrats?)(?!\p{L})/iu],
+  ["official", /\b(?:officials?|bodyguards?|secretar(?:y|ies)|clerks?|stewards?|headm[ae]n)\b/i],
+  ["cook", /\b(?:cooks?|chefs?|ramen)\b/i],
+  ["miner", /\bminers?\b/i],
+  ["thug", /\b(?:thugs?|bandits?|thie(?:f|ves)|robbers?|pirates?|smugglers?|mercenar(?:y|ies)|gangsters?|r[oō]nin|hired (?:swords?m[ae]n|swords?|blades?)|assassins?|criminals?)(?!\p{L})/iu],
+  ["worker", /\b(?:workers?|labou?rers?|builders?|carpenters?|(?:black)?smiths?|farmers?|fisherm[ae]n|ferrym[ae]n|sailors?|porters?|drivers?)\b/i],
+  ["merchant", /\b(?:merchants?|traders?|pedd?lers?|vendors?|sellers?|(?:shop|store|inn)keepers?|shop owners?)\b/i],
+  ["traveller", /\b(?:travell?ers?|pilgrims?|wanderers?|wandering|hooded|cloaked|masked|strangers?|figures?)\b/i],
+  ["hyuga", /\bhy[uū]+ga(?!\p{L})/iu],
+  ["inuzuka", /\binuzuka\b/i]
+];
+var LOOSE = ["worker", "merchant", "traveller"];
+var NINJA = new RegExp(`(?<!\\p{L})(?:${NIN2}|hy[uū]+ga|inuzuka)(?!\\p{L})`, "iu");
+var WOMAN = /\b(?:\p{L}*wom[ae]n|lad(?:y|ies)|girls?|kunoichi|nuns?|priestess(?:es)?|wi(?:fe|ves)|widows?|(?:grand)?(?:mothers?|daughters?)|sisters?|aunts?|grann(?:y|ies)|waitress(?:es)?|maids?|matron|princess|female|she|hers?|herself)\b/iu;
+var MAN = /\b(?:\p{L}*m[ae]n|boys?|lords?|monks?|priests?|husbands?|(?:grand)?(?:fathers?|sons?)|brothers?|uncles?|waiters?|prince|male|he|him|his|himself)\b/iu;
+var CHILD = /\b(?:boys?|girls?|child(?:ren)?|kids?|toddlers?|bab(?:y|ies)|orphans?|urchins?|pupils?|students?|genins?)\b/i;
+var OLD2 = /\b(?:old|elderly|aged|ancient|elders?|grand(?:mother|father)|granny|white-haired|wizened|wrinkled)\b/i;
+var STANDINS = "Stand-ins/";
+var hash = (s) => {
+  let h = 2166136261;
+  for (const c of s.normalize("NFC").toLowerCase())
+    h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  return h;
+};
+function standIn(name, about, unnamed, keys, taken = new Set) {
+  const text = about.join("; "), village = villageOf(about), rogue = ROGUE.test(text), child = CHILD.test(text), old = !child && OLD2.test(text.replace(/\bold(?:er)? (?:friend|comrade|rival|enemy|teammate)s?\b/gi, ""));
+  const roles = ROLES.filter(([, says]) => says.test(text)).map(([tag]) => tag);
+  if (rogue && !roles.includes("thug"))
+    roles.push("thug");
+  const sex = WOMAN.test(text) ? "woman" : MAN.test(text) ? "man" : "", ninja = !rogue && NINJA.test(text);
+  if (ninja && !village && !roles.some((r) => r === "anbu" || r === "medic"))
+    return null;
+  let best = [], top = -Infinity;
+  for (const key of keys) {
+    if (!key.startsWith(STANDINS))
+      continue;
+    const tags = key.slice(STANDINS.length).toLowerCase().split(/[\s,]+/).filter((t) => t && !/^\d+$/.test(t)), has = (t) => tags.includes(t);
+    const young = has("boy") || has("girl"), its = has("woman") || has("girl") ? "woman" : has("man") || has("boy") ? "man" : "";
+    if (young !== child || has("old") && !old || sex && its && its !== sex || !sex && its && !unnamed)
+      continue;
+    const extra = tags.filter((t) => !["old", "man", "woman", "boy", "girl", "person", "ninja"].includes(t)), where = extra.filter((t) => !ROLES.some(([r]) => r === t));
+    if (where.some((t) => t !== village) || has("ninja") && !village || extra.some((t) => !where.includes(t) && !roles.includes(t) && !LOOSE.includes(t)))
+      continue;
+    if (village && !where.length && !has("anbu"))
+      continue;
+    const score = extra.reduce((n, t) => n + (where.includes(t) ? 8 : roles.includes(t) ? 4 : its ? -2 : 0), 0) + (has("old") ? 5 : 0) + (sex && its ? 3 : 0);
+    if (score > top)
+      [best, top] = [[key], score];
+    else if (score === top)
+      best.push(key);
+  }
+  if (!best.length)
+    return null;
+  best.sort();
+  const at = hash(name) % best.length;
+  return [...best.slice(at), ...best.slice(0, at)].find((k) => !taken.has(k)) ?? best[at];
+}
+
 // src/shared/cast.ts
 var BOOK = {
   leaf: "Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Shikamaru Nara, Ino Yamanaka, Chōji Akimichi, Asuma Sarutobi, Kiba Inuzuka, Shino Aburame, Hinata Hyūga, Kurenai Yūhi, Neji Hyūga, Rock Lee|Lee, Tenten, Might Guy|Guy, Tsunade, Jiraiya, Orochimaru, Shizune, Itachi Uchiha, Kabuto Yakushi, Yoroi Akadō, Misumi Tsurugi, Anko Mitarashi, Ibiki Morino, Hayate Gekkō, Yūgao Uzuki, Genma Shiranui, Raidō Namiashi, Aoba Yamashiro, Izumo Kamizuki, Kotetsu Hagane, Ebisu, Mizuki, Sai, Yamato, Danzō Shimura, Torune Aburame, Fū Yamanaka|Fū Yamanaka, Shikaku Nara, Inoichi Yamanaka, Chōza Akimichi, Hiashi Hyūga, Hizashi Hyūga, Sakumo Hatake, Minato Namikaze, Kushina Uzumaki, Rin Nohara, Obito Uchiha, Shisui Uchiha, Fugaku Uchiha, Dan Katō, Nawaki, Hashirama Senju, Tobirama Senju, Pakkun",
@@ -3849,18 +3998,19 @@ var PEOPLE = Object.entries(BOOK).flatMap(([v, list]) => list.split(", ").map((x
   const [name = "", short] = x.split("|");
   return { name, short: short ?? name.split(" ")[0], village: v === "none" ? null : v };
 }));
-var plain2 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+var plain3 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 var inBook = (name) => {
-  const n = plain2(name);
-  return PEOPLE.find((p) => plain2(p.name) === n) ?? PEOPLE.find((p) => plain2(p.short) === n) ?? null;
+  const n = plain3(name);
+  return PEOPLE.find((p) => plain3(p.name) === n) ?? PEOPLE.find((p) => plain3(p.short) === n) ?? null;
 };
 function shortName(name) {
   const known = inBook(name);
   if (known)
     return /^(?:First|Second|Third|Fourth|Fifth|Killer)$/.test(known.short) ? known.name : known.short;
-  return /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0] : name;
+  return !isLabel(name) && /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0] : name;
 }
 var homeOf = (name) => inBook(name)?.village ?? null;
+var isKnown = (name) => !!inBook(name);
 var TONES = [
   ["hostile", /\b(?:hat(?:e|es|ed|red)|hostil\w*|enem(?:y|ies)|loath\w*|despis\w*|resent\w*|furious|veng\w*|betray\w*|murderous|contempt\w*)\b/i],
   ["wary", /\b(?:wary|warily|suspicio\w*|suspects?|distrust\w*|mistrust\w*|doubt\w*|guarded|uneasy|afraid|fear\w*|rival\w*|jealous\w*|annoyed|irritated|disappointed|tense|strained)\b/i],
@@ -3881,14 +4031,14 @@ function toneOf(state) {
   return felt.size === 1 ? [...felt][0] : "plain";
 }
 function samePerson(a, b) {
-  const [x, y] = [plain2(a), plain2(b)];
+  const [x, y] = [plain3(a), plain3(b)];
   if (!x || !y)
     return false;
   if (x === y)
     return true;
   const [few, many] = x.length < y.length ? [x, y] : [y, x], words = many.split(" ");
   const short = inBook(many)?.short;
-  return few.split(" ").every((w) => words.includes(w)) && (few.split(" ").includes(words[0]) || !!short && plain2(short) === few);
+  return few.split(" ").every((w) => words.includes(w)) && (few.split(" ").includes(words[0]) || !!short && plain3(short) === few);
 }
 
 // src/frontend/portraits.ts
@@ -3909,32 +4059,69 @@ function phaseOf(h) {
     return arc < 6 ? "Part I" : arc < 20 ? "Shippuden" : "Adult";
   return /NS-FILM/.test(h.token) || /shipp[uū]+den|part (?:ii|two|2)\b/i.test(h.phase) ? "Shippuden" : "Part I";
 }
-function picture2(name, phase, from = PORTRAITS) {
-  const theirs = Object.keys(from).map((key) => ({ key, name: key.replace(/ \([^)]*\)$/, ""), look: / \(([^)]*)\)$/.exec(key)?.[1] ?? "" })).filter((k) => samePerson(k.name, name) && name.split(" ").length <= k.name.split(" ").length);
-  for (const look of LOOKS[phase]) {
-    const hit = theirs.find((k) => k.look === look);
-    if (hit)
-      return from[hit.key];
-  }
+var AGES = [["Young", /^young$/i], ["Part I", /^part (?:i|1|one)$/i], ["Shippuden", /^(?:shipp[uū]+den|part (?:ii|2|two))$/i], ["Adult", /^adult$/i]];
+function named2(key) {
+  const file = key.slice(key.lastIndexOf("/") + 1), [, name = file, inside = ""] = /^(.*?) \(([^)]*)\)$/.exec(file) ?? [], bits = inside.split(",").map((x) => x.trim()).filter(Boolean);
+  const ageOf = (x) => AGES.find(([, re]) => re.test(x))?.[0], label = bits.find((x) => !ageOf(x)) ?? "";
+  return { key, name, age: bits.map(ageOf).find(Boolean) ?? "", form: label && formNamed(label), label, extra: file !== key };
+}
+var read = new WeakMap;
+function album(from) {
+  let all = read.get(from);
+  if (!all)
+    read.set(from, all = Object.keys(from).filter((k) => !k.startsWith(STANDINS)).map(named2));
+  return all;
+}
+var plain4 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function picturesOf(name, from) {
+  const all = album(from), exact = all.filter((k) => plain4(k.name) === plain4(name));
+  return exact.length ? exact : all.filter((k) => !k.extra && samePerson(k.name, name) && name.split(" ").length <= k.name.split(" ").length);
+}
+function picture2(name, phase, worn = [], from = PORTRAITS) {
+  const theirs = picturesOf(name, from);
+  if (!theirs.length)
+    return null;
+  const own = worn.length ? theirs.filter((k) => k.label && isIn(worn, k.label)).map((k) => k.form) : [];
+  for (const form of [...formsIn(worn), ...own, ""])
+    for (const age of LOOKS[phase]) {
+      const hit = theirs.find((k) => k.form === form && k.age === age);
+      if (hit)
+        return from[hit.key];
+    }
   return null;
+}
+function standIns(people, from = PORTRAITS) {
+  const keys = Object.keys(from).filter((k) => k.startsWith(STANDINS)), taken = new Set, found = new Map;
+  const give = (name, about = [], unnamed = false) => {
+    if (!found.has(name)) {
+      const key = !keys.length || isKnown(name) || picturesOf(name, from).length ? null : standIn(name, about, unnamed, keys, taken);
+      if (key)
+        taken.add(key);
+      found.set(name, key && from[key]);
+    }
+    return found.get(name);
+  };
+  for (const p of people)
+    give(p.name, p.about, p.unnamed);
+  return (name) => give(name);
 }
 var RIM = ` stroke="var(--nation-hi)" stroke-opacity=".5" stroke-width="1.500"`;
 var shadow = (b) => `<svg viewBox="0 0 100 118" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g stroke-linejoin="round">
   ${path("M80 44C92 45 98 52 108 49 102 60 92 60 80 53zM80 49C90 56 92 66 101 70 90 72 82 64 78 55z", "#26304a")}
   ${path("M-6 122Q-2 100 24 93L50 88 76 93Q102 100 106 122z", "#1d120d", RIM)}${path("M50 9C76 9 87 31 85 56 84 76 79 90 68 98Q50 106 32 98C21 90 16 76 15 56 13 31 24 9 50 9z", "#1d120d", RIM)}
   ${path("M50 25C68 25 74 38 73 56 72 74 63 85 50 85 37 85 28 74 27 56 26 38 32 25 50 25z", "#0c0705")}${path("M29 90Q50 101 71 90", "none", ` stroke="#3a281e" stroke-width="2"`)}
-  ${path("M18 41Q50 29 82 41L83 55Q50 43 17 55z", "#26304a")}${path("M30 34Q50 28 70 34V51Q50 45 30 51z", "#d5dadd", ` stroke="#5a6268" stroke-width="1.500"`)}${plateMark(b, 50, 39.5, 14, "#23292d")}</g></svg>`;
-function face(name, band, phase, cls = "") {
-  const src = picture2(name, phase);
-  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false">` : band?.village ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
-  return `<span class="nlw-face ${cls}"${nationStyle(band)} title="${esc(band?.village ? `${name}, ${villageName(band.village)}` : name)}">${inside}</span>`;
+  ${path("M18 41Q50 29 82 41L83 55Q50 43 17 55z", "#26304a")}${b?.village ? path("M30 34Q50 28 70 34V51Q50 45 30 51z", "#d5dadd", ` stroke="#5a6268" stroke-width="1.500"`) + plateMark(b, 50, 39.5, 14, "#23292d") : ""}</g></svg>`;
+function face({ name, band, worn, stand, unnamed }, phase, cls = "") {
+  const own = picture2(name, phase, worn), src = own ?? stand;
+  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false">` : band?.village || unnamed ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
+  return `<span class="nlw-face ${cls}${src && !own ? " stand" : ""}${band?.village ? "" : " plain"}"${nationStyle(band)} title="${esc([name, band?.village && villageName(band.village), src && !own && "background face"].filter(Boolean).join(", "))}">${inside}</span>`;
 }
 
 // src/shared/parse.ts
 var tidy = (s) => s.replace(/[^\S\r\n]+/g, " ");
-var plain3 = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+var plain5 = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function jutsuKey(name) {
-  const s = plain3(name).toLowerCase();
+  const s = plain5(name).toLowerCase();
   const end = s.lastIndexOf(")") + 1;
   return (s.slice(0, end).replace(/\([^)]*\)/g, " ") + s.slice(end)).replace(/\b(technique|jutsu|no jutsu)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
 }
@@ -3988,17 +4175,20 @@ function bodyBar(f) {
 // src/frontend/cast.ts
 var cap = (s) => s.replace(/^./, (c) => c.toUpperCase());
 var low = (s) => /^[\p{Lu}\W]+$/u.test(s) ? s.toLowerCase() : s;
-var band = (name) => ({ village: homeOf(name), struck: false });
+var band = (p) => ({ village: p.village, struck: false });
 var why = (r) => [cap(r.cause), r.day].filter(Boolean).join(" · ");
+var sitter = (p, s) => ({ name: p.name, band: band(p), worn: p.worn, stand: s.stand(p.name), unnamed: p.unnamed });
+var called = (p) => p.unnamed ? inText(p.name) : p.name;
 function card2(p, open, s) {
   const line = p.toYou ? cap(p.toYou.state) : p.last && !p.here ? cap(p.last.state) : "";
-  return `<li class="nlw-who${p.here ? "" : " away"}"${nationStyle(band(p.name))}><button type="button" data-act="who" data-name="${esc(p.name)}" aria-expanded="${open}" aria-label="${esc([p.name, line, p.here ? "" : "not here"].filter(Boolean).join(", "))}">${face(p.name, band(p.name), s.phase)}
+  return `<li class="nlw-who${p.here ? "" : " away"}"${nationStyle(band(p))}><button type="button" data-act="who" data-name="${esc(p.name)}" aria-expanded="${open}" aria-label="${esc([p.name, line, p.here ? "" : "not here"].filter(Boolean).join(", "))}">${face(sitter(p, s), s.phase)}
     ${p.village ? `<span class="nlw-who__s">${seal(p.village)}</span>` : ""}${p.here ? "" : `<em>Away</em>`}<span class="nlw-who__n">${p.fighter ? bodyBar(p.fighter) : ""}<b>${esc(shortName(p.name))}</b>${line ? `<small>${esc(line)}</small>` : ""}</span></button></li>`;
 }
 function tie(r, s) {
   const end = (name) => {
     const me = samePerson(name, s.you) || /^(?:you|player|\{\{user\}\})$/i.test(name);
-    return { name: me ? "You" : shortName(name), pic: face(me ? s.you : name, me ? s.mine : band(name), s.phase) };
+    const p = s.people.find((x) => samePerson(x.name, name));
+    return { name: me ? "You" : shortName(name), pic: face(me ? { name: s.you, band: s.mine, worn: s.worn } : p ? sitter(p, s) : { name, band: band({ village: homeOf(name) }), worn: [], stand: s.stand(name) }, s.phase) };
   };
   const [a, b] = [end(r.id), end(r.who)];
   return `<li class="${toneOf(r.state)}"><span>${a.pic}<small>${esc(a.name)}</small></span><div><b>${esc(cap(r.state))}</b><i role="img" aria-label="${esc(`${a.name} to ${b.name}`)}"></i>${why(r) ? `<small>${esc(why(r))}</small>` : ""}</div><span>${b.pic}<small>${esc(b.name)}</small></span></li>`;
@@ -4007,17 +4197,18 @@ function banner(p, s) {
   const row = (label, r, text = r.state) => `<div class="nlw-ban__r"><b>${esc(label)}</b><div>${esc(cap(text))}${why(r) && text !== r.cause ? `<small>${esc(why(r))}</small>` : r.day ? `<small>${esc(r.day)}</small>` : ""}</div></div>`;
   const ties = [p.toYou, p.fromYou, ...p.others.slice(0, 4)].filter((r) => !!r);
   const rows = [p.last ? row(p.here ? "Before this" : "Last known", p.last) : "", ...p.knows.map((r) => row(cap(low(r.state)), r, r.cause || r.id)), ...p.goals.map((r) => row("Goal", r, low(r.state)))].join("");
-  const act = p.here ? s.fighting ? "" : btn("say", `Talk to ${shortName(p.name)}`, { text: `I turn to ${p.name}.` }) : btn("say", `Find ${shortName(p.name)}`, { text: `I go looking for ${p.name}.` });
-  const f = p.fighter, about = [p.village ? villageName(p.village) : "", p.squad ? "Squad" : "", p.here ? "Here" : "Not here"].filter(Boolean).join(" · ");
-  return `<li class="nlw-ban${p.here ? "" : " away"}"${nationStyle(band(p.name))}><div class="nlw-ban__t">${face(p.name, band(p.name), s.phase, "wide")}<div><b>${esc(p.name)}</b><small>${esc(about)}</small>
+  const act = p.here ? s.fighting ? "" : btn("say", `Talk to ${p.unnamed ? called(p) : shortName(p.name)}`, { text: `I turn to ${called(p)}.` }) : btn("say", `Find ${p.unnamed ? called(p) : shortName(p.name)}`, { text: `I go looking for ${called(p)}.` });
+  const f = p.fighter, about = [p.village ? villageName(p.village) : "", p.squad ? "Squad" : "", p.here ? "Here" : "Not here", !picture2(p.name, s.phase, p.worn) && s.stand(p.name) ? "Background face" : ""].filter(Boolean).join(" · ");
+  return `<li class="nlw-ban${p.here ? "" : " away"}"${nationStyle(band(p))}><div class="nlw-ban__t">${face(sitter(p, s), s.phase, "wide")}<div><b>${esc(p.name)}</b><small>${esc(about)}</small>
       ${f ? `${bars(f)}${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<small>${esc(f.notes.join("; "))}</small>` : ""}` : ""}${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></div>
-    ${ties.length ? `<ul class="nlw-ties">${ties.map((r) => tie(r, s)).join("")}</ul>` : ""}${rows}${ties.length || rows || f ? "" : `<p>Nothing on the ledger between ${esc(shortName(s.you))} and ${esc(shortName(p.name))} yet.</p>`}</li>`;
+    ${ties.length ? `<ul class="nlw-ties">${ties.map((r) => tie(r, s)).join("")}</ul>` : ""}${rows}${ties.length || rows || f ? "" : `<p>Nothing on the ledger between ${esc(shortName(s.you))} and ${esc(p.unnamed ? called(p) : shortName(p.name))} yet.</p>`}</li>`;
 }
 function renderCast(msg, who) {
-  const { cast: { people }, state } = msg.view;
+  const { cast: { people, worn }, state } = msg.view;
   if (!people.length)
     return "";
-  const s = { you: state.header.name || "you", mine: msg.view.band, phase: phaseOf(state.header), fighting: !!state.combat };
+  const you = state.header.name || "you", phase = phaseOf(state.header);
+  const s = { you, mine: msg.view.band, phase, fighting: !!state.combat, worn, people, stand: standIns(people) };
   const open = who === null ? undefined : people.find((p) => p.name === who) ?? people.find((p) => p.toYou);
   const group = (list, cls = "") => `<ul class="nlw-cast ${cls}">${list.map((p) => card2(p, p === open, s) + (p === open ? banner(p, s) : "")).join("")}</ul>`;
   const squad = people.filter((p) => p.squad), rest = people.filter((p) => !p.squad);

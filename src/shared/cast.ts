@@ -1,4 +1,7 @@
+import { formsOn } from "./forms";
 import { findPlace } from "./places";
+import { powersOf } from "./powers";
+import { isLabel, someone, villageOf } from "./standins";
 import { villageIn, type Village } from "./village";
 import type { Combatant, LedgerRecord, TrackerState } from "./types";
 
@@ -31,10 +34,11 @@ const inBook = (name: string): Known | null => { const n = plain(name); return P
 export function shortName(name: string): string {
   const known = inBook(name);
   if (known) return /^(?:First|Second|Third|Fourth|Fifth|Killer)$/.test(known.short) ? known.name : known.short;
-  return /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0]! : name;
+  return !isLabel(name) && /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0]! : name;
 }
 /** The village whose headband they wear in public, for people in the book. */
 export const homeOf = (name: string): Village | null => inBook(name)?.village ?? null;
+export const isKnown = (name: string): boolean => !!inBook(name);
 
 /** The feel of a bond's words, for its colour. Mixed or unfamiliar words stay plain. */
 export type Tone = "warm" | "love" | "wary" | "hostile" | "plain";
@@ -66,6 +70,8 @@ export function samePerson(a: string, b: string): boolean {
 
 const NAME = /^(\p{Lu}[\p{L}'’]*(?:-\p{Lu}?[\p{L}]+)*(?: (?:(?:of|no|the) )*\p{Lu}[\p{L}'’]*(?:-\p{L}+)*)*)/u;
 const GROUP = /^(?:the )?(?:team|squad|cell|unit|platoon|group|party|division|company)\b/i;
+/** "the Third Hokage": somebody, but the header doesn't say who. */
+const KAGE = /^(?:the |an? )?(?:\p{L}+ )?(?:ho|kaze|mizu|rai|tsuchi)kage(?!\p{L})/iu;
 /** Capitalised words that start a phrase, not a name. */
 const NOT_NAME = /^(?:the|a|an|at|in|on|after|before|during|now|then|still|just|both|all|everyone|everybody|nobody|none|no|solo|alone|captain|leader|sensei|j[oō]nin|genin|ch[uū]nin|medic|reserve|anbu|root|day|night|dawn|dusk|noon|rain|snow|fog|mist|training|mission|led|with|you|he|she|they|his|her|their|two|three|four|five|several|academy|hokage|and|or|but|while|as|its?)$/i;
 const unquote = (s: string) => s.replace(/[[\]"“”*_]/g, "").replace(/\s+/g, " ").trim();
@@ -88,22 +94,31 @@ export function partyOf(text: string): { label: string; names: string[] } {
   return { label, names: names.filter((n, i) => !names.slice(0, i).some((m) => samePerson(m, n))) };
 }
 
-/** People the Current Scene puts here: its opening list, then anyone else it names whom the book or the ledger knows. */
-export function presentIn(scene: string, known: string[] = []): string[] {
-  const out: Array<{ name: string; at: number }> = [];
-  const add = (name: string, at: number) => { if (!out.some((o) => samePerson(o.name, name))) out.push({ name, at }); };
+interface Seen { name: string; at: number; /** What the scene says they are: "an old ferryman". */ about: string[] }
+/** People the Current Scene puts here: its opening list, named or not, then anyone else it names whom the book or the ledger knows. */
+function seenIn(scene: string, known: string[]): Seen[] {
+  const out: Seen[] = [];
+  const add = (name: string, at: number, about: string[] = []) => { if (!out.some((o) => samePerson(o.name, name))) out.push({ name, at, about }); };
   const text = unquote(scene);
-  let at = 0;
+  let at = 0, join = "", bare = false;
   for (const piece of text.split(/([;.]|,| and | & | with )/)) {
     if (/^[;.]$/.test(piece)) break;
-    if (piece.trim() && !/^(?:,| and | & | with )$/.test(piece)) {
-      const hit = leading(piece.replace(/\([^)]*\)/g, ""), false);
+    if (/^(?:,| and | & | with )$/.test(piece)) join ||= piece;
+    else if (piece.trim()) {
+      const said = piece.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim(), hit = leading(said, false), them = hit ? null : someone(said), called = them && /\b(?:named|called) (.+)$/.exec(said);
+      const name = called ? leading(called[1]!, true)?.name : null, last = out.at(-1);
       if (hit) add(hit.name, at);
-      else if (!GROUP.test(piece.trim())) break;
+      else if (name) add(name, at, [them!]);
+      // "Renji, a ferryman" is one person; "Kakashi Hatake, a ferryman" and "Renji counting his coins, a ferryman" are two.
+      else if (them && join === "," && bare && last && !last.about.length && /^(?:an?|the) /i.test(said) && !inBook(last.name) && !isLabel(last.name)) last.about.push(them);
+      else if (them) add(them, at, [them]);
+      else if (join !== " with " && !GROUP.test(said) && !KAGE.test(said)) break;
+      join = "";
+      bare = !!hit && !hit.rest;
     }
     at += piece.length;
   }
-  const names = [...PEOPLE.flatMap((p) => [p.name, p.short]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
+  const names = [...PEOPLE.flatMap((p) => [p.name, shortName(p.name)]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
   for (const n of names) {
     // The "Aoba" in "Mika Aoba" is her family name, not Aoba Yamashiro.
     const inOther = (i: number) => out.some((o) => { const s = text.lastIndexOf(o.name, i); return s >= 0 && i < s + o.name.length && !samePerson(o.name, n); });
@@ -111,11 +126,20 @@ export function presentIn(scene: string, known: string[] = []): string[] {
     // "waiting for Sasuke" doesn't put Sasuke here.
     if (m && !/\b(?:for|without|about|missing|absent|toward|towards|from|than|like|where|whether|if|find|until|before)\s+$/i.test(text.slice(0, m.index))) add(n, m.index);
   }
-  return out.sort((a, b) => a.at - b.at).map((o) => o.name);
+  return out.sort((a, b) => a.at - b.at);
+}
+export const presentIn = (scene: string, known: string[] = []): string[] => seenIn(scene, known).map((o) => o.name);
+
+/** "he" or "she", if the scene says so right after someone's name and before it gets to anybody else. */
+function pronounIn(scene: string, name: string): string[] {
+  const text = unquote(scene), i = text.indexOf(name), rest = i < 0 ? "" : text.slice(i + name.length).split(/[;.]|\p{Lu}/u)[0]!;
+  return /\b(?:he|she|his|hers?|him|himself|herself)\b/.exec(rest) ?? [];
 }
 
 export interface Person {
   name: string;
+  /** The story hasn't named them, so `name` is what it calls them: "Old ferryman". */
+  unnamed: boolean;
   squad: boolean;
   here: boolean;
   village: Village | null;
@@ -129,18 +153,26 @@ export interface Person {
   last: LedgerRecord | null;
   knows: LedgerRecord[];
   goals: LedgerRecord[];
+  /** What the card says of their body and eyes right now, for the forms in forms.ts. */
+  worn: string[];
+  /** What the card says of who they are, for the background faces in standins.ts. Empty for people in the book. */
+  about: string[];
 }
-export interface Cast { label: string; people: Person[] }
+/** `worn` is the player's own. */
+export interface Cast { label: string; people: Person[]; worn: string[] }
+
+/** What the scene says of someone in brackets: "Sasuke (Sharingan open)". */
+const bracketed = (scene: string, name: string): string[] => [...unquote(scene).matchAll(/(\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*)*) ?\(([^()]*)\)/gu)].filter((m) => samePerson(m[1]!, name)).map((m) => m[2]!);
 
 export function castOf(s: TrackerState): Cast {
   const h = s.header;
-  if (!h) return { label: "", people: [] };
+  if (!h) return { label: "", people: [], worn: [] };
   const me = (n: string) => samePerson(n, h.name) || /^(?:you|player|\{\{user\}\})$/i.test(n);
   const party = partyOf(h.party), open = [...s.records].reverse().filter((r) => r.open);
   const told = open.flatMap((r) => (r.kind === "person" ? [r.id] : r.kind === "bond" ? [r.id, r.who] : r.kind === "knowledge" ? [r.who] : [])).filter((n) => /^\p{Lu}[\p{L}'’ -]+$/u.test(n) && !GROUP.test(n));
   // A fighter's line outlives neither the fight nor the fighter.
   const fighters = (s.combat?.fighters ?? []).filter((f) => !me(f.name));
-  const here = [...presentIn(h.scene, [...party.names, ...told]), ...fighters.map((f) => f.name)];
+  const seen = seenIn(h.scene, [...party.names, ...told]), here = [...seen.map((o) => o.name), ...fighters.map((f) => f.name)];
   const names: string[] = [];
   for (const n of [...party.names, ...here]) {
     if (me(n)) continue;
@@ -149,14 +181,19 @@ export function castOf(s: TrackerState): Cast {
     else if (n.length > names[at]!.length) names[at] = n; // the fuller name wins
   }
   const is = (a: string) => (b: string) => samePerson(a, b);
-  return { label: party.label, people: names.map((name) => {
-    const them = is(name), bonds = open.filter((r) => r.kind === "bond");
+  const said = (f: Combatant | null | undefined) => (f ? [...f.tags, ...f.notes] : []);
+  const worn = [...formsOn(powersOf(h)), ...h.flags, ...h.statuses.map((x) => `${x.name} ${x.detail}`.trim()), ...said(s.combat?.fighters.find((f) => me(f.name))), ...bracketed(h.scene, h.name)];
+  return { label: party.label, worn, people: names.map((name) => {
+    const them = is(name), bonds = open.filter((r) => r.kind === "bond"), fighter = fighters.find((f) => them(f.name)) ?? null, last = open.find((r) => r.kind === "person" && them(r.id)) ?? null, unnamed = !inBook(name) && isLabel(name), inBrackets = bracketed(h.scene, name);
+    const about = inBook(name) ? [] : [...new Set([...(unnamed ? [name] : pronounIn(h.scene, name)), ...seen.filter((o) => them(o.name)).flatMap((o) => o.about), ...inBrackets, ...(last ? [someone(last.state, true) ?? ""] : [])])].filter(Boolean);
     return {
-      name, squad: party.names.some(them), here: here.some(them), village: homeOf(name), fighter: fighters.find((f) => them(f.name)) ?? null,
+      name, unnamed, about, squad: party.names.some(them), here: here.some(them), village: homeOf(name) ?? villageOf(about), fighter,
       toYou: bonds.find((r) => them(r.id) && me(r.who)) ?? null, fromYou: bonds.find((r) => me(r.id) && them(r.who)) ?? null,
       others: bonds.filter((r) => (them(r.id) && !me(r.who)) || (them(r.who) && !me(r.id))),
-      last: open.find((r) => r.kind === "person" && them(r.id)) ?? null, knows: open.filter((r) => r.kind === "knowledge" && !!r.who && them(r.who)),
+      last, knows: open.filter((r) => r.kind === "knowledge" && !!r.who && them(r.who)),
       goals: open.filter((r) => r.kind === "undertaking" && them(r.id.replace(/^Q-|-\d+$/g, "").replace(/-/g, " "))),
+      // The Hundred Seal is a mark on the brow, so it stays after the fight for as long as the ledger's line about them does.
+      worn: [...said(fighter), ...inBrackets, ...(last && /hundred|byakug[oō]/i.test(last.state) ? [last.state] : [])],
     };
   }).sort((a, b) => Number(b.squad) - Number(a.squad) || Number(b.here) - Number(a.here)) };
 }

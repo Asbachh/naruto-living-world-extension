@@ -1,6 +1,6 @@
 /**
  * Bundles both entry points. The map paintings go inside frontend.js, since Lumiverse loads that one file.
- * `bun scripts/build.ts <folder>` also puts in that folder's portraits, for a private copy (scripts/portraits.py calls it).
+ * `bun scripts/build.ts <folder>` also puts in the portraits in that folder and the folders inside it, for a private copy (scripts/portraits.py calls it).
  */
 import { readdir } from "node:fs/promises";
 import type { BunPlugin } from "bun";
@@ -19,8 +19,8 @@ const pictures: BunPlugin = {
   setup(build) {
     build.onLoad({ filter: /\.(webp|avif)$/ }, async ({ path }) => ({ loader: "js", contents: `export default "${await address(path)}"` }));
     if (folder) build.onLoad({ filter: /[\\/]frontend[\\/]portraits\.ts$/ }, async () => {
-      const files = (await readdir(folder)).filter((f) => f.endsWith(".webp")).sort();
-      const all = Object.fromEntries(await Promise.all(files.map(async (f) => [f.slice(0, -5).normalize("NFC"), await address(`${folder}/${f}`)])));
+      const files = (await readdir(folder, { recursive: true })).filter((f) => f.endsWith(".webp")).sort();
+      const all = Object.fromEntries(await Promise.all(files.map(async (f) => [f.slice(0, -5).replaceAll("\\", "/").normalize("NFC"), await address(`${folder}/${f}`)])));
       return { loader: "js", contents: `export const PORTRAITS = ${JSON.stringify(all)};` };
     });
   },

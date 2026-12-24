@@ -2508,6 +2508,35 @@ function recoveryOf(h) {
   };
 }
 
+// src/shared/forms.ts
+var TAIL = "(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d)[ -]?tail(?:s|ed)?|tailed[ -]beast|fox|demon|beast|kurama|chakra|jinch[u\u016B]riki)";
+var FORMS2 = [
+  ["sixpaths", /\bsix paths (?:sage|senjutsu|chakra|mode|form|state|power)\b|^six paths$/i, "sage"],
+  ["beast", /\b(?:tailed[ -]beast|bij[u\u016B]+|full[ -]beast|kurama|link(?:ed)?) mode\b|\bfull nine[ -]tails chakra mode\b|\bkcm ?2\b/i, "chakra"],
+  ["chakra", /\b(?:nine[ -]tails )?chakra mode\b|\bkcm ?1?\b/i],
+  ["version2", /\bversion (?:2|two|ii)\b|\bv2\b/i, "cloak"],
+  ["cloak", new RegExp(`\\b${TAIL}(?:['\u2019]s?)?(?: [\\w-]+)?[ -](?:cloak|shroud)\\b|\\b(?:cloak|shroud) (?:of (?:[\\w-]+ )?chakra|(?:with|at) \\S+ tails?)\\b|\\bversion (?:1|one|i)\\b|\\bv1\\b`, "i")],
+  ["sage", /\b(?:perfect |toad |snake |slug )?sage mode\b/i],
+  ["susanoo", /\bsusan[o\u014D]+(?:['\u2019]?o)?(?!\p{L})/iu, "mangekyo", "sharingan"],
+  ["rinnegan", /\brinnegan\b/i],
+  ["mangekyo", /\b(?:eternal )?mangeky[o\u014D]u?(?!\p{L})/iu, "sharingan"],
+  ["sharingan", /\bsharingan\b/i],
+  ["byakugan", /\bbyakugan\b/i],
+  ["seal2", /\bcursed? (?:seal|mark)\b.*\b(?:lv\.?|level|stage) ?(?:2|two|ii)\b|\bsecond (?:stage|level) (?:of (?:the |his |her )?)?cursed? (?:seal|mark)\b/i, "seal"],
+  ["seal", /\bcursed? (?:seal|mark)\b/i],
+  ["gates", /\b(?:eight|third|fourth|fifth|sixth|seventh|eighth|[3-8](?:rd|th)?) (?:inner )?gates?\b|\bgates? [3-8]\b/i],
+  ["hundred", /\bbyakug(?:ou|[o\u014D])(?!\p{L})|\bhundred(?: healings?)? (?:seal|mark)\b|\bstrength of a hundred\b/iu]
+];
+function formsOn(p) {
+  const { beast, sage, seal } = p, ten = beast?.tails === 10;
+  return [
+    beast?.form === "beast" || beast?.form === "mode" && beast.linked ? "Tailed Beast Mode" : beast?.form === "mode" ? "Chakra Mode" : beast?.form === "flesh" ? "Version 2" : beast?.form === "shroud" ? "Version 1" : "",
+    sage ? sage.kind === "sixpaths" ? "Six Paths Sage Mode" : "Sage Mode" : ten && beast?.form === "sage" ? "Six Paths Mode" : "",
+    seal ? `Cursed Seal Lv ${seal.level}` : "",
+    p.gates > 2 ? "Eight Gates" : ""
+  ].filter(Boolean);
+}
+
 // src/shared/places.ts
 var VILLAGE = { konoha: "Konohagakure", suna: "Sunagakure", kiri: "Kirigakure", iwa: "Iwagakure", kumo: "Kumogakure" };
 var VILLAGES = Object.keys(VILLAGE);
@@ -2723,6 +2752,53 @@ function left(text, v) {
   return !!m && (/\b(?:former(?:ly)?(?: of)?|ex)[- ]+$/i.test(text.slice(0, m.index)) || /^\s*\(?former/i.test(text.slice(m.index + m[0].length)));
 }
 
+// src/shared/standins.ts
+var PERSON = "(?:(?:wo)?m[ae]n|boys?|girls?|child(?:ren)?|kids?|toddlers?|bab(?:y|ies)|elders?|lad(?:y|ies)|lords?|nobles?|figures?|strangers?|persons?|people|someone|villagers?|civilians?|townsfolk|locals?|guests?|customers?|patrons?|clients?|" + "guards?|gatekeepers?|sentr(?:y|ies)|soldiers?|warriors?|fighters?|captains?|leaders?|officers?|bodyguards?|scouts?|lookouts?|messengers?|couriers?|proctors?|examiners?|instructors?|teachers?|students?|pupils?|apprentices?|recruits?|" + "shinobi|kunoichi|ninjas?|(?:\\p{L}+-)?nins?|genins?|ch[u\u016B]nins?|j[o\u014D]nins?|anbu|samurai|r[o\u014D]nin|mercenar(?:y|ies)|bandits?|thugs?|thie(?:f|ves)|robbers?|pirates?|smugglers?|assassins?|prisoners?|hostages?|" + "medics?|nurses?|doctors?|healers?|patients?|monks?|nuns?|priests?|priestess(?:es)?|merchants?|traders?|pedd?lers?|vendors?|sellers?|shopkeepers?|storekeepers?|innkeepers?|barkeeps?|bartenders?|keepers?|owners?|cooks?|chefs?|waiters?|waitress(?:es)?|maids?|servants?|attendants?|stewards?|clerks?|secretar(?:y|ies)|receptionists?|librarians?|assistants?|officials?|headm[ae]n|" + "workers?|labou?rers?|miners?|builders?|carpenters?|smiths?|blacksmiths?|farmers?|fishers?|sailors?|drivers?|porters?|travell?ers?|pilgrims?|wanderers?|beggars?|refugees?|orphans?|widows?|musicians?|performers?|dancers?|artists?|painters?|hunters?|artisans?|tailors?|members?|agents?|operatives?|survivors?|" + "mothers?|fathers?|parents?|sons?|daughters?|brothers?|sisters?|twins?|wi(?:fe|ves)|husbands?|grand(?:mothers?|fathers?|sons?|daughters?)|grann(?:y|ies)|aunts?|uncles?|\\p{Ll}{3,}(?:wo)?m[ae]n)";
+var IS_PERSON = new RegExp(`^${PERSON}$`, "iu");
+var FEW = "(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few) of the|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few|a pair of|a couple of|a group of|a dozen";
+var PLACES2 = "Leaf|Sand|Mist|Cloud|Stone|Rain|Sound|Grass|Waterfall|Star|Snow|Moon";
+var CROWD = new RegExp(`^(?:(?:${PLACES2}) )?(?=\\p{L}+(?:s|men|children|people|folk)(?!\\p{L}))${PERSON}(?![\\p{L}'\u2019-])`, "iu");
+var OPENS = new RegExp(`^(${FEW}|an?|the|one|another|this|that)\\s+`, "iu");
+var LINKS = /^(?:of|at|in|on|to|by|for|from|near|behind|beside|under|over|who|whose|that|which|is|are|was|were|has|have|and|or|with|without|the|an?|his|her|their|its|dead|body)$/i;
+var GONE = /^(?:(?:is|are|was|were|has|have|had|lies?|lying|been|already|now|just|all) )*(?:gone|left|leaves?|leaving|dead|died|dies|killed|slain|fled|flees?|fleeing|depart(?:s|ed)?|vanish(?:es|ed)?|absent|missing|buried)\b/i;
+function someone(phrase, bare = false) {
+  const text = phrase.trim(), open = OPENS.exec(text);
+  if (!open && !bare && !CROWD.test(text))
+    return null;
+  const words = text.slice(open?.[0].length ?? 0).split(/\s+/), clean = (w) => w.replace(/[^\p{L}\p{N}'\u2019-]/gu, "");
+  let end = -1;
+  for (let i = 0;i < Math.min(words.length, 7); i++) {
+    const w = clean(words[i]);
+    if (IS_PERSON.test(w)) {
+      end = i;
+      if (w !== words[i])
+        break;
+      continue;
+    }
+    if (end >= 0 || LINKS.test(w) || !w || i > 4)
+      break;
+  }
+  if (end < 0 || GONE.test(words.slice(end + 1).join(" ")))
+    return null;
+  const count = open && new RegExp(`^(?:${FEW})$`, "i").test(open[1]) ? `${open[1]} ` : "";
+  return (count + words.slice(0, end + 1).map(clean).join(" ")).replace(/^./u, (c) => c.toUpperCase());
+}
+var isLabel = (name) => {
+  const who = someone(name, true);
+  return !!who && /^(?:\s+(?:#?\d+|\p{Lu}|\p{Ll}.*))?$/u.test(name.slice(who.length));
+};
+var NIN2 = "(?:\\p{L}+-)?nins?|ninjas?|shinobi|kunoichi|genins?|ch[u\u016B]nins?|j[o\u014D]nins?";
+var SERVES = new RegExp(`\\b(?:(${PLACES2})|(?:Hy[u\u016B]+ga|Uchiha|Inuzuka|Aburame|Akimichi|Nara|Yamanaka))(?=(?: [\\p{L}-]+){0,2}? (?:${NIN2}|anbu|guards?|medics?|scouts?|captains?|officers?|messengers?|sentr(?:y|ies)|soldiers?|agents?|patrol)(?!\\p{L}))`, "u");
+var ROGUE = /\b(?:missing|rogue|ex|former)[- ]?(?:nin|ninja|shinobi)\b|\bnuke-?nin\b|\b(?:renegade|deserter)s?\b/i;
+function villageOf(about) {
+  const text = about.join("; ");
+  if (ROGUE.test(text))
+    return null;
+  const serves = SERVES.exec(text);
+  return villageIn(text) ?? (serves && (serves[1]?.toLowerCase() ?? "leaf"));
+}
+var NINJA = new RegExp(`(?<!\\p{L})(?:${NIN2}|hy[u\u016B]+ga|inuzuka)(?!\\p{L})`, "iu");
+
 // src/shared/cast.ts
 var BOOK = {
   leaf: "Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Shikamaru Nara, Ino Yamanaka, Ch\u014Dji Akimichi, Asuma Sarutobi, Kiba Inuzuka, Shino Aburame, Hinata Hy\u016Bga, Kurenai Y\u016Bhi, Neji Hy\u016Bga, Rock Lee|Lee, Tenten, Might Guy|Guy, Tsunade, Jiraiya, Orochimaru, Shizune, Itachi Uchiha, Kabuto Yakushi, Yoroi Akad\u014D, Misumi Tsurugi, Anko Mitarashi, Ibiki Morino, Hayate Gekk\u014D, Y\u016Bgao Uzuki, Genma Shiranui, Raid\u014D Namiashi, Aoba Yamashiro, Izumo Kamizuki, Kotetsu Hagane, Ebisu, Mizuki, Sai, Yamato, Danz\u014D Shimura, Torune Aburame, F\u016B Yamanaka|F\u016B Yamanaka, Shikaku Nara, Inoichi Yamanaka, Ch\u014Dza Akimichi, Hiashi Hy\u016Bga, Hizashi Hy\u016Bga, Sakumo Hatake, Minato Namikaze, Kushina Uzumaki, Rin Nohara, Obito Uchiha, Shisui Uchiha, Fugaku Uchiha, Dan Kat\u014D, Nawaki, Hashirama Senju, Tobirama Senju, Pakkun",
@@ -2747,6 +2823,12 @@ var inBook = (name) => {
   const n = plain3(name);
   return PEOPLE.find((p) => plain3(p.name) === n) ?? PEOPLE.find((p) => plain3(p.short) === n) ?? null;
 };
+function shortName(name) {
+  const known = inBook(name);
+  if (known)
+    return /^(?:First|Second|Third|Fourth|Fifth|Killer)$/.test(known.short) ? known.name : known.short;
+  return !isLabel(name) && /^\p{Lu}[\p{L}'\u2019-]* \p{Lu}[\p{L}'\u2019-]*$/u.test(name) ? name.split(" ")[0] : name;
+}
 var homeOf = (name) => inBook(name)?.village ?? null;
 function samePerson(a, b) {
   const [x, y] = [plain3(a), plain3(b)];
@@ -2760,6 +2842,7 @@ function samePerson(a, b) {
 }
 var NAME = /^(\p{Lu}[\p{L}'\u2019]*(?:-\p{Lu}?[\p{L}]+)*(?: (?:(?:of|no|the) )*\p{Lu}[\p{L}'\u2019]*(?:-\p{L}+)*)*)/u;
 var GROUP = /^(?:the )?(?:team|squad|cell|unit|platoon|group|party|division|company)\b/i;
+var KAGE = /^(?:the |an? )?(?:\p{L}+ )?(?:ho|kaze|mizu|rai|tsuchi)kage(?!\p{L})/iu;
 var NOT_NAME = /^(?:the|a|an|at|in|on|after|before|during|now|then|still|just|both|all|everyone|everybody|nobody|none|no|solo|alone|captain|leader|sensei|j[o\u014D]nin|genin|ch[u\u016B]nin|medic|reserve|anbu|root|day|night|dawn|dusk|noon|rain|snow|fog|mist|training|mission|led|with|you|he|she|they|his|her|their|two|three|four|five|several|academy|hokage|and|or|but|while|as|its?)$/i;
 var unquote = (s) => s.replace(/[[\]"\u201C\u201D*_]/g, "").replace(/\s+/g, " ").trim();
 function leading(piece, sure) {
@@ -2779,27 +2862,38 @@ function partyOf(text) {
   const names = clean.replace(label, " ").split(/[,;\u00B7()&/:]|\band\b|\bwith\b|\bled by\b| \u2014 /).map((x) => leading(x, true)?.name).filter((x) => !!x);
   return { label, names: names.filter((n, i) => !names.slice(0, i).some((m) => samePerson(m, n))) };
 }
-function presentIn(scene, known = []) {
+function seenIn(scene, known) {
   const out = [];
-  const add = (name, at) => {
+  const add = (name, at, about = []) => {
     if (!out.some((o) => samePerson(o.name, name)))
-      out.push({ name, at });
+      out.push({ name, at, about });
   };
   const text = unquote(scene);
-  let at = 0;
+  let at = 0, join = "", bare = false;
   for (const piece of text.split(/([;.]|,| and | & | with )/)) {
     if (/^[;.]$/.test(piece))
       break;
-    if (piece.trim() && !/^(?:,| and | & | with )$/.test(piece)) {
-      const hit = leading(piece.replace(/\([^)]*\)/g, ""), false);
+    if (/^(?:,| and | & | with )$/.test(piece))
+      join ||= piece;
+    else if (piece.trim()) {
+      const said = piece.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim(), hit = leading(said, false), them = hit ? null : someone(said), called = them && /\b(?:named|called) (.+)$/.exec(said);
+      const name = called ? leading(called[1], true)?.name : null, last = out.at(-1);
       if (hit)
         add(hit.name, at);
-      else if (!GROUP.test(piece.trim()))
+      else if (name)
+        add(name, at, [them]);
+      else if (them && join === "," && bare && last && !last.about.length && /^(?:an?|the) /i.test(said) && !inBook(last.name) && !isLabel(last.name))
+        last.about.push(them);
+      else if (them)
+        add(them, at, [them]);
+      else if (join !== " with " && !GROUP.test(said) && !KAGE.test(said))
         break;
+      join = "";
+      bare = !!hit && !hit.rest;
     }
     at += piece.length;
   }
-  const names = [...PEOPLE.flatMap((p) => [p.name, p.short]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
+  const names = [...PEOPLE.flatMap((p) => [p.name, shortName(p.name)]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
   for (const n of names) {
     const inOther = (i) => out.some((o) => {
       const s = text.lastIndexOf(o.name, i);
@@ -2809,17 +2903,22 @@ function presentIn(scene, known = []) {
     if (m && !/\b(?:for|without|about|missing|absent|toward|towards|from|than|like|where|whether|if|find|until|before)\s+$/i.test(text.slice(0, m.index)))
       add(n, m.index);
   }
-  return out.sort((a, b) => a.at - b.at).map((o) => o.name);
+  return out.sort((a, b) => a.at - b.at);
 }
+function pronounIn(scene, name) {
+  const text = unquote(scene), i = text.indexOf(name), rest = i < 0 ? "" : text.slice(i + name.length).split(/[;.]|\p{Lu}/u)[0];
+  return /\b(?:he|she|his|hers?|him|himself|herself)\b/.exec(rest) ?? [];
+}
+var bracketed = (scene, name) => [...unquote(scene).matchAll(/(\p{Lu}[\p{L}'\u2019-]*(?: \p{Lu}[\p{L}'\u2019-]*)*) ?\(([^()]*)\)/gu)].filter((m) => samePerson(m[1], name)).map((m) => m[2]);
 function castOf(s) {
   const h = s.header;
   if (!h)
-    return { label: "", people: [] };
+    return { label: "", people: [], worn: [] };
   const me = (n) => samePerson(n, h.name) || /^(?:you|player|\{\{user\}\})$/i.test(n);
   const party = partyOf(h.party), open = [...s.records].reverse().filter((r) => r.open);
   const told = open.flatMap((r) => r.kind === "person" ? [r.id] : r.kind === "bond" ? [r.id, r.who] : r.kind === "knowledge" ? [r.who] : []).filter((n) => /^\p{Lu}[\p{L}'\u2019 -]+$/u.test(n) && !GROUP.test(n));
   const fighters = (s.combat?.fighters ?? []).filter((f) => !me(f.name));
-  const here = [...presentIn(h.scene, [...party.names, ...told]), ...fighters.map((f) => f.name)];
+  const seen = seenIn(h.scene, [...party.names, ...told]), here = [...seen.map((o) => o.name), ...fighters.map((f) => f.name)];
   const names = [];
   for (const n of [...party.names, ...here]) {
     if (me(n))
@@ -2831,20 +2930,26 @@ function castOf(s) {
       names[at] = n;
   }
   const is = (a) => (b) => samePerson(a, b);
-  return { label: party.label, people: names.map((name) => {
-    const them = is(name), bonds = open.filter((r) => r.kind === "bond");
+  const said = (f) => f ? [...f.tags, ...f.notes] : [];
+  const worn = [...formsOn(powersOf(h)), ...h.flags, ...h.statuses.map((x) => `${x.name} ${x.detail}`.trim()), ...said(s.combat?.fighters.find((f) => me(f.name))), ...bracketed(h.scene, h.name)];
+  return { label: party.label, worn, people: names.map((name) => {
+    const them = is(name), bonds = open.filter((r) => r.kind === "bond"), fighter = fighters.find((f) => them(f.name)) ?? null, last = open.find((r) => r.kind === "person" && them(r.id)) ?? null, unnamed = !inBook(name) && isLabel(name), inBrackets = bracketed(h.scene, name);
+    const about = inBook(name) ? [] : [...new Set([...unnamed ? [name] : pronounIn(h.scene, name), ...seen.filter((o) => them(o.name)).flatMap((o) => o.about), ...inBrackets, ...last ? [someone(last.state, true) ?? ""] : []])].filter(Boolean);
     return {
       name,
+      unnamed,
+      about,
       squad: party.names.some(them),
       here: here.some(them),
-      village: homeOf(name),
-      fighter: fighters.find((f) => them(f.name)) ?? null,
+      village: homeOf(name) ?? villageOf(about),
+      fighter,
       toYou: bonds.find((r) => them(r.id) && me(r.who)) ?? null,
       fromYou: bonds.find((r) => me(r.id) && them(r.who)) ?? null,
       others: bonds.filter((r) => them(r.id) && !me(r.who) || them(r.who) && !me(r.id)),
-      last: open.find((r) => r.kind === "person" && them(r.id)) ?? null,
+      last,
       knows: open.filter((r) => r.kind === "knowledge" && !!r.who && them(r.who)),
-      goals: open.filter((r) => r.kind === "undertaking" && them(r.id.replace(/^Q-|-\d+$/g, "").replace(/-/g, " ")))
+      goals: open.filter((r) => r.kind === "undertaking" && them(r.id.replace(/^Q-|-\d+$/g, "").replace(/-/g, " "))),
+      worn: [...said(fighter), ...inBrackets, ...last && /hundred|byakug[o\u014D]/i.test(last.state) ? [last.state] : []]
     };
   }).sort((a, b) => Number(b.squad) - Number(a.squad) || Number(b.here) - Number(a.here)) };
 }

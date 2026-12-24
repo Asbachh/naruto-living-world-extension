@@ -3,7 +3,7 @@ import { hostArt } from "../src/frontend/cloak";
 import { crest, nationStyle, plate, seal } from "../src/frontend/crest";
 import { bodyPanel } from "../src/frontend/body";
 import { renderCast } from "../src/frontend/cast";
-import { phaseOf, picture } from "../src/frontend/faces";
+import { face, phaseOf, picture, standIns } from "../src/frontend/faces";
 import { PORTRAITS } from "../src/frontend/portraits";
 import { summonArt } from "../src/frontend/summonart";
 import { renderContracts } from "../src/frontend/summons";
@@ -13,6 +13,8 @@ import { parseHeader } from "../src/shared/parse";
 import { saveRecords } from "../src/shared/records";
 import { buildSave, RESUME } from "../src/shared/save";
 import { CLANS, clanIn, standingOf, type ClanKey } from "../src/shared/summons";
+import { formNamed, formsIn } from "../src/shared/forms";
+import { inText, isLabel, someone, standIn, villageOf } from "../src/shared/standins";
 import { bandOf, villageIn } from "../src/shared/village";
 import { COMBAT, header, msgs, reply, START } from "./fixtures";
 
@@ -202,9 +204,97 @@ describe("squad and nearby", () => {
     expect(["NS-ARC-01", "NS-ARC-05", "NS-ARC-06", "NS-ARC-07", "NS-ARC-19", "NS-ARC-20", "NS-HIST-2", "NS-FILM-RTN"].map((t) => at(t))).toEqual(["Part I", "Part I", "Young", "Shippuden", "Shippuden", "Adult", "Young", "Shippuden"]);
     expect([at("NS-SANDBOX", "Part I · Genin days"), at("NS-SANDBOX", "Part II · Shippūden"), at("")]).toEqual(["Part I", "Shippuden", "Part I"]);
     const from = { "Naruto Uzumaki (Part I)": "boy", "Naruto Uzumaki": "teen", "Kakashi Hatake": "kakashi", "Kankurō": "kankuro", "Haku": "haku" };
-    expect((["Part I", "Shippuden", "Adult", "Young"] as const).map((p) => picture("Naruto Uzumaki", p, from))).toEqual(["boy", "teen", "teen", null]);
-    expect([picture("Kakashi", "Part I", from), picture("Kankuro", "Shippuden", from), picture("Haku Mori", "Part I", from), picture("Itachi Uchiha", "Part I", from)]).toEqual(["kakashi", "kankuro", null, null]);
+    expect((["Part I", "Shippuden", "Adult", "Young"] as const).map((p) => picture("Naruto Uzumaki", p, [], from))).toEqual(["boy", "teen", "teen", null]);
+    expect([picture("Kakashi", "Part I", [], from), picture("Kankuro", "Shippuden", [], from), picture("Haku Mori", "Part I", [], from), picture("Itachi Uchiha", "Part I", [], from)]).toEqual(["kakashi", "kankuro", null, null]);
     expect(PORTRAITS).toEqual({});
   });
-  test("a chat with no header has no cast", () => expect(castOf(fold(msgs("hi")).state)).toEqual({ label: "", people: [] }));
+  test("a form counts only while someone is in it", () => {
+    const first = { "Sharingan open": "sharingan", "opens his three-tomoe Sharingan": "sharingan", "Mangekyō Sharingan bleeding": "mangekyo", "Susano'o ribs forming": "susanoo", "Byakugō released": "hundred", "one-tailed chakra cloak": "cloak", "in the fox's cloak": "cloak", "Version 2 cloak": "version2", "Nine-Tails Chakra Mode": "chakra", "Full Nine-Tails Chakra Mode": "beast", "Six Paths Sage Mode": "sixpaths", "in Sage Mode": "sage", "Cursed Seal: Lv 2": "seal2", "curse mark spreading": "seal", "Sixth Gate open": "gates", "Strength of a Hundred Seal released": "hundred", "Byakugan active": "byakugan" };
+    expect(Object.fromEntries(Object.keys(first).map((s) => [s, formsIn([s])[0]]))).toEqual(first);
+    for (const s of ["wary of the Sharingan", "caught in Itachi's Sharingan", "under Sharingan genjutsu", "Sharingan closed", "Sharingan covered", "no Sharingan yet", "cloak faded", "training Sage Mode", "travel cloak torn", "Akatsuki cloak", "red cloud cloak", "Lightning Release Chakra Mode", "at the third gate", "first gate open", "forming Tiger"]) expect([s, formsIn([s])]).toEqual([s, []]);
+    expect(["Mangekyō", "Mangekyou Sharingan", "Byakugō Seal", "Kurama Mode", "Butterfly Mode"].map(formNamed)).toEqual(["mangekyo", "mangekyo", "hundred", "beast", "butterfly mode"]);
+  });
+  test("a portrait shows the form someone is in, at the right age", () => {
+    const from = { "Naruto Uzumaki (Part I)": "boy", "Naruto Uzumaki": "teen", "Naruto Uzumaki (Part 1, Nine-Tails Cloak)": "boy cloak", "Naruto Uzumaki (Shippūden, Nine-Tails Cloak)": "teen cloak", "Naruto Uzumaki (Sage Mode)": "sage", "Sasuke Uchiha": "sasuke", "Sasuke Uchiha (Sharingan)": "eyes", "Chōji Akimichi": "choji", "Chōji Akimichi (Butterfly Mode)": "wings", "Kakashi Hatake (Young)": "child", "Kakashi Hatake (Sharingan)": "kakashi eyes" };
+    const see = (name: string, phase: "Young" | "Part I" | "Shippuden" | "Adult", ...worn: string[]) => picture(name, phase, worn, from);
+    expect([see("Naruto", "Part I", "one-tail cloak"), see("Naruto", "Shippuden", "Version 2 cloak"), see("Naruto", "Shippuden", "in Sage Mode"), see("Naruto", "Shippuden", "Six Paths Sage Mode"), see("Naruto", "Part I", "Tailed Beast Mode")]).toEqual(["boy cloak", "teen cloak", "sage", "sage", "boy"]);
+    // No picture of the Mangekyō: the Sharingan is the nearest thing.
+    expect([see("Sasuke", "Shippuden", "Mangekyō open"), see("Sasuke", "Shippuden", "Sharingan closed"), see("Chōji", "Shippuden", "Butterfly Mode"), see("Chōji", "Shippuden", "fears Butterfly Mode")]).toEqual(["eyes", "sasuke", "wings", "choji"]);
+    expect(see("Kakashi", "Young", "Sharingan open")).toBe("child");
+  });
+  test("forms come from someone's own line, their brackets in the scene, or the player's header", () => {
+    const scene = "Kakashi Hatake, Sakura Haruno at the posts", worn = (text: string, who: string) => formsIn(view(text).cast.people.find((p) => p.name === who)!.worn);
+    const panel = COMBAT.replace("raising the Executioner's Blade", "Sharingan open");
+    expect(worn(`${header()}\n${panel}\nMist.`, "Zabuza Momochi")).toEqual(["sharingan"]);
+    const told = reply().replace(scene, "Kakashi Hatake and Sasuke Uchiha (Sharingan open) at the posts");
+    expect([worn(told, "Sasuke Uchiha"), worn(told, "Kakashi Hatake")]).toEqual([["sharingan"], []]);
+    expect(worn(reply({}, ["NPC Sakura Haruno: released her Strength of a Hundred Seal (the war)"]), "Sakura Haruno")).toEqual(["hundred"]);
+    expect(formsIn(view(`${header()}\n${COMBAT.replace("forming Tiger", "Sharingan open")}\nMist.`).cast.worn)).toEqual(["sharingan"]);
+    expect(formsIn(view(reply().replace(/(Vitals[^\n]*)/, "$1 · Sage 60/100 · Gates 6/8")).cast.worn)).toEqual(["sage", "gates"]);
+  });
+  test("people the story hasn't named get a card of their own", () => {
+    const seen = {
+      "Kakashi Hatake, an old ferryman, two Sand guards at the gate; the ferryman waits": ["Kakashi Hatake", "Old ferryman", "Two Sand guards"],
+      "the silver-haired jōnin with the slanted headband, a boy selling fish": ["Silver-haired jōnin", "Boy"],
+      "Naruto Uzumaki and the innkeeper's daughter at the counter": ["Naruto Uzumaki", "Innkeeper's daughter"],
+      "Guards at the gate, Kakashi Hatake": ["Guards", "Kakashi Hatake"],
+      "one of the bandits, Zabuza Momochi": ["One of the bandits", "Zabuza Momochi"],
+      // Nobody by the name of Third, and nobody dead, gone or made up of a crowd.
+      "the Third Hokage, two Anbu": ["Two Anbu"],
+      "Sasuke Uchiha, the body of a guard, a dead man": ["Sasuke Uchiha"],
+      "Iruka Umino, the guard was killed, class dismissed": ["Iruka Umino"],
+      "Kakashi Hatake alone; no guards": ["Kakashi Hatake"],
+      // One person each, not two.
+      "Renji Aoki, a grizzled ferryman, Sakura Haruno": ["Renji Aoki", "Sakura Haruno"],
+      "Renji Aoki counting his coins, a masked Stone jōnin": ["Renji Aoki", "Masked Stone jōnin"],
+      "Kakashi Hatake, a ferryman named Jirō, and Sakura": ["Kakashi Hatake", "Jirō", "Sakura"],
+    };
+    expect(Object.fromEntries(Object.keys(seen).map((s) => [s, presentIn(s)]))).toEqual(seen);
+    expect([someone("a wooden bridge"), someone("an attack on the guards"), someone("old man"), someone("old man", true)]).toEqual([null, null, null, "Old man"]);
+    expect(["Hired swordsman", "Bandit Leader", "Sound Ninja A", "Hunter with senbon", "Elder Chiyo", "Zabuza Momochi", "Killer B", "Third Kazekage", "Water Clone"].map(isLabel)).toEqual([true, true, true, true, false, false, false, false, false]);
+    expect(shortName("Bandit Leader")).toBe("Bandit Leader");
+    const { cast } = view(reply().replace("Kakashi Hatake, Sakura Haruno at the posts", "Kakashi Hatake, an old ferryman, two Sand guards at the gate, Renji Aoki checking his nets"));
+    expect(cast.people.map((p) => [p.name, p.unnamed, p.village, p.about])).toEqual([["Kakashi Hatake", false, "leaf", []], ["Old ferryman", true, null, ["Old ferryman"]], ["Two Sand guards", true, "sand", ["Two Sand guards"]], ["Renji Aoki", false, null, ["his"]]]);
+    const html = (who: string) => renderCast(msg(view(reply().replace("Kakashi Hatake, Sakura Haruno at the posts", "Kakashi Hatake, an old ferryman, two Sand guards at the gate"))), who);
+    expect(html("Old ferryman")).toContain('data-text="I turn to the old ferryman."');
+    expect(html("Two Sand guards")).toContain('data-text="I turn to the two Sand guards."');
+    expect(["Sand guards", "One of the bandits", "Bandit Leader", "Anbu"].map(inText)).toEqual(["the Sand guards", "one of the bandits", "the Bandit Leader", "the Anbu"]);
+    // Without pictures they stand in shadow, and only the Sand guards wear a headband.
+    expect([html("").match(/<svg viewBox="0 0 100 118"/g)?.length, html("").includes("Background face")]).toEqual([3, false]);
+  });
+  test("a background face shows only what the card says of someone", () => {
+    const keys = ["man 1", "man 2", "man 3", "man thug 4", "old man 5", "old man worker 6", "woman 7", "old woman 8", "boy 9", "girl 10", "person traveller 11", "man ninja leaf 12", "man ninja leaf hyuga 13", "woman ninja leaf 14", "boy ninja leaf 15", "man ninja sand 16", "person anbu 17", "man medic leaf 18", "woman medic 19", "man samurai iron 20"].map((k) => `Stand-ins/${k}`);
+    const label = (text: string, ...more: string[]) => standIn(text, [text, ...more], true, keys)?.slice(10).replace(/ \d+$/, "") ?? null;
+    const picks = {
+      "Old ferryman": "old man worker", "Old woman": "old woman", "Bandits": "man thug", "Three missing-nin from Kiri": "man thug", "Hooded figure": "person traveller", "Two Sand guards": "man ninja sand", "Leaf kunoichi": "woman ninja leaf",
+      "Hyūga chūnin": "man ninja leaf hyuga", "Leaf genin": "boy ninja leaf", "Two Anbu": "person anbu", "Leaf medic": "man medic leaf", "Nurse": "woman medic", "Samurai": "man samurai iron", "Little girl": "girl",
+      // No Stone face to give, and a ninja from nowhere in particular: both stay in shadow.
+      "Stone jōnin": null, "Silver-haired jōnin": null,
+    };
+    expect(Object.fromEntries(Object.keys(picks).map((s) => [s, label(s)]))).toEqual(picks);
+    expect(["Sand guards", "Suna jōnin", "Uchiha elder", "Hyūga guard", "stone mason", "Missing-nin of the Hidden Mist"].map((s) => villageOf([s]))).toEqual(["sand", "sand", null, "leaf", null, null]);
+    // Someone with a name isn't given a man's or a woman's face until the card says which.
+    const renji = (...about: string[]) => standIn("Renji Aoki", about, false, keys);
+    expect([renji(), renji("she")]).toEqual(["Stand-ins/person traveller 11", "Stand-ins/woman 7"]);
+    expect(renji("his")).toMatch(/^Stand-ins\/man \d$/);
+  });
+  test("one background face a person, the same every time, and never for somebody the card knows", () => {
+    const from = Object.fromEntries(["Stand-ins/man 1", "Stand-ins/man 2", "Stand-ins/man 3", "Kakashi Hatake", "More people/Akari Tatsushiro"].map((k) => [k, k]));
+    const man = (name: string) => ({ name, about: [name], unnamed: true }), three = ["Man", "Tall man", "Young man"];
+    const all = standIns(three.map(man), from), again = standIns([man("Tall man")], from);
+    expect(new Set(three.map(all)).size).toBe(3);
+    expect(again("Tall man")).toBe(standIns([man("Tall man")], from)("Tall man"));
+    const none = standIns(["Kakashi Hatake", "Kurotsuchi", "Akari Tatsushiro"].map((name) => ({ name, about: ["his"], unnamed: false })), from);
+    expect(["Kakashi Hatake", "Kurotsuchi", "Akari Tatsushiro"].map(none)).toEqual([null, null, null]);
+    // Another Akari isn't Akari Tatsushiro, whose picture only the full name finds.
+    expect(["Akari", "Akari Tatsushiro", "Kakashi", "man 1"].map((n) => picture(n, "Part I", [], from))).toEqual([null, "More people/Akari Tatsushiro", "Kakashi Hatake", null]);
+    expect(standIns([{ name: "Akari", about: ["his"], unnamed: false }], from)("Akari")).toStartWith("Stand-ins/man");
+  });
+  test("only people with a known village wear its colours", () => {
+    const sit = (name: string, unnamed: boolean, band: Parameters<typeof face>[0]["band"] = null) => face({ name, band, worn: [], unnamed }, "Part I");
+    expect(sit("Old ferryman", true)).toContain(" plain");
+    expect(sit("Renji", false)).toContain(" plain");
+    expect(sit("Sand guard", true, { village: "sand", struck: false })).not.toContain("plain");
+  });
+  test("a chat with no header has no cast", () => expect(castOf(fold(msgs("hi")).state)).toEqual({ label: "", people: [], worn: [] }));
 });
