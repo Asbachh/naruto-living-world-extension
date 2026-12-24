@@ -195,6 +195,8 @@ export interface TrackerState {
   combat: CombatPanel | null;
   /** Where the ◆ line has been, oldest first. */
   journey: Stop[];
+  /** Design cards the Forge printed, by technique. The header and the ledger have no room for them. */
+  forged: Record<string, string>;
   /** Last full save the card printed in this chat. */
   cardSave: { text: string; turn: number } | null;
   /** Player edits to header values, waiting for the next header to adopt them. */

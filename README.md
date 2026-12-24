@@ -68,7 +68,7 @@ To update, click **Update** in the extension's details and approve any new permi
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
 | Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture. The button at the top goes back out. Each picture comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
 | World | Place, arc, scene, gear, a [page for each summoning contract](#summon-pages), and the latest state of every mission, promise, bond, secret, person and operation on the card's ledger lines, which you can search |
-| Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings |
+| Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings. Each save builds on the last one the card printed, so typing `SAVE` now and then makes them more complete |
 
 ### Status
 

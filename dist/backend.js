@@ -1817,6 +1817,10 @@ function blocks(text, open, close) {
   }
   return out;
 }
+function pastHeader(save) {
+  HEADER_END.lastIndex = Math.max(0, save.search(/### ?WORLD ?STATE ?###/));
+  return HEADER_END.exec(save) ? save.slice(HEADER_END.lastIndex).replace(/^\s*\*\*\*[ \t]*(?=\r?\n)/, "").replace(/^\s+/, "") : save;
+}
 function lastSave(text) {
   return blocks(text, SAVE, SAVE_END).map((b) => b.all).reverse().find((s) => parseHeader(s)) ?? null;
 }
@@ -2072,32 +2076,91 @@ function ledgerOps(text) {
   }
   return out;
 }
-function saveJutsuOps(save) {
-  const body = tidy(save).match(/Sheet beyond the header:([\s\S]*?)(?=\r?\n- [A-Z]|===END_SAVE===|<shinobi>)/i)?.[1];
-  if (!body)
-    return [];
-  const out = [];
-  for (const rec of body.split(/;|\r?\n/)) {
-    const f = rec.replace(/^[\s\-\u2022*]+/, "").split("|").map(clean);
-    const rank = isRank(f[1] ?? "");
-    if (f.length < 3 || !f[0] || !rank)
-      continue;
-    const patch = { rank, stage: "Usable" };
-    const cost = (f[2] ?? "").match(/\d+/);
-    if (cost)
-      patch.printed = Number(cost[0]);
-    for (const x of f.slice(3)) {
-      const st = stagePatch(x);
-      if (st)
-        Object.assign(patch, st);
-      else if (/^seals?:/i.test(x))
-        patch.seals = clean(x.replace(/^seals?:/i, ""));
-      else if (x)
-        patch.from = x;
-    }
-    out.push({ op: "jutsu", name: f[0].replace(/^.*jutsu known(?: as)?:?[ \t]*/i, ""), patch });
+var SAVE_LINES = [
+  "Divergences",
+  "Prevented",
+  "Deaths and survivals",
+  "Knowledge",
+  "Relationships",
+  "Promises",
+  "Possessions of note",
+  "Faction operations",
+  "Organizational resources",
+  "NPC obligations",
+  "Active quests",
+  "Personal objectives",
+  "Condition and gear",
+  "Location states",
+  "History in this branch",
+  "Background quests",
+  "Blocked chains",
+  "Secrets",
+  "Recurring commitments",
+  "Squads and circles",
+  "Offscreen clock",
+  "Last moment",
+  "NPC state",
+  "Undertakings",
+  "Relationship overlay",
+  "Consequence anchors",
+  "Processed IDs"
+].join("|");
+var SHEET = new RegExp(`(^[ \\t]*(?:[-\u2022*][ \\t]*)?\\**Sheet beyond the header[ \\t]*\\**:\\**)([\\s\\S]*?)(?=\\r?\\n[ \\t]*(?:[-\u2022*][ \\t]*)?\\**(?:${SAVE_LINES})\\b|\\r?\\n(?:ARC TOKEN|LEDGER LINES|<shinobi>|===)|$(?![\\s\\S]))`, "im");
+function sheetOf(save) {
+  const m = save.match(SHEET);
+  if (!m)
+    return null;
+  const from = m.index + m[1].length;
+  const list = m[2].replace(/^\s*\[([^[\]]*)\]\s*$/, " $1");
+  return { from, to: from + m[2].length, entries: list.split(/(;|\r?\n|(?<=\])[ \t,]*(?=\[))/) };
+}
+var STAGE_TEXT = /\b(?:Studying|Stored|Unstable|Usable|Mastered)\b(?:[ \t]*\d+[ \t]*\/[ \t]*\d+)?/i;
+var fieldKind = (x) => STUDY.test(clean(x)) ? "stage" : /^\s*seals?:/i.test(x) ? "seals" : /^\s*(?:forge card|variant of|original\b|research|effect|range|weakness)/i.test(x) ? "card" : "from";
+function jutsuEntry(entry) {
+  let text = clean(entry).replace(/^[\s\-\u2022*[]+/, "");
+  if (text.split("]").length > text.split("[").length)
+    text = text.replace(/\][.\s]*$/, "");
+  const f = text.split("|").map(clean);
+  const rank = isRank(f[1] ?? "");
+  if (f.length < 3 || !f[0] || !rank)
+    return null;
+  const patch = { rank, stage: "Usable" };
+  const cost = f[2].match(/\d+/);
+  if (cost)
+    patch.printed = Number(cost[0]);
+  for (const x of f.slice(3).filter(Boolean)) {
+    const kind = fieldKind(x);
+    if (kind === "stage")
+      Object.assign(patch, stagePatch(x));
+    else if (kind === "seals")
+      patch.seals = clean(x.replace(/^seals?:/i, ""));
+    else if (kind === "from")
+      patch.from ??= x;
   }
-  return out;
+  return { op: "jutsu", name: f[0].replace(/^.*jutsu known(?: as)?:?[ \t]*/i, ""), patch };
+}
+var saveJutsuOps = (save) => (sheetOf(tidy(save))?.entries ?? []).flatMap((e, i) => i % 2 ? [] : jutsuEntry(e) ?? []);
+var FORGE_TERM = /^(?:style|nature|rank|effect|range|area|cost|seals?|weakness|research)\b[^:|]{0,20}:/i;
+function forgeCards(text) {
+  const rows = tidy(text).split(/\r?\n/).map((l) => clean(l.replace(/\*\*|__/g, "").replace(/^[\s>#\u2022*-]+/, "")));
+  return rows.flatMap((row, i) => {
+    const m = row.match(/^FORGE [\u2014\u2013-]+ ([^[\]|\u00B7]+) \u00B7 ((?:Variant of|Original)\b[^|]*)(?:\|(.*))?$/);
+    if (!m)
+      return [];
+    const terms = m[3] ? [m[3]] : [];
+    for (const l of rows.slice(i + 1)) {
+      if (FORGE_TERM.test(l))
+        terms.push(l);
+      else if (l || terms.length)
+        break;
+    }
+    return terms.length ? [{ name: clean(m[1]), card: [m[2], ...terms].join("|").split("|").map(clean).filter(Boolean).join(" / ").replace(/;/g, ",") }] : [];
+  });
+}
+function forgeTerms(card) {
+  const term = (label) => card.match(new RegExp(` / ${label}[^:/]{0,20}: ([^/]+)`, "i"))?.[1].trim() ?? "";
+  const cost = term("Cost").match(/\d+/), seals = term("Seals?");
+  return { ...cost ? { printed: Number(cost[0]) } : {}, ...seals && !/^none\b/i.test(seals) ? { seals } : {} };
 }
 function parseLine(raw, manual = false) {
   const l = clean(raw);
@@ -2812,12 +2875,33 @@ function parseRecord(item) {
   return null;
 }
 function contractOf(entry) {
-  const m = entry.match(/^(?:clan:\s*)?(\S.*?)[\s:|\u2014,(]+(?:standing:?\s*)?(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?(.*)$/i), r = m && make("contract", bare(m[1]), "", m[2]);
-  if (!r)
+  const m = entry.match(/(?<=[\s:|\u2014,(])(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?/i);
+  if (!m)
     return null;
-  const [met = "", ...owed] = m[3].split(/\s+\u2014\s+|\s*\|\s*/).map(clean2).slice(1);
+  const cut = (s) => {
+    let end = s.length;
+    while (end && /[\s:|\u2014,(]/.test(s[end - 1]))
+      end--;
+    return s.slice(0, end);
+  };
+  const r = make("contract", bare(cut(cut(entry.slice(0, m.index)).replace(/(?<=[\s:|\u2014,(])standing$/i, "")).replace(/^clan:\s*/i, "")), "", m[1]);
+  if (!r?.id)
+    return null;
+  const [met = "", ...owed] = entry.slice(m.index + m[0].length).split(/\s+\u2014\s+|\s*\|\s*/).map(clean2).slice(1);
   const said = (x) => /^(?:none|no debts?|nothing|nobody|n\/a|-)\b/i.test(x) ? "" : x;
   return { ...r, met: said(met.replace(/^(?:members )?met:?\s*/i, "")).split(/,\s*|\s+and\s+/).map(bare).filter(Boolean), owed: said(owed.join(" \u2014 ").replace(/^debts?(?: or promises)?:\s*/i, "")) };
+}
+function contractEntries(entries) {
+  let on = false;
+  return entries.map((e, i) => {
+    if (i % 2)
+      return null;
+    if (/\bContracts:/i.test(e))
+      on = true;
+    else if (/^[\s\-\u2022*[]*(?:bloodline|every style|styles?|stats?)\b/i.test(e))
+      on = false;
+    return on ? contractOf(bare(e.replace(/^.*\bContracts:/i, "")).replace(/^[\-\u2022* ]+/, "")) : null;
+  });
 }
 var splitLedger = (text) => tidy(text).split(" \xB7 ").map(clean2).filter(Boolean);
 function saveRecords(save) {
@@ -2846,9 +2930,8 @@ function saveRecords(save) {
     if (/^K-\d+$/i.test(f[0]) && f[1])
       add({ ...make("knowledge", f[0].toUpperCase(), "", f[1]), cause: f[2] ?? "" });
   }
-  const deals = body.match(/\bContracts:[ \t]*([\s\S]*?)(?=;[ \t]*(?:bloodline|every style|styles?|stats?)\b|\r?\n|<shinobi>|===END_SAVE===|$)/i)?.[1] ?? "";
-  for (const x of deals.split(/\][ \t,;]*\[|;|\r?\n/))
-    add(contractOf(bare(x)));
+  for (const r of contractEntries(sheetOf(body)?.entries ?? []))
+    add(r);
   for (const x of field("NPC state")) {
     const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
     if (m)
@@ -3102,6 +3185,7 @@ function emptyState() {
     questTitles: {},
     combat: null,
     journey: [],
+    forged: {},
     cardSave: null,
     corrections: [],
     warnings: []
@@ -3297,6 +3381,8 @@ function takeMessage(s, m) {
   if (!m.isUser && (header || s.header))
     s.turn++;
   if (!m.isUser) {
+    for (const c of forgeCards(m.text))
+      s.forged[jutsuKey(c.name)] = c.card;
     s.combat = parseCombat(m.text);
     s.rolls = [...s.rolls, ...parseRolls(m.text).map((r) => ({ ...r, turn: s.turn }))].slice(-20);
   }
@@ -3314,8 +3400,10 @@ function takeMessage(s, m) {
   }
   for (const l of ledgerLines(m.text)) {
     s.log.push({ ...l, turn: s.turn });
-    for (const op of ledgerOps(l.text))
-      apply(s, op);
+    for (const op of ledgerOps(l.text)) {
+      const design = op.op === "jutsu" && op.patch.from === "Forge" ? s.forged[jutsuKey(op.name)] : undefined;
+      apply(s, design && op.op === "jutsu" ? { ...op, patch: { ...op.patch, ...forgeTerms(design) } } : op);
+    }
     for (const item of splitLedger(l.text)) {
       const r = parseRecord(item);
       if (r)
@@ -3534,13 +3622,14 @@ function inject(messages, text, depth) {
 var RESUME = `Naruto_Start_Continuer
 Resume`;
 var safe = (s) => s.replace(/[|;\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+var stageText = (j) => j.study ? `${j.stage} ${j.study.done}/${j.study.need}` : j.stage;
 function jutsuLine2(j) {
   const f = [
     safe(j.name),
     j.rank ?? "",
     safe(j.nature),
     j.kind ? `kind ${safe(j.kind)}` : "",
-    j.study ? `${j.stage} ${j.study.done}/${j.study.need}` : j.stage,
+    stageText(j),
     j.base !== null && j.baseFrom !== "rank" ? `base ${j.base}` : "",
     j.perClone ? `clone ${j.perClone}` : "",
     j.seals ? `seals ${safe(j.seals)}` : "",
@@ -3549,15 +3638,107 @@ function jutsuLine2(j) {
   return `JUTSU ${f.filter(Boolean).join(" | ")}`;
 }
 var stateLines = (s) => s.jutsu.map(jutsuLine2);
+function standingCost(j, h) {
+  const c = costOf(j, h);
+  return j.printed === null || c.mismatch ? c.standing : j.printed;
+}
+function freshJutsu(entry, { patch: was }, j, h) {
+  const f = entry.split("|");
+  const at = (kind) => f.findIndex((x, i) => i > 2 && x.trim() && fieldKind(x) === kind);
+  if (j.rank && j.rank !== was.rank)
+    f[1] = ` ${j.rank} `;
+  const cost = standingCost(j, h);
+  if (cost !== null && cost !== was.printed && j.baseFrom !== "rank")
+    f[2] = was.printed === undefined ? ` ${cost} ` : f[2].replace(/\d+/, String(cost));
+  const stage = at("stage");
+  if (stage >= 0) {
+    if (was.stage !== j.stage || was.study?.done !== j.study?.done || was.study?.need !== j.study?.need)
+      f[stage] = f[stage].replace(STAGE_TEXT, stageText(j));
+  } else if (j.stage !== "Usable")
+    f.splice(3, 0, ` ${stageText(j)} `);
+  const none = (x = "") => x.replace(/^none$/i, "");
+  const seals = at("seals");
+  if (seals >= 0 && none(j.seals) !== none(was.seals))
+    f[seals] = ` seals: ${safe(j.seals) || "none"} `;
+  if (j.from && j.from !== was.from && j.from !== "Forge") {
+    const from = at("from");
+    if (from >= 0)
+      f[from] = ` ${safe(j.from)} `;
+    else
+      f.push(` ${safe(j.from)}`);
+  }
+  const done = j.study ?? (was.study && { done: was.study.need, need: was.study.need });
+  return f.join("|").replace(/(\bresearch:?[ \t]*)\d+[ \t]*\/[ \t]*\d+/i, (all, label) => done ? `${label}${done.done}/${done.need}` : all).trimEnd();
+}
+var STANDING = /\b(?:Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b(?:[ \t]*\(([^()]*)\))?/i;
+function freshContract(entry, was, now) {
+  if (now.state === was.state)
+    return entry;
+  return entry.replace(STANDING, (_, why) => why ? `${safe(now.state)} (${[now.cause, now.day].filter(Boolean).map(safe).join(", ")}, after ${was.state}: ${why})` : safe(now.state));
+}
+function freshStyles(entry, h) {
+  return (h?.styles ?? []).reduce((text, s) => text.replace(new RegExp(`(?<![\\p{L}])(${s.name.replace(/[$()*+.?[\\\]^{|}/]/g, "\\$&")}[ \\t:\u2014-]+)(${STYLE_RANKS.join("|")})\\b(?:([ \\t]*\\(?)\\d[ \\t]*/[ \\t]*5)?`, "iu"), (_, name, _rank, gap) => `${name}${s.rank}${s.progress === null ? "" : `${gap ?? " "}${s.progress}/5`}`), entry);
+}
+var isStyles = (e) => /^[\s\-\u2022*[]*(?:every |all )?styles?\b/i.test(e) || new RegExp(`^[\\s\\-\u2022*[]*[\\p{L} ]+ (?:${STYLE_RANKS.join("|")})(?:[ \\t]*\\(?\\d/5\\)?)?[\\s\\].]*$`, "iu").test(e);
+function sheetText(s, old) {
+  const h = s.header;
+  const pacts = contractEntries(old);
+  const out = [...old];
+  const jutsu = new Set(s.jutsu), contracts = new Map(s.records.filter((r) => r.kind === "contract").map((r) => [r.key, r]));
+  const design = (j, entry = "") => {
+    const card = s.forged[j.key] ?? s.forged[jutsuKey(j.name)];
+    const there = /forge|variant of|weakness/i.test(entry) || old.some((e) => /forge/i.test(e) && e.toLowerCase().includes(j.name.toLowerCase()));
+    return card && !there ? ` | Forge card: ${card}` : "";
+  };
+  let lastJutsu = -1, lastPact = -1;
+  old.forEach((e, i) => {
+    if (i % 2)
+      return;
+    const op = jutsuEntry(e);
+    if (op) {
+      const j = findJutsu(s, op.name);
+      if (j) {
+        jutsu.delete(j);
+        out[i] = freshJutsu(e, op, j, h) + design(j, e);
+        lastJutsu = i;
+      } else {
+        out[i] = null;
+        if (i + 1 < out.length)
+          out[i + 1] = null;
+      }
+    } else if (pacts[i]) {
+      const now = contracts.get(pacts[i].key);
+      contracts.delete(pacts[i].key);
+      if (now)
+        out[i] = freshContract(e, pacts[i], now);
+      lastPact = i;
+    } else if (/^[\s\-\u2022*[]*none\b[.\s\]]*$/i.test(e))
+      out[i] = "";
+    else if (isStyles(e))
+      out[i] = freshStyles(e, h);
+  });
+  const add = (at, more) => {
+    if (more.length)
+      out[at] = [out[at]?.trimEnd(), ...more].filter(Boolean).join("; ");
+  };
+  const more = [...contracts.values()].map((r) => [safe(r.id), safe(r.state), r.met?.map(safe).join(", ") || "none", safe(r.owed ?? "") || "none"].join(" \u2014 "));
+  const none = old.findIndex((e) => /^[\s\-\u2022*[]*Contracts:[ \t]*(?:none)?[.\s\]]*$/i.test(e));
+  if (lastPact >= 0)
+    add(lastPact, more);
+  else if (more.length && none >= 0)
+    out[none] = ` Contracts: ${more.join("; ")}`;
+  else if (more.length)
+    out.push(`${out.some((x) => x?.trim()) ? "; " : ""}Contracts: ${more.join("; ")}`);
+  const known = [...jutsu].map((j) => [safe(j.name), j.rank ?? "?", standingCost(j, h) ?? "?", stageText(j), `seals: ${safe(j.seals) || "none"}`, safe(j.from)].filter((x) => x !== "").join(" | ") + design(j));
+  if (lastJutsu >= 0)
+    add(lastJutsu, known);
+  else if (known.length)
+    out.unshift(`${known.join("; ")}${out.some((x) => x?.trim()) ? "; " : ""}`);
+  return out.filter((x) => x !== null).join("").replace(/^[\s;]+|[\s;]+$/g, "").replace(/;[ \t]*(?=;)/g, "") || "none";
+}
 function buildSave(s) {
   if (!s.header)
     return null;
-  const known = s.jutsu.map((j) => {
-    const cost = costOf(j, s.header).standing;
-    return [safe(j.name), j.rank ?? "?", cost ?? "?", j.study ? `${j.stage} ${j.study.done}/${j.study.need}` : j.stage, `seals: ${safe(j.seals) || "none"}`, safe(j.from)].filter((x) => x !== "").join(" | ");
-  });
-  const pacts = s.records.filter((r) => r.kind === "contract").map((r) => [safe(r.id), safe(r.state), r.met?.map(safe).join(", ") || "none", safe(r.owed ?? "") || "none"].join(" \u2014 "));
-  const sheet = `- Sheet beyond the header: ${[...known, ...pacts.length ? [`Contracts: ${pacts.join("; ")}`] : []].join("; ") || "none"}`;
   const since = s.log.filter((l) => !s.cardSave || l.turn > s.cardSave.turn);
   const ledger = since.length ? `LEDGER LINES${s.cardSave ? " SINCE THIS SAVE" : ""} (later lines win):
 ${since.map((l) => `[LEDGER ${l.day}] ${l.text}`).join(`
@@ -3565,20 +3746,24 @@ ${since.map((l) => `[LEDGER ${l.day}] ${l.text}`).join(`
 ` : "";
   let middle;
   if (s.cardSave) {
-    middle = stripFooters(s.cardSave.text).replace(/^[\s\S]*?\n\*\*\*[ \t]*\r?\n/, "").replace(/===END_SAVE===[\s\S]*$/, "").trimEnd();
+    middle = pastHeader(tidy(stripFooters(s.cardSave.text))).replace(/===END_SAVE===[\s\S]*$/, "").trimEnd();
     const at = middle.search(/^LEDGER LINES/m);
     const earlier = at >= 0 ? middle.slice(at) : "";
     if (at >= 0)
       middle = middle.slice(0, at).trimEnd();
-    const sheetRow = /^- Sheet beyond the header:[\s\S]*?(?=\n- [A-Z]|$(?![\s\S]))/m;
-    middle = sheetRow.test(middle) ? middle.replace(sheetRow, () => sheet) : `${middle}
-${sheet}`;
+    const old = sheetOf(middle);
+    middle = old ? `${middle.slice(0, old.from)} ${sheetText(s, old.entries)}${middle.slice(old.to)}` : `${middle}
+- Sheet beyond the header: ${sheetText(s, [])}`;
+    const then = parseHeader(s.cardSave.text);
+    if (s.headerTurn > s.cardSave.turn && then?.day != null && !/^AS OF /m.test(middle))
+      middle = `AS OF ${then.dateText.replace(/ ?\| ?/g, ", ")} (the header above and any ledger lines below are newer; where they differ, they win):
+${middle}`;
     if (earlier)
       middle += `
 ${earlier}`;
   } else {
     middle = `OPERATIONAL STATE:
-${sheet}
+- Sheet beyond the header: ${sheetText(s, [])}
 - Last moment: ${s.header.scene || "see Current Scene"}`;
   }
   return `===NARUTO_CAMPAIGN_SAVE===

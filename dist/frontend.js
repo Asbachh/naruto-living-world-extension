@@ -5637,6 +5637,36 @@ function jutsuKey(name) {
   const end = s.lastIndexOf(")") + 1;
   return (s.slice(0, end).replace(/\([^)]*\)/g, " ") + s.slice(end)).replace(/\b(technique|jutsu|no jutsu)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
 }
+var SAVE_LINES = [
+  "Divergences",
+  "Prevented",
+  "Deaths and survivals",
+  "Knowledge",
+  "Relationships",
+  "Promises",
+  "Possessions of note",
+  "Faction operations",
+  "Organizational resources",
+  "NPC obligations",
+  "Active quests",
+  "Personal objectives",
+  "Condition and gear",
+  "Location states",
+  "History in this branch",
+  "Background quests",
+  "Blocked chains",
+  "Secrets",
+  "Recurring commitments",
+  "Squads and circles",
+  "Offscreen clock",
+  "Last moment",
+  "NPC state",
+  "Undertakings",
+  "Relationship overlay",
+  "Consequence anchors",
+  "Processed IDs"
+].join("|");
+var SHEET2 = new RegExp(`(^[ \\t]*(?:[-•*][ \\t]*)?\\**Sheet beyond the header[ \\t]*\\**:\\**)([\\s\\S]*?)(?=\\r?\\n[ \\t]*(?:[-•*][ \\t]*)?\\**(?:${SAVE_LINES})\\b|\\r?\\n(?:ARC TOKEN|LEDGER LINES|<shinobi>|===)|$(?![\\s\\S]))`, "im");
 
 // src/shared/catalog.ts
 var byKey = new Map;

@@ -1,4 +1,4 @@
-import { tidy } from "./parse";
+import { sheetOf, tidy } from "./parse";
 import type { Combatant, CombatPanel, LedgerRecord, RecordKind } from "./types";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -31,11 +31,26 @@ export function parseRecord(item: string): LedgerRecord | null {
 
 /** "Toads — Recognised — Gamakichi, Gamabunta — owes them a feast" from a save's own list of contracts. */
 function contractOf(entry: string): LedgerRecord | null {
-  const m = entry.match(/^(?:clan:\s*)?(\S.*?)[\s:|—,(]+(?:standing:?\s*)?(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?(.*)$/i), r = m && make("contract", bare(m[1]!), "", m[2]!);
-  if (!r) return null;
-  const [met = "", ...owed] = m![3]!.split(/\s+—\s+|\s*\|\s*/).map(clean).slice(1);
+  const m = entry.match(/(?<=[\s:|—,(])(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?/i);
+  if (!m) return null;
+  // Cut the separators off by hand: a pattern for them would hang on a long run of dashes.
+  const cut = (s: string) => { let end = s.length; while (end && /[\s:|—,(]/.test(s[end - 1]!)) end--; return s.slice(0, end); };
+  const r = make("contract", bare(cut(cut(entry.slice(0, m.index)).replace(/(?<=[\s:|—,(])standing$/i, "")).replace(/^clan:\s*/i, "")), "", m[1]!);
+  if (!r?.id) return null;
+  const [met = "", ...owed] = entry.slice(m.index! + m[0].length).split(/\s+—\s+|\s*\|\s*/).map(clean).slice(1);
   const said = (x: string) => (/^(?:none|no debts?|nothing|nobody|n\/a|-)\b/i.test(x) ? "" : x);
   return { ...r, met: said(met.replace(/^(?:members )?met:?\s*/i, "")).split(/,\s*|\s+and\s+/).map(bare).filter(Boolean), owed: said(owed.join(" — ").replace(/^debts?(?: or promises)?:\s*/i, "")) };
+}
+
+/** The contract each entry of the sheet line holds, if any. They come after "Contracts:", between the jutsu and the bloodline. */
+export function contractEntries(entries: string[]): Array<LedgerRecord | null> {
+  let on = false;
+  return entries.map((e, i) => {
+    if (i % 2) return null;
+    if (/\bContracts:/i.test(e)) on = true;
+    else if (/^[\s\-•*[]*(?:bloodline|every style|styles?|stats?)\b/i.test(e)) on = false;
+    return on ? contractOf(bare(e.replace(/^.*\bContracts:/i, "")).replace(/^[\-•* ]+/, "")) : null;
+  });
 }
 /** Changes on one ledger line. The separator is " · ". */
 export const splitLedger = (text: string) => tidy(text).split(" · ").map(clean).filter(Boolean);
@@ -60,9 +75,7 @@ export function saveRecords(save: string): LedgerRecord[] {
     const f = x.split("|").map(clean);
     if (/^K-\d+$/i.test(f[0]!) && f[1]) add({ ...make("knowledge", f[0]!.toUpperCase(), "", f[1])!, cause: f[2] ?? "" });
   }
-  // The contracts sit inside "Sheet beyond the header", between other lists.
-  const deals = body.match(/\bContracts:[ \t]*([\s\S]*?)(?=;[ \t]*(?:bloodline|every style|styles?|stats?)\b|\r?\n|<shinobi>|===END_SAVE===|$)/i)?.[1] ?? "";
-  for (const x of deals.split(/\][ \t,;]*\[|;|\r?\n/)) add(contractOf(bare(x)));
+  for (const r of contractEntries(sheetOf(body)?.entries ?? [])) add(r);
   for (const x of field("NPC state")) {
     const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
     if (m) add(make("person", bare(m[1]!), "", m[2]!.split("|").map(clean).filter(Boolean).slice(0, 2).join(", ")));

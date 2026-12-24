@@ -1,7 +1,7 @@
 import { lookup, named } from "./catalog";
 import { natureOf, type Nature } from "./clash";
 import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Rest } from "./conditions";
-import { diceCommand, diceListed, footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
+import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { castOf, type Cast } from "./cast";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
@@ -23,7 +23,7 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, journey: [], cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -36,7 +36,7 @@ function record(s: TrackerState, r: LedgerRecord, day: string): void {
   s.records.push(next);
 }
 
-function findJutsu(s: TrackerState, name: string): Jutsu | undefined {
+export function findJutsu(s: TrackerState, name: string): Jutsu | undefined {
   const key = jutsuKey(name);
   const canon = lookup(name)?.key;
   return s.jutsu.find((j) => j.key === key || (canon && j.key === canon));
@@ -190,6 +190,7 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
   if (!m.isUser && (header || s.header)) s.turn++;
 
   if (!m.isUser) {
+    for (const c of forgeCards(m.text)) s.forged[jutsuKey(c.name)] = c.card;
     s.combat = parseCombat(m.text);
     s.rolls = [...s.rolls, ...parseRolls(m.text).map((r) => ({ ...r, turn: s.turn }))].slice(-20);
   }
@@ -202,7 +203,10 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
   }
   for (const l of ledgerLines(m.text)) {
     s.log.push({ ...l, turn: s.turn });
-    for (const op of ledgerOps(l.text)) apply(s, op);
+    for (const op of ledgerOps(l.text)) {
+      const design = op.op === "jutsu" && op.patch.from === "Forge" ? s.forged[jutsuKey(op.name)] : undefined;
+      apply(s, design && op.op === "jutsu" ? { ...op, patch: { ...op.patch, ...forgeTerms(design) } } : op);
+    }
     for (const item of splitLedger(l.text)) {
       const r = parseRecord(item);
       if (r) record(s, r, l.day);

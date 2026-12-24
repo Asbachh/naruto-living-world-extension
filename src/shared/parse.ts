@@ -39,6 +39,12 @@ function blocks(text: string, open: RegExp, close: RegExp): Array<{ all: string;
   return out;
 }
 
+/** A save without its header. */
+export function pastHeader(save: string): string {
+  HEADER_END.lastIndex = Math.max(0, save.search(/### ?WORLD ?STATE ?###/));
+  return HEADER_END.exec(save) ? save.slice(HEADER_END.lastIndex).replace(/^\s*\*\*\*[ \t]*(?=\r?\n)/, "").replace(/^\s+/, "") : save;
+}
+
 export function lastSave(text: string): string | null {
   // A template or example block has no filled-in header, so it isn't a save.
   return blocks(text, SAVE, SAVE_END).map((b) => b.all).reverse().find((s) => parseHeader(s)) ?? null;
@@ -270,27 +276,72 @@ export function ledgerOps(text: string): Op[] {
   return out;
 }
 
-/** "Name | rank | cost | stage | seals: … | who" records from a save's Sheet beyond the header. */
-export function saveJutsuOps(save: string): Op[] {
-  const body = tidy(save).match(/Sheet beyond the header:([\s\S]*?)(?=\r?\n- [A-Z]|===END_SAVE===|<shinobi>)/i)?.[1];
-  if (!body) return [];
-  const out: Op[] = [];
-  for (const rec of body.split(/;|\r?\n/)) {
-    const f = rec.replace(/^[\s\-•*]+/, "").split("|").map(clean);
-    const rank = isRank(f[1] ?? "");
-    if (f.length < 3 || !f[0] || !rank) continue;
-    const patch: Partial<Jutsu> = { rank, stage: "Usable" };
-    const cost = (f[2] ?? "").match(/\d+/);
-    if (cost) patch.printed = Number(cost[0]);
-    for (const x of f.slice(3)) {
-      const st = stagePatch(x);
-      if (st) Object.assign(patch, st);
-      else if (/^seals?:/i.test(x)) patch.seals = clean(x.replace(/^seals?:/i, ""));
-      else if (x) patch.from = x;
-    }
-    out.push({ op: "jutsu", name: f[0].replace(/^.*jutsu known(?: as)?:?[ \t]*/i, ""), patch });
+/** The other lines of a save's two ledgers, in the card's words. */
+const SAVE_LINES = [
+  "Divergences", "Prevented", "Deaths and survivals", "Knowledge", "Relationships", "Promises", "Possessions of note", "Faction operations", "Organizational resources", "NPC obligations",
+  "Active quests", "Personal objectives", "Condition and gear", "Location states", "History in this branch", "Background quests", "Blocked chains", "Secrets", "Recurring commitments",
+  "Squads and circles", "Offscreen clock", "Last moment", "NPC state", "Undertakings", "Relationship overlay", "Consequence anchors", "Processed IDs",
+].join("|");
+const SHEET = new RegExp(`(^[ \\t]*(?:[-•*][ \\t]*)?\\**Sheet beyond the header[ \\t]*\\**:\\**)([\\s\\S]*?)(?=\\r?\\n[ \\t]*(?:[-•*][ \\t]*)?\\**(?:${SAVE_LINES})\\b|\\r?\\n(?:ARC TOKEN|LEDGER LINES|<shinobi>|===)|$(?![\\s\\S]))`, "im");
+
+/** A save's "Sheet beyond the header" line: where its text sits, and its entries. Odd ones are what separates two entries. */
+export function sheetOf(save: string): { from: number; to: number; entries: string[] } | null {
+  const m = save.match(SHEET);
+  if (!m) return null;
+  const from = m.index! + m[1]!.length;
+  // One pair of brackets round the whole list is left over from the card's template.
+  const list = m[2]!.replace(/^\s*\[([^[\]]*)\]\s*$/, " $1");
+  return { from, to: from + m[2]!.length, entries: list.split(/(;|\r?\n|(?<=\])[ \t,]*(?=\[))/) };
+}
+
+export type JutsuOp = Extract<Op, { op: "jutsu" }>;
+export const STAGE_TEXT = /\b(?:Studying|Stored|Unstable|Usable|Mastered)\b(?:[ \t]*\d+[ \t]*\/[ \t]*\d+)?/i;
+/** What a field after the cost holds. The teacher has no label. */
+export const fieldKind = (x: string): "stage" | "seals" | "card" | "from" =>
+  STUDY.test(clean(x)) ? "stage" : /^\s*seals?:/i.test(x) ? "seals" : /^\s*(?:forge card|variant of|original\b|research|effect|range|weakness)/i.test(x) ? "card" : "from";
+
+/** "Name | rank | cost | stage | seals: … | who": one entry of the sheet line. */
+export function jutsuEntry(entry: string): JutsuOp | null {
+  let text = clean(entry).replace(/^[\s\-•*[]+/, "");
+  if (text.split("]").length > text.split("[").length) text = text.replace(/\][.\s]*$/, "");
+  const f = text.split("|").map(clean);
+  const rank = isRank(f[1] ?? "");
+  if (f.length < 3 || !f[0] || !rank) return null;
+  const patch: Partial<Jutsu> = { rank, stage: "Usable" };
+  const cost = f[2]!.match(/\d+/);
+  if (cost) patch.printed = Number(cost[0]);
+  for (const x of f.slice(3).filter(Boolean)) {
+    const kind = fieldKind(x);
+    if (kind === "stage") Object.assign(patch, stagePatch(x));
+    else if (kind === "seals") patch.seals = clean(x.replace(/^seals?:/i, ""));
+    else if (kind === "from") patch.from ??= x;
   }
-  return out;
+  return { op: "jutsu", name: f[0].replace(/^.*jutsu known(?: as)?:?[ \t]*/i, ""), patch };
+}
+export const saveJutsuOps = (save: string): Op[] => (sheetOf(tidy(save))?.entries ?? []).flatMap((e, i) => (i % 2 ? [] : jutsuEntry(e) ?? []));
+
+const FORGE_TERM = /^(?:style|nature|rank|effect|range|area|cost|seals?|weakness|research)\b[^:|]{0,20}:/i;
+/** Design cards the Forge prints under the header: "FORGE — Name · Variant of X", then its terms. */
+export function forgeCards(text: string): Array<{ name: string; card: string }> {
+  const rows = tidy(text).split(/\r?\n/).map((l) => clean(l.replace(/\*\*|__/g, "").replace(/^[\s>#•*-]+/, "")));
+  return rows.flatMap((row, i) => {
+    const m = row.match(/^FORGE [—–-]+ ([^[\]|·]+) · ((?:Variant of|Original)\b[^|]*)(?:\|(.*))?$/);
+    if (!m) return [];
+    const terms = m[3] ? [m[3]] : [];
+    for (const l of rows.slice(i + 1)) {
+      if (FORGE_TERM.test(l)) terms.push(l);
+      else if (l || terms.length) break;
+    }
+    // "|" and ";" separate fields and entries in a save.
+    return terms.length ? [{ name: clean(m[1]!), card: [m[2]!, ...terms].join("|").split("|").map(clean).filter(Boolean).join(" / ").replace(/;/g, ",") }] : [];
+  });
+}
+
+/** The cost and seals a design card sets. */
+export function forgeTerms(card: string): Partial<Jutsu> {
+  const term = (label: string) => card.match(new RegExp(` / ${label}[^:/]{0,20}: ([^/]+)`, "i"))?.[1]!.trim() ?? "";
+  const cost = term("Cost").match(/\d+/), seals = term("Seals?");
+  return { ...(cost ? { printed: Number(cost[0]) } : {}), ...(seals && !/^none\b/i.test(seals) ? { seals } : {}) };
 }
 
 /* ---------- jutsu lines: hand edits, and the block this extension adds to its saves ---------- */
