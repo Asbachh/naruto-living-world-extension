@@ -1873,7 +1873,7 @@ var BEASTS = [/shukaku|\bichibi\b/i, /matatabi|\bnibi\b/i, /isobu|\bsanbi\b/i, /
 var beastIn = (s) => BEASTS.findIndex((re) => re.test(s)) + 1 || count(s.match(TAILS)?.[1]);
 var KIN = ["tanuki|raccoon|dog|sand|spirit", "cat|ghost|monster", "turtle|tortoise|crab|giant", "monkey|ape|gorilla", "horse|dolphin", "slug", "beetle|rhinoceros|horned|bug|insect", "ox|bull|octopus|giant", "fox|demon", "god|tree|divine|primordial"];
 var PLAIN = "the|a|an|of|and|tail(?:s|ed)?|beast|bij[uū]+|chakra|half|yin|yang|sealed|full|partial|konoha\\w*|suna\\w*|kiri\\w*|kumo\\w*|iwa\\w*|taki\\w*|village|hidden|leaf|sand|mist|cloud|stone|waterfall|land|fire|wind|water|lightning|earth";
-var NOT_BEAST = /lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
+var NOT_BEAST = /\b(?:release|butterfly|reincarnation eye|y[oō]u?ton|katon) chakra mode\b|lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
 var NOT_NOW = /^\s*(?:no|not|without)\b|\b(?:not yet|never|locked|unlock\w*|train\w*|learn\w*|stud\w*|master\w*|available|ready|exhaust\w*|cooldown|recover\w*|ended|spent|after-?(?:effects?|math)|faded|gone|dormant|sealed)\b|\bover$/i;
 var FORMS2 = [
   ["beast", /\b(?:tailed[ -]beast|bij[uū]+|full[ -]beast) (?:mode|form)\b|\bbij[uū]+ka\b|\bfull(?:y)? (?:tailed[ -]beast |beast )?transform(?:ed|ation)\b/i],
@@ -2680,6 +2680,125 @@ function seep(p) {
   return `<g class="haze" opacity=".6" fill="${p.mid}" stroke="${p.mid}" stroke-width="100">${SHAPE2}</g><g filter="url(#nlw-hboil)"><g class="soft" opacity=".6">${path(licks(rise(34, 60, 150)), p.mid)}</g><g class="soft" opacity=".6">${path(licks(rise(22, 26, 84)), p.light)}</g></g>`;
 }
 
+// src/frontend/skulls.ts
+var SKULLS = {
+  1: {
+    half: [[0, -114], [46, -110], [82, -82], [98, -44], [103, -4], [94, 30, 1], [68, 44], [52, 60], [47, 92], [32, 116], [0, 122]],
+    eye: [[16, 0], [30, -32], [62, -44], [80, -22], [66, 8], [36, 16]],
+    nose: [[2, 54, 1], [18, 58], [16, 76], [3, 82, 1]],
+    cracks: [[[56, 20], [62, 34], [54, 44]], [[30, -104], [24, -86], [34, -74]]],
+    upper: [[6, 7, 3], [15, 7, 3], [37, 20, 4], [46, 10, 3]],
+    lower: [[7, 8, 3], [17, 14, 3.5], [29, 9, 3]],
+    jaw: [60, 152, 13, 20]
+  },
+  2: {
+    half: [[0, -118], [42, -112], [72, -86], [82, -54], [98, -26], [106, 8], [94, 36, 1], [64, 44], [50, 60], [46, 88], [28, 104], [0, 106]],
+    eye: [[10, 8, 1], [26, -30], [62, -58, 1], [88, -32], [74, 6], [40, 18]],
+    nose: [[0, 48, 1], [12, 46], [7, 58], [0, 62, 1]],
+    cracks: [[[4, 68], [6, 84], [2, 98]], [[34, -108], [40, -92], [30, -80]], [[58, 26], [44, 34], [38, 50]]],
+    upper: [[5, 6, 2.5], [12, 6, 2.5], [37, 32, 4], [46, 8, 2.5]],
+    lower: [[6, 7, 2.5], [18, 17, 3.5], [29, 7, 2.5]],
+    jaw: [58, 148, 10, 18]
+  },
+  3: {
+    half: [[0, -100], [40, -104], [80, -88], [106, -50], [110, -6], [104, 42], [94, 86, 1], [64, 76], [32, 82], [11, 122, 1], [0, 114]],
+    eye: [[26, -2, 1], [40, -34], [82, -56, 1], [92, -30], [80, -2], [52, 10]],
+    nose: [[5, 34, 1], [14, 34], [15, 46], [6, 48, 1]],
+    cracks: [[[108, 0], [78, 22], [44, 30], [2, 22]], [[0, -100], [6, -66], [0, -34], [0, 20]], [[40, -102], [36, -78], [60, -64], [100, -66]], [[48, 34], [44, 54], [52, 70]]],
+    jaw: [64, 156, 17, 9]
+  },
+  4: {
+    half: [[0, -120], [26, -114], [54, -98], [76, -76], [100, -58, 1], [102, -34], [86, -10], [86, 24], [78, 50], [76, 84], [58, 108], [0, 114]],
+    eye: [[10, -2, 1], [22, -28], [64, -42, 1], [74, -22], [62, 4], [30, 12]],
+    nose: [[0, 28, 1], [15, 32], [19, 50], [0, 58, 1]],
+    cracks: [[[2, -34], [34, -50], [72, -60], [100, -56]], [[4, -44], [36, -62], [70, -72]], [[0, -118], [4, -92], [0, -60]], [[36, 34], [44, 60], [36, 90]]],
+    upper: [[5, 8, 4.5], [15, 8, 4.5], [37, 27, 5], [47, 9, 4]],
+    lower: [[5, 9, 4.5], [15, 9, 4.5], [27, 19, 4.5], [38, 9, 4]],
+    jaw: [68, 160, 19, 32],
+    blunt: true
+  },
+  5: {
+    half: [[0, -120], [38, -116], [68, -94], [84, -64], [88, -34], [68, -8], [50, 28], [40, 78], [44, 122], [38, 154], [18, 170], [0, 172]],
+    eye: [[38, -28, 1], [52, -60], [84, -76, 1], [86, -44], [68, -24], [50, -16]],
+    nose: [[4, 100, 1], [14, 92], [24, 118], [20, 144], [6, 138, 1]],
+    cracks: [[[4, -70], [10, -20], [6, 40], [4, 84]], [[44, 8], [34, 40], [30, 76]]],
+    upper: [[5, 9, 4.5], [15, 9, 4.5], [38, 8, 4], [47, 8, 4]],
+    lower: [[5, 11, 4.5], [15, 11, 4.5]],
+    jaw: [58, 162, 13, 24],
+    blunt: true
+  },
+  6: {
+    half: [[0, -114], [48, -108], [84, -80], [100, -36], [100, 14], [90, 50], [60, 74], [24, 84], [0, 86]],
+    eye: [[12, 16, 1], [30, -30], [74, -58, 1], [88, -28], [72, 10], [40, 26]],
+    cracks: [[[74, -78], [92, -44], [90, -4]], [[62, 40], [60, 66], [66, 92]], [[20, 44], [24, 70], [20, 96]], [[0, -110], [6, -80], [0, -50]]],
+    upper: [[36, 44, 5.5], [48, 86, 6.5], [6, 8, 4]],
+    slime: true
+  },
+  7: {
+    half: [[0, -130], [26, -118], [62, -98], [94, -68], [106, -26], [94, 16], [70, 42], [44, 54], [26, 82], [0, 94]],
+    eye: [[28, 4, 1], [48, -44], [90, -66, 1], [96, -30], [74, 4], [48, 14]],
+    cracks: [[[0, -128], [4, -70], [0, 0], [0, 80]], [[20, -110], [26, -70], [16, -30]], [[62, 26], [44, 34], [26, 32]]],
+    upper: [[6, 7, 3], [16, 6, 3]]
+  },
+  8: {
+    half: [[0, -114], [52, -114], [90, -102], [98, -76], [84, -52], [94, -26], [82, 0], [62, 24], [54, 66], [62, 112], [56, 146], [30, 162], [0, 164]],
+    eye: [[38, -12, 1], [54, -46], [92, -64, 1], [92, -32], [72, -8], [54, -2]],
+    nose: [[5, 100, 1], [22, 88], [38, 112], [32, 140], [8, 132, 1]],
+    cracks: [[[0, -108], [8, -70], [0, -30], [4, 30]], [[30, -108], [38, -84], [28, -66]], [[50, 20], [38, 50], [42, 80]]],
+    upper: [[5, 10, 5], [16, 10, 5], [39, 9, 4.5], [49, 9, 4.5]],
+    lower: [[5, 12, 5], [16, 12, 5], [27, 11, 4.5]],
+    jaw: [65, 164, 18, 34],
+    blunt: true
+  },
+  9: {
+    half: [[0, -126], [36, -121], [66, -100], [80, -72], [84, -46], [92, -20], [98, 12, 1], [80, 26], [54, 36], [40, 70], [34, 112], [24, 142], [0, 150]],
+    eye: [[14, -4, 1], [34, -34], [74, -56, 1], [80, -26], [66, 2], [36, 14]],
+    nose: [[3, 88, 1], [16, 100], [15, 122], [4, 116, 1]],
+    cracks: [[[24, 14], [30, 40], [26, 70]], [[40, -112], [32, -96], [42, -82]], [[0, 20], [2, 50], [0, 80]]],
+    upper: [[5, 7, 2.5], [13, 7, 2.5], [36, 27, 4.5], [46, 12, 3.5]],
+    lower: [[5, 7, 2.5], [18, 18, 4], [28, 10, 3], [36, 8, 3]],
+    jaw: [60, 156, 12, 20]
+  },
+  10: {
+    half: [[0, -132], [30, -124], [62, -102], [88, -64], [100, -18], [98, 32], [92, 78], [82, 112, 1], [54, 96], [26, 90], [0, 88]],
+    eye: [[0, -46], [34, -48], [68, -40, 1], [44, -4], [0, 14]],
+    cracks: [[[4, -62], [36, -66], [76, -52]], [[30, -122], [26, -96], [40, -80]], [[74, 6], [60, 32], [66, 60]], [[20, 28], [30, 52], [22, 78]]],
+    upper: [[4, 9, 3.5], [35, 30, 5], [43, 18, 4], [51, 26, 4]],
+    lower: [[4, 14, 4], [13, 20, 4.5], [23, 15, 4], [33, 22, 4.5], [42, 14, 4]],
+    jaw: [67, 164, 16, 32]
+  }
+};
+var PINCER = [[50, 14], [62, 10], [74, 44], [70, 96], [44, 138], [8, 158, 1], [34, 128], [54, 92], [58, 48]];
+function tip(pts, low) {
+  const snout = 30 / (low - 34);
+  return pts.map(([x, y, c]) => {
+    const at = [x * 0.62, y < 34 ? 5 + (y - 34) * 0.5 : 5 + (y - 34) * snout];
+    return c ? [...at, c] : at;
+  });
+}
+function mandible([w, low, t, chin]) {
+  const outer = [[w - 9, -4], [w - 3, 14], [w - 1, 44], [w + 3, 68], [w - 9, low - 36], [chin, low - 4]], inner = [[chin - t * 0.5, low - t - 2], [w - 10 - t * 0.7, low - 46], [w - t * 0.55 - 2, 70], [w - t * 0.5 - 4, 44], [w - t * 0.5 - 7, 14]];
+  return blob([...outer, [0, low], ...flipped([...outer].reverse(), 0), ...flipped([...inner].reverse(), 0), [0, low - t], ...inner]);
+}
+function skull(kind, bone, dark, flesh, burning) {
+  const s = SKULLS[kind] ?? SKULLS[9], [ink, shade, rim, white] = burning ? ["#5a0f08", "#ff7a58", "#ff5a34", "#ffe6d8"] : ["#2a1714", "#a58a6c", "#b59a7a", "#f6efe0"];
+  const low = Math.max(...s.half.map(([, y]) => y)), lay = (pts) => tip(pts, low), both = (one) => `<g transform="scale(-1 1)">${one}</g>${one}`;
+  const tooth = (x, y, h, w) => {
+    if (s.slime)
+      return `M${x - w} ${y}C${x - w * 0.9} ${y + h * 0.5} ${x - w * 0.5} ${y + h * 0.6} ${x - w * 0.6} ${y + h * 0.88}Q${x} ${y + h * 1.12} ${x + w * 0.6} ${y + h * 0.88}C${x + w * 0.5} ${y + h * 0.6} ${x + w * 0.9} ${y + h * 0.5} ${x + w} ${y}z`;
+    return s.blunt && Math.abs(h) < 13 ? `M${x - w} ${y}L${x - w * 0.85} ${y + h}Q${x} ${y + h * 1.2} ${x + w * 0.85} ${y + h}L${x + w} ${y}z` : `M${x - w} ${y}Q${x - w * 0.8} ${y + h * 0.6} ${x - w * 0.3} ${y + h}Q${x + w * 0.9} ${y + h * 0.5} ${x + w} ${y}z`;
+  };
+  const ivory = (d, fill = white) => both(path(d, fill, ` stroke="${ink}" stroke-width="1.600" stroke-linejoin="round"`));
+  const top = sym(lay(s.half)), brim = sym([[0, -10], [52, -32], [59, -12], [55, 6], [36, 21], [0, 32]]), jaw = s.jaw ? [mandible(s.jaw)] : kind === 7 ? [blob(PINCER), blob(flipped(PINCER, 0))] : [];
+  const strands = s.jaw ? both(path([[[14, 118], [16, 132], [22, s.jaw[1] - 10]], [[34, 100], [42, 110], [s.jaw[0] - 10, 108]], [[42, 74], [50, 80], [s.jaw[0] - 3, 74]]].map((c) => brush(c, 5)).join(""), flesh)) : "";
+  const under = s.jaw ? ivory((s.lower ?? []).map(([x, h, w]) => tooth(x, s.jaw[1] - s.jaw[2] * 0.6 - (x / s.jaw[0]) ** 2 * 34, -h - s.jaw[2] * 0.4, w)).join("")) : "";
+  return `${strands}${under}${jaw.length ? outline(jaw, ink, 5) + lit("jw", jaw, bone, "", rim, 6, 0.8) : ""}
+    ${s.slime ? "" : ivory((s.upper ?? []).map(([x, h, w]) => tooth(x, 28 - (x / 56) ** 2 * 20, h, w)).join(""))}${outline([brim], ink, 4.5)}${path(brim, bone)}${path(brim, shade, ` opacity=".75"`)}${s.slime ? ivory((s.upper ?? []).map(([x, h, w]) => tooth(x, 14 - (x / 56) ** 2 * 20, h, w)).join(""), bone) : ""}
+    ${outline([top], ink, 4.5)}${lit("sk", top, bone, path(brush(lay(s.half.slice(1, -1)), 26), shade, ` opacity=".6"`), rim, 6, 0.75)}
+    ${path(s.eye[0][0] === 0 ? sym(lay(s.eye)) : blob(lay(s.eye)) + blob(flipped(lay(s.eye), 0)), dark, ` stroke="${ink}" stroke-width="1.600"`)}${s.nose ? both(path(blob(lay(s.nose)), dark)) : ""}
+    ${kind === 10 ? `<g fill="none" stroke="#e2452c" stroke-width="2.200"><circle cy="-23" r="2"/><circle cy="-23" r="7"/><circle cy="-23" r="12"/></g>` : ""}${both(path(s.cracks.map((c) => brush(lay(c), 2.2)).join(""), ink, ` opacity=".7"`))}`;
+}
+
 // src/frontend/flesh.ts
 var HIDE = "url(#nlw-hhide)";
 var BLOOD = "#120203";
@@ -2693,7 +2812,7 @@ var teeth2 = (half, y, drop, long, count) => {
   return blob([...all.map((i) => at(i, true)), ...[...all].reverse().map((i) => at(i, false))]);
 };
 var glare = `<g class="lit">${[-1, 1].map((k) => `<ellipse cx="${k * 21}" cy="50" rx="9" ry="12.500" fill="#fffaf4" transform="rotate(${k * 8} ${k * 21} 50)"/>`).join("")}${path(teeth2(30, 90, 13, 12, 11), "#fffaf4")}</g>`;
-function versionTwo(p, ears, stage) {
+function versionTwo(p, ears, stage, head = 9) {
   const r = dice(9), smoke = [...EDGE2, ...EDGE2].flatMap(([x, y], i) => [[x + r() * 14, y + r() * 40], [-x - r() * 14, y + i % 3 * 16]]);
   const air = `<g class="haze" opacity=".5" fill="${p.mid}">${SHAPE2}</g><g class="soft" opacity=".6" filter="url(#nlw-hboil)">${path(puffs(smoke, 5, 15), p.mid)}</g>`;
   if (stage === "meat")
@@ -2705,7 +2824,7 @@ function versionTwo(p, ears, stage) {
     arm: `${path(ARM, GRAIN2)}${core([[92, 230], [108, 250], [130, 350], [146, 440], [136, 450], [112, 360]])}`,
     leg: `${path(LEG, GRAIN2)}${core([[0, 440], [26, 450], [30, 560], [26, 680], [30, 790], [10, 800]])}`
   } });
-  return `${air}${stage === "blood" ? ears : ""}${body}${stage === "blood" ? `${folds(p.light, 0.3)}${glare}` : `${skeleton(stage === "burning")}${ears}<g transform="translate(0 58) scale(.54)">${skull(stage === "burning")}</g>`}`;
+  return `${air}${stage === "blood" ? ears : ""}${body}${stage === "blood" ? `${folds(p.light, 0.3)}${glare}` : `${skeleton(stage === "burning")}${glare}${ears}${skull(head, BONE, BLOOD, HIDE, stage === "burning")}`}`;
 }
 function bones(id, shapes, burning) {
   const all = shapes.map((s) => blob(s)), ink = burning ? "#5a0f08" : "#2a1714";
@@ -2733,17 +2852,6 @@ function skeleton(burning) {
   });
   return `${bones("sp", spine, burning)}${bones("rb", [...RIBS, ...RIBS.map((s) => flipped(s, 0))], burning)}${bones("st", [[[-8, 182], [0, 179], [8, 182], [7, 270], [4, 318], [0, 332, 1], [-4, 318], [-7, 270]], PELVIS, flipped(PELVIS, 0), COLLAR, flipped(COLLAR, 0)], burning)}${mirrored(bones("bl", LIMBS, burning))}${bones("br", LIMBS, burning)}`;
 }
-var skull = (burning) => {
-  const half = [[0, -126], [36, -121], [66, -100], [80, -72], [84, -46], [92, -20], [98, 12, 1], [80, 26], [54, 36], [40, 70], [34, 112], [24, 142], [0, 150]], ink = burning ? "#5a0f08" : "#2a1714", shade = burning ? "#ff7a58" : "#a58a6c";
-  const pair = (c) => blob(c) + blob(flipped(c, 0)), jaw = [[60, 34], [74, 30], [72, 90], [52, 160], [22, 204], [8, 204], [40, 150], [58, 90]];
-  return `${path(sym([[0, 100], [44, 104], [58, 130], [44, 176], [20, 196], [0, 200]]), BLOOD, ` stroke="${ink}" stroke-width="5"`)}<g class="lit">${path(teeth2(38, 160, 6, 12, 9), "#fff4e6")}</g>
-    ${bones("jw", [jaw, flipped(jaw, 0)], burning)}
-    ${outline([sym(half)], ink, 8)}${lit("sk", sym(half), BONE, `${path(blob([[30, -140], [90, -110], [90, -40], [110, 10], [84, 36], [54, 46], [44, 150], [20, 150], [34, 90], [40, 30], [84, -10], [70, -70]]), shade, ` opacity=".75"`)}${path(pair([[14, -20], [22, 30], [20, 90], [12, 90], [8, 30]]), shade, ` opacity=".7"`)}`, burning ? "#ff5a34" : "#b59a7a", 10, 0.75)}
-    ${path(pair([[14, -4, 1], [34, -34], [74, -56, 1], [80, -26], [66, 2], [36, 14]]), BLOOD)}${path(pair([[3, 88, 1], [16, 100], [15, 122], [4, 116, 1]]), BLOOD)}
-    ${path([[[0, -126], [-6, -108], [4, -92], [-2, -70]], [[40, -112], [32, -96], [42, -82]], [[-50, -100], [-42, -86], [-52, -72]], [[24, 14], [30, 40], [26, 70]], [[-24, 14], [-30, 40], [-26, 70]], [[0, 20], [1, 50], [0, 80]]].map((c) => brush(c, 3.5)).join(""), ink, ` opacity=".75"`)}
-    ${path("M33 118L30 168 20 140zM-33 118L-30 168-20 140zM18 142L14 164 8 146zM-18 142L-14 164-8 146zM37 88L37 110 30 96zM-37 88L-37 110-30 96z", burning ? "#ffe6d8" : "#f6efe0", ` stroke="${ink}" stroke-width="2.500" stroke-linejoin="round"`)}
-    <g class="lit">${[-1, 1].map((k) => `<circle cx="${k * 50}" cy="-16" r="7" fill="#fff6ea"/>`).join("")}</g>`;
-};
 var MEAT = "url(#nlw-hmeat)";
 var RAW = "#4a1f1d";
 var TRUNK_MEAT = [
@@ -2821,7 +2929,7 @@ function seals(coat) {
   return `${mirrored(limb)}${limb}${mark2("M0 226V296M0 296C-28 300-38 330-39 366L-42 428M0 296C28 300 38 330 39 366L42 428", 6)}${mark2(coil(0, 352, 24, 3), 5)}${mark2("M-8 390L0 414 8 390", 6)}${coat ? "" : beads}`;
 }
 var beads = [[-54, 184], [-35, 198], [-13, 207], [13, 207], [35, 198], [54, 184]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${i > 2 ? -24 : 24}) scale(${i > 2 ? "-.85" : ".85"} .85)">${path(BEAD, SEAL)}</g>`).join("");
-function chakraMode(p, coat, orbs, ink) {
+function chakraMode(p, coat, orbs, ink, crest = "") {
   const part = (id, d, inner, w) => `${lit(id, d, "url(#nlw-hgold)", inner, p.deep, w, 0.95)}${outline([d], ink, 5)}`;
   const body = figure({ fill: coat ? "url(#nlw-hunder)" : "url(#nlw-hgold)", line: ink, glow: p.deep, w: 14, strength: 0.95 });
   const horn = path(licks([[30, 30, 20, 128]]), p.deep, ` stroke="${ink}" stroke-width="4"`) + path(licks([[29, 28, 19, 84]]), p.light);
@@ -2829,7 +2937,7 @@ function chakraMode(p, coat, orbs, ink) {
   const flap = (i) => part(`p${i}`, blob(i ? PANEL : PANEL2), `${path(blob(i ? [[82, 290], [78, 410], [100, 550], [154, 672], [256, 726], [186, 640], [136, 540], [104, 420], [104, 290]] : [[-80, 290], [-76, 410], [-90, 550], [-114, 736], [-178, 756], [-148, 640], [-116, 540], [-98, 420], [-104, 290]]), p.mid, ` opacity=".85"`)}${lines(i ? [[[62, 320], [68, 430], [92, 550]], [[72, 410], [94, 530], [136, 640]], [[80, 594], [98, 646], [112, 686]]] : [[[-62, 320], [-66, 430], [-76, 550]], [[-74, 410], [-86, 530], [-110, 652]], [[-70, 594], [-82, 654], [-92, 704]]], 6, p.deep)}`, 17);
   const wear = !coat ? "" : `${mirrored(sleeve("sl"))}${sleeve("sr")}${flap(0)}${flap(1)}${mark2("M36 212C44 290 46 396 58 500 64 590 74 646 88 694M-36 212C-44 290-46 396-56 500-60 590-68 646-78 698", 7)}${beads}`;
   return `${flames(p, coat)}${orbs ? ORBS : ""}${coat ? lit("ln", blob(LINING), p.deep, lines([[[-52, 480], [-70, 580], [-98, 684]], [[52, 480], [78, 580], [120, 684]]], 9, ink, ` opacity=".55"`), ink, 16, 0.5) : ""}
-    ${mirrored(horn)}${horn}${body}${seals(coat)}${headband(p.light, ink)}${wear}
+    ${crest ? `<g fill="${p.mid}" stroke="${ink}" stroke-width="11" stroke-linejoin="round">${crest}</g>` : mirrored(horn) + horn}${body}${crest ? folds(ink, 0.55) : seals(coat)}${headband(p.light, ink)}${wear}
     ${path(licks([[-206, 560, -14, 40], [214, 470, 18, 46], [-180, 250, -10, 38], [186, 190, 14, 34], [-104, 60, -12, 34], [112, 40, 10, 40], [264, 640, 20, 36], [-216, 700, -16, 34]].map(([x, y, a, h]) => [coat ? x : x * 0.96, y, a, h])), p.mid)}`;
 }
 
@@ -2856,22 +2964,38 @@ function sweeps(n) {
   const reach = Math.min(108, 58 + n * 7);
   return spread(n).map(({ i, u, k, side }) => k > 0.62 ? { a: side * (reach * k), bend: side * (i % 2 ? -104 : -78), wave: 0, len: 540, fat: 37, dx: u * 34 } : { a: u * reach + (k < 0.01 ? -34 : 0), bend: side * (n === 3 ? 60 : 62 - 58 * k), wave: i % 2 ? 12 : -12, len: 590, fat: n > 6 ? 30 : 35, dx: u * 34 });
 }
+function fit(s, p, w) {
+  const N = 24;
+  let [x, y, wide, high] = [s.dx ?? 0, 0, 1, 1];
+  for (let i = 0;i < N; i++) {
+    const t = i / N, h = (s.a + s.bend * t ** p + s.wave * Math.sin(t * Math.PI * 2)) * Math.PI / 180;
+    x += s.len / N * Math.sin(h);
+    y += s.len / N * Math.cos(h);
+    wide = Math.max(wide, Math.abs(x));
+    high = Math.max(high, y);
+  }
+  return { ...s, len: s.len * Math.min(1, (480 - w) / wide, (ROOT.y + 96 - w) / high) };
+}
 function other(n, kind, art) {
-  const wing = kind === "wing";
-  return sweeps(n).map((s, i) => `<g class="tail" transform="translate(${n1(s.dx ?? 0)} ${ROOT.y}) scale(2.850)">${wing ? tail(kind, s.a, s.bend * 0.45, 158, art, "nlw-htail", 0, 0.74) : tail(kind, s.a, s.bend * (kind === "flame" ? 0.8 : 1.1), s.len / 2.85, art, "nlw-htail", s.wave || (i % 2 ? 9 : -9), 1)}</g>`).join("").replaceAll("#1a0602", art.dark);
+  const U = 2.85, one = (k, s, w, fat = 1) => {
+    const c = fit(s, k === "tentacle" ? 2.6 : 2, w);
+    return `<g class="tail" transform="translate(${n1(c.dx ?? 0)} ${ROOT.y}) scale(${U})">${tail(k, c.a, c.bend, c.len / U, art, "nlw-htail", c.wave, fat)}</g>`;
+  };
+  const all = kind === "wing" ? [...n % 2 ? [one("silk", { a: 146, bend: -150, wave: 8, len: 560, fat: 0 }, 20, 1.2)] : [], ...Array.from({ length: Math.floor(n / 2) }, (_, i) => [1, -1].map((side) => one("wing", { a: side * (n < 4 ? 62 : 34 + i * 62 / (Math.floor(n / 2) - 1)), bend: side * 10, wave: 0, len: 440, fat: 0 }, 74, 0.66))).flat()] : sweeps(n).map((s, i) => one(kind, n === 1 ? { ...s, bend: -215, len: 700 } : { ...s, bend: s.bend * (kind === "flame" ? 0.8 : 1.1), wave: s.wave || (i % 2 ? 9 : -9) }, kind === "flame" ? 20 : 34));
+  return all.join("").replaceAll("#1a0602", art.dark);
 }
 function clearTails(n, kind, art, p, seed) {
   if (!n)
     return "";
   if (kind !== "fur")
     return other(n, kind, art);
-  const all = sweeps(n).map((s) => tube(line(s), 6)), r = dice(seed);
+  const all = sweeps(n).map((s) => tube(line(fit(s, 1.5, 16)), 6)), r = dice(seed);
   return `<g class="haze" opacity=".6">${path(all.map((t) => t.d).join(""), p.mid)}</g>${all.map((t, i) => `<g class="tail">${lit(`t${i}`, t.d, p.deep, `<g class="soft" opacity=".6">${path(puffs(Array.from({ length: 10 }, () => t.at(0.1 + r() * 0.75, r() * 1.3 - 0.65)), i + 3, 13), p.mid)}</g>`, p.light, 24, 1)}</g>`).join("")}`;
 }
 function bloodTails(n, kind, art, p, seed, hide, blood) {
   if (!n)
     return "";
-  const r = dice(seed), all = kind === "fur" ? sweeps(n).map((s) => tube(line(s), 6)) : [];
+  const r = dice(seed), all = kind === "fur" ? sweeps(n).map((s) => tube(line(fit(s, 1.5, 16)), 6)) : [];
   if (kind !== "fur")
     return other(n, kind, art);
   const smoke = all.flatMap((t) => Array.from({ length: 12 }, () => t.at(0.08 + r() * 0.9, r() < 0.5 ? -1.15 : 1.15)));
@@ -2900,7 +3024,9 @@ var CREST = {
   9: "M584 88L694-76C706 0 692 88 636 158z",
   10: "M584 88L630-24 640 60 694 26 636 154z"
 };
-var crestOf = (b, look) => CREST[look.shape ? { wolf: 2, dragon: 8, serpent: 3, bird: 7, shade: 9 }[look.shape] : b.name ? 2 : b.tails] ?? CREST[9];
+var crestOf = (b, look) => look.shape ? { wolf: 2, dragon: 8, serpent: 3, bird: 7, shade: 9 }[look.shape] : b.name ? 2 : CREST[b.tails] ? b.tails : 9;
+var headOf = (b, look) => look.shape ? { wolf: 9, dragon: 5, serpent: 2, bird: 3, shade: 6 }[look.shape] : b.name ? 9 : b.tails;
+var FLESHY = [1, 2, 6, 9];
 var TAIL_OF = { 2: "flame", 6: "slug", 7: "wing", 8: "tentacle" };
 var drawn2 = new Map;
 function hostArt(b, look = {}, orbs = false) {
@@ -2916,18 +3042,18 @@ function hostArt(b, look = {}, orbs = false) {
 function paint(b, look, orbs) {
   const p = chakraOf(b, look), mode = b.form === "mode", dark = b.form === "flesh", kurama = b.tails === 9 && !b.name;
   const stage = !kurama || b.out === 6 ? "bone" : b.out === 7 ? "burning" : b.out >= 8 ? "meat" : "blood", meat = dark && stage === "meat";
-  const art = { name: "", tail: "fur", color: dark ? "#7a120a" : p.mid, dark: dark ? "#2a0504" : p.deep, tip: dark ? p.mid : p.light };
+  const red = !p.own && b.tails !== 2, art = { name: "", tail: "fur", color: dark && red ? "#7a120a" : p.mid, dark: dark && red ? "#2a0504" : p.deep, tip: dark && red ? p.mid : p.light };
   const kind = look.tails ?? (b.name ? "fur" : TAIL_OF[b.tails] ?? "fur"), n = mode ? 0 : b.out || (dark ? kurama ? 4 : b.tails : 0), seed = b.tails * 7 + n;
   const roll = dice(21), embers = Array.from({ length: 34 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(10 + roll() * 310)}" r="${n1(0.4 + roll() * 1.4)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
-  const bony = dark && !kurama, hide = meat ? "url(#nlw-hmeat)" : HIDE;
+  const hood = dark && (stage === "bone" || stage === "burning"), crest = crestOf(b, look), bony = dark && !kurama && !FLESHY.includes(crest), hide = meat ? "url(#nlw-hmeat)" : HIDE;
   const ears = ["", "scale(-1 1) "].map((side, i) => {
-    const at = `${side}translate(4 ${dark ? 48 : 52}) scale(.5) translate(-567 -150)`, d = crestOf(b, look);
+    const at = `${side}${hood ? (bony ? "translate(15 -42)" : "translate(16 -26) rotate(20 38 40)") + " " : ""}translate(4 ${dark ? 48 : 52}) scale(.5) translate(-567 -150)`, d = CREST[crest];
     return !dark ? `<path d="${d}" transform="${at}"/>` : `<g transform="${at}">${outline([d], LINE2, 8)}${lit(`c${i}`, d, bony ? "url(#nlw-hbone)" : hide, bony || meat ? "" : path(d, "url(#nlw-hgrain)"), bony ? "#a58a6c" : meat ? "#4a1f1d" : p.light, 14, 0.85)}</g>`;
   }).join("");
   const boil = `<filter id="nlw-hboil" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>`;
-  const defs = mode ? `${linear("nlw-hgold", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `.7 ${p.light}`, `1 ${p.mid}`)}${linear("nlw-hunder", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `1 ${p.mid}`)}` : dark ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...stage === "burning" ? ["0 #34080a", "1 #220406"] : p.own ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"])}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"])}${linear("nlw-hmeat", `x1="0" y1="0" x2="0" y2="1"`, "0 #c98d7c", "1 #96564a")}` : "";
-  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, ears, stage)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
-  return `<svg viewBox="0 0 340 334" class="nlw-art nlw-host ${b.form}" style="--glow:${dark ? "#c41c0c" : p.mid}" aria-hidden="true"><defs>${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}${linear("nlw-hfall", `x1="0" y1="0" x2="0" y2="1"`, ".86 #050303 0", "1 #050303 .5")}</defs>
+  const defs = mode ? `${linear("nlw-hgold", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `.7 ${p.light}`, `1 ${p.mid}`)}${linear("nlw-hunder", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `1 ${p.mid}`)}` : dark ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...stage === "burning" ? ["0 #34080a", "1 #220406"] : !red ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"])}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"])}${linear("nlw-hmeat", `x1="0" y1="0" x2="0" y2="1"`, "0 #c98d7c", "1 #96564a")}` : "";
+  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS2[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, ears, stage, headOf(b, look))}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
+  return `<svg viewBox="0 0 340 334" class="nlw-art nlw-host ${b.form}" style="--glow:${dark && red ? "#c41c0c" : p.mid}" aria-hidden="true"><defs>${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}${linear("nlw-hfall", `x1="0" y1="0" x2="0" y2="1"`, ".86 #050303 0", "1 #050303 .5")}</defs>
     <ellipse class="halo" cx="170" cy="170" rx="120" ry="130"/><g class="embers">${embers}</g><g transform="translate(170 36) scale(.35)">${figure}</g><rect width="340" height="334" fill="url(#nlw-hfall)"/></svg>`;
 }
 var AVATAR = { hide: "#ff9a1f", eyes: "#ff3d12" };

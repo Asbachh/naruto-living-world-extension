@@ -8,6 +8,7 @@ import { quest } from "../src/frontend/view";
 import { lookup, search } from "../src/shared/catalog";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
+import { hostArt } from "../src/frontend/cloak";
 import { BODY, large } from "../src/frontend/dummy";
 import { powersOf } from "../src/shared/powers";
 import { renderTracker } from "../src/shared/prompt";
@@ -481,7 +482,7 @@ describe("eyes, beasts and forms", () => {
   test("a host's stage comes from the header's own words", () => {
     const form = (tag: string, blood = "", vitals = "Tailed Beast 45000/45000") => { const b = powersOf(with_(blood, vitals, tag ? { tags: `[${tag}]` } : {})).beast; return b && `${b.form}${b.out || ""}`; };
     for (const [tag, want] of [["chakra cloak", "shroud"], ["chakra cloak: 3 tails", "shroud3"], ["Version 1, 2 tails", "shroud2"], ["chakra cloak: 4 tails", "flesh4"], ["Version 1 cloak, 5 tails", "shroud5"], ["Four-Tailed Fox Cloak", "flesh4"], ["Version 2", "flesh"], ["Nine-Tails Chakra Mode", "mode"], ["Tailed Beast Chakra Mode", "mode"], ["Kurama Mode", "mode"], ["Tailed Beast Mode", "beast"], ["Bijū Mode", "beast"], ["status: Nine-Tails Chakra Mode — taken from the fox, ends when he is not able to hold it", "mode"]] as const) expect([tag, form(tag)]).toEqual([tag, want]);
-    for (const none of ["fatigue", "Lightning Release Chakra Mode", "Akatsuki cloak", "Chakra Mode exhausted", "Nine-Tails Chakra Mode not yet unlocked", "chakra cloak faded", "cloak after-effects"]) expect([none, form(none)]).toEqual([none, ""]);
+    for (const none of ["fatigue", "Lightning Release Chakra Mode", "Lava Release Chakra Mode", "Fire Release Chakra Mode", "Akatsuki cloak", "Chakra Mode exhausted", "Nine-Tails Chakra Mode not yet unlocked", "chakra cloak faded", "cloak after-effects"]) expect([none, form(none)]).toEqual([none, ""]);
     expect(form("", "Jinchūriki of the Nine-Tails | Nine-Tails Chakra Mode")).toBe("mode");
     expect(form("", "Jinchūriki of the Nine-Tails (chakra mode locked)")).toBe("");
     // Another beast's cloak stays Version 1 however many tails it shows, unless the header says otherwise.
@@ -523,6 +524,24 @@ describe("eyes, beasts and forms", () => {
     expect(html("Kurama Mode")).toMatch(/nlw-host mode[^]*>Kurama Mode</);
     expect(html("Kurama Mode")).not.toContain("drains your own chakra");
     expect(drawn("Nine-Tails Chakra Mode")).not.toBe(drawn("Kurama Mode"));
+    // Every beast has a skull, tails and ears of its own, and only Kurama's host carries the fox's seals.
+    const of = (tails: number, form: "shroud" | "flesh" | "mode", out = 0) => hostArt({ tails, name: "", pool: null, half: false, cloak: true, form, out, linked: false });
+    const skullOf = (svg: string) => svg.match(/id="nlw-hsk"><path d="([^"]+)"/)?.[1];
+    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8, 10].map((n) => skullOf(of(n, "flesh"))).concat(skullOf(of(9, "flesh", 6)))).size).toBe(10);
+    // The skull is a hood: it ends above the eyes, and the host's own eyes and mouth glow below it.
+    for (const [n, out] of [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [10, 0], [9, 6], [9, 7]] as const) {
+      const svg = of(n, "flesh", out), ys = [...skullOf(svg)!.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1]));
+      expect([n, Math.max(...ys) < 37.5, Math.min(...ys) > -100, svg.match(/<ellipse cx="-?21" cy="50"/g)?.length]).toEqual([n, true, true, 2]);
+    }
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      expect([n, of(n, "shroud", n).match(/class="tail"/g)?.length]).toEqual([n, n]);
+      expect([n, of(n, "mode").includes("M-9 0A9 9 0 1 1")]).toEqual([n, n === 9]);
+      for (const svg of [of(n, "shroud", n), of(n, "flesh"), of(n, "mode")]) {
+        const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+        expect([n, ids.filter((id, i) => ids.indexOf(id) !== i), [...svg.matchAll(/(?:url\(|href=")#([\w-]+)/g)].map((m) => m[1]!).filter((id) => !ids.includes(id)), /NaN|undefined|Infinity/.test(svg)]).toEqual([n, [], [], false]);
+      }
+    }
+    expect(of(2, "flesh")).not.toContain("#c41c0c");
     expect(html("Two-Tails Chakra Mode", 20000)).toContain("Two-Tails Chakra Mode");
     const beast = html("Tailed Beast Mode");
     expect(beast).not.toContain("nlw-host");

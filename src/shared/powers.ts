@@ -55,8 +55,8 @@ const beastIn = (s: string) => BEASTS.findIndex((re) => re.test(s)) + 1 || count
 /** Other words for canon's beasts: "Nine-Tailed Demon Fox" is Kurama, a "Three-Tailed Wolf" is somebody's own. */
 const KIN = ["tanuki|raccoon|dog|sand|spirit", "cat|ghost|monster", "turtle|tortoise|crab|giant", "monkey|ape|gorilla", "horse|dolphin", "slug", "beetle|rhinoceros|horned|bug|insect", "ox|bull|octopus|giant", "fox|demon", "god|tree|divine|primordial"];
 const PLAIN = "the|a|an|of|and|tail(?:s|ed)?|beast|bij[uū]+|chakra|half|yin|yang|sealed|full|partial|konoha\\w*|suna\\w*|kiri\\w*|kumo\\w*|iwa\\w*|taki\\w*|village|hidden|leaf|sand|mist|cloud|stone|waterfall|land|fire|wind|water|lightning|earth";
-/** Not the beast's: the Raikage's lightning, the Akatsuki's coat, a cloak lent by another host. */
-const NOT_BEAST = /lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
+/** Not the beast's: jutsu such as Lava Release Chakra Mode, the Raikage's lightning, the Akatsuki's coat, a cloak lent by another host. */
+const NOT_BEAST = /\b(?:release|butterfly|reincarnation eye|y[oō]u?ton|katon) chakra mode\b|lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
 /** The stage is known or gone, not worn: "chakra mode mastered", "cloak faded". */
 const NOT_NOW = /^\s*(?:no|not|without)\b|\b(?:not yet|never|locked|unlock\w*|train\w*|learn\w*|stud\w*|master\w*|available|ready|exhaust\w*|cooldown|recover\w*|ended|spent|after-?(?:effects?|math)|faded|gone|dormant|sealed)\b|\bover$/i;
 const FORMS: Array<[Exclude<Beast["form"], "">, RegExp]> = [
