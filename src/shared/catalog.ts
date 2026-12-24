@@ -30,6 +30,18 @@ export function lookup(name: string): CatalogEntry | null {
   return byKey.get(key) ?? byKey.get(ALIASES[key] ?? "") ?? byShort.get(key) ?? null;
 }
 
+const LEAD = /^(?:now |still |already )?(?:forming|casting|weaving|charging|readying|preparing|building|launching|firing|using|unleashing|finishing)\s+(?:(?:the|his|her|their|its|a|an|up|(?:hand )?(?:seals?|signs?) for)\s+)*/i;
+/** The technique a line from the combat panel names, if the book has it. The longest name wins; a single word counts only straight after "forming" and the like. */
+export function named(text: string): CatalogEntry | null {
+  const bare = text.replace(LEAD, "");
+  const exact = bare === text ? null : lookup(bare);
+  if (exact) return exact;
+  const line = ` ${jutsuKey(text)} `;
+  let best: CatalogEntry | null = null, length = 0;
+  for (const [key, e] of [...byKey, ...byShort]) if (e && key.length > length && key.includes(" ") && line.includes(` ${key} `)) [best, length] = [e, key.length];
+  return best;
+}
+
 export function search(query: string, limit = 12): CatalogEntry[] {
   const q = jutsuKey(query);
   if (q.length < 2) return [];

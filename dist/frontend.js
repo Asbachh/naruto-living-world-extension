@@ -1,3 +1,143 @@
+// src/shared/types.ts
+var STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"];
+var RANKS = ["E", "D", "C", "B", "A", "S"];
+var STYLE_RANKS = ["Untrained", "Novice", "Adept", "Skilled", "Expert", "Master"];
+var STAGES = ["Stored", "Studying", "Unstable", "Usable", "Mastered"];
+
+// src/shared/clash.ts
+var WHEEL = ["Fire", "Wind", "Lightning", "Earth", "Water"];
+var beats = (n) => WHEEL[(WHEEL.indexOf(n) + 1) % WHEEL.length];
+var beatenBy = (n) => WHEEL[(WHEEL.indexOf(n) + WHEEL.length - 1) % WHEEL.length];
+function natureOf(text) {
+  const all = text.split(",").map((n) => n.replace(/\s*Release.*$/i, "").trim().toLowerCase()).filter(Boolean);
+  return all.length === 1 ? WHEEL.find((n) => n.toLowerCase() === all[0]) ?? null : null;
+}
+function strength(a, b, rain = false) {
+  const wheel = !a.nature || !b.nature ? 0 : beats(a.nature) === b.nature ? 1 : beats(b.nature) === a.nature ? -1 : 0;
+  return RANKS.indexOf(a.rank) + 1 + wheel + Number(!!a.extra) - Number(!!a.unstable) - Number(!!a.hurried) - Number(rain && a.nature === "Fire");
+}
+var outcome = (mine, theirs, rain = false) => Math.max(-2, Math.min(2, strength(mine, theirs, rain) - strength(theirs, mine, rain)));
+var HARM = { C: "15–30 HP", B: "25–45 HP", A: "40–80 HP", S: "80 HP or more" };
+function carries(rank) {
+  const to = RANKS[RANKS.indexOf(rank) - 1] ?? null;
+  return { rank: to, harm: to && HARM[to] || "" };
+}
+function sealsOf(seals) {
+  if (!seals.trim())
+    return null;
+  if (/^none\b/i.test(seals.trim()))
+    return [];
+  return seals.split(/\s+or\s+/i)[0].split(/,|→/).map((s) => s.replace(/\(.*?\)/g, "").trim()).filter(Boolean);
+}
+var PACE = ["instant", "a breath", "several breaths", "a long weave"];
+function paceOf(j, h, seals) {
+  const n = sealsOf(j.seals)?.length;
+  if (n === undefined)
+    return null;
+  if (!n)
+    return 0;
+  const slow = j.stage === "Unstable" || !!h?.wounds.some((w) => w.tag === "Raw") || !!h?.chakra?.max && h.chakra.now / h.chakra.max < 0.25;
+  const quick = (j.stage === "Mastered" ? 1 : 0) + ((seals ?? 0) >= 4.5 ? 2 : (seals ?? 0) >= 3.5 ? 1 : 0);
+  return Math.max(0, Math.min(3, (n <= 3 ? 0 : n <= 8 ? 1 : n <= 20 ? 2 : 3) + Number(slow) - quick));
+}
+var handSeals = (h) => /\bhand seal mode\b/i.test(h?.modes ?? "");
+var sealsMissing = (j, h) => handSeals(h) && j.stage !== "Mastered" && !sealsOf(j.seals) && !/taijutsu/i.test(j.kind);
+function castText(j, h, tail = "") {
+  const seals = handSeals(h) && j.stage !== "Mastered" ? sealsOf(j.seals) ?? [] : [];
+  return `I ${seals.length ? `form ${seals.join(" → ")} and ` : ""}use ${j.name}${tail}.`;
+}
+var ASIDE = /\b(?:clones?|replacement|substitution|transformation|summoning|body flicker|mystical palm|(?:tree|water|surface)[ -](?:climbing|walking|surface walking))\b/i;
+var meets = (j) => !ASIDE.test(j.name) && !/genjutsu|medical|clone tech|space.time|f[uū]injutsu|general skill/i.test(j.kind);
+var isRaining = (field) => /\b(?:rain|raining|rainy|rainfall|rainstorm|downpour|drizzle|thunderstorm)\b/i.test(field) && !/\b(?:no|without|after the) rain|\brain (?:has |is )?(?:stopp|end|clear|eas|over)/i.test(field);
+
+// src/frontend/html.ts
+var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var btn = (act, label, data = {}, cls = "") => `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}>${esc(label)}</button>`;
+
+// src/frontend/clash.ts
+var clashFrom = (view, i) => ({ by: "", name: "", rank: null, nature: null, ...view.incoming[i], extra: false, rushed: false, rain: isRaining(view.state.combat?.field ?? "") });
+var clashOf = (view, picked) => picked ?? clashFrom(view, view.incoming.length - 1);
+var SIGN = { Fire: "火", Wind: "風", Lightning: "雷", Earth: "土", Water: "水" };
+var at = (i, r, turn = 0) => {
+  const a = (i * 72 + turn - 90) * Math.PI / 180;
+  return [80 + r * Math.cos(a), 76 + r * Math.sin(a)];
+};
+var n1 = (v) => v.toFixed(1);
+function wheel(picked) {
+  const arrows = WHEEL.map((n, i) => {
+    const end = n === "Earth" ? 34 : 51;
+    const [x1, y1] = at(i, 56, end - 28), [x2, y2] = at(i, 56, end - 7), tip = [at(i, 56, end), at(i, 60.5, end - 8), at(i, 51.5, end - 8)].map((p) => p.map(n1).join(" "));
+    const cls = !picked ? "" : n === picked ? "bad" : beats(n) === picked ? "good" : "off";
+    return `<g class="${cls}"><path d="M${n1(x1)} ${n1(y1)}A56 56 0 0 1 ${n1(x2)} ${n1(y2)}"/><path class="tip" d="M${tip.join("L")}z"/></g>`;
+  }).join("");
+  const spot = (n, x, y) => `<button type="button" class="${n ? `n-${n.toLowerCase()}` : "n-none"}" data-act="clash" data-field="nature" data-value="${n ?? ""}" aria-pressed="${picked === n}" style="left:${n1(x)}px;top:${n1(y)}px"><b aria-hidden="true">${n ? SIGN[n] : "無"}</b><span>${n ?? "None"}</span></button>`;
+  return `<div class="nlw-cl__wheel" role="group" aria-label="Nature of their technique"><svg viewBox="0 0 160 160" aria-hidden="true">${arrows}</svg>${WHEEL.map((n, i) => spot(n, ...at(i, 56))).join("")}${spot(null, 80, 76)}</div>`;
+}
+var RESULT = {
+  2: ["Breaks through", "Erases theirs and carries on, one rank weaker."],
+  1: ["Wins", "Erases theirs. Yours is spent or turned aside."],
+  0: ["Ties", "Both burst, and the blast hides you both for a moment."],
+  [-1]: ["Holds it off", "Theirs wins, but is spent or turned aside doing it."],
+  [-2]: ["Overwhelmed", ""]
+};
+function tries(view, c) {
+  const h = view.state.header, theirs = { rank: c.rank, nature: c.nature, extra: c.extra };
+  return view.jutsu.filter((j) => j.learned && j.rank && !j.cost.blocks.length && meets(j)).map((j) => {
+    const pace = paceOf(j, h, view.state.dice ? view.effective.Seals : undefined);
+    const mine = { rank: j.rank, nature: natureOf(j.nature), unstable: j.stage === "Unstable", hurried: c.rushed && pace !== 0 };
+    const result = outcome(mine, theirs, c.rain), more = outcome({ ...mine, extra: true }, theirs, c.rain);
+    const now = j.cost.now ?? 0;
+    return { j, result, now, pace, mine: mine.nature, poured: more > result && now > 0 && !!h?.chakra && h.chakra.now >= now * 2 ? more : null };
+  }).sort((a, b) => b.result - a.result || (b.poured ?? b.result) - (a.poured ?? a.result) || a.now - b.now);
+}
+var their = (c) => c.by ? `${c.by}'s ${c.name || "technique"}` : c.name || "their technique";
+function line(t, c, view) {
+  const { j } = t, h = view.state.header, tail = ` to meet ${their(c)}`;
+  const edge = !t.mine || !c.nature ? "" : beats(t.mine) === c.nature ? `<i class="good">${t.mine} beats ${c.nature}</i>` : beats(c.nature) === t.mine ? `<i class="bad">${c.nature} beats ${t.mine}</i>` : "";
+  const hit = t.result === 2 ? carries(j.rank).harm : "";
+  const misfire = j.stage === "Unstable" && c.rushed && (sealsOf(j.seals)?.length ?? 0) >= 4 ? ["likely to misfire"] : [];
+  const risks = [...new Set([...j.cost.risks, ...misfire])];
+  const facts = [t.now ? `${t.now} chakra` : "", t.pace === null ? "" : `seals: ${PACE[t.pace]}`, hit && `hits for ${hit}`, t.mine === "Water" ? "×1.5 cost with no water near" : ""].filter(Boolean);
+  return `<li><span class="nlw-rank r-${j.rank}">${j.rank}</span><div><b>${esc(j.name)}</b><small>${esc(facts.join(" · "))}</small>${edge || risks.length ? `<small>${edge}${risks.length ? `<i class="bad">Risk: ${esc(risks.join("; "))}</i>` : ""}</small>` : ""}</div>
+    <div class="nlw-cl__acts">${btn("say", "Use", { text: castText(j, h, tail) })}${t.poured === null ? "" : btn("say", `+${t.now} chakra: ${RESULT[t.poured][0].toLowerCase()}`, { text: castText(j, h, `${tail}, pouring in ${t.now} extra chakra`) }, "nlw-btn--pour")}</div></li>`;
+}
+function results(view, c) {
+  if (!c.rank)
+    return `<p class="nlw-cl__ask">${c.name ? "The jutsu book has no rank for this one. Pick the rank that fits." : "Pick the rank of the technique coming at you, and its nature if you know it."}</p>`;
+  const all = tries(view, { ...c, rank: c.rank });
+  const learned = view.jutsu.filter((j) => j.learned);
+  const blocked = learned.filter((j) => meets(j) && j.cost.blocks.length), unranked = learned.filter((j) => meets(j) && !j.cost.blocks.length && !j.rank), aside = learned.filter((j) => !meets(j));
+  const names = (list) => esc(list.map((j) => j.name).join(", "));
+  const through = carries(c.rank);
+  const groups = [2, 1, 0, -1, -2].map((r) => {
+    const list = all.filter((t) => t.result === r);
+    const what = r === -2 ? `Yours is erased. Theirs carries on${through.rank ? ` as ${through.rank}-rank` : ""}${through.harm ? `: ${through.harm} if it lands` : ""}.` : RESULT[r][1];
+    return list.length ? `<section class="r${r}"><h4>${RESULT[r][0]}<small>${esc(what)}</small></h4><ul>${list.map((t) => line(t, c, view)).join("")}</ul></section>` : "";
+  }).join("");
+  const feeds = all.some((t) => t.mine === "Fire") ? "an ally's Wind Release feeds your Fire" : "", carry = all.some((t) => t.mine === "Lightning") ? "an ally's Water Release carries your Lightning" : "";
+  const team = [feeds, carry].filter(Boolean).join(", and ");
+  return `${groups || `<p class="nlw-cl__ask">None of your techniques can meet it right now. Dodge, guard or substitute.</p>`}
+    <div class="nlw-cl__notes">${team ? `<p>With practised teamwork, ${team}: one rank up.</p>` : ""}
+    ${blocked.length ? `<p><b>Can't cast:</b> ${esc(blocked.map((j) => `${j.name} (${j.cost.blocks[0]})`).join(", "))}</p>` : ""}
+    ${unranked.length ? `<p><b>No rank known:</b> ${names(unranked)}. Set it under Jutsu.</p>` : ""}
+    ${aside.length ? `<p><b>Don't meet it head-on:</b> ${names(aside)}.</p>` : ""}
+    <p>This is the likely result. The AI still checks both casts, and either side can dodge, guard or substitute if there's time.</p></div>`;
+}
+function renderClash(view, picked, open) {
+  const c = clashOf(view, picked);
+  const check = (field, label) => `<label><input type="checkbox" data-clash="${field}"${c[field] ? " checked" : ""}> ${label}</label>`;
+  const hint = c.nature ? `${beatenBy(c.nature)} beats it. It beats ${beats(c.nature)}.` : "Off the wheel, or not known.";
+  return `<details class="nlw-cl" data-fold="clash"${open ?? view.incoming.length > 0 ? " open" : ""}><summary><span aria-hidden="true">撃</span>Clash helper<small>Which jutsu beats theirs?</small></summary><div class="nlw-cl__in">
+    ${view.incoming.length > 1 ? `<div class="nlw-cl__who">${view.incoming.map((x, i) => `<button type="button" class="nlw-btn" data-act="clash.from" data-i="${i}" aria-pressed="${x.by === c.by && x.name === c.name}">${esc(x.by)}</button>`).join("")}</div>` : ""}
+    <div class="nlw-cl__pick">${wheel(c.nature)}<div>
+      <label class="nlw-cl__name">Their technique<input data-search data-clash-name list="nlw-found" autocomplete="off" maxlength="100" placeholder="Search the jutsu book" value="${esc(c.name)}"></label><datalist id="nlw-found"></datalist>
+      ${c.by ? `<small>Used by ${esc(c.by)}</small>` : ""}
+      <div class="nlw-cl__ranks" role="group" aria-label="Rank of their technique">${RANKS.map((r) => `<button type="button" class="nlw-rank r-${r}" data-act="clash" data-field="rank" data-value="${r}" aria-pressed="${c.rank === r}" aria-label="${r}-rank">${r}</button>`).join("")}</div>
+      <small>${hint}</small></div></div>
+    <div class="nlw-cl__checks">${check("extra", "They pour in extra chakra")}${check("rushed", "You're rushed")}${check("rain", "It's raining")}</div>
+    ${results(view, c)}</div></details>`;
+}
+
 // src/frontend/styles.ts
 var STYLES = `
 .nlw{--gold:#c9a24b;--gold-hi:#f0cf72;--ink:#1c140d;--ink-2:#64441d;--red:#9e231c;--jade:#1f7361;--blue:#0f6a96;--paper:#fbf4df;--rule:rgba(110,74,28,.38);
@@ -97,9 +237,33 @@ var STYLES = `
 .nlw-fight__b{display:grid;grid-template-columns:52px minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:12.5px}
 .nlw-fight .nlw-track{border-color:#8a7846;background:#0a0d10}.nlw-fight .hp i{background:linear-gradient(90deg,#c83228,#f0a030)}.nlw-fight .ck i{background:linear-gradient(180deg,#e4feff,#4ae0ff 38%,#148ec9)}
 .nlw-fight .nlw-k{color:var(--gold-hi)}.nlw-fight .nlw-chips{margin:4px 0}
+.nlw-cl{margin:8px -10px -8px;border-top:1px solid var(--gold)}
+.nlw-cl summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 10px;color:#f7cf60;font-size:14.5px;font-weight:700;cursor:pointer;list-style:none}.nlw-cl summary::-webkit-details-marker{display:none}.nlw-cl summary:hover{background:rgba(217,83,40,.22)}
+.nlw-cl summary span{color:#ff9a6a;font-size:18px;line-height:1}.nlw-cl summary small{margin-left:auto;color:#e6d4a6;font-size:12px;font-weight:400}.nlw-cl summary::after{content:"▸";color:var(--gold)}.nlw-cl[open] summary::after{content:"▾"}
+.nlw-cl__in{container-type:inline-size;padding:10px;border-top:1px solid var(--gold);border-radius:0 0 3px 3px;background:linear-gradient(180deg,#eadfc0,#f6edd3);color:var(--ink)}.nlw .nlw-cl p{margin:0}
+.nlw-cl__who{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.nlw-cl__who [aria-pressed=true]{border-color:#5c100c;background:#3d1a10;color:var(--gold-hi)}
+.nlw-cl__pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.nlw-cl__pick>div:last-child{flex:1 1 170px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:7px}.nlw-cl__pick small{color:var(--ink-2);font-size:12px}
+.nlw-cl__name{display:grid;gap:2px;color:var(--red);font-size:12.5px;font-weight:700}
+.nlw-cl__ranks{display:flex;gap:5px}.nlw-cl__ranks button{width:28px;height:28px;padding:0;border:0;line-height:28px;opacity:.55;cursor:pointer}.nlw-cl__ranks button:hover{opacity:.85}.nlw-cl__ranks [aria-pressed=true]{opacity:1;box-shadow:inset 0 0 0 1.5px rgba(255,246,232,.75),0 0 0 2px var(--paper),0 0 0 4px var(--red)}
+.nlw-cl__wheel{position:relative;flex:none;width:160px;height:160px;margin:0 auto}.nlw-cl__wheel svg{position:absolute;inset:0}
+.nlw-cl__wheel g{color:#8a6a34}.nlw-cl__wheel path{fill:none;stroke:currentColor;stroke-width:2.2}.nlw-cl__wheel .tip{fill:currentColor;stroke:none}.nlw-cl__wheel .off{opacity:.4}.nlw-cl__wheel .good{color:var(--jade)}.nlw-cl__wheel .bad{color:var(--red)}.nlw-cl__wheel .good path,.nlw-cl__wheel .bad path{stroke-width:3.4}
+.nlw-cl__wheel button{--f:#6b5c48;position:absolute;display:grid;justify-items:center;gap:1px;width:52px;margin:-18px 0 0 -26px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+.nlw-cl__wheel b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 2px var(--f);color:var(--f);font-size:17px;line-height:1}.nlw-cl__wheel button span{padding:0 3px;border-radius:3px;background:#eee3c6;font-size:11px;font-weight:700;line-height:1.15}
+.nlw-cl__wheel button:hover b{background:color-mix(in srgb,var(--f) 18%,var(--paper))}.nlw-cl__wheel [aria-pressed=true] b{background:var(--f);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--f);color:#fff8e8}
+.nlw-cl .n-fire{--f:#c23a1c}.nlw-cl .n-wind{--f:#2f7d55}.nlw-cl .n-lightning{--f:#9a6c00}.nlw-cl .n-earth{--f:#7a4a1f}.nlw-cl .n-water{--f:#1f6fae}
+.nlw-cl__checks{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0;padding:7px 0;border:solid var(--rule);border-width:1px 0}.nlw-cl__checks label{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
+.nlw .nlw-cl__ask{padding:6px 0;color:var(--ink-2);font-style:italic}
+.nlw-cl section{--f:#6b5c48;margin-bottom:9px;border:1px solid var(--rule);border-left:4px solid var(--f);border-radius:4px;background:var(--paper)}.nlw-cl .r2{--f:#1f7361}.nlw-cl .r1{--f:#4c8a3a}.nlw-cl .r0{--f:#b07a14}.nlw-cl .r-1{--f:#b8561c}.nlw-cl .r-2{--f:#9e231c}
+.nlw-cl h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;padding:5px 9px;background:color-mix(in srgb,var(--f) 14%,var(--paper));color:color-mix(in srgb,var(--f) 80%,#000);font-size:14px}.nlw-cl h4 small{color:var(--ink-2);font-size:12px;font-weight:400}
+.nlw .nlw-cl li{display:flex;align-items:center;gap:9px;padding:6px 9px;border:0;border-top:1px solid var(--rule)}.nlw-cl li>div:nth-child(2){flex:1;min-width:0}.nlw-cl li b,.nlw-cl li small{display:block}.nlw-cl li small{color:var(--ink-2);font-size:12px;font-variant-numeric:lining-nums tabular-nums}
+.nlw-cl li i{margin-right:8px;font-style:normal;font-weight:700}.nlw-cl li .good{color:var(--jade)}.nlw-cl li .bad{color:var(--red)}
+.nlw-cl__acts{flex:none;display:grid;gap:4px;justify-items:stretch}.nlw .nlw-btn--pour{border-style:dashed;border-color:#0f6a96;color:#0b5577}
+@container (max-width:420px){.nlw .nlw-cl li{flex-wrap:wrap}.nlw-cl li>div:nth-child(2){flex-basis:calc(100% - 40px)}.nlw-cl__acts{display:flex;margin-left:34px}}
+.nlw-cl__notes{display:grid;gap:4px;color:var(--ink-2);font-size:12px;line-height:1.4}
 .nlw-lead{margin:0 0 6px}.nlw-hint{margin:12px 0 8px}
 .nlw-rest{width:100%;border-collapse:collapse;background:var(--paper)}.nlw-rest th,.nlw-rest td{padding:4px 10px;border:1px solid var(--rule);text-align:right;font-variant-numeric:lining-nums tabular-nums}
 .nlw-rest em{color:var(--jade);font-style:normal;font-weight:700}.nlw-rest td:last-child{width:1%}.nlw-rest th{color:var(--red)}.nlw-rest tbody th{color:var(--ink);text-align:left}
+@container (max-width:420px){.nlw-rest th,.nlw-rest td{padding:4px 5px}.nlw .nlw-rest .nlw-btn{padding-inline:7px}}
 
 /* eyes, beasts and forms */
 .nlw-pows{display:grid;gap:10px}
@@ -356,7 +520,7 @@ function cleanLook(key, raw) {
 }
 
 // src/frontend/draw.ts
-var n1 = (n) => n.toFixed(1);
+var n12 = (n) => n.toFixed(1);
 var turn = (deg, inner) => `<g transform="rotate(${deg})">${inner}</g>`;
 var ring = (times, inner, from = 0) => Array.from({ length: times }, (_, i) => turn(from + 360 / times * i, inner)).join("");
 var mirror = (inner) => `${inner}<g transform="matrix(-1 0 0 1 .5 0)">${inner}</g>`;
@@ -473,17 +637,17 @@ function ownBeast(name, look = {}) {
   const B = "url(#nlw-own-b)", H = "url(#nlw-own-h)", N = "#060406";
   const mane = Array.from({ length: 17 }, (_, i) => {
     const a = Math.PI * (1.03 + 0.94 * i / 16), w = 0.085, long = 1.12 + r() * 0.2, lean = (r() - 0.5) * 0.12;
-    const at = (t, k) => `${n1(Math.cos(t) * 118 * k)} ${n1(36 + Math.sin(t) * 112 * k)}`;
+    const at = (t, k) => `${n12(Math.cos(t) * 118 * k)} ${n12(36 + Math.sin(t) * 112 * k)}`;
     return path(`M${at(a - w, 0.96)}L${at(a + lean, long)}L${at(a + w, 0.96)}z`, B, edge);
   }).join("");
   const scales = Array.from({ length: 5 }, (_, j) => Array.from({ length: 7 }, (_, i) => `M${20 + i * 13 + j % 2 * 6} ${-40 + j * 20 + i * 6}q6 9 12 3`).join("")).join("");
   const fur = Array.from({ length: 46 }, () => {
     const x = 18 + r() * 92, y = -52 + r() * 92 + x * 0.25;
-    return `M${n1(x)} ${n1(y)}q3 5 ${n1(2 + r() * 4)} ${n1(9 + r() * 6)}`;
+    return `M${n12(x)} ${n12(y)}q3 5 ${n12(2 + r() * 4)} ${n12(9 + r() * 6)}`;
   }).join("");
   const torso = `<defs>${linear("nlw-own-b", `gradientUnits="userSpaceOnUse" x1="0" y1="-86" x2="0" y2="60"`, `0 ${hue.mid}`, `.45 ${hue.deep}`, "1 #050305")}${linear("nlw-own-h", `gradientUnits="userSpaceOnUse" x1="0" y1="-90" x2="0" y2="66"`, `0 ${hue.light}`, `.4 ${hue.mid}`, `1 ${hue.deep}`)}</defs>
     ${mane}${mirror(`${path("M0-76C56-76 104-40 118 36L124 110 0 110z", B)}${path("M118 36C108-8 84-40 50-58 82-28 96 20 92 110L124 110z", hue.mid, ` opacity=".28"`)}${ink(form === "horn" || form === "hood" ? scales : fur, form === "shroud" ? hue.deep : hue.mid, 1.1, ` opacity=".6"`)}`)}<ellipse cx="0" cy="36" rx="62" ry="52" fill="#040204" opacity=".6"/>`;
-  const jaw = (y, wide, deep) => `${path(`M0 ${y}L${wide} ${y - 8}L${wide - 5} ${y + deep * 0.55}L${wide * 0.45} ${y + deep}L0 ${y + deep + 2}z`, N)}${[0.12, 0.36, 0.6, 0.82].map((u, i) => path(`M${n1(wide * u - 3)} ${n1(y - 8 * u - 0.5)}L${n1(wide * u)} ${n1(y + (i === 2 ? 17 : 9))} ${n1(wide * u + 3.2)} ${n1(y - 8 * u - 1)}z`, "#efe8d8")).join("")}${[0.2, 0.44, 0.66].map((u) => path(`M${n1(wide * u - 2.6)} ${n1(y + deep - u * 8)}L${n1(wide * u + 0.5)} ${n1(y + deep - 11 - u * 7)} ${n1(wide * u + 3)} ${n1(y + deep - 1.5 - u * 9)}z`, "#c9bfae")).join("")}`;
+  const jaw = (y, wide, deep) => `${path(`M0 ${y}L${wide} ${y - 8}L${wide - 5} ${y + deep * 0.55}L${wide * 0.45} ${y + deep}L0 ${y + deep + 2}z`, N)}${[0.12, 0.36, 0.6, 0.82].map((u, i) => path(`M${n12(wide * u - 3)} ${n12(y - 8 * u - 0.5)}L${n12(wide * u)} ${n12(y + (i === 2 ? 17 : 9))} ${n12(wide * u + 3.2)} ${n12(y - 8 * u - 1)}z`, "#efe8d8")).join("")}${[0.2, 0.44, 0.66].map((u) => path(`M${n12(wide * u - 2.6)} ${n12(y + deep - u * 8)}L${n12(wide * u + 0.5)} ${n12(y + deep - 11 - u * 7)} ${n12(wide * u + 3)} ${n12(y + deep - 1.5 - u * 9)}z`, "#c9bfae")).join("")}`;
   const brow = path("M4-2L16-10 50-26 46-10 34 2 16 6z", N, ` opacity=".85"`);
   const head = {
     fang: mirror(`${path("M10-46C18-66 28-86 46-104 54-82 54-60 46-34z", H, edge)}${path("M24-50C28-66 36-80 44-90 48-72 47-58 42-42z", N, ` opacity=".7"`)}${path("M0-52L8-46 16-52 26-46 42-38 52-20 66-12 54-4 62 10 48 12 50 28 36 28 24 58 10 68 0 68", H, edge)}${path("M52-20L66-12 54-4 62 10 48 12 50 28 36 28 40 6z", hue.deep, ` opacity=".6"`)}${brow}${path("M0 6L11 10 15 24 0 32z", hue.light, ` opacity=".35"`)}${path("M0 20L9 21 5 28 0 30z", N)}${jaw(36, 30, 24)}${ink("M5-40L4-22M14-42L12-26M24-38L20-26M16 14L26 18M14 22L26 26M34 14L46 18", hue.deep, 1.5)}`),
@@ -681,10 +845,6 @@ function eyePair(right, left, name, o = {}) {
     <g class="look">${one(right, 88, false)}${one(left, 252, true)}${third}</g><rect ${box} fill="url(#nlw-vig)"/>
     ${hair}</svg>`;
 }
-
-// src/frontend/html.ts
-var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-var btn = (act, label, data = {}, cls = "") => `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}>${esc(label)}</button>`;
 
 // src/frontend/lookform.ts
 var lookKey = (editing) => editing?.startsWith("look:") ? editing.slice(5) : null;
@@ -1829,40 +1989,6 @@ function renderMap(i, ui) {
     <h3 class="nlw-h">Journey</h3>${stops.length ? stops.map((s) => `<div class="nlw-row"><span class="nlw-k">${s.day === null ? "" : `Day ${s.day}`}</span><span class="nlw-v">${esc2(s.transit ? `On the road: ${s.transit}` : s.path.join(" → "))}</span></div>`).join("") : `<p class="nlw-empty">Places show here as you visit them.</p>`}`;
 }
 
-// src/shared/types.ts
-var STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"];
-var RANKS = ["E", "D", "C", "B", "A", "S"];
-var STYLE_RANKS = ["Untrained", "Novice", "Adept", "Skilled", "Expert", "Master"];
-var STAGES = ["Stored", "Studying", "Unstable", "Usable", "Mastered"];
-
-// src/shared/conditions.ts
-var WOUND_RULES = {
-  Raw: "Loses 1–5 HP a scene and slows seals and speed until treated",
-  Treated: "Stable at rest, limits combat",
-  "Medical-Healed": "Closed by medical ninjutsu, stamina spent",
-  Permanent: "No recovery in this branch"
-};
-var capacityOf = (tool) => /kunai/i.test(tool) ? 12 : /shuriken/i.test(tool) ? 20 : /\btags?\b/i.test(tool) ? 6 : null;
-
-// src/frontend/dummy.ts
-var BODY = {
-  neck: "M54 33h12v11H54z",
-  head: "M60 5c9 0 13 7 13 15S68 38 60 38 47 28 47 20 51 5 60 5z",
-  torso: "M43 45q17-6 34 0l4 6-5 28-2 20 2 15q-16 6-32 0l2-15-2-20-5-28z",
-  arm: "M78 46q10 1 12 13l5 29 6 28q2 8-3 12-5 1-6-6l-7-29-7-25z",
-  leg: "M61 115q8 2 15-1l1 27-3 28-1 31 7 9q0 5-8 5h-9l0-44-2-29z",
-  strap: "M47 17q13-5 26 0",
-  folds: "M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0",
-  plate: "M53 12.6q7-2 14 0v5.2q-7-2-14 0z"
-};
-var large = (d) => d.replace(/([a-z])([^a-z]*)/gi, (_, c, rest) => {
-  const low = c.toLowerCase(), fixed = c !== low;
-  return c + (rest.match(/-?(?:\d*\.\d+|\d+)/g) ?? []).map((n, i) => {
-    const across = low === "h" || low !== "v" && i % 2 === 0;
-    return n1(Number(n) * 4 - (fixed ? across ? 240 : 20 : 0));
-  }).join(" ");
-});
-
 // src/shared/powers.ts
 var PER_TAIL = 1e4;
 var NUMBERS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -2007,14 +2133,42 @@ function powersOf(h) {
   };
 }
 
+// src/shared/conditions.ts
+var WOUND_RULES = {
+  Raw: "Loses 1–5 HP a scene and slows seals and speed until treated",
+  Treated: "Stable at rest, limits combat",
+  "Medical-Healed": "Closed by medical ninjutsu, stamina spent",
+  Permanent: "No recovery in this branch"
+};
+var capacityOf = (tool) => /kunai/i.test(tool) ? 12 : /shuriken/i.test(tool) ? 20 : /\btags?\b/i.test(tool) ? 6 : null;
+
+// src/frontend/dummy.ts
+var BODY = {
+  neck: "M54 33h12v11H54z",
+  head: "M60 5c9 0 13 7 13 15S68 38 60 38 47 28 47 20 51 5 60 5z",
+  torso: "M43 45q17-6 34 0l4 6-5 28-2 20 2 15q-16 6-32 0l2-15-2-20-5-28z",
+  arm: "M78 46q10 1 12 13l5 29 6 28q2 8-3 12-5 1-6-6l-7-29-7-25z",
+  leg: "M61 115q8 2 15-1l1 27-3 28-1 31 7 9q0 5-8 5h-9l0-44-2-29z",
+  strap: "M47 17q13-5 26 0",
+  folds: "M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0",
+  plate: "M53 12.6q7-2 14 0v5.2q-7-2-14 0z"
+};
+var large = (d) => d.replace(/([a-z])([^a-z]*)/gi, (_, c, rest) => {
+  const low = c.toLowerCase(), fixed = c !== low;
+  return c + (rest.match(/-?(?:\d*\.\d+|\d+)/g) ?? []).map((n, i) => {
+    const across = low === "h" || low !== "v" && i % 2 === 0;
+    return n12(Number(n) * 4 - (fixed ? across ? 240 : 20 : 0));
+  }).join(" ");
+});
+
 // src/frontend/figure.ts
 function blob(pts, open = false) {
   const n = pts.length, P = (i) => open ? pts[Math.max(0, Math.min(n - 1, i))] : pts[(i + n) % n];
-  let d = `M${n1(pts[0][0])} ${n1(pts[0][1])}`;
+  let d = `M${n12(pts[0][0])} ${n12(pts[0][1])}`;
   for (let i = 0;i < (open ? n - 1 : n); i++) {
     const [a, b, c, e] = [P(i - 1), P(i), P(i + 1), P(i + 2)], k = 1 / 6;
     const p = b[2] ? b : [b[0] + (c[0] - a[0]) * k, b[1] + (c[1] - a[1]) * k], q = c[2] ? c : [c[0] - (e[0] - b[0]) * k, c[1] - (e[1] - b[1]) * k];
-    d += `C${n1(p[0])} ${n1(p[1])} ${n1(q[0])} ${n1(q[1])} ${n1(c[0])} ${n1(c[1])}`;
+    d += `C${n12(p[0])} ${n12(p[1])} ${n12(q[0])} ${n12(q[1])} ${n12(c[0])} ${n12(c[1])}`;
   }
   return open ? d : `${d}z`;
 }
@@ -2035,12 +2189,12 @@ function tube(knots, step = 7) {
     const m = mid[near(t)], h = angle(t), w = Math.max(0, m[2]) * share;
     return [m[0] - Math.sin(h) * w, m[1] + Math.cos(h) * w];
   };
-  const side = (k) => mid.map((_, i) => at(i / N, k).map(n1).join(" ")), end = mid[N], h = angle(1), tip = `${n1(end[0] + Math.cos(h) * end[2] * 1.3)} ${n1(end[1] + Math.sin(h) * end[2] * 1.3)}`;
+  const side = (k) => mid.map((_, i) => at(i / N, k).map(n12).join(" ")), end = mid[N], h = angle(1), tip = `${n12(end[0] + Math.cos(h) * end[2] * 1.3)} ${n12(end[1] + Math.sin(h) * end[2] * 1.3)}`;
   return { d: `M${side(-1).join("L")}Q${tip} ${side(1).reverse().join("L")}z`, at, angle };
 }
 function stroke(x, y, u, v, w, bow = 0) {
   const l = Math.hypot(u - x, v - y) || 1, nx = -(v - y) / l, ny = (u - x) / l, mx = (x + u) / 2, my = (y + v) / 2;
-  return `M${n1(x)} ${n1(y)}Q${n1(mx + nx * (bow + w))} ${n1(my + ny * (bow + w))} ${n1(u)} ${n1(v)}Q${n1(mx + nx * (bow - w))} ${n1(my + ny * (bow - w))} ${n1(x)} ${n1(y)}z`;
+  return `M${n12(x)} ${n12(y)}Q${n12(mx + nx * (bow + w))} ${n12(my + ny * (bow + w))} ${n12(u)} ${n12(v)}Q${n12(mx + nx * (bow - w))} ${n12(my + ny * (bow - w))} ${n12(x)} ${n12(y)}z`;
 }
 function along(t, r, count, long, w, band = [-0.9, 0.9], span = [0.02, 0.98]) {
   return Array.from({ length: count }, () => {
@@ -2067,7 +2221,7 @@ function bundle(top, low, count, w) {
   return { d: blob([...top.map(([x, y], i) => i === 0 || i === top.length - 1 ? [x, y, 1] : [x, y]), ...[...low].reverse().map(([x, y], i) => i === 0 || i === low.length - 1 ? [x, y, 1] : [x, y])]), lines: Array.from({ length: count }, (_, i) => brush(mix((i + 1) / (count + 1)), w)).join("") };
 }
 var licks = (spots) => spots.map(([x, y, a, h]) => {
-  const t = (a - 90) * Math.PI / 180, o = (u, v) => `${n1(x + Math.cos(t) * u - Math.sin(t) * v)} ${n1(y + Math.sin(t) * u + Math.cos(t) * v)}`, w = h * 0.2;
+  const t = (a - 90) * Math.PI / 180, o = (u, v) => `${n12(x + Math.cos(t) * u - Math.sin(t) * v)} ${n12(y + Math.sin(t) * u + Math.cos(t) * v)}`, w = h * 0.2;
   return `M${o(0, -w)}C${o(h * 0.24, -w * 1.5)} ${o(h * 0.42, -w * 0.1)} ${o(h * 0.6, -w * 0.45)}C${o(h * 0.76, -w * 0.8)} ${o(h * 0.9, -w * 0.4)} ${o(h, w * 0.6)}C${o(h * 0.86, w * 0.4)} ${o(h * 0.76, w * 0.3)} ${o(h * 0.62, w * 0.8)}C${o(h * 0.46, w * 1.5)} ${o(h * 0.2, w * 1.5)} ${o(0, w * 0.9)}Q${o(-h * 0.14, 0)} ${o(0, -w)}z`;
 }).join("");
 var puffs = (spots, seed, size = 22) => {
@@ -2112,11 +2266,11 @@ function sweep(joints, fur) {
       const c = corner(j), inside = Math.sign(share) === c.inner, reach = near[2] * Math.abs(share) * Math.sqrt(1 / c.cos ** 2 - 1);
       if (i === j * STEP || inside && Math.hypot(x - near[0], y - near[1]) < reach) {
         const k = near[2] * share * (inside ? 1 / c.cos : Math.min(1.3, 1 / c.cos));
-        return `${n1(near[0] + c.nx * k)} ${n1(near[1] + c.ny * k)}`;
+        return `${n12(near[0] + c.nx * k)} ${n12(near[1] + c.ny * k)}`;
       }
     }
     const [ux, uy] = bone(Math.floor(i / STEP)), k = w * share + (fur && share === fur[0] && i % 2 && i / N > fur[1] && i / N < fur[2] ? fur[0] * 8 : 0);
-    return `${n1(x - uy * k)} ${n1(y + ux * k)}`;
+    return `${n12(x - uy * k)} ${n12(y + ux * k)}`;
   };
   const edge = (share, a = 0, b = N) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => at(a + i, typeof share === "number" ? share : share((a + i) / N)));
   return { N, mid, at, edge };
@@ -2124,11 +2278,11 @@ function sweep(joints, fur) {
 function limb({ joints, toes, from, shade, fur, fill, dark, line = "#0d0709", claw = 24 }) {
   const arm = sweep(joints, fur), fingers = toes.map((t) => sweep(t)), whole = (t) => `M${t.edge(1).join("L")}L${t.edge(-1).reverse().join("L")}z`;
   const claws = fingers.map((f) => {
-    const [x, y, w] = f.mid[f.N], q = f.mid[f.N - 2], l = Math.hypot(x - q[0], y - q[1]), ux = (x - q[0]) / l, uy = (y - q[1]) / l, o = (a, b) => `${n1(x + ux * a - uy * b)} ${n1(y + uy * a + ux * b)}`;
+    const [x, y, w] = f.mid[f.N], q = f.mid[f.N - 2], l = Math.hypot(x - q[0], y - q[1]), ux = (x - q[0]) / l, uy = (y - q[1]) / l, o = (a, b) => `${n12(x + ux * a - uy * b)} ${n12(y + uy * a + ux * b)}`;
     return `M${o(-3, w)}Q${o(claw * 0.5, w * 1.1)} ${o(claw, 0)}Q${o(claw * 0.4, -w * 0.6)} ${o(-3, -w)}z`;
   }).join("");
   const outline = `M${arm.edge(1, Math.round(from[0] * arm.N)).join("L")}L${arm.edge(-1, Math.round(from[1] * arm.N)).reverse().join("L")}`;
-  const [px, py, pw] = arm.mid[arm.N], r = n1(pw * 0.92), palm = `M${n1(px - pw * 0.92)} ${n1(py)}a${r} ${r} 0 1 0 ${n1(pw * 1.84)} 0a${r} ${r} 0 1 0 ${n1(pw * -1.84)} 0z`;
+  const [px, py, pw] = arm.mid[arm.N], r = n12(pw * 0.92), palm = `M${n12(px - pw * 0.92)} ${n12(py)}a${r} ${r} 0 1 0 ${n12(pw * 1.84)} 0a${r} ${r} 0 1 0 ${n12(pw * -1.84)} 0z`;
   const shadow = (t, start) => {
     const a = Math.round(start * t.N);
     return `M${t.edge(shade, a).join("L")}L${t.edge((u) => shade * Math.min(1, 0.12 + 0.88 * Math.max(0, 1 - (u - start) / 0.22) ** 2 + 0.88 * Math.max(0, (u - 0.74) / 0.26) ** 1.5), a).reverse().join("L")}z`;
@@ -2142,14 +2296,14 @@ function hairs(seed, count, at) {
   const r = dice(seed);
   return Array.from({ length: count }, () => {
     const [x, y, deg, len] = at(r), a = deg * Math.PI / 180;
-    return `M${n1(x)} ${n1(y)}q${n1(Math.cos(a - 0.3) * len * 0.5)} ${n1(Math.sin(a - 0.3) * len * 0.5)} ${n1(Math.cos(a) * len)} ${n1(Math.sin(a) * len)}`;
+    return `M${n12(x)} ${n12(y)}q${n12(Math.cos(a - 0.3) * len * 0.5)} ${n12(Math.sin(a - 0.3) * len * 0.5)} ${n12(Math.cos(a) * len)} ${n12(Math.sin(a) * len)}`;
   }).join("");
 }
 var specks = (seed, count, at) => {
   const r = dice(seed);
   return Array.from({ length: count }, () => {
     const [x, y] = at(r);
-    return `M${n1(x)} ${n1(y)}h.1`;
+    return `M${n12(x)} ${n12(y)}h.1`;
   }).join("");
 };
 var onDome = (r, rx, ry, cy, lo, hi) => {
@@ -2170,7 +2324,7 @@ function veins(seed) {
     for (let i = 0;i < 8 + ring * 3; i++) {
       const t = Math.PI * (1.03 + 0.94 * (i + r() * 0.6) / (8 + ring * 3)), d = 0.5 + ring * 0.16 + r() * 0.06;
       const x = Math.cos(t) * 124 * d, y = 36 + Math.sin(t) * 122 * d, a = t + Math.PI + (r() - 0.5) * 0.9, l = 17 + r() * 10, k = (i % 2 ? 1 : -1) * 1.5;
-      const at = (f, side) => `${n1(x + Math.cos(a) * l * f - Math.sin(a) * side * k)} ${n1(y + Math.sin(a) * l * f + Math.cos(a) * side * k)}`;
+      const at = (f, side) => `${n12(x + Math.cos(a) * l * f - Math.sin(a) * side * k)} ${n12(y + Math.sin(a) * l * f + Math.cos(a) * side * k)}`;
       out += path(`M${at(0, 0)}Q${at(0.3, 6)} ${at(0.6, 0.5)}Q${at(0.8, -3)} ${at(1.3, 2)}Q${at(0.85, 0.5)} ${at(0.68, 2.6)}Q${at(0.75, 6)} ${at(0.55, 10)}Q${at(0.62, 5)} ${at(0.5, 3.4)}Q${at(0.25, 8.5)} ${at(0, 0)}z`, NAVY);
     }
   return out;
@@ -2217,7 +2371,7 @@ function spikes(n, rx, ry, cy, a, b, long, fill) {
   return Array.from({ length: n }, (_, i) => {
     const t = (a + (b - a) * i / (n - 1)) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), h = long * (i % 2 ? 0.7 : 1);
     const [x, y] = [c * rx, cy + s * ry];
-    return path(`M${n1(x + s * 6)} ${n1(y - c * 6)}L${n1(x + c * h + 2)} ${n1(y + s * h)} ${n1(x - s * 6)} ${n1(y + c * 6)}z`, fill, ` stroke="#1d2026" stroke-width="1"`);
+    return path(`M${n12(x + s * 6)} ${n12(y - c * 6)}L${n12(x + c * h + 2)} ${n12(y + s * h)} ${n12(x - s * 6)} ${n12(y + c * 6)}z`, fill, ` stroke="#1d2026" stroke-width="1"`);
   }).join("");
 }
 var ISOBU = {
@@ -2302,7 +2456,7 @@ var SAIKEN = {
     ${mirror(`${ink("M4-30C22-36 42-32 56-20M8-38C22-42 36-40 48-32", "#3a3363", 1.7, ` opacity=".7"`)}${ink("M8 24C26 30 46 24 60 10M12 34C28 38 46 32 58 22", "#2a2348", 1.8, ` opacity=".7"`)}`)}
     ${[-48, -37, -25, -12.5, 0, 12.5, 25, 37, 48].map((x, i) => {
     const y = -5 + x * x / 210, w = [3.6, 4.4, 5, 5.4, 5.2, 5.4, 5, 4.4, 3.6][i], h = [5, 6.4, 7.6, 8.4, 8, 8.6, 7.4, 6.6, 5][i];
-    return `<g transform="rotate(${n1(x * 0.35)} ${x} ${n1(y)})"><ellipse cx="${x}" cy="${n1(y)}" rx="${w}" ry="${h}" fill="#090612" stroke="#7f77a8" stroke-width="1.200"/><path d="M${n1(x - w)} ${n1(y + 1)}Q${x} ${n1(y + h * 1.7)} ${n1(x + w)} ${n1(y + 1)}" fill="none" stroke="#cbc4e6" stroke-width="1" opacity=".5"/></g>`;
+    return `<g transform="rotate(${n12(x * 0.35)} ${x} ${n12(y)})"><ellipse cx="${x}" cy="${n12(y)}" rx="${w}" ry="${h}" fill="#090612" stroke="#7f77a8" stroke-width="1.200"/><path d="M${n12(x - w)} ${n12(y + 1)}Q${x} ${n12(y + h * 1.7)} ${n12(x + w)} ${n12(y + 1)}" fill="none" stroke="#cbc4e6" stroke-width="1" opacity=".5"/></g>`;
   }).join("")}
     ${path("M-46 36C-30 45-14 42 0 44 14 42 30 45 46 36 42 50 24 56 0 56-24 56-42 50-46 36z", "#0c0817")}${path("M-34 41C-33 50-34 56-32 62-30 66-27 65-26 60-25 52-26 47-24 43zM-15 42L-14 54Q-12 58-10 54L-8 43zM-2 43C0 54-2 66 1 76 3 82 8 81 8 74 8 62 6 52 10 43zM18 43L19 58Q21 63 23 58L26 42zM32 41L33 50Q35 53 37 49L39 39z", "#a199c8", ` stroke="#1d1833" stroke-width=".8"`)}
     ${ink("M-32 45L-30 60M1 47L4 74M20.500 46L21 56", "#ffffff", 1.4, ` opacity=".65"`)}${ink("M-42-34C-46-24-40-18-44-8M-20-48C-22-40-17-36-20-28M8 18C6 25 11 30 8 37M-30 14C-28 20-33 26-30 33M40-32C38-24 43-20 41-14M52 12C54 20 50 26 53 34M-54 8C-57 18-52 26-55 36", "#ffffff", 1.7, ` opacity=".55"`)}
@@ -2312,14 +2466,14 @@ var SAIKEN = {
     return [Math.cos(a) * 58 * d, -6 + Math.sin(a) * 42 * d];
   }), "#3a3363", 1.7, ` opacity=".6"`)}`,
   eyes: mirror(`<ellipse cx="39.500" cy="-90" rx="1.800" ry="1.300" fill="#c9b2ff"/>`),
-  front: `${[[-128, 8, 13], [-104, -58, 6], [122, -62, 8], [-146, -34, 4], [138, 14, 16]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="#bfd0e8" opacity=".06"/><circle cx="${x}" cy="${y}" r="${q}" fill="none" stroke="#93c9bd" stroke-width="1" opacity=".4"/><circle cx="${x}" cy="${y}" r="${q - 1.1}" fill="none" stroke="#c98fb4" stroke-width=".8" opacity=".35"/>${ink(`M${n1(x - q * 0.6)} ${n1(y - q * 0.3)}q${n1(q * 0.15)} ${n1(-q * 0.35)} ${n1(q * 0.5)} ${n1(-q * 0.4)}`, "#fff", 1.2, ` opacity=".5"`)}`).join("")}<g class="mist">${path("M-210 62C-120 48-80 62-40 56 0 52 40 62 80 56 120 50 150 60 210 54V100H-210z", "#8f86c4", ` opacity=".45"`)}</g>`
+  front: `${[[-128, 8, 13], [-104, -58, 6], [122, -62, 8], [-146, -34, 4], [138, 14, 16]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="#bfd0e8" opacity=".06"/><circle cx="${x}" cy="${y}" r="${q}" fill="none" stroke="#93c9bd" stroke-width="1" opacity=".4"/><circle cx="${x}" cy="${y}" r="${q - 1.1}" fill="none" stroke="#c98fb4" stroke-width=".8" opacity=".35"/>${ink(`M${n12(x - q * 0.6)} ${n12(y - q * 0.3)}q${n12(q * 0.15)} ${n12(-q * 0.35)} ${n12(q * 0.5)} ${n12(-q * 0.4)}`, "#fff", 1.2, ` opacity=".5"`)}`).join("")}<g class="mist">${path("M-210 62C-120 48-80 62-40 56 0 52 40 62 80 56 120 50 150 60 210 54V100H-210z", "#8f86c4", ` opacity=".45"`)}</g>`
 };
 var STEEL = "url(#nlw-bug)";
 var EDGE = ` stroke="#141b30" stroke-width="1.400" stroke-linejoin="round"`;
 function leg(points, w) {
   const seg = points.slice(1).map((q, i) => {
     const p = points[i], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1, a = w * (1 - i * 0.22), nx = -dy / d * a, ny = dx / d * a;
-    const at = (t, k) => `${n1(p[0] + dx * t + nx * k)} ${n1(p[1] + dy * t + ny * k)}`;
+    const at = (t, k) => `${n12(p[0] + dx * t + nx * k)} ${n12(p[1] + dy * t + ny * k)}`;
     return `${path(`M${at(0, -0.45)}L${at(0.3, -1)} ${at(0.96, -0.5)} ${at(1.04, 0)} ${at(0.96, 0.5)} ${at(0.3, 1)} ${at(0, 0.45)}z`, STEEL, EDGE)}${path(`M${at(0.05, 0.1)}L${at(0.3, 0.2)} ${at(0.95, 0.1)} ${at(0.96, 0.5)} ${at(0.3, 1)} ${at(0, 0.45)}z`, "#1b2543", ` opacity=".75"`)}${ink(`M${at(0.16, -0.6)}L${at(0.86, -0.36)}`, "#c3d2f0", 1, ` opacity=".6"`)}`;
   }).reverse().join("");
   const [x, y] = points[points.length - 1];
@@ -2347,7 +2501,7 @@ var CHOMEI = {
     const k = r() > 0.5 ? 1 : -1;
     return [k * (26 + r() * 56), -30 + r() * 40];
   }), "#141b30", 1.3, ` opacity=".6"`)}`,
-  eyes: mirror([1.5, 7.3, 13.1].map((x, i) => path(`M${x} ${n1(-6 - i * 1.3)}L${n1(x + 3.4)} ${n1(-7 - i * 1.3)} ${n1(x + 3.6)} ${n1(9.5 - i * 1.5)} ${n1(x + 0.2)} ${n1(10.5 - i * 1.3)}z`, "#ff8a26")).join("")),
+  eyes: mirror([1.5, 7.3, 13.1].map((x, i) => path(`M${x} ${n12(-6 - i * 1.3)}L${n12(x + 3.4)} ${n12(-7 - i * 1.3)} ${n12(x + 3.6)} ${n12(9.5 - i * 1.5)} ${n12(x + 0.2)} ${n12(10.5 - i * 1.3)}z`, "#ff8a26")).join("")),
   front: `${ink(specks(71, 110, (r) => [(r() - 0.5) * 330, -130 + r() * 190]), "#ffdf8a", 1.3, ` opacity=".6"`)}<g class="mist">${path("M-210 66C-120 54-80 66-40 62 0 58 40 66 80 60 120 56 150 66 210 58V100H-210z", "#7d8a2c", ` opacity=".45"`)}</g>`
 };
 var INK2 = "#0d0709";
@@ -2358,8 +2512,8 @@ function tufts(seed, count, at) {
   const r = dice(seed);
   return Array.from({ length: count }, () => {
     const [x, y, deg, len] = at(r), a = deg * Math.PI / 180, c = Math.cos(a), d = Math.sin(a), w = 0.7 + len * 0.07;
-    const mid = (k) => `${n1(x + c * len * 0.42 - d * w * k)} ${n1(y + d * len * 0.42 + c * w * k)}`;
-    return `M${n1(x)} ${n1(y)}Q${mid(2.2)} ${n1(x + c * len)} ${n1(y + d * len)}Q${mid(-0.6)} ${n1(x)} ${n1(y)}z`;
+    const mid = (k) => `${n12(x + c * len * 0.42 - d * w * k)} ${n12(y + d * len * 0.42 + c * w * k)}`;
+    return `M${n12(x)} ${n12(y)}Q${mid(2.2)} ${n12(x + c * len)} ${n12(y + d * len)}Q${mid(-0.6)} ${n12(x)} ${n12(y)}z`;
   }).join("");
 }
 var PELT = "url(#nlw-fox-b)";
@@ -2399,7 +2553,7 @@ var KURAMA = {
       ${Array.from({ length: 13 }, (_, i) => {
     const at = (u, k) => {
       const a = along2(BITE[0], u), b = along2(BITE[1], u);
-      return `${n1(a[0] + (b[0] - a[0]) * k)} ${n1(a[1] + (b[1] - a[1]) * k)}`;
+      return `${n12(a[0] + (b[0] - a[0]) * k)} ${n12(a[1] + (b[1] - a[1]) * k)}`;
     };
     const u = i / 13;
     return path(`M${at(u + 0.004, 0)}L${at(u + 0.018, 0.86)} ${at(u + 0.052, 1)} ${at(u + 0.07, 0.02)}z`, "url(#nlw-fox-t)");
@@ -2427,7 +2581,7 @@ var back = (seed, side) => {
   const r = dice(seed);
   return Array.from({ length: 13 }, (_, i) => {
     const y = -60 + i * 11, x = 16 + i * 2.5;
-    return `M${side * x} ${n1(y + 14)}C${n1(side * (x + 30))} ${n1(y + 2)} ${n1(side * (x + 56))} ${n1(y + 12 + r() * 8)} ${n1(side * (x + 74 + r() * 20))} ${n1(y + 40 + r() * 14)}`;
+    return `M${side * x} ${n12(y + 14)}C${n12(side * (x + 30))} ${n12(y + 2)} ${n12(side * (x + 56))} ${n12(y + 12 + r() * 8)} ${n12(side * (x + 74 + r() * 20))} ${n12(y + 40 + r() * 14)}`;
   }).join("");
 };
 var GYUKI = {
@@ -2455,7 +2609,7 @@ function tusks(from, to, count, seed, aim, w, shift) {
     const u = (i + shift) / count, a = along2(from, u - w), b = along2(from, u + w), m = along2(from, u), t = along2(to, u + 0.03);
     const far = aim * (0.62 + r() * 0.62) * (u < 0.2 ? 0.75 : 1), sway = (r() - 0.5) * 5;
     const tip = [m[0] + (t[0] - m[0]) * far + sway, m[1] + (t[1] - m[1]) * far], mid = [(b[0] + tip[0]) / 2 + 1.5, (b[1] + tip[1]) / 2];
-    return `M${n1(a[0])} ${n1(a[1])}L${n1(tip[0])} ${n1(tip[1])}Q${n1(mid[0])} ${n1(mid[1])} ${n1(b[0])} ${n1(b[1])}z`;
+    return `M${n12(a[0])} ${n12(a[1])}L${n12(tip[0])} ${n12(tip[1])}Q${n12(mid[0])} ${n12(mid[1])} ${n12(b[0])} ${n12(b[1])}z`;
   }).join("");
 }
 var CROWN = [[0, -58, 74, 9, 2], [15, -56, 56, 9, 7], [29, -50, 48, 9, 14], [43, -42, 38, 9, 20], [58, -36, 40, 9, 24], [22, -46, 30, 8, 6], [8, -48, 36, 8, 3], [74, -32, 26, 8, 20], [38, -36, 22, 7, 12]];
@@ -2465,7 +2619,7 @@ var JUBI = {
       ${path("M0-62C44-64 78-48 92-22 104 6 100 50 84 110L0 110z", "url(#nlw-ten-b)", BARK)}${path("M92-22C104 6 100 50 84 110L58 110C76 60 82 14 70-24z", "#1d1713", ` opacity=".5"`)}
       ${path("M62-46C84-66 112-80 140-78 154-76 158-62 150-52 130-52 108-40 92-10 80-14 68-28 62-46z", "url(#nlw-ten-a)", BARK)}${path("M150-52C130-52 108-40 92-10L84-14C96-42 118-58 146-62z", "#1d1713", ` opacity=".45"`)}
       ${path("M136-76C152-82 164-70 163-54 162-28 158-8 158 22L141 24C142 0 136-26 134-52z", "url(#nlw-ten-a)", BARK)}${path("M163-54C162-28 158-8 158 22L151 23C152-6 156-30 154-56z", "#1d1713", ` opacity=".45"`)}
-      ${[[-22, 40], [-12, 50], [0, 54], [11, 50], [20, 40]].map(([x, y]) => path(`M${148 + x * 0.2} 14L${n1(149 + x * 0.75 - 4)} ${y - 14}L${149 + x} ${y + 6}L${n1(149 + x * 0.75 + 4)} ${y - 15}L${n1(151 + x * 0.35)} 16z`, "#8d7f6f", BARK)).join("")}
+      ${[[-22, 40], [-12, 50], [0, 54], [11, 50], [20, 40]].map(([x, y]) => path(`M${148 + x * 0.2} 14L${n12(149 + x * 0.75 - 4)} ${y - 14}L${149 + x} ${y + 6}L${n12(149 + x * 0.75 + 4)} ${y - 15}L${n12(151 + x * 0.35)} 16z`, "#8d7f6f", BARK)).join("")}
       ${ink("M72-44C92-60 114-68 136-68M142-66C150-50 150-24 149 6M146-40L154-38M144-20L154-18M100-52L106-44M118-62L122-54M48-46C62-30 70-8 70 16M36-50C50-30 58-6 58 22M78-10L88-6M76 12L90 16M72 34L88 40", "#2b221c", 1.3)}${ink("M66-48C86-64 112-76 138-74M4-60C40-62 72-48 88-24", "#d5c8b6", 1.3, ` opacity=".6"`)}`)}`,
   head: `<defs>${linear("nlw-ten-h", `gradientUnits="userSpaceOnUse" x1="0" y1="-66" x2="0" y2="84"`, "0 #cbbda9", ".45 #a59682", "1 #564a40")}${radial("nlw-ten-m", `gradientUnits="userSpaceOnUse" cx="0" cy="26" r="46"`, "0 #050203", ".6 #1c0708", "1 #4a1512")}${radial("nlw-ten-e", `cx=".5" cy=".6" r=".6"`, "0 #ff5a45", ".5 #c4141a", "1 #4a0508")}</defs>
     ${mirror(`${path("M0-66C12-68 24-60 32-48 46-38 64-24 74-4 74 14 64 36 50 60 38 80 24 94 12 100L0 101z", "url(#nlw-ten-h)", BARK)}${path("M32-48C46-38 64-24 74-4 74 14 64 36 50 60 38 80 24 94 12 100L0 101 0 92C20 88 38 66 52 40 62 20 66 4 60-6 48-20 36-32 26-46z", "#2b221c", ` opacity=".5"`)}${path("M0-58C10-58 18-52 24-44L14-50 0-52z", "#efe4d2", ` opacity=".6"`)}`)}
@@ -2524,7 +2678,7 @@ function tail(kind, a, bend, len, b, id, wave, fat = 1) {
     x += len / N * Math.sin(h);
     y -= len / N * Math.cos(h);
   }
-  const at = (p) => `${n1(p[0])} ${n1(p[1])}`;
+  const at = (p) => `${n12(p[0])} ${n12(p[1])}`;
   const line = (pts) => pts.map(at).join("L");
   const shape = (left, from = 0) => `M${line(left.slice(from))}L${line([...R.slice(from)].reverse())}z`;
   const side = (i, s, share) => {
@@ -2541,11 +2695,11 @@ function tail(kind, a, bend, len, b, id, wave, fat = 1) {
     silk: `${path(`M${at(L[16])}L${at(C[18])}L${at(R[16])}L${line(R.slice(17))}L${line([...L.slice(17)].reverse())}z`, b.tip)}${ink([-0.7, -0.4, -0.12, 0.35, 0.65].map((k, i) => strand(k, 3 + i, 14 + i % 3)).join(""), b.dark, 0.9, ` opacity=".65"`)}${ink(strand(-0.86, 4, 18), "#fff", 1.3, ` opacity=".6"`)}${ink(strand(0.5, 17, 21), "#5c3a18", 1, ` opacity=".7"`)}`,
     flame: `${ink(strand(-0.8, 2, 20), b.tip, 1.8, ` opacity=".85"`)}${ink(strand(-0.1, 4, 19), "#e4faff", 1, ` opacity=".5"`)}${steps(3, 3, 19).map((i) => {
       const w = width(i / N), [px, py] = side(i, i % 2 ? 1 : -1, 0.15), h = C[i][2] * 180 / Math.PI;
-      return `<path transform="translate(${n1(px)} ${n1(py)}) rotate(${n1(h)}) scale(${(w / 24).toFixed(2)})" d="M-2 26C-16 18-18-6-2-14 12-20 22-6 14 4 8 10-2 6 0-2 6 4 10-2 6-6 0-10-10-4-8 8-7 16-2 20 4 24z" fill="#04060f"/>`;
+      return `<path transform="translate(${n12(px)} ${n12(py)}) rotate(${n12(h)}) scale(${(w / 24).toFixed(2)})" d="M-2 26C-16 18-18-6-2-14 12-20 22-6 14 4 8 10-2 6 0-2 6 4 10-2 6-6 0-10-10-4-8 8-7 16-2 20 4 24z" fill="#04060f"/>`;
     }).join("")}`,
     slug: `${ink(strand(-0.62, 3, 20), b.tip, 2.4, ` opacity=".7"`)}${ink(strand(-0.3, 8, 17), b.tip, 1.2, ` opacity=".5"`)}${ink(steps(5, 4, 20).map((i) => `M${at(side(i, 1, 0.2))}Q${at(side(i + 1, 1, 0.6))} ${at(side(i, 1, 0.9))}`).join(""), b.dark, 1.2)}${steps(6, 5, 21).map((i) => {
       const [px, py] = side(i, a < 0 ? -1 : 1, 0.95);
-      return path(`M${n1(px - 3)} ${n1(py)}v7q3 7 6 0v-8z`, b.color, ` stroke="${b.dark}" stroke-width=".8"`);
+      return path(`M${n12(px - 3)} ${n12(py)}v7q3 7 6 0v-8z`, b.color, ` stroke="${b.dark}" stroke-width=".8"`);
     }).join("")}`,
     sand: `${ink(steps(1, 1, 20).map((i) => [-0.75, -0.25, 0.25, 0.75].map((k) => {
       const e = k + (i % 2 ? 0.25 : 0);
@@ -2576,7 +2730,7 @@ function tail(kind, a, bend, len, b, id, wave, fat = 1) {
     }).join(""), "#1a1411", 1.2, ` opacity=".85"`)}${ink(strand(-0.8, 2, 20), b.tip, 1.3, ` opacity=".6"`)}${ink(strand(0.35, 6, 17), b.dark, 1, ` opacity=".7"`)}`,
     tentacle: `${ink(steps(3, 2, N - 3).map((i) => `M${at(side(i, a < 0 ? -1 : 1, 0.96))}Q${at(side(i + 1, a < 0 ? -1 : 1, 0.5))} ${at(side(i, 0, 0))}`).join(""), b.dark, 1, ` opacity=".7"`)}${steps(4, 2, N).map((i) => {
       const w = width(i / N), [px, py] = side(i, a < 0 ? 1 : -1, 0.62), h = C[i][2] * 180 / Math.PI;
-      return `<g transform="translate(${n1(px)} ${n1(py)}) rotate(${n1(h)})"><ellipse rx="${n1(w * 0.36)}" ry="${n1(w * 0.42)}" fill="${b.dark}"/><ellipse rx="${n1(w * 0.23)}" ry="${n1(w * 0.29)}" fill="${b.tip}"/></g>`;
+      return `<g transform="translate(${n12(px)} ${n12(py)}) rotate(${n12(h)})"><ellipse rx="${n12(w * 0.36)}" ry="${n12(w * 0.42)}" fill="${b.dark}"/><ellipse rx="${n12(w * 0.23)}" ry="${n12(w * 0.29)}" fill="${b.tip}"/></g>`;
     }).join("")}`
   }[kind];
   return `${path(shape(L), `url(#${id})`, kind === "wing" ? ` opacity=".88"` : ` stroke="${K}" stroke-width=".8"`)}${kind === "wing" ? "" : path(shape(C), "#000", ` opacity=".28"`)}${more}`;
@@ -2639,10 +2793,10 @@ function beastArt(n, pool, own = "", look = {}, avatar = "") {
     const own9 = swirl?.[i];
     if (own9)
       return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(184 54)" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${tail("fur", own9[0], own9[1], own9[2], art, gid, own9[3], 1.35)}${avatar && stripe(own9)}</g>` };
-    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n1(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + (art.tail === "leaf" ? 44 : 16) * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
+    return { z: Math.abs(s), svg: `<g class="tail${lit ? " lit" : ""}" transform="translate(${n12(form.x + s * form.dx)} ${form.y})" opacity="${(0.13 + 0.87 * lit).toFixed(2)}">${last ? tail("silk", 58, 60, 170, { ...art, tip: "#a6e07c" }, "nlw-t7b", 8) : tail(art.tail, a, form.bend(s), form.len + (art.tail === "leaf" ? 44 : 16) * Math.abs(s), art, gid, form.wave * (i % 2 ? 1 : -1))}</g>` };
   }).sort((p, q) => q.z - p.z).map((t) => t.svg).join("");
   const roll = dice(n);
-  const embers = Array.from({ length: 26 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(20 + roll() * 170)}" r="${n1(0.4 + roll() * 1.3)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
+  const embers = Array.from({ length: 26 }, () => `<circle cx="${n12(roll() * 340)}" cy="${n12(20 + roll() * 170)}" r="${n12(0.4 + roll() * 1.3)}" opacity="${n12(0.2 + roll() * 0.7)}"/>`).join("");
   const at = `translate(170 122) scale(.98)`;
   const cage = pool ? "" : is(9) ? `<g class="cage">${[20, 63, 106, 149, 191, 234, 277, 320].map((x) => `<rect x="${x - 4}" y="0" width="8" height="206"/><rect x="${x - 2.5}" y="0" width="1.600" height="206" class="hi"/>`).join("")}<rect x="0" y="22" width="340" height="7"/><rect x="0" y="178" width="340" height="7"/></g>` : "";
   return `<svg viewBox="0 0 340 206" class="nlw-art nlw-beast${pool ? "" : " asleep"}${avatar && " avatar"}" style="--glow:${art.glow ?? art.color}${is(9) ? ";--lum:1" : ""}" aria-hidden="true"><defs>${radial(gid, `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${art.tail === "wing" ? 270 : 168}"`, `0 ${avatar ? "#b9480a" : hide ? "#0a0504" : is(5) ? "#4c607e" : is(9) ? "#8a2a0c" : "#0a0504"}`, `.38 ${art.dark}`, `${is(5) ? ".6" : ".78"} ${art.color}`, `1 ${art.tail === "flame" || art.tail === "fur" ? art.tip : art.color}`)}${is(7) ? radial("nlw-t7b", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, "0 #0a0504", ".5 #26481a", "1 #6fae4c") : ""}
@@ -2678,7 +2832,7 @@ function shroud(p, seed, shape, tails) {
   const use = (w, c, more = "") => `<use href="#nlw-hshape" fill="${c}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${more}/>`;
   return `<defs><g id="nlw-hshape">${shape}</g></defs>${use(80, p.mid, ` class="haze" opacity=".8"`)}<g filter="url(#nlw-hboil)">${tails}${use(46, p.light)}${use(36, p.mid, ` class="soft"`)}${use(20, p.deep, ` class="soft"`)}</g><g class="soft" opacity=".55">${path(puffs(at, seed, 15), p.light)}</g>${ink(at.filter((_, i) => i % 4 < 2).map(([x, y]) => {
     const d = 5 + r() * 6;
-    return `M${n1(x * 0.88)} ${n1(y)}a${n1(d)} ${n1(d * 1.2)} 0 1 1 ${n1(d)} ${n1(d)}`;
+    return `M${n12(x * 0.88)} ${n12(y)}a${n12(d)} ${n12(d * 1.2)} 0 1 1 ${n12(d)} ${n12(d)}`;
   }).join(""), p.light, 2.2, ` opacity=".7"`)}`;
 }
 function seep(p) {
@@ -2744,7 +2898,7 @@ function wing(at, of, light, mid) {
   const blade = [[0, -6], [90, -26], [230, -44], [350, -30], [416, 6, 1], [340, 26], [210, 30], [80, 14], [0, 6]];
   const veins = [[[10, -4], [170, -26], [390, -2]], [[40, -4], [190, -2], [350, 14]], [[60, 2], [150, 14], [250, 24]], [[120, -18], [146, -28], [170, -36]], [[210, -24], [236, -34], [262, -40]], [[180, -2], [198, -14], [214, -24]], [[260, 4], [280, -8], [296, -20]], [[120, 10], [136, 4], [150, -2]]];
   const beat = [-9, -4.5, 5, 10].map((k, i) => `<g transform="rotate(${k})" opacity="${i % 3 ? 0.14 : 0.07}">${path(blob(blade), light)}</g>`).join("");
-  return `<g transform="translate(60 216) rotate(${n1(turn)}) scale(${long})">${beat}<g opacity=".85">${path(blob(blade), mid, ` opacity=".34"`)}${outline([blob(blade)], light, 2.6, ` opacity=".8"`)}${path(veins.map((v) => brush(v, 3)).join(""), light, ` opacity=".75"`)}</g></g>`;
+  return `<g transform="translate(60 216) rotate(${n12(turn)}) scale(${long})">${beat}<g opacity=".85">${path(blob(blade), mid, ` opacity=".34"`)}${outline([blob(blade)], light, 2.6, ` opacity=".8"`)}${path(veins.map((v) => brush(v, 3)).join(""), light, ` opacity=".75"`)}</g></g>`;
 }
 
 // src/frontend/skulls.ts
@@ -2874,7 +3028,7 @@ var GORE = "#120103";
 var BONE2 = "#cfb592";
 var OLD = "#7c5a40";
 var seam = (pts, w = 5) => brush(pts, w);
-var at = (t, list) => list.map(([u, k]) => t.at(u, k));
+var at2 = (t, list) => list.map(([u, k]) => t.at(u, k));
 function cords(id, list, w = 3.5, light = 0.6) {
   const r = dice(id);
   const spot = ({ a, b }, k, u) => {
@@ -2899,8 +3053,8 @@ function limb2(id, l, fill = MEAT) {
   const side = (i) => Array.from({ length: 19 }, (_, j) => t.at(l.from[i] + (1 - l.from[i]) * j / 18, i ? 1 : -1)), [ex, ey] = t.at(1, 0), h = t.angle(1), w = l.bone.at(-1)[2] * 0.65;
   const edge = ends.length ? [blob(side(0), true), blob(side(1), true)] : [blob([...side(0), [ex + Math.cos(h) * w, ey + Math.sin(h) * w], ...side(1).reverse()], true)];
   const light = [0.1, 0.2, 0.36, 0.56, 0.72].map((u, i) => brush([t.at(u, l.sheen), t.at(u + 0.07, l.sheen * 1.3), t.at(u + 0.17, l.sheen * 0.9)], Math.min(17, fat * 0.4) * (1 - i * 0.11))).join("");
-  const folds = all.map((x) => seam(at(x, [[0.05, -0.1], [0.5, -0.2], [0.95, 0]]), 4) + seam(at(x, [[0.42, 0.9], [0.5, 0], [0.42, -0.9]]), 4)).join("");
-  return `${outline([...claws, ...ends, ...edge], INK3, 9)}${path(claws.join(""), PALE)}<clipPath id="nlw-h${id}">${[t.d, ...ends].map((d) => `<path d="${d}"/>`).join("")}</clipPath>${[t.d, ...ends].map((d) => path(d, fill)).join("")}<g clip-path="url(#nlw-h${id})">${ends.length ? `<g class="soft">${path(ends.join(""), RAW, ` opacity=".75"`)}</g>` : ""}${path(along(t, r, Math.round(60 + fat * 1.4), 0.14, 2.2 * fine), RAW)}<g class="soft" opacity=".6">${path(light, SHEEN)}</g>${path(along(t, r, Math.round(16 + fat * 0.5), 0.1, 1.8 * fine, [-0.7, 0.7]), SHEEN, ` opacity=".55"`)}${path(l.seams.map(([p, w]) => seam(at(t, p), w * fine)).join("") + folds, DEEP2)}<g class="soft" opacity=".85">${outline([...edge, ...ends], DEEP2, Math.min(22, fat * 0.55))}</g></g>`;
+  const folds = all.map((x) => seam(at2(x, [[0.05, -0.1], [0.5, -0.2], [0.95, 0]]), 4) + seam(at2(x, [[0.42, 0.9], [0.5, 0], [0.42, -0.9]]), 4)).join("");
+  return `${outline([...claws, ...ends, ...edge], INK3, 9)}${path(claws.join(""), PALE)}<clipPath id="nlw-h${id}">${[t.d, ...ends].map((d) => `<path d="${d}"/>`).join("")}</clipPath>${[t.d, ...ends].map((d) => path(d, fill)).join("")}<g clip-path="url(#nlw-h${id})">${ends.length ? `<g class="soft">${path(ends.join(""), RAW, ` opacity=".75"`)}</g>` : ""}${path(along(t, r, Math.round(60 + fat * 1.4), 0.14, 2.2 * fine), RAW)}<g class="soft" opacity=".6">${path(light, SHEEN)}</g>${path(along(t, r, Math.round(16 + fat * 0.5), 0.1, 1.8 * fine, [-0.7, 0.7]), SHEEN, ` opacity=".55"`)}${path(l.seams.map(([p, w]) => seam(at2(t, p), w * fine)).join("") + folds, DEEP2)}<g class="soft" opacity=".85">${outline([...edge, ...ends], DEEP2, Math.min(22, fat * 0.55))}</g></g>`;
 }
 var none = { palm: [], toes: [] };
 var LEFT_ARM = {
@@ -3050,11 +3204,11 @@ var coil = (x, y, r, turns) => {
   const N = turns * 16;
   return `M${Array.from({ length: N + 1 }, (_, i) => {
     const a = i / 16 * Math.PI * 2, d = i / N * r;
-    return `${n1(x + d * Math.cos(a))} ${n1(y + d * Math.sin(a))}`;
+    return `${n12(x + d * Math.cos(a))} ${n12(y + d * Math.sin(a))}`;
   }).join("L")}`;
 };
 var lines = (list, w, c, more = "") => path(list.map((l) => brush(l, w)).join(""), c, more);
-var ORBS = [[0, -66], ...[-16, 8, 31, 53].flatMap((a) => [1, -1].map((side) => [side * Math.cos(a * Math.PI / 180) * 300, 330 - Math.sin(a * Math.PI / 180) * 330]))].map(([x, y]) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="21" fill="#0a0708" stroke="#77707e" stroke-width="2.500"/><path d="M${n1(x - 11)} ${n1(y - 6)}q4-9 14-9" fill="none" stroke="#b8b2c0" stroke-width="3" stroke-linecap="round" opacity=".7"/>`).join("");
+var ORBS = [[0, -66], ...[-16, 8, 31, 53].flatMap((a) => [1, -1].map((side) => [side * Math.cos(a * Math.PI / 180) * 300, 330 - Math.sin(a * Math.PI / 180) * 330]))].map(([x, y]) => `<circle cx="${n12(x)}" cy="${n12(y)}" r="21" fill="#0a0708" stroke="#77707e" stroke-width="2.500"/><path d="M${n12(x - 11)} ${n12(y - 6)}q4-9 14-9" fill="none" stroke="#b8b2c0" stroke-width="3" stroke-linecap="round" opacity=".7"/>`).join("");
 function flames(p, coat) {
   const r = dice(17), at = (y) => y > 480 ? coat ? 108 : 74 : y > 190 ? 130 : 56;
   const rise = (count, out, h) => Array.from({ length: count }, (_, i) => {
@@ -3111,7 +3265,7 @@ function plates(w, h, tilt, on) {
       const u = i * w * 0.98, v = j * h * 0.74, x0 = u + (j % 2 ? w / 2 : 0), [cx, cy] = [x0 * c + v * s, v * c - x0 * s];
       if (!on(cx, cy))
         continue;
-      out.push(`M${[[0, -h / 2], [w / 2, -h / 4], [w / 2, h / 4], [0, h / 2], [-w / 2, h / 4], [-w / 2, -h / 4]].map(([p, q]) => `${n1(cx + p * c + q * s)} ${n1(cy + q * c - p * s)}`).join("L")}z`);
+      out.push(`M${[[0, -h / 2], [w / 2, -h / 4], [w / 2, h / 4], [0, h / 2], [-w / 2, h / 4], [-w / 2, -h / 4]].map(([p, q]) => `${n12(cx + p * c + q * s)} ${n12(cy + q * c - p * s)}`).join("L")}z`);
     }
   return out.join("");
 }
@@ -3143,7 +3297,7 @@ var STAFF = (() => {
   const x = -152, y = -36, R = 46, rod = (w, k) => `<path d="M${x} ${y + R}V842" stroke="${k}" stroke-width="${w}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${R}" stroke="${k}" stroke-width="${w}"/>`;
   const small = [18, 46, 74, 106, 134, 162].map((d) => {
     const a = d * Math.PI / 180;
-    return `<ellipse cx="${n1(x + Math.cos(a) * (R + 17))}" cy="${n1(y + Math.sin(a) * (R + 17))}" rx="7" ry="20" transform="rotate(${d - 90} ${n1(x + Math.cos(a) * (R + 17))} ${n1(y + Math.sin(a) * (R + 17))})"/>`;
+    return `<ellipse cx="${n12(x + Math.cos(a) * (R + 17))}" cy="${n12(y + Math.sin(a) * (R + 17))}" rx="7" ry="20" transform="rotate(${d - 90} ${n12(x + Math.cos(a) * (R + 17))} ${n12(y + Math.sin(a) * (R + 17))})"/>`;
   }).join("");
   return `<g fill="none"><g stroke="#8d9194" stroke-width="8">${small}</g>${rod(18, "#8d9194")}<g stroke="#141416" stroke-width="5">${small}</g>${rod(14, "#141416")}<path d="M${x - 3} 20V830" stroke="#4c4e53" stroke-width="2.500"/></g>`;
 })();
@@ -3162,7 +3316,7 @@ function mastered(c, smoke) {
 
 // src/frontend/tails.ts
 var ROOT = { x: 0, y: 420 };
-function line({ a, bend, wave, len, fat, dx = 0 }) {
+function line2({ a, bend, wave, len, fat, dx = 0 }) {
   const N = 12;
   let [x, y] = [ROOT.x + dx, ROOT.y];
   return Array.from({ length: N + 1 }, (_, i) => {
@@ -3198,7 +3352,7 @@ function fit(s, p, w) {
 function other(n, kind, art) {
   const U = 2.85, one = (k, s, w, fat = 1) => {
     const c = fit(s, k === "tentacle" ? 2.6 : 2, w);
-    return `<g class="tail" transform="translate(${n1(c.dx ?? 0)} ${ROOT.y}) scale(${U})">${tail(k, c.a, c.bend, c.len / U, art, "nlw-htail", c.wave, fat)}</g>`;
+    return `<g class="tail" transform="translate(${n12(c.dx ?? 0)} ${ROOT.y}) scale(${U})">${tail(k, c.a, c.bend, c.len / U, art, "nlw-htail", c.wave, fat)}</g>`;
   };
   const all = kind === "wing" ? [...n % 2 ? [one("silk", { a: 146, bend: -150, wave: 8, len: 560, fat: 0 }, 20, 1.2)] : [], ...Array.from({ length: Math.floor(n / 2) }, (_, i) => [1, -1].map((side) => one("wing", { a: side * (n < 4 ? 62 : 34 + i * 62 / (Math.floor(n / 2) - 1)), bend: side * 10, wave: 0, len: 440, fat: 0 }, 74, 0.66))).flat()] : sweeps(n).map((s, i) => one(kind, n === 1 ? { ...s, bend: -215, len: 700 } : { ...s, bend: s.bend * (kind === "flame" ? 0.8 : 1.1), wave: s.wave || (i % 2 ? 9 : -9) }, kind === "flame" ? 20 : 34));
   return all.join("").replaceAll("#1a0602", art.dark);
@@ -3208,7 +3362,7 @@ function clearTails(n, kind, art, p, seed) {
     return "";
   if (kind !== "fur")
     return other(n, kind, art);
-  const all = sweeps(n).map((s) => tube(line(fit(s, 1.5, 16)), 6)), r = dice(seed);
+  const all = sweeps(n).map((s) => tube(line2(fit(s, 1.5, 16)), 6)), r = dice(seed);
   return `<g class="haze" opacity=".6">${path(all.map((t) => t.d).join(""), p.mid)}</g>${all.map((t, i) => `<g class="tail">${lit(`t${i}`, t.d, p.deep, `<g class="soft" opacity=".6">${path(puffs(Array.from({ length: 10 }, () => t.at(0.1 + r() * 0.75, r() * 1.3 - 0.65)), i + 3, 13), p.mid)}</g>`, p.light, 24, 1)}</g>`).join("")}`;
 }
 function bloodTails(n, kind, art, p, seed, hide, blood, shape = sweeps(n)) {
@@ -3223,7 +3377,7 @@ function bloodTails(n, kind, art, p, seed, hide, blood, shape = sweeps(n)) {
   }
   if (kind !== "fur")
     return other(n, kind, art);
-  const r = dice(seed), all = shape.map((s) => tube(line(fit(s, 1.5, 16)), 6));
+  const r = dice(seed), all = shape.map((s) => tube(line2(fit(s, 1.5, 16)), 6));
   const smoke = all.flatMap((t) => Array.from({ length: 12 }, () => t.at(0.08 + r() * 0.9, r() < 0.5 ? -1.15 : 1.15)));
   return `<g class="soft" opacity=".6" filter="url(#nlw-hboil)">${path(puffs(smoke, seed, 20), p.mid)}</g>${all.map((t, i) => `<g class="tail">${outline([t.d], "#0c0303", 5)}${lit(`t${i}`, t.d, hide, `${path(along(t, r, 90, 0.11, 2.6), blood)}${path(along(t, r, 26, 0.24, 5, [-0.35, 0.75]), blood)}`, p.light, 11, 0.9)}</g>`).join("")}`;
 }
@@ -3273,7 +3427,7 @@ function paint(b, look, orbs) {
   const meat = dark && kurama && b.out >= 8, stage = !kurama || b.out < 6 || meat ? "blood" : b.out === 6 ? "bone" : "burning";
   const red = !p.own, art = { name: "", tail: "fur", color: dark && red ? "#7a120a" : p.mid, dark: dark && red ? "#2a0504" : p.deep, tip: dark && red ? p.mid : p.light };
   const kind = look.tails ?? (b.name || dark && b.tails !== 7 ? "fur" : TAIL_OF[b.tails] ?? "fur"), n = mode ? 0 : b.out || (dark ? kurama ? 4 : b.tails : 0), seed = b.tails * 7 + n;
-  const roll = dice(21), embers = Array.from({ length: 34 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(10 + roll() * 310)}" r="${n1(0.4 + roll() * 1.4)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
+  const roll = dice(21), embers = Array.from({ length: 34 }, () => `<circle cx="${n12(roll() * 340)}" cy="${n12(10 + roll() * 310)}" r="${n12(0.4 + roll() * 1.4)}" opacity="${n12(0.2 + roll() * 0.7)}"/>`).join("");
   const crest = crestOf(b, look), head = !dark ? 0 : stage === "bone" || stage === "burning" ? 9 : b.tails === 8 && !b.name && !look.shape ? 8 : 0, bony = head === 8;
   const ears = ["", "scale(-1 1) "].map((side, i) => {
     const at = `${side}${head ? (bony ? "translate(15 -42)" : "translate(14 -52) rotate(24 38 40)") + " " : ""}translate(4 ${dark ? 48 : 52}) scale(.5) translate(-567 -150)`, d = CREST[crest];
@@ -3401,7 +3555,7 @@ function gates(open, figure) {
   const roll = dice(open);
   const steam = open < 6 ? "" : `<g class="steam">${Array.from({ length: 9 }, (_, i) => {
     const x = 14 + i * 11 + roll() * 6, y = 96 - roll() * 60, h = 46 + roll() * 40;
-    return ink(`M${n1(x)} ${n1(y)}q-9 ${n1(-h * 0.3)} 0 ${n1(-h * 0.55)}t2 ${n1(-h * 0.45)}`, "var(--glow)", 4 + roll() * 5);
+    return ink(`M${n12(x)} ${n12(y)}q-9 ${n12(-h * 0.3)} 0 ${n12(-h * 0.55)}t2 ${n12(-h * 0.45)}`, "var(--glow)", 4 + roll() * 5);
   }).join("")}</g>`;
   const doors = GATES.map(([kanji, name], i) => {
     const on = i < open;
@@ -3444,7 +3598,7 @@ function seal(s, o) {
   const all = two ? 15 : 9;
   const spread = Array.from({ length: all }, (_, i) => {
     const tall = (two ? 1.5 : 0.75) + roll() * 0.6;
-    return `<g transform="rotate(${n1(360 / all * i + roll() * 14)}) translate(0 ${n1(16 * tall - 23)}) scale(${n1((roll() > 0.5 ? 1 : -1) * (1 + roll() * 0.4))} ${n1(tall)})">${path(FLAME[i % 3], N)}</g>`;
+    return `<g transform="rotate(${n12(360 / all * i + roll() * 14)}) translate(0 ${n12(16 * tall - 23)}) scale(${n12((roll() > 0.5 ? 1 : -1) * (1 + roll() * 0.4))} ${n12(tall)})">${path(FLAME[i % 3], N)}</g>`;
   }).join("");
   const skin = two ? ["#8b8296", "#4a4356", "#14101a"] : ["#e6d5a8", "#d8c596", "#6f5c39"];
   const art = `<svg viewBox="0 0 340 150" class="nlw-art nlw-curse" style="--glow:${glow}" aria-hidden="true"><defs>${radial("nlw-hide", `gradientUnits="userSpaceOnUse" cx="170" cy="70" r="190"`, `0 ${skin[0]}`, `.42 ${skin[1]}`, `1 ${skin[2]}`)}${radial("nlw-cvig", `cx=".5" cy=".5" r=".6"`, ".5 #1a1008 0", "1 #1a1008 .6")}</defs><rect width="340" height="150" fill="url(#nlw-hide)"/>
@@ -3477,13 +3631,13 @@ function renderPowers(h, figure, looks = {}, edit = null, editedOnly = false) {
 // src/frontend/body.ts
 var WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" };
 var REGION_NAME = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
-var line2 = (d) => `<path d="${d}"/>`;
-var ARM2 = line2(BODY.arm);
-var LEG2 = line2(BODY.leg);
+var line3 = (d) => `<path d="${d}"/>`;
+var ARM2 = line3(BODY.arm);
+var LEG2 = line3(BODY.leg);
 var flip = (path) => `<g transform="matrix(-1 0 0 1 120 0)">${path}</g>`;
 var SHAPES2 = {
-  head: line2(BODY.neck) + line2(BODY.head),
-  torso: line2(BODY.torso),
+  head: line3(BODY.neck) + line3(BODY.head),
+  torso: line3(BODY.torso),
   larm: ARM2,
   rarm: flip(ARM2),
   lleg: LEG2,
@@ -3639,18 +3793,20 @@ function fighter(f) {
   return `<li><b>${esc(f.name)}</b>${bar("Body", "hp", f.hp, f.body, BODY_BANDS)}${bar("Chakra", "ck", f.chakra, f.reserve, CHAKRA_BANDS)}
     ${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<div class="nlw-small">${esc(f.notes.join("; "))}</div>` : ""}</li>`;
 }
-var combat = (c) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
+var combat = (c, helper) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
   <ul>${c.fighters.map(fighter).join("")}</ul>
-  ${row("Field", c.field)}${row("Exits", c.exits)}${row("Stakes", c.stakes)}</section>`;
-var gain = (to, p) => to === null || !p ? "–" : `${to}${to > p.now ? ` <em>+${to - p.now}</em>` : ""}`;
+  ${row("Field", c.field)}${row("Exits", c.exits)}${row("Stakes", c.stakes)}${helper}</section>`;
+var num2 = (n) => n < 1e4 ? String(n) : n.toLocaleString("en-US");
+var gain = (to, p) => to === null || !p ? "–" : `${num2(to)}${to > p.now ? ` <em>+${num2(to - p.now)}</em>` : ""}`;
 function recovery(msg) {
-  const { options, rawWound } = msg.view.recovery;
+  const { options, rawWound, beast } = msg.view.recovery;
   const h = msg.view.state.header;
-  const hurt = h.hp && h.hp.now < h.hp.max || h.chakra && h.chakra.now < h.chakra.max;
+  const drained = !!beast && beast.now < beast.max;
+  const hurt = h.hp && h.hp.now < h.hp.max || h.chakra && h.chakra.now < h.chakra.max || drained;
   if (!options.length || !hurt)
     return "";
   return `${head2("Recovery")}${rawWound ? `<p class="nlw-warn nlw-lead">A Raw wound stops HP coming back. Get it treated first.</p>` : ""}
-    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th><th></th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${gain(o.hp, h.hp)}</td><td>${gain(o.chakra, h.chakra)}</td><td>${btn("say", "Do it", { text: o.say })}</td></tr>`).join("")}</tbody></table>`;
+    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th>${drained ? `<th>${esc(beast.name)}</th>` : ""}<th></th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${gain(o.hp, h.hp)}</td><td>${gain(o.chakra, h.chakra)}</td>${drained ? `<td>${gain(o.beast, beast)}</td>` : ""}<td>${btn("say", "Do it", { text: o.say })}</td></tr>`).join("")}</tbody></table>`;
 }
 function vitalsForm(h) {
   const n = (name, label, v) => `<input type="number" name="${name}" min="0" value="${v ?? 0}" aria-label="${label}">`;
@@ -3670,7 +3826,7 @@ function status(msg, ui) {
   const h = state.header;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
   const powers = powerCards(msg, ui);
-  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
+  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderClash(msg.view, ui.clash, ui.open.clash)) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
     ${head2("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
@@ -3678,7 +3834,7 @@ function status(msg, ui) {
     ${h.objective || h.party ? head2("Right now") : ""}${row("Goal", h.objective)}${row("With", h.party)}`;
 }
 var STAT_NAME = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Genjutsu", Int: "Intelligence", Str: "Strength", Spd: "Speed", Sta: "Stamina", Seals: "Hand seals" };
-function wheel(h, effective) {
+function wheel2(h, effective) {
   const [cx, cy, R] = [170, 128, 86];
   const at = (i, r) => {
     const a = i / STATS.length * Math.PI * 2 - Math.PI / 2;
@@ -3719,7 +3875,7 @@ function sheet2(msg, ui) {
     const at = s.progress ?? 0;
     return `<div class="nlw-style"><div><b>${esc(s.name)}</b><span class="nlw-tag">${s.rank}</span></div>${next && s.progress !== null ? `<div><span class="nlw-cells" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i class="${i < at ? "on" : ""}"></i>`).join("")}</span><small>${at >= 5 ? `Full: a test can make it ${next}` : `${at} of 5 to ${next}`}</small></div>` : ""}</div>`;
   }).join("");
-  const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head2(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel(h, effective) : empty("The header has no Sheet line yet."));
+  const stats = !state.dice ? "" : ui.editing === "stats" ? statForm : head2(`Stats ${total}/40`, btn("edit", "Edit", { target: "stats" })) + (Object.keys(h.stats).length ? wheel2(h, effective) : empty("The header has no Sheet line yet."));
   return `${stats}
     ${state.dice ? dice2(msg) : ""}
     ${head2("Styles")}${styles || empty("No styles listed.")}
@@ -3742,7 +3898,7 @@ function jutsuForm(j, shelf) {
     <label class="wide">Learned or taken from<input name="from" value="${val(j?.from)}"></label></div>`, j ? btn("line", "Delete", { line: `-JUTSU ${j.name}` }, "nlw-btn--bad") : "", j ? { name: j.name } : {});
 }
 var foundOptions = (results) => results.map((r) => `<option value="${esc(r.name)}">${esc([r.rank && `${r.rank}-rank`, r.nature].filter(Boolean).join(" · "))}</option>`).join("");
-function jutsuCard(j, ui) {
+function jutsuCard(j, ui, h) {
   if (ui.editing === `jutsu:${j.key}`)
     return `<li class="nlw-scroll-j open"><div class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b></span></div><div class="nlw-scroll-j__paper">${jutsuForm(j, ui.shelf)}</div></li>`;
   const c = j.cost;
@@ -3759,8 +3915,9 @@ function jutsuCard(j, ui) {
   return `<li class="nlw-scroll-j" data-search-text="${esc(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc(id)}"${ui.open[id] ? " open" : ""}>
     <summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b><small>${esc([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
     <div class="nlw-scroll-j__paper"><div>${j.learned || j.base !== null ? cost : ""}${study}${state}
+    ${j.learned && sealsMissing(j, h) ? `<div class="nlw-state nlw-warn">Hand Seal Mode is on, but no seals are recorded for this one. Add them with Edit, or "none" if it needs none.</div>` : ""}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
-    <div class="nlw-acts">${j.learned ? blocked ? "" : btn("say", "Use", { text: `I use ${j.name}.` }, "nlw-btn--main") : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
+    <div class="nlw-acts">${j.learned ? blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main") : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
 }
 function jutsu(msg, ui) {
   const all = msg.view.jutsu;
@@ -3777,7 +3934,7 @@ function jutsu(msg, ui) {
   const seg = (id, label) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${all.filter((j) => j.learned === (id === "learned")).length}</button>`;
   return `<div class="nlw-tools"><div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>${ui.editing === "jutsu:new" ? "" : btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>
     ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
-    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
+    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui, msg.view.state.header)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
 }
 var kit = (gear) => gear.split(/,(?!\d)\s*/).filter((g) => !/×\s*\d+|^Ry[oō]\b/i.test(g)).join(", ");
 function quest(q) {
@@ -3901,7 +4058,7 @@ function setup(ctx) {
   const shell = document.createElement("div");
   shell.className = "nlw";
   root.replaceChildren(style, shell);
-  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId = null;
   let viewTurn;
   let last = null;
@@ -3951,6 +4108,20 @@ function setup(ctx) {
       old.replaceWith(card);
     else
       old.querySelector(".nlw-art").replaceWith(card.querySelector(".nlw-art"));
+  }
+  let found = [];
+  let naming = false;
+  function setClash(change, focus) {
+    ui.clash = { ...clashOf(last.view, ui.clash), ...change };
+    paint();
+    shell.querySelector(`.nlw-cl ${focus}`)?.focus({ preventScroll: true });
+  }
+  function matchClash() {
+    const e = naming && ui.clash && found.find((x) => x.name.toLowerCase() === ui.clash.name.trim().toLowerCase());
+    if (!e)
+      return;
+    naming = false;
+    setClash({ name: e.name, rank: e.rank, nature: natureOf(e.nature) }, "[data-clash-name]");
   }
   let drawing = 0;
   const under = () => (shell.querySelector(".nlw-pow.editing")?.dataset.base ?? "").split(" ").filter(Boolean);
@@ -4059,7 +4230,7 @@ function setup(ctx) {
       shown = "";
       viewTurn = undefined;
       pending = false;
-      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { ...AT_HOME } });
+      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", clash: null, map: { ...AT_HOME } });
       message = chatId ? "Loading…" : "Open a chat to see your shinobi.";
       paint();
     }
@@ -4144,6 +4315,8 @@ function setup(ctx) {
             return;
           if (whereabouts(msg) !== whereabouts(last))
             ui.map = { ...AT_HOME };
+          if (last && last.turn !== msg.turn)
+            ui.clash = null;
           const known = new Set(last?.edits.map((x) => x.id));
           const text = JSON.stringify(msg);
           const same = text === shown && !pending;
@@ -4172,6 +4345,8 @@ function setup(ctx) {
           const list = shell.querySelector("#nlw-found");
           if (list)
             list.innerHTML = foundOptions(msg.results);
+          found = msg.results;
+          matchClash();
           break;
         }
         case "nlw:notice":
@@ -4281,6 +4456,15 @@ function setup(ctx) {
         return relook(() => {
           ui.look.draft = {};
         }, '[data-act="look.reset"]');
+      case "clash": {
+        const field = b.dataset.field, value = b.dataset.value;
+        const was = clashOf(last.view, ui.clash).nature;
+        const change = field === "nature" && was && value !== was ? { name: "" } : {};
+        return setClash({ [field]: value || null, ...change }, `[data-field="${field}"][data-value="${value}"]`);
+      }
+      case "clash.from":
+        ui.clash = null;
+        return setClash(clashFrom(last.view, Number(b.dataset.i)), `[data-i="${b.dataset.i}"]`);
       case "map.go":
         return openMap(goTo(b.dataset.layer, b.dataset.name));
       case "map.back": {
@@ -4382,6 +4566,13 @@ function setup(ctx) {
     } else if (ui.look && el.matches("[data-look]"))
       lookInput(el);
     else if (el.matches("[data-search]")) {
+      if (el.matches("[data-clash-name]")) {
+        ui.clash = { ...clashOf(last.view, ui.clash), name: el.value, by: "" };
+        naming = true;
+        matchClash();
+        if (!naming)
+          return;
+      }
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => send({ type: "nlw:search", query: el.value }), 150);
     }
@@ -4398,6 +4589,8 @@ function setup(ctx) {
       paint();
       return shell.querySelector(el.matches("[data-sort]") ? "[data-sort]" : "[data-ready]")?.focus();
     }
+    if (el.dataset.clash)
+      return setClash({ [el.dataset.clash]: el.checked }, `[data-clash="${el.dataset.clash}"]`);
     if (key)
       send({ type: "nlw:settings", chatId, patch: { [key]: el.type === "checkbox" ? el.checked : Number(el.value) } });
   };

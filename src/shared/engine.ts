@@ -1,9 +1,10 @@
-import { lookup } from "./catalog";
-import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Recovery } from "./conditions";
+import { lookup, named } from "./catalog";
+import { natureOf, type Nature } from "./clash";
+import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Rest } from "./conditions";
 import { diceCommand, diceListed, footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
-import { STATS, WOUND_TAGS, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type SignatureItem, type Stat, type TrackerState } from "./types";
+import { STATS, WOUND_TAGS, type CombatPanel, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type Rank, type SignatureItem, type Stat, type TrackerState } from "./types";
 
 export interface SourceMessage {
   id: string;
@@ -264,14 +265,36 @@ export interface JutsuView extends Jutsu {
   learned: boolean;
   cost: CostView;
 }
+/** A technique somebody in the combat panel is about to use. */
+export interface Incoming {
+  by: string;
+  name: string;
+  rank: Rank | null;
+  nature: Nature | null;
+}
 export interface TrackerView {
   state: TrackerState;
   conditions: Condition[];
-  recovery: { options: Recovery[]; rawWound: boolean };
+  recovery: Rest;
   /** Stats in effect. */
   effective: Partial<Record<Stat, number>>;
   jutsu: JutsuView[];
+  /** Named in the combat panel by anyone but the player, in the panel's order: allies first, then enemies. */
+  incoming: Incoming[];
   checks: string[];
+}
+
+function incomingOf(c: CombatPanel | null): Incoming[] {
+  return (c?.fighters ?? []).filter((f) => !f.hp).flatMap((f) => {
+    for (const note of f.notes) {
+      const e = named(note);
+      if (e) return [{ by: f.name, name: e.name, rank: e.rank, nature: natureOf(e.nature) }];
+      // One the book doesn't have still gives its nature away.
+      const own = note.match(/\b(\w+ Release)\b(?::[ \t]*[^;,(]+)?/i);
+      if (own && natureOf(own[1]!)) return [{ by: f.name, name: own[0].trim(), rank: null, nature: natureOf(own[1]!) }];
+    }
+    return [];
+  });
 }
 
 export function buildView(state: TrackerState): TrackerView {
@@ -290,5 +313,5 @@ export function buildView(state: TrackerState): TrackerView {
   }
   for (const j of jutsu) if (j.learned && j.cost.mismatch) checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn) checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), checks: [...checks, ...state.warnings.slice(-6)] };
 }

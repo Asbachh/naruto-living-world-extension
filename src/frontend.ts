@@ -1,8 +1,11 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
+import { clashFrom, clashOf, type Clash } from "./frontend/clash";
 import { STYLES } from "./frontend/styles";
 import { lookKey, sameAsBoth, setEye, setField } from "./frontend/lookform";
 import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, viewOf, type MapInfo, type MapUi } from "./frontend/map";
 import { foundOptions, powerCards, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
+import type { CatalogEntry } from "./shared/catalog";
+import { natureOf } from "./shared/clash";
 import { cleanLook, type Side } from "./shared/looks";
 import type { Layer } from "./shared/places";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
@@ -48,7 +51,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -100,6 +103,24 @@ export function setup(ctx: SpindleFrontendContext) {
     if (form) old.replaceWith(card);
     else old.querySelector(".nlw-art")!.replaceWith(card.querySelector(".nlw-art")!);
   }
+  /* ---------- clash helper ---------- */
+
+  /** What the jutsu book last found, and whether the enemy's technique is still being typed. */
+  let found: CatalogEntry[] = [];
+  let naming = false;
+  function setClash(change: Partial<Clash>, focus: string): void {
+    ui.clash = { ...clashOf(last!.view, ui.clash), ...change };
+    paint();
+    shell.querySelector<HTMLElement>(`.nlw-cl ${focus}`)?.focus({ preventScroll: true });
+  }
+  /** Take the rank and nature from the book once the typed name is one of its techniques. */
+  function matchClash(): void {
+    const e = naming && ui.clash && found.find((x) => x.name.toLowerCase() === ui.clash!.name.trim().toLowerCase());
+    if (!e) return;
+    naming = false;
+    setClash({ name: e.name, rank: e.rank, nature: natureOf(e.nature) }, "[data-clash-name]");
+  }
+
   let drawing = 0;
   const under = () => (shell.querySelector<HTMLElement>(".nlw-pow.editing")?.dataset.base ?? "").split(" ").filter(Boolean);
   /** Change the design, then give the same control the focus back in the new form. */
@@ -201,7 +222,7 @@ export function setup(ctx: SpindleFrontendContext) {
       shown = "";
       viewTurn = undefined;
       pending = false;
-      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", map: { ...AT_HOME } });
+      Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", clash: null, map: { ...AT_HOME } });
       message = chatId ? "Loading…" : "Open a chat to see your shinobi.";
       paint();
     }
@@ -283,6 +304,7 @@ export function setup(ctx: SpindleFrontendContext) {
           if (msg.chatId !== chatId) return;
           // The scene moved: let the map follow it again.
           if (whereabouts(msg) !== whereabouts(last)) ui.map = { ...AT_HOME };
+          if (last && last.turn !== msg.turn) ui.clash = null; // a new exchange, a new technique
           const known = new Set(last?.edits.map((x) => x.id));
           const text = JSON.stringify(msg);
           const same = text === shown && !pending;
@@ -304,6 +326,8 @@ export function setup(ctx: SpindleFrontendContext) {
         case "nlw:found": {
           const list = shell.querySelector("#nlw-found");
           if (list) list.innerHTML = foundOptions(msg.results);
+          found = msg.results;
+          matchClash();
           break;
         }
         case "nlw:notice": ui.notice = msg.message; if (!ui.editing) paint(); break;
@@ -391,6 +415,14 @@ export function setup(ctx: SpindleFrontendContext) {
       case "look.set": return relook(() => setField(ui.look!, b.dataset.field!, b.dataset.value!, under()), b.dataset.value || b.dataset.field === "pupil" ? `[data-field="${b.dataset.field}"][data-value="${b.dataset.value}"]` : `[data-look="${b.dataset.field}"]`);
       case "look.same": return relook(() => sameAsBoth(ui.look!), `[data-side="${ui.look!.side}"]`);
       case "look.reset": return relook(() => { ui.look!.draft = {}; }, '[data-act="look.reset"]');
+      case "clash": {
+        const field = b.dataset.field as "rank" | "nature", value = b.dataset.value!;
+        const was = clashOf(last!.view, ui.clash).nature;
+        // Another nature means another technique, unless the book didn't know this one's.
+        const change = field === "nature" && was && value !== was ? { name: "" } : {};
+        return setClash({ [field]: value || null, ...change }, `[data-field="${field}"][data-value="${value}"]`);
+      }
+      case "clash.from": ui.clash = null; return setClash(clashFrom(last!.view, Number(b.dataset.i)), `[data-i="${b.dataset.i}"]`);
       case "map.go": return openMap(goTo(b.dataset.layer as Layer, b.dataset.name!));
       case "map.back": { const { ui: to, left } = goBack(ui.map); return openMap(to, left); }
       case "map.in": return moveMap(0, 0, 1.5);
@@ -468,6 +500,12 @@ export function setup(ctx: SpindleFrontendContext) {
       shell.querySelector(".nlw-atlas__found")!.innerHTML = searchResults(el.value);
     } else if (ui.look && el.matches("[data-look]")) lookInput(el);
     else if (el.matches("[data-search]")) {
+      if (el.matches("[data-clash-name]")) {
+        ui.clash = { ...clashOf(last!.view, ui.clash), name: el.value, by: "" };
+        naming = true;
+        matchClash();
+        if (!naming) return;
+      }
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => send({ type: "nlw:search", query: el.value }), 150);
     }
@@ -482,6 +520,7 @@ export function setup(ctx: SpindleFrontendContext) {
       paint();
       return shell.querySelector<HTMLElement>(el.matches("[data-sort]") ? "[data-sort]" : "[data-ready]")?.focus();
     }
+    if (el.dataset.clash) return setClash({ [el.dataset.clash]: el.checked }, `[data-clash="${el.dataset.clash}"]`);
     if (key) send({ type: "nlw:settings", chatId, patch: { [key]: el.type === "checkbox" ? el.checked : Number(el.value) } });
   };
   const onKey = (e: Event) => {

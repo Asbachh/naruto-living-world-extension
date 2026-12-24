@@ -48,7 +48,7 @@ To update, click **Update** in the extension's details and approve any new permi
   <img src="docs/eyes.webp" width="32%" alt="A Mangekyō Sharingan with seven of ten Sight left">
 </p>
 
-- **Combat:** the card's combat panel, during a fight.
+- **Combat:** the card's combat panel, during a fight, with the [clash helper](#clash-helper) under it.
 - **This reply:** what the last reply changed.
 - **Power:** a picture of each power the header lists.
   - **Eyes:** Sharingan with its tomoe, Mangekyō with its Sight, Byakugan, Rinnegan, Rinne Sharingan, Tenseigan, Ketsuryūgan, and hybrids such as "Rinnegan + Sharingan".
@@ -57,9 +57,19 @@ To update, click **Update** in the extension's details and approve any new permi
   - **Other forms:** open gates, Sage Mode (toad, snake, slug and Six Paths) and the cursed seal.
   - **Your own:** original eyes and beasts are drawn from their name and any colour, shape or animal the header gives.
 - **Body:** each wound is numbered where it is, with how far it has healed and since which day. Tap a body part for its own wounds. Status tags, flags and HP and chakra thresholds are beside the figure.
-- **Recovery:** what rest will give back.
+- **Recovery:** what a night's sleep, a full day's rest or a day in hospital gives back, including a tailed beast's chakra.
 
 Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar.
+
+### Clash helper
+
+<p align="center">
+  <img src="docs/clash.webp" width="48%" alt="The clash helper: an enemy's Lightning technique, the wheel of five natures, and which jutsu beat it">
+</p>
+
+Pick the technique coming at you, and your jutsu are sorted by how they'd do against it: **Breaks through**, **Wins**, **Ties**, **Holds it off** or **Overwhelmed**. If the combat panel names the technique, it's filled in for you. Otherwise search the jutsu book, or tap a rank and a nature on the wheel.
+
+It uses the card's own clash rule: rank, the nature wheel, extra chakra, unstable or hurried casts, and rain on Fire. A dashed button appears when pouring in extra chakra would change the result and you can afford it. Jutsu you can't cast, and ones that don't meet a technique head-on, are listed below. The enemy's own casting check stays hidden, so it shows the likely result.
 
 ### Change look
 **Change look** lets you design the picture of any power except the gates. It opens a form with a live picture:
@@ -70,7 +80,7 @@ Conditions also show as small seals under the HP bar on every tab. If something 
 A design belongs to the character's name, so it stays when you resume a save in a new chat. It never changes the story or the rules.
 
 ### Buttons that write for you
-**Treat**, **Do it** and **Use** write a line in the message box for you to change or send. They never send it themselves.
+**Treat**, **Do it** and **Use** write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** writes the hand seals too.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.

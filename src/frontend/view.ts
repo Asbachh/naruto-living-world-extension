@@ -1,10 +1,12 @@
 import { capacityOf, type CondKind, type Condition } from "../shared/conditions";
 import { bodyPanel, FIGURE } from "./body";
+import { renderClash, type Clash } from "./clash";
 import { lookKey, type LookEdit } from "./lookform";
 import { renderPowers } from "./powers";
 import { btn, esc } from "./html";
 import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
 import { renderMap, type MapUi } from "./map";
+import { castText, sealsMissing } from "../shared/clash";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
 import type { BackendToFrontend } from "../shared/protocol";
@@ -37,6 +39,8 @@ export interface Ui {
   editing: string | null;
   /** The design in an open "look:" form. */
   look: LookEdit | null;
+  /** The enemy technique picked in the clash helper. Null follows the combat panel. */
+  clash: Clash | null;
   notice: string;
   /** Save waiting for a second click before it is deleted. */
   confirming: string | null;
@@ -129,19 +133,22 @@ function fighter(f: Combatant): string {
     ${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<div class="nlw-small">${esc(f.notes.join("; "))}</div>` : ""}</li>`;
 }
 
-const combat = (c: CombatPanel) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
+const combat = (c: CombatPanel, helper: string) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
   <ul>${c.fighters.map(fighter).join("")}</ul>
-  ${row("Field", c.field)}${row("Exits", c.exits)}${row("Stakes", c.stakes)}</section>`;
+  ${row("Field", c.field)}${row("Exits", c.exits)}${row("Stakes", c.stakes)}${helper}</section>`;
 
-const gain = (to: number | null, p: Header["hp"]) => (to === null || !p ? "–" : `${to}${to > p.now ? ` <em>+${to - p.now}</em>` : ""}`);
+/** A beast's pool runs to five figures; the player's own numbers read as the header prints them. */
+const num = (n: number) => (n < 10_000 ? String(n) : n.toLocaleString("en-US"));
+const gain = (to: number | null, p: Header["hp"]) => (to === null || !p ? "–" : `${num(to)}${to > p.now ? ` <em>+${num(to - p.now)}</em>` : ""}`);
 
 function recovery(msg: StateMsg): string {
-  const { options, rawWound } = msg.view.recovery;
+  const { options, rawWound, beast } = msg.view.recovery;
   const h = msg.view.state.header!;
-  const hurt = (h.hp && h.hp.now < h.hp.max) || (h.chakra && h.chakra.now < h.chakra.max);
+  const drained = !!beast && beast.now < beast.max;
+  const hurt = (h.hp && h.hp.now < h.hp.max) || (h.chakra && h.chakra.now < h.chakra.max) || drained;
   if (!options.length || !hurt) return "";
   return `${head("Recovery")}${rawWound ? `<p class="nlw-warn nlw-lead">A Raw wound stops HP coming back. Get it treated first.</p>` : ""}
-    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th><th></th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${gain(o.hp, h.hp)}</td><td>${gain(o.chakra, h.chakra)}</td><td>${btn("say", "Do it", { text: o.say })}</td></tr>`).join("")}</tbody></table>`;
+    <table class="nlw-rest"><thead><tr><th></th><th>HP</th><th>Chakra</th>${drained ? `<th>${esc(beast.name)}</th>` : ""}<th></th></tr></thead><tbody>${options.map((o) => `<tr><th>${o.label}</th><td>${gain(o.hp, h.hp)}</td><td>${gain(o.chakra, h.chakra)}</td>${drained ? `<td>${gain(o.beast, beast)}</td>` : ""}<td>${btn("say", "Do it", { text: o.say })}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function vitalsForm(h: Header): string {
@@ -165,7 +172,7 @@ function status(msg: StateMsg, ui: Ui): string {
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
     : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
   const powers = powerCards(msg, ui);
-  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat) : ""}
+  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderClash(msg.view, ui.clash, ui.open.clash)) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
@@ -246,7 +253,7 @@ function jutsuForm(j: JutsuView | null, shelf: Ui["shelf"]): string {
 
 export const foundOptions = (results: CatalogEntry[]) => results.map((r) => `<option value="${esc(r.name)}">${esc([r.rank && `${r.rank}-rank`, r.nature].filter(Boolean).join(" · "))}</option>`).join("");
 
-function jutsuCard(j: JutsuView, ui: Ui): string {
+function jutsuCard(j: JutsuView, ui: Ui, h: Header | null): string {
   if (ui.editing === `jutsu:${j.key}`) return `<li class="nlw-scroll-j open"><div class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b></span></div><div class="nlw-scroll-j__paper">${jutsuForm(j, ui.shelf)}</div></li>`;
   const c = j.cost;
   const eff = c.efficiency ?? 0;
@@ -263,8 +270,9 @@ function jutsuCard(j: JutsuView, ui: Ui): string {
   return `<li class="nlw-scroll-j" data-search-text="${esc(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc(id)}"${ui.open[id] ? " open" : ""}>
     <summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b><small>${esc([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
     <div class="nlw-scroll-j__paper"><div>${j.learned || j.base !== null ? cost : ""}${study}${state}
+    ${j.learned && sealsMissing(j, h) ? `<div class="nlw-state nlw-warn">Hand Seal Mode is on, but no seals are recorded for this one. Add them with Edit, or "none" if it needs none.</div>` : ""}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
-    <div class="nlw-acts">${j.learned ? (blocked ? "" : btn("say", "Use", { text: `I use ${j.name}.` }, "nlw-btn--main")) : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
+    <div class="nlw-acts">${j.learned ? (blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main")) : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
 }
 
 function jutsu(msg: StateMsg, ui: Ui): string {
@@ -283,7 +291,7 @@ function jutsu(msg: StateMsg, ui: Ui): string {
   const seg = (id: Ui["shelf"], label: string) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${all.filter((j) => j.learned === (id === "learned")).length}</button>`;
   return `<div class="nlw-tools"><div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>${ui.editing === "jutsu:new" ? "" : btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>
     ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
-    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
+    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui, msg.view.state.header)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
 }
 
 /* ---------- world ---------- */

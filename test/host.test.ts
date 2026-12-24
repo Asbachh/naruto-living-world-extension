@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import type { LlmMessageDTO } from "lumiverse-spindle-types";
-import { reply, START } from "./fixtures";
+import { COMBAT, reply, START } from "./fixtures";
 
 type Handler = (payload: any, userId?: string) => any;
 let chat: Array<{ id: string; index_in_chat: number; content: string; is_user: boolean; swipe_id?: number; swipe_dates?: number[] }> = [];
@@ -290,6 +290,54 @@ describe("window", () => {
     await pump();
     expect(root.querySelector("form")).toBeNull();
     expect(root.textContent).toContain("33/100");
+    // A drained beast alone is reason enough to show what rest gives back.
+    setChat(START, reply(), "go", reply({ hp: "100/100", ck: "120/120 · Tailed Beast 61000/90000" }).replace("Konoha orphan", "Nine-Tails jinchūriki"));
+    await flush({ type: "nlw:get", chatId: "c" });
+    expect(root.querySelector(".nlw-rest thead").textContent).toBe("HPChakraTailed Beast");
+    expect(root.querySelector(".nlw-rest tbody tr").textContent).toContain("83,500 +22,500");
+    setChat(START, reply(), "go", reply({ hp: "100/100", ck: "120/120 · Tailed Beast 90000/90000" }).replace("Konoha orphan", "Nine-Tails jinchūriki"));
+    await flush({ type: "nlw:get", chatId: "c" });
+    expect(root.querySelector(".nlw-rest") === null).toBe(true);
+    // The clash helper follows the combat panel until the player picks something else.
+    const fight = (doing: string, o = {}) => reply(o).replace("***\n", `***\n${COMBAT.replace("raising the Executioner's Blade", doing)}\n`);
+    const helper = () => root.querySelector(".nlw-cl").textContent;
+    setChat(START, fight("raising the Executioner's Blade"));
+    await flush({ type: "nlw:get", chatId: "c" });
+    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(false);
+    expect(helper()).toContain("Pick the rank of the technique coming at you");
+    setChat(START, fight("raising the Executioner's Blade"), "go", fight("forming Water Release: Water Dragon Bullet"));
+    await flush({ type: "nlw:get", chatId: "c" });
+    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(true);
+    expect(helper()).toContain("Theirs carries on as C-rank: 15–30 HP if it lands");
+    expect(helper()).toContain("+30 chakra: holds it off");
+    expect(helper()).toContain("Don't meet it head-on: Shadow Clone, Substitution");
+    await click('.nlw-btn--pour');
+    expect(draft).toBe("I use Wind Release: Gale Palm to meet Zabuza Momochi's Water Release: Water Dragon Bullet Technique, pouring in 30 extra chakra.");
+    draft = "";
+    await click('.nlw-cl [data-value="Lightning"]');
+    expect(root.querySelector("[data-clash-name]").value).toBe("");
+    await click('.nlw-cl [data-value="C"]');
+    expect(root.querySelector(".nlw-cl section h4").textContent).toStartWith("Wins");
+    await click('.nlw-cl section [data-act="say"]');
+    expect(draft).toBe("I use Wind Release: Gale Palm to meet Zabuza Momochi's technique.");
+    draft = "";
+    const rushed = root.querySelector('[data-clash="rushed"]');
+    rushed.checked = true;
+    rushed.dispatchEvent(new win.Event("change", { bubbles: true }));
+    expect(helper()).toContain("likely to misfire");
+    const type = (value: string) => { const el = root.querySelector("[data-clash-name]"); el.value = value; el.dispatchEvent(new win.Event("input", { bubbles: true })); };
+    type("great fireball");
+    await Bun.sleep(180);
+    await pump();
+    type("Fire Release: Great Fireball Technique");
+    expect(root.querySelector('[data-field="nature"][aria-pressed="true"]').getAttribute("data-value")).toBe("Fire");
+    expect(root.querySelector('[data-field="rank"][aria-pressed="true"]').getAttribute("data-value")).toBe("C");
+    setChat(START, fight("raising the Executioner's Blade"), "go", fight("forming Water Release: Water Dragon Bullet"), "go", fight("forming Chidori", { modes: "Hand Seal Mode" }));
+    await flush({ type: "nlw:get", chatId: "c" });
+    expect(root.querySelector("[data-clash-name]").value).toBe("Chidori");
+    await click('.nlw-cl section [data-act="say"]');
+    expect(draft).toBe("I form Snake → Ram → Boar → Horse → Bird → Clap Hands Together and use Wind Release: Gale Palm to meet Zabuza Momochi's Chidori.");
+    draft = "";
     // Design a hybrid eye: the picture follows each change, and the form stays open until it is saved.
     setChat(START, reply().replace("| Wind · Fire", "| Wind · Fire | Sharingan 3 tomoe"));
     await flush({ type: "nlw:get", chatId: "c" });

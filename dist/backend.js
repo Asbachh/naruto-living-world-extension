@@ -2171,6 +2171,19 @@ function lookup(name) {
   const key = jutsuKey(name);
   return byKey.get(key) ?? byKey.get(ALIASES[key] ?? "") ?? byShort.get(key) ?? null;
 }
+var LEAD = /^(?:now |still |already )?(?:forming|casting|weaving|charging|readying|preparing|building|launching|firing|using|unleashing|finishing)\s+(?:(?:the|his|her|their|its|a|an|up|(?:hand )?(?:seals?|signs?) for)\s+)*/i;
+function named(text) {
+  const bare = text.replace(LEAD, "");
+  const exact = bare === text ? null : lookup(bare);
+  if (exact)
+    return exact;
+  const line = ` ${jutsuKey(text)} `;
+  let best = null, length = 0;
+  for (const [key, e] of [...byKey, ...byShort])
+    if (e && key.length > length && key.includes(" ") && line.includes(` ${key} `))
+      [best, length] = [e, key.length];
+  return best;
+}
 function search(query, limit = 12) {
   const q = jutsuKey(query);
   if (q.length < 2)
@@ -2178,6 +2191,157 @@ function search(query, limit = 12) {
   const hits = [...byKey.values()].filter((e) => e.key.includes(q));
   const score = (e) => (e.key === q ? 0 : e.key.startsWith(q) ? 1 : 2) + (e.rank ? 0 : 0.5);
   return hits.sort((a, b) => score(a) - score(b) || a.name.length - b.name.length).slice(0, limit);
+}
+
+// src/shared/clash.ts
+var WHEEL = ["Fire", "Wind", "Lightning", "Earth", "Water"];
+function natureOf(text) {
+  const all = text.split(",").map((n) => n.replace(/\s*Release.*$/i, "").trim().toLowerCase()).filter(Boolean);
+  return all.length === 1 ? WHEEL.find((n) => n.toLowerCase() === all[0]) ?? null : null;
+}
+
+// src/shared/powers.ts
+var PER_TAIL = 1e4;
+var NUMBERS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+var count = (s) => !s ? 0 : /^\d/.test(s) ? Number(s) : Math.max(0, NUMBERS.indexOf(s.toLowerCase()));
+var NUM = "(10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)";
+var TAILS = new RegExp(`\\b${NUM}[ -]?tail(?:s|ed)?\\b(?! (?:attack|orphan))`, "i");
+var BEASTS = [/shukaku|\bichibi\b/i, /matatabi|\bnibi\b/i, /isobu|\bsanbi\b/i, /son gok[u\u016B]|\by?onbi\b/i, /koku[o\u014D]\b|\bgobi\b/i, /saiken|\brokubi\b/i, /ch[o\u014D]mei|\b(?:shichi|nana)bi\b/i, /gy[u\u016B]ki\b|\bhachibi\b/i, /kurama\b(?! clan)|\bky(?:uu|[u\u016B])bi\b/i, /\bj(?:uu|[u\u016B])bi\b|\bshinju\b|\bgod tree\b/i];
+var beastIn = (s) => BEASTS.findIndex((re) => re.test(s)) + 1 || count(s.match(TAILS)?.[1]);
+var KIN = ["tanuki|raccoon|dog|sand|spirit", "cat|ghost|monster", "turtle|tortoise|crab|giant", "monkey|ape|gorilla", "horse|dolphin", "slug", "beetle|rhinoceros|horned|bug|insect", "ox|bull|octopus|giant", "fox|demon", "god|tree|divine|primordial"];
+var PLAIN = "the|a|an|of|and|tail(?:s|ed)?|beast|bij[u\u016B]+|chakra|half|yin|yang|sealed|full|partial|konoha\\w*|suna\\w*|kiri\\w*|kumo\\w*|iwa\\w*|taki\\w*|village|hidden|leaf|sand|mist|cloud|stone|waterfall|land|fire|wind|water|lightning|earth";
+var NOT_BEAST = /\b(?:release|butterfly|reincarnation eye|y[o\u014D]u?ton|katon) chakra mode\b|lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
+var NOT_NOW = /^\s*(?:no|not|without)\b|\b(?:not yet|never|locked|unlock\w*|train\w*|learn\w*|stud\w*|master\w*|available|ready|exhaust\w*|cooldown|recover\w*|ended|spent|after-?(?:effects?|math)|faded|gone|dormant|sealed)\b|\bover$/i;
+var FORMS = [
+  ["beast", /\b(?:tailed[ -]beast|bij[u\u016B]+|full[ -]beast) (?:mode|form)\b|\bbij[u\u016B]+ka\b|\bfull(?:y)? (?:tailed[ -]beast |beast )?transform(?:ed|ation)\b/i],
+  ["mode", /\b(?:chakra|kurama|link(?:ed)?|ky(?:uu|[u\u016B])bi) mode\b|\bkcm ?[12]?\b/i],
+  ["flesh", /\bversion (?:2|two|ii)\b|\bv2\b|\bdark(?: red)? (?:chakra )?(?:cloak|shroud)\b|\bskelet(?:al|on) (?:fox|frame|cloak|shroud)\b/i],
+  ["shroud", /\bversion (?:1|one|i)\b|\bv1\b|\b(?:cloak|shroud)/i]
+];
+var LINKED = /\bfull\b|\b(?:kurama|link(?:ed)?) mode\b|\bkcm ?2\b|\b(?:version|v) ?(?:2|two|ii)\b|\bco-?operat\w*|\byin\b/i;
+function formIn(said) {
+  for (const [form, re] of FORMS) {
+    const hit = said.find((x) => re.test(x.all) && !NOT_BEAST.test(x.all) && !NOT_NOW.test(x.name));
+    if (hit)
+      return { form, words: hit.all };
+  }
+  return { form: "", words: "" };
+}
+var LOST = "(?:uncontrolled|out of control|los(?:s|t|ing|es) (?:of )?control|not (?:yet )?(?:in|under) control|unstable|mindless|berserk|rampag\\w*|feral|incomplete|unmastered)";
+var FERAL = new RegExp(`^\\W*${LOST}\\W*$|\\b${LOST}\\b.*?\\b(?:ten[ -]tail\\w*|j(?:uu|[u\u016B])bi|jinch[u\u016B]riki|six paths|sage|host|form|mode|state|transformation)\\b|\\b(?:ten[ -]tail\\w*|j(?:uu|[u\u016B])bi|jinch[u\u016B]riki|six paths|sage|host|form|mode|state|transformation)\\b.*?\\b${LOST}\\b`, "i");
+var TEN = /^\W*(?:(?:un)?controlled |unstable |mastered |perfect )?(?:ten[ -]tail(?:s|ed)?['\u2019]?s?|j(?:uu|[u\u016B])bi) (?:beast )?(?:jinch[u\u016B]riki )?(?:mode|state|form|transformation|(?:six paths )?sage(?: mode)?)\b/i;
+var RULED = /\b(?:(?:ten[ -]tail(?:s|ed)?|j(?:uu|[u\u016B])bi)['\u2019]?s? )?jinch[u\u016B]riki (?:mode|state|form|transformation)\b|\bsix paths (?:sage |senjutsu |chakra )?(?:mode|state|form)\b|\bsage mode\b|\b(?:controlled|(?:in|under) (?:full |complete |your )?control)\b.*\b(?:ten[ -]tail\w*|j(?:uu|[u\u016B])bi|beast|form|state)\b|\b(?:ten[ -]tail\w*|j(?:uu|[u\u016B])bi|beast|form|state)\b.*\b(?:controlled|(?:in|under) (?:full |complete |your )?control)\b/i;
+function ownBeast(host) {
+  const said = host.match(/(?:jinch[u\u016B]riki|host|vessel)\s*(?:of|to|for|:|\()\s*(?:the\s+)?([^()]+)/i)?.[1]?.replace(/[,;.].*$/, "").trim() ?? "";
+  if (!said || NOT_YET.test(said) || BEASTS.some((re) => re.test(host)))
+    return "";
+  const n = count(host.match(TAILS)?.[1]);
+  const left = said.replace(new RegExp(`\\b${NUM}\\b|\\b(?:${PLAIN}${n ? `|${KIN[n - 1]}` : ""})\\b`, "gi"), " ").replace(/[^\p{L}]+/gu, " ").trim();
+  return left.length > 1 && /^\p{Lu}|\s\p{Lu}/u.test(said) ? said.slice(0, 48) : "";
+}
+var EYES = [
+  [/six paths (?:sage |senjutsu )?(?:mode |chakra mode )?eyes?|six paths sage(?: mode)?|\bsosp\b(?: eyes?)?|cross(?:-shaped)? pupils?/i, "sixpaths"],
+  [/(?:toad|frog)(?: sage)? (?:mode )?eyes?/i, "toad"],
+  [/snake(?: sage)? (?:mode )?eyes?/i, "snake"],
+  [/rinne[ -]?shar[ia]n?gan/i, "rinnesharingan"],
+  [/ketsury[u\u016B]+gan/i, "ketsuryugan"],
+  [/rinne(?:gan)?\b/i, "rinnegan"],
+  [/tenseigan/i, "tenseigan"],
+  [/eternal mangeky[o\u014D](?:u)?(?: shar[ia]n?gan)?/i, "eternal"],
+  [/mangeky[o\u014D](?:u)?(?: shar[ia]n?gan)?/i, "mangekyo"],
+  [/sharingan|sharigan/i, "sharingan"],
+  [/byakugan/i, "byakugan"]
+];
+function kindsIn(text) {
+  const found = [];
+  for (const [re, kind] of EYES) {
+    const at = text.search(re);
+    if (at < 0)
+      continue;
+    found.push([at, kind]);
+    text = text.replace(re, (m) => " ".repeat(m.length));
+  }
+  return found.sort((x, y) => x[0] - y[0]).map(([, k]) => k);
+}
+var FUSED = /hybrid|fus(?:ed|ion)|merg(?:ed|er)|blend|mix(?:ed)?\b|combin/i;
+var NOT_YET = /\b(?:no|not|never|without|dormant|latent|unawakened|asleep|lost)\b|[ -]less\b/i;
+var OWN = /\p{L}{2,}gan\b|\beyes?\b|\bd(?:[o\u014D]|ou)jutsu\b/iu;
+var NOT_EYE = /\b(?:organ|began|slogan|pagan|hooligan|mind['\u2019]s eye|(?:left|right|one|both|blind|lost|injured) eyes?$)/i;
+var nameOf = (bit) => bit.replace(/\([^()]*\)?/g, " ").replace(/\b(?:stage|level|lv\.?|phase|form)\s*\w+|\b\w+[ -]tomoe\b|\b(?:left|right|both)\b(?: eyes?)?|\b(?:transplanted|implanted|active|awakened)\b/gi, " ").replace(/[\s:\u2013-]+$/, "").replace(/\s+/g, " ").trim().slice(0, 48);
+var ASLEEP = /^\(\s*(?:still )?(?:dormant|latent|unawakened|asleep|not (?:yet )?awakened|not yet)\s*\)$/i;
+function eyesIn(identity, own = false) {
+  const eyes = [];
+  const text = identity.replace(/\([^()]*\)/g, (x) => ASLEEP.test(x) ? " dormant" : NOT_YET.test(x) ? "" : x.replace(/[,;\u00B7|]/g, " "));
+  const bits = text.split(/[|\u00B7;,]| \u2014 /).flatMap((part) => {
+    const halves = part.split(/ \+ | and /);
+    const joined = / \+ /.test(part) || FUSED.test(part);
+    return halves.length > 1 && !(joined && !/\b(?:left|right)\b.*\b(?:left|right)\b/i.test(part) && kindsIn(part).length > 1 && !NOT_YET.test(part)) ? halves : [part];
+  });
+  for (const bit of bits) {
+    const kinds = kindsIn(bit);
+    const kind = (kinds.length > 1 ? "mix" : kinds[0]) ?? (own && OWN.test(bit) && !NOT_EYE.test(bit.trim()) ? "own" : undefined);
+    if (!kind || NOT_YET.test(bit))
+      continue;
+    const tomoe = bit.match(new RegExp(`\\b${NUM}[ -]?tomoe\\b`, "i"))?.[1] ?? bit.match(/sharingan[ -](?:stage )?([1-3])\b/i)?.[1];
+    const side = bit.match(/\b(left|right)\b/i)?.[1].toLowerCase();
+    eyes.push({ kind, tomoe: Math.min(kind === "sharingan" ? 3 : 9, count(tomoe)), side: side ?? null, transplant: /transplant|implant|graft/i.test(bit), name: nameOf(bit), about: bit.trim(), ...kind === "mix" ? { mix: kinds } : {} });
+  }
+  return eyes;
+}
+function powersOf(h) {
+  const pool = (re) => h.pools.find((p) => re.test(p.name)) ?? null;
+  const vitals = h.raw.match(/^ ?Vitals.*$/m)?.[0] ?? "";
+  const tags = [...h.flags, ...h.statuses.map((s) => `${s.name} ${s.detail}`)];
+  let eyes = eyesIn(h.identity);
+  const blood = h.identity.match(/\bChakra:[^|]*\|(.*)$/is)?.[1] ?? "";
+  eyes.push(...eyesIn(blood, true).filter((e) => e.kind === "own" && e.name));
+  if (!eyes.length)
+    eyes = h.styles.flatMap((s) => eyesIn(s.name));
+  const sight = pool(/^sight$/i);
+  if (sight && !eyes.some((e) => e.kind === "mangekyo" || e.kind === "eternal" || e.kind === "own" || e.kind === "mix")) {
+    const old = eyes.find((e) => e.kind === "sharingan");
+    if (old)
+      Object.assign(old, { kind: "mangekyo", tomoe: 0 });
+    else
+      eyes.push({ kind: "mangekyo", tomoe: 0, side: null, transplant: false, name: "", about: "" });
+  }
+  let chakra = pool(/tailed beast|tails?$|shukaku|matatabi|isobu|gok[u\u016B]|koku[o\u014D]|saiken|ch[o\u014D]mei|gy[u\u016B]ki|kurama/i);
+  const bits = h.identity.split(/[|\u00B7;]| \u2014 /);
+  const host = bits.find((b) => /jinch[u\u016B]riki/i.test(b) || /\b(?:host|vessel)\b/i.test(b) && (beastIn(b) > 0 || !!chakra && !!ownBeast(b)));
+  let beast = null;
+  const name = host ? ownBeast(host) : "";
+  if (name)
+    chakra ??= h.pools.find((p) => p.name.length > 3 && name.toLowerCase().includes(p.name.toLowerCase())) ?? null;
+  const said = [...h.flags.map((f) => ({ name: f, all: f })), ...h.statuses.map((x) => ({ name: x.name, all: `${x.name} ${x.detail}` })), ...blood.split("|").map((x) => ({ name: x, all: x }))];
+  const worn = formIn(said);
+  const told = worn.form && worn.form !== "shroud" ? beastIn(worn.words) : said.some((x) => TEN.test(x.all) && !NOT_NOW.test(x.name)) ? 10 : 0;
+  if (chakra || host || told) {
+    const half = chakra?.max === 4.5 * PER_TAIL;
+    const sized = chakra && chakra.max % PER_TAIL === 0 ? chakra.max / PER_TAIL : 0;
+    const tails = half && !name ? 9 : host && beastIn(host) || sized <= (name ? 12 : 10) && sized || beastIn(vitals) || (host ? beastIn(h.identity) : 0) || told;
+    const cloak = worn.words;
+    const out = count(cloak.match(new RegExp(`\\b${NUM}[ -]tail`, "i"))?.[1]);
+    const shown = out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0;
+    const form = worn.form === "shroud" && tails === 9 && !name && shown >= 4 && !/\b(?:version|v) ?(?:1|one)\b/i.test(cloak) ? "flesh" : worn.form;
+    if (tails === 10 && !name) {
+      const lost = said.some((x) => FERAL.test(x.all) && !/\bno longer\b|\b(?:ended|faded|over|gone)\b/i.test(x.all)) || worn.form === "shroud" || worn.form === "flesh";
+      const form = worn.form === "beast" ? "beast" : lost ? "feral" : worn.form === "mode" || said.some((x) => RULED.test(x.all) && !NOT_NOW.test(x.name) && !NOT_BEAST.test(x.all)) ? "sage" : "";
+      beast = { tails, name, pool: chakra, half: false, cloak: !!form, form, out: 0, linked: false };
+    } else if (tails || chakra || name)
+      beast = { tails, name, pool: chakra, half: half && !name, cloak: !!form, form, out: shown, linked: form === "mode" && tails === 9 && !name && LINKED.test(cloak) };
+  }
+  const nature = pool(/^(?:(?:toad |snake |slug |six paths )?sage(?: mode)?|six paths|natural energy)$/i);
+  const mode = [...h.flags, ...h.statuses.map((x) => `${x.name} ${x.detail}`)].find((x) => !NOT_YET.test(x) && !/train|learn|stud|exhaust|cooldown|recover|ended|spent|after|over\b/i.test(x) && /^(?:perfect |imperfect )?(?:(?:toad|snake|slug|six paths) )?sage mode\b/i.test(x)) ?? "";
+  const six = /six paths/i.test(`${nature?.name ?? ""} ${mode}`) || !!nature && /six paths sage/i.test([h.identity, ...tags].join(" "));
+  const about = [h.identity, ...tags, ...h.signature.map((s) => s.name)].join(" ");
+  return {
+    eyes,
+    sight,
+    beast,
+    gates: Math.min(8, pool(/^(?:eight )?gates?$/i)?.now ?? 0),
+    sage: (nature || mode) && { now: nature?.now ?? 0, max: nature?.max ?? 0, kind: six ? "sixpaths" : /toad|frog|my[o\u014D]boku/i.test(about) ? "toad" : /snake|ry[u\u016B]chi/i.test(about) ? "snake" : /slug|shikkotsu/i.test(about) ? "slug" : "" } || null,
+    seal: h.cursedSeal ? { level: Math.min(2, h.cursedSeal), name: h.raw.match(/(?:cursed seal|seal) of (heaven|earth)/i)?.[1].toLowerCase().replace(/^./, (c) => c.toUpperCase()) ?? "" } : null
+  };
 }
 
 // src/shared/conditions.ts
@@ -2250,7 +2414,8 @@ function effectiveStats(h) {
 }
 function recoveryOf(h) {
   if (!h?.hp)
-    return { options: [], rawWound: false };
+    return { options: [], rawWound: false, beast: null };
+  const beast = powersOf(h).beast?.pool ?? null;
   const rawWound = h.wounds.some((w) => w.tag === "Raw");
   const who = h.identity.split(/ \u2014 /)[0];
   const blood = /uzumaki/i.test(who) ? 2 : /senju/i.test(who) ? 1.5 : 1;
@@ -2259,10 +2424,11 @@ function recoveryOf(h) {
   const ck = (share) => h.chakra ? up(h.chakra, share) : null;
   return {
     rawWound,
+    beast,
     options: [
-      { label: "A night's sleep", say: "I sleep through the night.", hp: hp(0.1), chakra: ck(0.5 * blood) },
-      { label: "A full day's rest", say: "I rest for the whole day.", hp: null, chakra: ck(1) },
-      { label: "A day in hospital", say: "I spend the day in hospital.", hp: hp(0.2), chakra: null }
+      { label: "A night's sleep", say: "I sleep through the night.", hp: hp(0.1), chakra: ck(0.5 * blood), beast: beast && up(beast, 0.25) },
+      { label: "A full day's rest", say: "I rest for the whole day.", hp: null, chakra: ck(1), beast: null },
+      { label: "A day in hospital", say: "I spend the day in hospital.", hp: hp(0.2), chakra: null, beast: null }
     ]
   };
 }
@@ -2769,6 +2935,19 @@ function fold(messages, edits = [], upTo) {
   s.warnings = s.warnings.slice(-20);
   return { state: s, turnMessages, unused };
 }
+function incomingOf(c) {
+  return (c?.fighters ?? []).filter((f) => !f.hp).flatMap((f) => {
+    for (const note of f.notes) {
+      const e = named(note);
+      if (e)
+        return [{ by: f.name, name: e.name, rank: e.rank, nature: natureOf(e.nature) }];
+      const own = note.match(/\b(\w+ Release)\b(?::[ \t]*[^;,(]+)?/i);
+      if (own && natureOf(own[1]))
+        return [{ by: f.name, name: own[0].trim(), rank: null, nature: natureOf(own[1]) }];
+    }
+    return [];
+  });
+}
 function buildView(state) {
   const conditions = conditionsOf(state.header);
   const h = state.header;
@@ -2791,7 +2970,7 @@ function buildView(state) {
       checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn)
     checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), checks: [...checks, ...state.warnings.slice(-6)] };
 }
 
 // src/shared/looks.ts

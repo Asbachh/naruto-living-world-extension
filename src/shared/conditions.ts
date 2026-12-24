@@ -1,4 +1,5 @@
-import type { Header, Stat, WoundTag } from "./types";
+import { powersOf } from "./powers";
+import type { Header, Pool, Stat, WoundTag } from "./types";
 import { STATS } from "./types";
 
 /**
@@ -97,11 +98,20 @@ export interface Recovery {
   say: string;
   hp: number | null;
   chakra: number | null;
+  /** The tailed beast's pool. */
+  beast: number | null;
+}
+export interface Rest {
+  options: Recovery[];
+  rawWound: boolean;
+  /** The beast's pool as it stands, when the header prints one. */
+  beast: Pool | null;
 }
 
 /** What rest gives back under the card's recovery rules. A Raw wound stops HP recovery. */
-export function recoveryOf(h: Header | null): { options: Recovery[]; rawWound: boolean } {
-  if (!h?.hp) return { options: [], rawWound: false };
+export function recoveryOf(h: Header | null): Rest {
+  if (!h?.hp) return { options: [], rawWound: false, beast: null };
+  const beast = powersOf(h).beast?.pool ?? null;
   const rawWound = h.wounds.some((w) => w.tag === "Raw");
   const who = h.identity.split(/ — /)[0]!;
   const blood = /uzumaki/i.test(who) ? 2 : /senju/i.test(who) ? 1.5 : 1;
@@ -109,11 +119,11 @@ export function recoveryOf(h: Header | null): { options: Recovery[]; rawWound: b
   const hp = (share: number) => (rawWound ? h.hp!.now : up(h.hp!, share));
   const ck = (share: number) => (h.chakra ? up(h.chakra, share) : null);
   return {
-    rawWound,
+    rawWound, beast,
     options: [
-      { label: "A night's sleep", say: "I sleep through the night.", hp: hp(0.1), chakra: ck(0.5 * blood) },
-      { label: "A full day's rest", say: "I rest for the whole day.", hp: null, chakra: ck(1) },
-      { label: "A day in hospital", say: "I spend the day in hospital.", hp: hp(0.2), chakra: null },
+      { label: "A night's sleep", say: "I sleep through the night.", hp: hp(0.1), chakra: ck(0.5 * blood), beast: beast && up(beast, 0.25) }, // whatever the host's blood
+      { label: "A full day's rest", say: "I rest for the whole day.", hp: null, chakra: ck(1), beast: null },
+      { label: "A day in hospital", say: "I spend the day in hospital.", hp: hp(0.2), chakra: null, beast: null },
     ],
   };
 }

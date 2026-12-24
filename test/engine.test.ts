@@ -166,6 +166,15 @@ describe("conditions are the card's own", () => {
     expect(rest("").options.map((o) => [o.hp, o.chakra])).toEqual([[60, 80], [null, 120], [70, null]]);
     expect(rest("[injury: cut thigh — Raw]")).toMatchObject({ rawWound: true, options: [{ hp: 50, chakra: 80 }, {}, { hp: 50 }] });
   });
+  test("a night refills a quarter of the beast's pool, whatever the host's blood", () => {
+    const rest = (pools: string, who = "Nine-Tails jinchūriki", ck = "120/120") => buildView(run(START, reply({ hp: "100/100", ck: `${ck}${pools}` }).replace("Konoha orphan", who))).recovery;
+    expect(rest(" · Tailed Beast 61000/90000").options.map((o) => o.beast)).toEqual([83500, null, null]);
+    expect(rest(" · Tailed Beast 61000/90000", "Uzumaki, Nine-Tails jinchūriki", "20/200").options[0]).toMatchObject({ chakra: 200, beast: 83500 });
+    expect(rest(" · Tailed Beast 85000/90000").options[0]!.beast).toBe(90000);
+    expect(rest(" · Tailed Beast 0/45000").options[0]!.beast).toBe(11250);
+    expect(rest(" · Kaen 1000/40000", "jinchūriki of Kaen (four tails)").beast?.name).toBe("Kaen");
+    for (const none of [rest(""), rest(" · Sight 7/10", "Mangekyō Sharingan")]) expect([none.beast, none.options[0]!.beast]).toEqual([null, null]);
+  });
   test("vitals are for hand edits only", () => {
     expect(parseLine("HP 50/100")).toBeNull();
     expect(parseLine("HP 50/100", true)).toHaveLength(1);
