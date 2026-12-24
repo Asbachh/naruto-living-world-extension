@@ -10,6 +10,7 @@ import { buildView, fold } from "../src/shared/engine";
 import { parseHeader, parseLine, regionsOf } from "../src/shared/parse";
 import { hostArt } from "../src/frontend/cloak";
 import { BODY, large } from "../src/frontend/dummy";
+import { garbOf } from "../src/frontend/garb";
 import { powersOf } from "../src/shared/powers";
 import { renderTracker } from "../src/shared/prompt";
 import { chakraMax, costOf } from "../src/shared/rules";
@@ -524,12 +525,19 @@ describe("eyes, beasts and forms", () => {
     expect(html("Kurama Mode")).toMatch(/nlw-host mode[^]*>Kurama Mode</);
     expect(html("Kurama Mode")).not.toContain("drains your own chakra");
     expect(drawn("Nine-Tails Chakra Mode")).not.toBe(drawn("Kurama Mode"));
-    // Every beast has a skull, tails and ears of its own, and only Kurama's host carries the fox's seals.
+    // In Version 2 every host takes the shape of its beast. Only Kurama's grows bones, and the Eight-Tails wears an ox skull.
     const of = (tails: number, form: "shroud" | "flesh" | "mode", out = 0) => hostArt({ tails, name: "", pool: null, half: false, cloak: true, form, out, linked: false });
-    const skullOf = (svg: string) => svg.match(/id="nlw-hsk"><path d="([^"]+)"/)?.[1];
-    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8, 10].map((n) => skullOf(of(n, "flesh"))).concat(skullOf(of(9, "flesh", 6)))).size).toBe(10);
-    // The skull is a hood: it ends above the eyes, and the host's own eyes and mouth glow below it.
-    for (const [n, out] of [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [10, 0], [9, 6], [9, 7]] as const) {
+    const skullOf = (svg: string) => svg.match(/id="nlw-hsk"><path d="([^"]+)"/)?.[1], others = [1, 2, 3, 4, 5, 6, 7, 8, 10];
+    expect(new Set(others.map((n) => of(n, "flesh").replace(/<g class="tail">[^]*?<\/g><\/g>/g, ""))).size).toBe(9);
+    for (const n of others) {
+      const svg = of(n, "flesh");
+      expect([n, !!skullOf(svg), svg.includes('id="nlw-hrb"'), svg.match(/class="tail"/g)?.length]).toEqual([n, n === 8, false, n]);
+      for (const part of [BODY.head, BODY.torso, BODY.arm, BODY.leg]) expect(svg).toContain(`d="${large(part)}"`);
+      // Nothing the beast puts on the head comes down over the eyes.
+      for (const [x, y] of (garbOf(n, "").head ?? []).flatMap((piece) => piece.half ?? [])) expect([n, x, x < 32 && y > 40]).toEqual([n, x, false]);
+    }
+    // A skull is worn like a hood: it ends above the eyes, and the host's own eyes and mouth glow below it.
+    for (const [n, out] of [[8, 0], [9, 6], [9, 7]] as const) {
       const svg = of(n, "flesh", out), ys = [...skullOf(svg)!.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1]));
       expect([n, Math.max(...ys) < 37.5, Math.min(...ys) > -100, svg.match(/<ellipse cx="-?21" cy="50"/g)?.length]).toEqual([n, true, true, 2]);
     }
@@ -541,7 +549,9 @@ describe("eyes, beasts and forms", () => {
         expect([n, ids.filter((id, i) => ids.indexOf(id) !== i), [...svg.matchAll(/(?:url\(|href=")#([\w-]+)/g)].map((m) => m[1]!).filter((id) => !ids.includes(id)), /NaN|undefined|Infinity/.test(svg)]).toEqual([n, [], [], false]);
       }
     }
-    expect(of(2, "flesh")).not.toContain("#c41c0c");
+    expect(of(2, "shroud", 2)).toContain("--glow:#2f86ee");
+    expect(of(2, "flesh")).toContain("--glow:#c41c0c");
+    for (const shape of ["wolf", "dragon", "serpent", "bird", "shade"] as const) expect(hostArt({ tails: 5, name: "Ashen Beast", pool: null, half: false, cloak: true, form: "flesh", out: 0, linked: false }, { shape })).not.toMatch(/NaN|undefined|Infinity/);
     expect(html("Two-Tails Chakra Mode", 20000)).toContain("Two-Tails Chakra Mode");
     const beast = html("Tailed Beast Mode");
     expect(beast).not.toContain("nlw-host");

@@ -4,6 +4,7 @@ import { BEASTS, type BeastArt } from "./beasts";
 import { dice, linear, n1, path, radial } from "./draw";
 import { grain, lit, outline } from "./figure";
 import { BLOOD, HIDE, versionTwo, type Stage } from "./flesh";
+import { garbOf } from "./garb";
 import { chakraMode } from "./golden";
 import { LINE, SHAPE, headband, versionOne, type Paint } from "./host";
 import { glowOf, toned } from "./own";
@@ -15,8 +16,8 @@ import { bloodTails, clearTails } from "./tails";
 function chakraOf(b: Beast, look: BeastLook): Paint & { own: boolean } {
   if (b.name || look.hide) { const t = toned(look.hide ?? glowOf(b.name)); return { light: t.light, mid: t.mid, deep: t.deep, own: true }; }
   if (b.form === "mode") return b.tails === 9 || !BEASTS[b.tails] ? { light: "#fff2b4", mid: "#ffc23a", deep: "#f27a12", own: false } : { ...toned(BEASTS[b.tails]!.color), own: false };
-  // Two-Tails burns blue in both versions; every other cloak is crimson.
-  return b.tails === 2 ? { light: "#bfeaff", mid: "#2f86ee", deep: "#0f2f86", own: false } : { light: "#ff6424", mid: "#dc2a12", deep: "#3d0805", own: false };
+  // Two-Tails' first cloak burns blue; every other cloak, and all dark flesh, is crimson.
+  return b.tails === 2 && b.form !== "flesh" ? { light: "#bfeaff", mid: "#2f86ee", deep: "#0f2f86", own: false } : { light: "#ff6424", mid: "#dc2a12", deep: "#3d0805", own: false };
 }
 
 /** Chakra ears, horns or feelers over the head, right half, by number of tails. */
@@ -26,10 +27,6 @@ const CREST: Record<number, string> = {
   7: "M584 88L640 12 646-50C674-4 674 50 636 128z", 8: "M600 98C666 98 712 58 708-22 748 50 724 130 636 164z", 9: "M584 88L694-76C706 0 692 88 636 158z", 10: "M584 88L630-24 640 60 694 26 636 154z",
 };
 const crestOf = (b: Beast, look: BeastLook) => look.shape ? { wolf: 2, dragon: 8, serpent: 3, bird: 7, shade: 9 }[look.shape] : b.name ? 2 : CREST[b.tails] ? b.tails : 9;
-/** The skull in Version 2: the beast's own, or for an original beast the nearest one to its shape. A 9 is the long canine one. */
-const headOf = (b: Beast, look: BeastLook) => look.shape ? { wolf: 9, dragon: 5, serpent: 2, bird: 3, shade: 6 }[look.shape] : b.name ? 9 : b.tails;
-/** Ears and feelers are flesh, horns are bone. */
-const FLESHY = [1, 2, 6, 9];
 
 const TAIL_OF: Record<number, TailKind> = { 2: "flame", 6: "slug", 7: "wing", 8: "tentacle" };
 
@@ -44,21 +41,22 @@ export function hostArt(b: Beast, look: BeastLook = {}, orbs = false): string {
 }
 function paint(b: Beast, look: BeastLook, orbs: boolean): string {
   const p = chakraOf(b, look), mode = b.form === "mode", dark = b.form === "flesh", kurama = b.tails === 9 && !b.name;
-  // Kurama's host is feral flesh from the fourth tail, grows a skeleton at the sixth that burns through at the seventh, and is bare muscle at the eighth. Other beasts show their bones at once.
-  const stage: Stage = !kurama || b.out === 6 ? "bone" : b.out === 7 ? "burning" : b.out >= 8 ? "meat" : "blood", meat = dark && stage === "meat";
-  const red = !p.own && b.tails !== 2, art: BeastArt = { name: "", tail: "fur", color: dark && red ? "#7a120a" : p.mid, dark: dark && red ? "#2a0504" : p.deep, tip: dark && red ? p.mid : p.light };
-  const kind = look.tails ?? (b.name ? "fur" : TAIL_OF[b.tails] ?? "fur"), n = mode ? 0 : b.out || (dark ? (kurama ? 4 : b.tails) : 0), seed = b.tails * 7 + n;
+  // Version 2 is feral flesh in the shape of the beast. Only Kurama's goes on: a skeleton at the sixth tail that burns through at the seventh, and bare muscle at the eighth.
+  const stage: Stage = !kurama || b.out < 6 ? "blood" : b.out === 6 ? "bone" : b.out === 7 ? "burning" : b.out >= 8 ? "meat" : "blood", meat = dark && stage === "meat";
+  const red = !p.own, art: BeastArt = { name: "", tail: "fur", color: dark && red ? "#7a120a" : p.mid, dark: dark && red ? "#2a0504" : p.deep, tip: dark && red ? p.mid : p.light };
+  const kind = look.tails ?? (b.name || dark && b.tails !== 7 ? "fur" : TAIL_OF[b.tails] ?? "fur"), n = mode ? 0 : b.out || (dark ? (kurama ? 4 : b.tails) : 0), seed = b.tails * 7 + n;
   const roll = dice(21), embers = Array.from({ length: 34 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(10 + roll() * 310)}" r="${n1(0.4 + roll() * 1.400)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
-  /* Under a skull, ears lie out to the sides and horns stand on the bone. */
-  const hood = dark && (stage === "bone" || stage === "burning"), crest = crestOf(b, look), bony = dark && !kurama && !FLESHY.includes(crest), hide = meat ? "url(#nlw-hmeat)" : HIDE;
-  const ears = ["", "scale(-1 1) "].map((side, i) => { const at = `${side}${hood ? (bony ? "translate(15 -42)" : "translate(16 -26) rotate(20 38 40)") + " " : ""}translate(4 ${dark ? 48 : 52}) scale(.5) translate(-567 -150)`, d = CREST[crest]!; return !dark ? `<path d="${d}" transform="${at}"/>` : `<g transform="${at}">${outline([d], LINE, 8)}${lit(`c${i}`, d, bony ? "url(#nlw-hbone)" : hide, bony || meat ? "" : path(d, "url(#nlw-hgrain)"), bony ? "#a58a6c" : meat ? "#4a1f1d" : p.light, 14, 0.85)}</g>`; }).join("");
+  // Under a skull, ears lie out to the sides and horns stand on the bone. The card gives the Eight-Tails an ox skull.
+  const crest = crestOf(b, look), head = !dark ? 0 : stage === "bone" || stage === "burning" ? 9 : b.tails === 8 && !b.name && !look.shape ? 8 : 0, bony = head === 8, hide = meat ? "url(#nlw-hmeat)" : HIDE;
+  const ears = ["", "scale(-1 1) "].map((side, i) => { const at = `${side}${head ? (bony ? "translate(15 -42)" : "translate(16 -26) rotate(20 38 40)") + " " : ""}translate(4 ${dark ? 48 : 52}) scale(.5) translate(-567 -150)`, d = CREST[crest]!; return !dark ? `<path d="${d}" transform="${at}"/>` : `<g transform="${at}">${outline([d], LINE, 8)}${lit(`c${i}`, d, bony ? "url(#nlw-hbone)" : hide, bony || meat ? "" : path(d, "url(#nlw-hgrain)"), bony ? "#a58a6c" : meat ? "#4a1f1d" : p.light, 14, 0.85)}</g>`; }).join("");
   const boil = `<filter id="nlw-hboil" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>`;
   const defs = mode
     ? `${linear("nlw-hgold", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `.7 ${p.light}`, `1 ${p.mid}`)}${linear("nlw-hunder", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `1 ${p.mid}`)}`
     : dark
       ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...(stage === "burning" ? ["0 #34080a", "1 #220406"] : !red ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"]))}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...(stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"]))}${linear("nlw-hmeat", `x1="0" y1="0" x2="0" y2="1"`, "0 #c98d7c", "1 #96564a")}`
       : "";
-  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, ears, stage, headOf(b, look))}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
+  const worn = kurama && (!look.shape || stage !== "blood") ? {} : garbOf(b.tails, look.shape ?? (b.name ? "wolf" : ""));
+  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, worn.bare ? "" : ears, stage, worn, head)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
   return `<svg viewBox="0 0 340 334" class="nlw-art nlw-host ${b.form}" style="--glow:${dark && red ? "#c41c0c" : p.mid}" aria-hidden="true"><defs>${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}${linear("nlw-hfall", `x1="0" y1="0" x2="0" y2="1"`, ".86 #050303 0", "1 #050303 .5")}</defs>
     <ellipse class="halo" cx="170" cy="170" rx="120" ry="130"/><g class="embers">${embers}</g><g transform="translate(170 36) scale(.35)">${figure}</g><rect width="340" height="334" fill="url(#nlw-hfall)"/></svg>`;
 }

@@ -1,6 +1,7 @@
 import { dice, path } from "./draw";
 import { blob, brush, bundle, flipped, lit, outline, puffs, sym, type Pt } from "./figure";
 import { ARM, EDGE, HEAD, LEG, LINE, SHAPE, TORSO, figure, folds, mirrored, type Paint } from "./host";
+import { garb, type Garb } from "./garb";
 import { skull } from "./skulls";
 
 /** The figure once the beast's chakra has eaten through the skin: Version 2. */
@@ -11,10 +12,13 @@ export type Stage = "blood" | "bone" | "burning" | "meat";
 /** Teeth of light, points up and down, the corners pulled low. */
 const teeth = (half: number, y: number, drop: number, long: number, count: number) => { const r = dice(count), at = (i: number, up: boolean): Pt => { const u = (i / count) * 2 - 1, tall = (i % 2 === 0) === up ? long * (0.75 + r() * 0.5) : long * 0.12; return [u * half, y + drop * u * u + (up ? -tall : tall), 1]; }, all = Array.from({ length: count + 1 }, (_, i) => i); return blob([...all.map((i) => at(i, true)), ...[...all].reverse().map((i) => at(i, false))]); };
 /** Nothing in the face but light: round eyes and a jagged mouth. */
-const glare = `<g class="lit">${[-1, 1].map((k) => `<ellipse cx="${k * 21}" cy="50" rx="9" ry="12.500" fill="#fffaf4" transform="rotate(${k * 8} ${k * 21} 50)"/>`).join("")}${path(teeth(30, 90, 13, 12, 11), "#fffaf4")}</g>`;
+const light = (mouth: string) => `<g class="lit">${[-1, 1].map((k) => `<ellipse cx="${k * 21}" cy="50" rx="9" ry="12.500" fill="#fffaf4" transform="rotate(${k * 8} ${k * 21} 50)"/>`).join("")}${mouth}</g>`;
+const glare = light(path(teeth(30, 90, 13, 12, 11), "#fffaf4")), eyes = light("");
 
-/** Version 2: feral flesh, that flesh under a skeleton of its own, or bare muscle. */
-export function versionTwo(p: Paint, ears: string, stage: Stage, head = 9): string {
+/** The Ten-Tails sees with one ringed eye. */
+const oneEye = `<g class="lit"><ellipse cy="46" rx="31" ry="20" fill="#fffaf4"/></g><g fill="none" stroke="#a3120a" stroke-width="3"><circle cy="46" r="3"/><circle cy="46" r="9.500"/><circle cy="46" r="16"/></g><g class="lit">${path(teeth(32, 90, 13, 15, 11), "#fffaf4")}</g>`;
+/** Version 2: feral flesh in the shape of the beast, that flesh under Kurama's skeleton, or bare muscle. `head` is the skull worn on top, if any. */
+export function versionTwo(p: Paint, ears: string, stage: Stage, worn: Garb, head: number): string {
   const r = dice(9), smoke = [...EDGE, ...EDGE].flatMap(([x, y], i) => [[x + r() * 14, y + r() * 40], [-x - r() * 14, y + (i % 3) * 16]] as const);
   const air = `<g class="haze" opacity=".5" fill="${p.mid}">${SHAPE}</g><g class="soft" opacity=".6" filter="url(#nlw-hboil)">${path(puffs(smoke, 5, 15), p.mid)}</g>`;
   if (stage === "meat") return `${air}${ears}${muscle()}`;
@@ -23,7 +27,8 @@ export function versionTwo(p: Paint, ears: string, stage: Stage, head = 9): stri
     head: `${path(HEAD, GRAIN)}<g class="soft">${path(blob([[-46, 38], [0, 46], [46, 38], [42, 66], [0, 62], [-42, 66]]), BLOOD)}${path(blob([[-30, 84], [0, 78], [30, 84], [28, 112], [0, 116], [-28, 112]]), BLOOD)}</g>`,
     torso: `${path(TORSO, GRAIN)}<g class="soft">${path(sym([[0, 206], [34, 212], [48, 260], [40, 350], [42, 420], [0, 430]]), BLOOD, ` opacity=".93"`)}</g>`,
     arm: `${path(ARM, GRAIN)}${core([[92, 230], [108, 250], [130, 350], [146, 440], [136, 450], [112, 360]])}`, leg: `${path(LEG, GRAIN)}${core([[0, 440], [26, 450], [30, 560], [26, 680], [30, 790], [10, 800]])}` } });
-  return `${air}${stage === "blood" ? ears : ""}${body}${stage === "blood" ? `${folds(p.light, 0.3)}${glare}` : `${skeleton(stage === "burning")}${glare}${ears}${skull(head, BONE, BLOOD, HIDE, stage === "burning")}`}`;
+  const put = (layer: string, pieces: Garb["back"]) => garb(layer, pieces, HIDE, BLOOD, p.light), face = worn.face === "eyes" ? eyes : worn.face === "one" ? oneEye : glare, bony = stage !== "blood";
+  return `${air}${put("gb", worn.back)}${head ? "" : ears}${body}${bony ? skeleton(stage === "burning") : folds(p.light, 0.3)}${put("gf", worn.front)}${face}${put("gh", worn.head)}${head ? ears + skull(head, BONE, BLOOD, HIDE, stage === "burning") : ""}`;
 }
 
 /* ---------- the skeleton that grows outside the flesh ---------- */
