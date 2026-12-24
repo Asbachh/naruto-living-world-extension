@@ -1,12 +1,42 @@
 # Naruto Living World
 
-A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It turns the card's `### WORLD STATE ###` header into a window with your health, wounds, powers, jutsu, map and saves. It does nothing in chats that don't use the card.
+A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map. It does nothing in chats that don't use the card.
 
-<p align="center">
-  <img src="docs/power.webp" width="32%" alt="The Status tab showing the Nine-Tails and how much of its chakra is left">
-  <img src="docs/jutsu.webp" width="32%" alt="The Jutsu tab with learned techniques as scrolls, each with its cost and the casts left">
-  <img src="docs/map.webp" width="32%" alt="The Map tab with the route from Konohagakure to the Great Naruto Bridge">
-</p>
+**[Features](#features)** · **[Install](#install)** · **[In detail](#in-detail)** · **[How it works](#how-it-works)**
+
+## Features
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/power.webp" alt="The Nine-Tails with how much of its chakra is left"><br><b>Powers, painted</b><br>Every power in your header has a picture: all ten tailed beasts, each jinchūriki stage, the Eight Gates, Sage Mode and cursed seals.</td>
+<td width="33%" valign="top"><img src="docs/eyes.webp" alt="A Mangekyō Sharingan with seven of ten Sight left"><br><b>Dōjutsu</b><br>From Sharingan to Rinnegan, Byakugan and Tenseigan, hybrids too, with the Sight you have left.</td>
+<td width="33%" valign="top"><img src="docs/look.webp" alt="The design form: 14 eyes, pupils and colours under a live picture"><br><b><a href="#change-look">Change look</a></b><br>Design your own eyes, tailed beast or cursed seal with a live picture.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/combat.webp" alt="The combat panel with three fighters, their body and chakra bars, and the stakes"><br><b>Combat panel</b><br>Everyone in the fight with their body, chakra and status, plus the field, exits and stakes.</td>
+<td width="33%" valign="top"><img src="docs/clash.webp" alt="An enemy's Lightning technique, the wheel of five natures, and which jutsu beat it"><br><b><a href="#clash-helper">Clash helper</a></b><br>Pick the technique coming at you and see which of your jutsu beat it, and what extra chakra would change.</td>
+<td width="33%" valign="top"><img src="docs/wounds.webp" alt="The body figure with three numbered wounds, each at a different stage of healing"><br><b>Body and wounds</b><br>Each wound numbered where it is, how far it has healed, and what every condition does to you.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/jutsu.webp" alt="Learned techniques as scrolls, each with its cost and the casts left"><br><b>Jutsu scrolls</b><br>What each technique costs you, how many casts you have left, its seals, and how far your training has come.</td>
+<td width="33%" valign="top"><img src="docs/summons.webp" alt="The toads' page: Gamabunta with his pipe, standing at Recognised, and the cost of each size"><br><b><a href="#summon-pages">Summon pages</a></b><br>Your standing with each clan, who will answer, and what each size costs.</td>
+<td width="33%" valign="top"><img src="docs/map.webp" alt="The route from Konohagakure to the Great Naruto Bridge"><br><b>Map</b><br>Your road across the world, maps of the five great villages, and a painted view of every place.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/squad.webp" alt="The squad list, with Sakura and Naruto opened to show their bonds and where Naruto was last seen"><br><b><a href="#squad-and-nearby">Squad and nearby</a></b><br>Who is with you, how they feel about you, what they know, and where the others were last seen.</td>
+<td width="33%" valign="top"><img src="docs/village.webp" alt="A Sunagakure shinobi: the window's seal is green with the Sand's hourglass, and so is the forehead plate"><br><b>Village headbands</b><br>Your village's mark and colours. Missing-nin get theirs scratched through.</td>
+<td width="33%" valign="top"><img src="docs/dice.webp" alt="The stat wheel with eight stats, two d20 checks and style ranks"><br><b>Dice Mode</b><br>Your eight stats, what each adds to a roll, and your latest d20 checks.</td>
+</tr>
+</table>
+
+Also in the window:
+- **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
+- **Records:** every mission, promise, bond, secret, person and operation on the card's ledger, with search.
+- **Saves:** named saves and one autosave per in-world day, ready to resume in a new chat.
+- **[Buttons that write for you](#buttons-that-write-for-you):** they put a line in the message box and never send it.
+- **Conditions at a glance:** small seals under the HP bar on every tab.
+
+Everything comes from what the card already prints. The AI is asked for no extra output.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -29,7 +59,7 @@ You need Lumiverse 0.6.0 or newer and the card.
 
 To update, click **Update** in the extension's details and approve any new permissions.
 
-## What it shows
+## In detail
 
 | Tab | Shows |
 |---|---|
@@ -41,12 +71,6 @@ To update, click **Update** in the extension's details and approve any new permi
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings |
 
 ### Status
-
-<p align="center">
-  <img src="docs/combat.webp" width="32%" alt="The combat panel with three fighters, their body and chakra bars, and the stakes">
-  <img src="docs/wounds.webp" width="32%" alt="The body figure with three numbered wounds, each at a different stage of healing">
-  <img src="docs/eyes.webp" width="32%" alt="A Mangekyō Sharingan with seven of ten Sight left">
-</p>
 
 - **Combat:** the card's combat panel, during a fight, with the [clash helper](#clash-helper) under it.
 - **This reply:** what the last reply changed.
@@ -66,12 +90,6 @@ Conditions also show as small seals under the HP bar on every tab. If something 
 
 ### Squad and nearby
 
-<p align="center">
-  <img src="docs/squad.webp" width="32%" alt="The squad list, with Sakura and Naruto opened to show their bonds and where Naruto was last seen">
-  <img src="docs/village.webp" width="32%" alt="A Sunagakure shinobi: the window's seal is green with the Sand's hourglass, and so is the forehead plate">
-  <img src="docs/summons.webp" width="32%" alt="The toads' summon page: Gamabunta with his pipe, standing at Recognised, and the cost of each size">
-</p>
-
 The squad comes from the header's Bond / Party line, and everyone else from Current Scene and the combat panel. Tap a person for their bonds with you and others, where they were last seen, what they know, and how they're holding up in a fight. If the header only says "Team 7", its members aren't guessed.
 
 **Talk to** and **Find** write the line for you. The round seal shows the home village of people from the Characters book, as the world knows it: it never gives away a hidden identity or a spy.
@@ -85,10 +103,6 @@ Each contract on the ledger, or in a save's list, gets a page in **World**:
 **Call** writes the line once you've learned Summoning. There are pictures of toads, slugs, snakes, ninken, monkeys, salamanders, hawks, tortoises and ninja cats; any other clan gets the summoning seal.
 
 ### Clash helper
-
-<p align="center">
-  <img src="docs/clash.webp" width="48%" alt="The clash helper: an enemy's Lightning technique, the wheel of five natures, and which jutsu beat it">
-</p>
 
 Pick the technique coming at you, and your jutsu are sorted by how they'd do against it: **Breaks through**, **Wins**, **Ties**, **Holds it off** or **Overwhelmed**. If the combat panel names the technique, it's filled in for you. Otherwise search the jutsu book, or tap a rank and a nature on the wheel.
 
