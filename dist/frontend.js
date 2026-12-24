@@ -2862,102 +2862,181 @@ function skeleton(burning) {
 }
 
 // src/frontend/bare.ts
+var SHEET = "translate(-486 -103) scale(.972)";
 var MEAT = "url(#nlw-hmeat)";
-var INK3 = "#1c0508";
-var RAW = "#4a0a10";
-var DEEP2 = "#2c0509";
-var SHEEN = "#f3bfb0";
+var INK3 = "#160305";
+var RAW = "#4a0910";
+var DEEP2 = "#2a0408";
+var SHEEN = "#f6c9bb";
 var PALE = "url(#nlw-hbone)";
-var GORE = "#160204";
-var meat = ([a, b, n], w = 3) => {
-  const m = bundle(a, b, n, w);
-  return `${path(m.d, MEAT, ` stroke="${DEEP2}" stroke-width="4" stroke-linejoin="round"`)}${path(m.lines, RAW, ` opacity=".85"`)}`;
-};
+var GORE = "#120103";
+var BONE2 = "#cfb592";
+var OLD = "#7c5a40";
 var seam = (pts, w = 5) => brush(pts, w);
-var ARM2 = tube([[88, 190, 8], [104, 204, 32], [128, 238, 45], [150, 296, 34], [172, 346, 26], [190, 390, 31], [206, 436, 22], [214, 478, 15]], 7);
-var LEG2 = tube([[70, 402, 12], [58, 440, 42], [76, 500, 60], [96, 560, 49], [107, 614, 33], [111, 656, 30], [104, 708, 20], [98, 758, 16], [100, 800, 18]], 7);
-function limb2(id, t, seams, seed) {
-  const r = dice(seed), sheen = [0.18, 0.36, 0.5].map((u, i) => brush([t.at(u, -0.3), t.at(u + 0.08, -0.42), t.at(u + 0.2, -0.3)], 20 - i * 4)).join("");
-  return `${lit(id, t.d, MEAT, `<g class="soft" opacity=".5">${path(sheen, SHEEN)}</g>${path(along(t, r, 120, 0.13, 1.5), RAW)}${path(along(t, r, 34, 0.1, 1.3, [-0.6, 0.2]), SHEEN, ` opacity=".6"`)}${path(seams, DEEP2)}`, DEEP2, 20, 0.85)}`;
-}
 var at = (t, list) => list.map(([u, k]) => t.at(u, k));
-var ARM_SEAMS = [seam(at(ARM2, [[0.18, 1], [0.32, 0.55], [0.45, 0.05], [0.35, -0.5], [0.22, -1]]), 7), seam(at(ARM2, [[0.43, 0.05], [0.52, 0.2], [0.61, 0.1]])), seam(at(ARM2, [[0.57, 1], [0.62, 0.3], [0.59, -1]]), 6), seam(at(ARM2, [[0.62, -0.5], [0.76, -0.25], [0.95, 0.1]])), seam(at(ARM2, [[0.64, 0.5], [0.76, 0.45], [0.91, 0.5]]), 4)].join("");
-var LEG_SEAMS = [seam(at(LEG2, [[0.08, -0.2], [0.3, -0.45], [0.49, -0.55]]), 6), seam(at(LEG2, [[0.08, 0.35], [0.3, 0.3], [0.47, 0.5]]), 6), seam(at(LEG2, [[0.25, 0], [0.37, 0.02], [0.49, 0.1]]), 4), seam(at(LEG2, [[0.47, 0.9], [0.52, 0], [0.47, -0.9]]), 6), seam(at(LEG2, [[0.58, 0.9], [0.6, 0], [0.58, -0.9]]), 6), seam(at(LEG2, [[0.61, -0.1], [0.74, 0.05], [0.91, 0]]))].join("");
-var FINGERS = [[[202, 492, 12], [172, 520, 11], [158, 560, 8], [172, 618], 11], [[212, 502, 12], [198, 548, 11], [194, 586, 8], [208, 644], 10], [[226, 502, 12], [234, 548, 11], [238, 584, 8], [232, 642], -10], [[234, 490, 12], [262, 520, 11], [274, 556, 8], [264, 612], -11]];
-var TOES = [[[88, 796, 13], [72, 808, 12], [60, 818, 9], [44, 848], 3], [[98, 800, 13], [90, 814, 12], [85, 826, 9], [78, 852], 3], [[110, 800, 13], [115, 814, 12], [119, 826, 9], [124, 852], -3], [[118, 796, 13], [135, 808, 12], [146, 818, 9], [160, 848], -3]];
-function member(id, t, seams, seed, digits, palm) {
-  const all = digits.map(([a, b, c]) => tube([a, b, c], 5)), shapes = [blob(palm), ...all.map((x) => x.d)], claws = digits.map(([, , [x, y, w], [u, v], bow]) => blob(claw(x, y, u, v, w * 0.95, bow)));
-  const cords = all.map((x) => seam(at(x, [[0.1, 0.9], [0.5, 1], [0.95, 0.9]]), 6) + seam(at(x, [[0.05, -0.1], [0.5, -0.2], [0.9, 0]]), 3)).join(""), folds = all.map((x) => seam(at(x, [[0.44, 0.8], [0.52, 0], [0.44, -0.8]]), 4)).join("");
-  return `${outline([...claws, ...shapes, t.d], INK3, 7)}${path(claws.join(""), PALE)}${lit(`${id}w`, shapes, "#96343a", `${path(cords, RAW)}${path(folds, DEEP2)}`, DEEP2, 9, 0.8)}${limb2(id, t, seams, seed)}`;
-}
-var PALM = [[202, 458], [228, 458], [242, 486], [236, 510], [218, 518], [198, 510], [192, 486]];
-var SOLE = [[84, 770], [118, 770], [130, 800], [114, 818], [94, 818], [76, 800]];
-var TRUNK = [[0, 200], [40, 190], [80, 188], [116, 200], [126, 236], [118, 290], [104, 346], [84, 396], [94, 438], [62, 480], [0, 512]];
-var YOKE = [[0, 84], [44, 92], [64, 138], [98, 170], [134, 194], [120, 236], [0, 250]];
-var YOKE_FLOW = [[[52, 100], [70, 146], [130, 196]], [[10, 110], [30, 190], [90, 226]], 7];
-var MUSCLES = [
-  ...[0, 1, 2, 3].map((i) => [[[118 - i * 6, 262 + i * 30], [92 - i * 4, 284 + i * 28], [58 - i * 2, 298 + i * 28]], [[112 - i * 7, 292 + i * 30], [88 - i * 4, 310 + i * 28], [56 - i * 2, 322 + i * 28]], 3]),
-  [[[4, 434], [3, 470], [2, 508]], [[52, 420], [40, 462], [10, 504]], 6],
-  ...[0, 1, 2, 3].map((i) => {
-    const y = 288 + i * 36, w = 55 - i * 4;
-    return [[[5, y], [4, y + 17], [5, y + 34]], [[w, y - 6], [w + 3, y + 14], [w - 3, y + 32]], 5];
-  }),
-  [[[6, 206], [46, 203], [86, 210], [118, 230]], [[6, 276], [40, 294], [84, 286], [116, 252]], 9]
-];
-var NECK2 = tube([[0, 240, 62], [0, 190, 64], [0, 130, 62], [0, 60, 56]], 7);
-var HEAD2 = "translate(0 36) scale(.84)";
-var FACE = [[0, -82], [32, -86], [66, -72], [92, -40], [118, 2], [130, 38, 1], [106, 52], [108, 80, 1], [88, 100], [78, 144], [54, 194], [30, 222, 1], [0, 226]];
-var MOUTH = [[0, 58], [34, 60], [58, 84], [74, 116, 1], [60, 152], [40, 190, 1], [20, 200], [0, 200]];
-var MUZZLE = [[0, -14], [15, -8], [24, 16], [46, 38], [64, 70], [78, 120, 1], [58, 96], [44, 78], [30, 68], [14, 77], [0, 86]];
-var EAR = [[20, -76], [56, -124], [106, -150], [172, -158, 1], [152, -122], [140, -120], [130, -84], [118, -84], [96, -28]];
-var INNER = [[46, -78], [74, -114], [112, -136], [158, -152, 1], [128, -112], [104, -76], [82, -48]];
-var LIP = [[76, 110], [70, 134], [62, 158], [44, 190], [22, 206]];
-var tooth2 = ([x, y, u, v, w, bow]) => claw(x, y, u, v, w, bow);
-var UPPER = [[6, 74, 6, 92, 5, 0], [16, 72, 16, 94, 5.5, 0], [31, 68, 34, 134, 10, -3], [46, 78, 47, 104, 6.5, -2], [56, 90, 56, 118, 7, -2], [65, 104, 63, 128, 6, -2]].map(tooth2);
-var LOWER = [[7, 208, 7, 184, 5.5, 0], [17, 208, 17, 180, 6, 0], [33, 206, 41, 140, 10.5, 4], [49, 184, 54, 156, 6.5, 2], [59, 160, 62, 136, 6, 2]].map(tooth2);
-var FLOWS = [
-  [[[3, -82], [4, -50], [6, -18]], [[66, -66], [50, -52], [22, -22]], 6],
-  [[[80, -56], [112, 2], [116, 40], [96, 98], [80, 150], [42, 220]], [[66, -6], [64, 26], [76, 70], [80, 112], [66, 156], [28, 208]], 8]
-];
-var SNOUT = [[[12, -4], [18, 22], [16, 44]], [[24, 16], [58, 62], [74, 120]], 6];
-function head() {
-  const [face, mouth, muzzle] = [FACE, MOUTH, MUZZLE].map((h) => sym(h)), [ear, inner] = [blob(EAR), blob(INNER)];
-  const both = (one) => one + mirrored(one), row = (list) => {
-    const d = list.map((t) => blob(t));
-    return `${outline(d, INK3, 5)}${path(d.join(""), PALE)}`;
+function cords(id, list, w = 3.5, light = 0.6) {
+  const r = dice(id);
+  const spot = ({ a, b }, k, u) => {
+    const n = a.length - 1, i = Math.min(n - 1, Math.floor(u * n)), f = u * n - i, p = (q, j) => q[i][j] + (q[i + 1][j] - q[i][j]) * f;
+    return [p(a, 0) + (p(b, 0) - p(a, 0)) * k, p(a, 1) + (p(b, 1) - p(a, 1)) * k];
   };
-  const snarl = [-2, 9, 20].map((y, i) => brush([[-15 - i * 4, y - 6], [0, y + 3], [15 + i * 4, y - 6]], 5)).join("");
-  const eye = `${path(blob([[14, 6, 1], [28, -22], [58, -36], [90, -40, 1], [80, -8], [48, 10]]), GORE)}<g class="lit">${path(blob([[25, 0, 1], [40, -16], [80, -30, 1], [68, -10], [46, 1]]), "#fff6ee")}</g>${path(brush([[92, -50], [54, -38], [28, -20], [10, 8]], 17), INK3)}${path(brush([[84, -64], [50, -54], [22, -34], [7, -10]], 6) + brush([[34, 16], [62, 8], [84, -8]], 6), DEEP2)}`;
+  const run = (c, k, u, v, drift = 0) => [0, 1, 2, 3, 4].map((i) => spot(c, k + drift * i, u + (v - u) * i / 4));
+  const loose = (c, count, wide) => Array.from({ length: count }, () => {
+    const u = r() * 0.7, k = 0.02 + r() * 0.94;
+    return brush(run(c, k, u, Math.min(1, u + 0.2 + r() * 0.45), (r() - 0.5) * 0.02), wide * (0.5 + r()));
+  }).join("");
+  const deep = list.map((c) => c.grooves.map((k, i) => brush(run(c, k, i % 2 * 0.06, 1 - i % 3 * 0.05, 0.004), w * 2.6)).join("")).join("");
+  const wet = list.map((c) => [0, ...c.grooves].map((k, i) => {
+    const u = 0.08 + r() * 0.3;
+    return brush(run(c, k + 0.45 * ((c.grooves[i] ?? 1) - k), u, u + 0.3 + r() * 0.2), 13);
+  }).join("")).join("");
+  return `<g class="soft" opacity="${light}">${path(wet, SHEEN)}</g>${path(list.map((c) => loose(c, c.count, w)).join(""), RAW)}${path(list.map((c) => loose(c, Math.round(c.count * 0.4), w * 0.7)).join(""), SHEEN, ` opacity=".6"`)}${path(deep, DEEP2)}`;
+}
+function limb2(id, l, fill = MEAT) {
+  const t = tube(l.bone, 7), r = dice(l.seed), all = l.toes.map(([a, b, c]) => tube([a, b, c], 5)), ends = l.palm.length ? [blob(l.palm), ...all.map((x) => x.d)] : [];
+  const claws = l.toes.map(([, , [x, y, w], [u, v], bow]) => blob(claw(x, y, u, v, w * 0.95, bow)));
+  const side = (i) => Array.from({ length: 19 }, (_, j) => t.at(l.from[i] + (1 - l.from[i]) * j / 18, i ? 1 : -1)), [ex, ey] = t.at(1, 0), h = t.angle(1), w = l.bone.at(-1)[2] * 0.65;
+  const edge = ends.length ? [blob(side(0), true), blob(side(1), true)] : [blob([...side(0), [ex + Math.cos(h) * w, ey + Math.sin(h) * w], ...side(1).reverse()], true)];
+  const light = [0.1, 0.2, 0.36, 0.56, 0.72].map((u, i) => brush([t.at(u, l.sheen), t.at(u + 0.07, l.sheen * 1.3), t.at(u + 0.17, l.sheen * 0.9)], 17 - i * 2)).join("");
+  const folds = all.map((x) => seam(at(x, [[0.05, -0.1], [0.5, -0.2], [0.95, 0]]), 4) + seam(at(x, [[0.42, 0.9], [0.5, 0], [0.42, -0.9]]), 4)).join("");
+  return `${outline([...claws, ...ends, ...edge], INK3, 9)}${path(claws.join(""), PALE)}<clipPath id="nlw-h${id}">${[t.d, ...ends].map((d) => `<path d="${d}"/>`).join("")}</clipPath>${[t.d, ...ends].map((d) => path(d, fill)).join("")}<g clip-path="url(#nlw-h${id})">${ends.length ? `<g class="soft">${path(ends.join(""), RAW, ` opacity=".75"`)}</g>` : ""}${path(along(t, r, 150, 0.14, 2.2), RAW)}<g class="soft" opacity=".6">${path(light, SHEEN)}</g>${path(along(t, r, 46, 0.1, 1.8, [-0.7, 0.7]), SHEEN, ` opacity=".55"`)}${path(l.seams.map(([p, w]) => seam(at(t, p), w)).join("") + folds, DEEP2)}<g class="soft" opacity=".85">${outline([...edge, ...ends], DEEP2, 22)}</g></g>`;
+}
+var none = { palm: [], toes: [] };
+var LEFT_ARM = {
+  from: [0.3, 0.1],
+  sheen: 0.3,
+  seed: 8,
+  bone: [[446, 380, 14], [414, 412, 42], [398, 470, 35], [392, 522, 28], [362, 560, 23], [334, 578, 19]],
+  seams: [[[[0.14, 0.9], [0.3, 0.4], [0.44, 0], [0.32, -0.6]], 7], [[[0.42, 0.1], [0.52, 0.2], [0.6, 0]], 6], [[[0.66, 0.2], [0.8, 0.1], [0.94, 0.2]], 6]],
+  palm: [[348, 558], [352, 592], [328, 608], [298, 602], [288, 578], [308, 556]],
+  toes: [[[332, 562, 11], [340, 536, 10], [332, 512, 7.5], [312, 482], -6], [[308, 566, 11], [286, 546, 10], [284, 520, 7.5], [300, 488], 6], [[298, 580, 11], [266, 568, 10], [252, 542, 7.5], [260, 506], 7], [[302, 596, 11], [268, 602, 10], [240, 584, 7.5], [230, 546], 8]]
+};
+var RIGHT_ARM = {
+  from: [0.1, 0.3],
+  sheen: 0.3,
+  seed: 5,
+  bone: [[556, 376, 14], [590, 408, 45], [622, 466, 37], [644, 516, 28], [668, 546, 23], [692, 566, 19]],
+  seams: [[[[0.14, -0.9], [0.3, -0.4], [0.44, 0], [0.32, 0.6]], 7], [[[0.42, -0.1], [0.52, 0.1], [0.6, 0]], 6], [[[0.66, -0.2], [0.8, 0], [0.94, -0.1]], 6]],
+  palm: [[676, 546], [706, 546], [726, 568], [716, 594], [690, 600], [670, 580]],
+  toes: [[[680, 578, 11], [664, 598, 10], [660, 618, 7.5], [672, 650], -5], [[696, 594, 11], [704, 618, 10], [700, 642, 7.5], [682, 674], 7], [[712, 584, 11], [734, 602, 10], [738, 628, 7.5], [726, 662], 7], [[716, 564, 11], [746, 566, 10], [762, 588, 7.5], [764, 624], 6]]
+};
+var LEFT_THIGH = { ...none, from: [0.02, 0.47], sheen: 0.35, seed: 11, bone: [[503, 656, 14], [476, 650, 34], [440, 654, 54], [388, 686, 64], [340, 728, 47], [316, 754, 30]], seams: [[[[0.16, 0.3], [0.45, 0.35], [0.82, 0.4]], 9], [[[0.2, -0.2], [0.5, -0.2], [0.84, -0.1]], 8], [[[0.3, -0.65], [0.55, -0.6], [0.8, -0.5]], 7]] };
+var RIGHT_THIGH = { ...none, from: [0.47, 0.02], sheen: -0.35, seed: 12, bone: [[501, 656, 14], [528, 650, 34], [564, 654, 54], [614, 684, 64], [662, 722, 47], [686, 748, 30]], seams: [[[[0.16, -0.3], [0.45, -0.35], [0.82, -0.4]], 9], [[[0.2, 0.2], [0.5, 0.2], [0.84, 0.1]], 8], [[[0.3, 0.65], [0.55, 0.6], [0.8, 0.5]], 7]] };
+var LEFT_SHIN = {
+  from: [0, 0],
+  sheen: 0.3,
+  seed: 13,
+  bone: [[322, 736, 38], [362, 774, 33], [404, 806, 25], [418, 832, 21], [388, 868, 19], [352, 898, 20]],
+  seams: [[[[0.12, 0], [0.28, 0.1], [0.42, 0]], 7], [[[0.62, 0.1], [0.78, 0], [0.92, 0.1]], 6]],
+  palm: [[366, 878], [378, 906], [352, 926], [318, 924], [308, 902], [336, 880]],
+  toes: [[[322, 902, 13], [292, 904, 12], [272, 912, 9], [240, 930], -5], [[328, 914, 13], [302, 926, 12], [286, 934, 9], [262, 958], -5], [[344, 918, 13], [332, 936, 12], [324, 946, 9], [310, 972], -4], [[362, 914, 13], [364, 934, 12], [362, 944, 9], [358, 972], -3]]
+};
+var RIGHT_SHIN = {
+  from: [0, 0],
+  sheen: -0.3,
+  seed: 14,
+  bone: [[680, 732, 38], [654, 772, 33], [620, 806, 25], [614, 834, 21], [650, 870, 19], [694, 900, 20]],
+  seams: [[[[0.12, 0], [0.28, -0.1], [0.42, 0]], 7], [[[0.62, -0.1], [0.78, 0], [0.92, -0.1]], 6]],
+  palm: [[682, 880], [670, 908], [696, 928], [730, 926], [740, 904], [712, 882]],
+  toes: [[[726, 904, 13], [756, 906, 12], [776, 914, 9], [808, 932], 5], [[720, 916, 13], [746, 928, 12], [762, 936, 9], [786, 960], 5], [[704, 920, 13], [716, 938, 12], [724, 948, 9], [738, 974], 4], [[686, 916, 13], [684, 936, 12], [686, 946, 9], [690, 974], 3]]
+};
+var NECK2 = { ...none, from: [0.42, 0.42], sheen: 0.3, seed: 24, bone: [[502, 470, 6], [504, 436, 36], [506, 396, 60], [502, 350, 54], [490, 300, 48], [480, 264, 44]], seams: [[[[0.1, 0.3], [0.45, 0.55], [0.9, 0.6]], 8], [[[0.12, -0.3], [0.45, -0.4], [0.9, -0.35]], 8], [[[0.3, 0.1], [0.6, 0.1], [0.95, 0]], 6]] };
+var BODY2 = [[500, 398], [458, 366], [420, 384], [398, 432], [414, 500], [436, 556], [428, 604], [440, 636], [502, 664], [564, 636], [578, 604], [568, 552], [592, 498], [610, 432], [588, 382], [546, 364]];
+var RIBS2 = [-1, 1].flatMap((k) => [0, 1, 2, 3].map((i) => {
+  const x = (d) => 502 + k * d, y = 474 + i * 21;
+  return [[[x(7), y], [x(40), y + 14], [x(72 - i * 4), y + 6], [x(92 - i * 9), y - 18]], [[x(7), y + 11], [x(40), y + 27], [x(74 - i * 4), y + 18], [x(94 - i * 9), y - 6]]];
+}));
+var TRUNK = [
+  { a: [[508, 404], [540, 390], [574, 388], [604, 404]], b: [[508, 474], [544, 486], [578, 474], [606, 448]], grooves: [0.3, 0.62], count: 44 },
+  { a: [[496, 404], [466, 390], [434, 390], [404, 408]], b: [[496, 474], [462, 486], [430, 474], [402, 448]], grooves: [0.3, 0.62], count: 44 },
+  { a: [[440, 556], [434, 604], [448, 632], [498, 660]], b: [[492, 566], [488, 604], [494, 634], [502, 658]], grooves: [0.34, 0.7], count: 46 },
+  { a: [[564, 556], [572, 604], [556, 632], [506, 660]], b: [[512, 566], [516, 604], [510, 634], [502, 658]], grooves: [0.34, 0.7], count: 46 }
+];
+function loins() {
+  const d = blob([[446, 570], [502, 552], [558, 570], [566, 602], [546, 634], [502, 676, 1], [458, 634], [438, 602]]), groin = [[[430, 600], [456, 634], [500, 680]], [[574, 600], [548, 634], [504, 680]]];
+  return `${lit("lo", d, MEAT, cords(22, TRUNK.slice(2), 3.2, 0.4))}<g class="soft" opacity=".6">${path(blob([[452, 556], [470, 536], [502, 548], [534, 536], [552, 556], [538, 606], [502, 644], [466, 606]]), DEEP2)}${path(brush([[436, 548], [430, 590], [452, 634]], 16) + brush([[568, 548], [574, 590], [552, 634]], 16), DEEP2)}</g>${path(groin.map((g) => brush(g, 9)).join("") + brush([[502, 560], [501, 620], [502, 668]], 5), DEEP2)}`;
+}
+var SPINE = tube([[516, 214, 9], [538, 262, 12], [552, 312, 13], [566, 356, 13], [586, 388, 10]], 9);
+function spine() {
+  const r = dice(4), parts = Array.from({ length: 9 }, (_, i) => {
+    const u = i / 9, up = 1.7 + r() * 0.9, lean = 0.014 + r() * 0.024;
+    return [blob([SPINE.at(u, -0.8), SPINE.at(u + 0.045, -1.15), SPINE.at(u + 0.1, -0.85), SPINE.at(u + 0.1, 0.8), SPINE.at(u + 0.045, 1.1), SPINE.at(u, 0.75)]), blob([[...SPINE.at(u + 0.01, -0.7), 1], SPINE.at(u + 0.014 + lean, -up * 0.8), SPINE.at(u + 0.03 + lean, -up), SPINE.at(u + 0.044 + lean, -up * 0.75), [...SPINE.at(u + 0.055, -0.7), 1]])];
+  });
+  return `${outline(parts.flat(), INK3, 7)}${path(parts.map((q) => q[1]).join(""), BONE2)}${path(parts.map((q) => q[0]).join(""), BONE2, ` stroke="${OLD}" stroke-width="3"`)}${path(parts.map((_, i) => {
+    const u = i / 9;
+    return seam([SPINE.at(u + 0.012, 0.5), SPINE.at(u + 0.034, 0.2), SPINE.at(u + 0.058, 0.5)], 4);
+  }).join(""), OLD)}`;
+}
+var HEAD2 = "translate(354 40) scale(.415) rotate(30 270 560)";
+var OPEN2 = "rotate(-15 384 600)";
+var CROWN2 = [[384, 330], [306, 296], [228, 300], [168, 340], [132, 398], [114, 452], [126, 500], [122, 548], [106, 604], [90, 662], [92, 700], [112, 716], [168, 716], [206, 700], [240, 706], [286, 676], [336, 648, 1], [380, 630], [414, 588], [440, 520], [444, 440], [424, 372]];
+var CHEEK = [[338, 640], [404, 580], [424, 640], [406, 720], [362, 794], [304, 850], [248, 884], [196, 888], [168, 868], [176, 846], [226, 840], [278, 804], [316, 748], [336, 700]];
+var GUMS = [[[108, 712], [164, 714], [208, 700], [242, 706], [288, 676], [334, 648]], [[146, 828], [172, 858], [222, 854], [276, 818], [314, 758], [334, 694]]];
+var MAW = [[108, 706], [170, 712], [236, 704], [338, 646], [340, 700], [306, 780], [236, 850], [170, 856], [136, 810]];
+var FAR_EAR = [[190, 322], [200, 246], [232, 164], [272, 92], [318, 22, 1], [304, 96], [312, 108], [294, 164], [300, 226], [298, 306]];
+var EAR = [[326, 312], [366, 236], [440, 160], [536, 100], [650, 62, 1], [600, 118], [612, 126], [548, 184], [556, 198], [486, 262], [436, 380]];
+var INNER = [[360, 304], [396, 240], [462, 176], [540, 122], [622, 82, 1], [556, 148], [484, 220], [426, 322]];
+var tooth2 = ([x, y, u, v, w, bow]) => claw(x, y, u, v, w, bow);
+var UPPER = [[112, 704, 118, 802, 11.5, 6], [136, 712, 137, 746, 7, 0], [155, 714, 154, 750, 7.5, 0], [174, 712, 172, 748, 7.5, 0], [191, 706, 189, 740, 7, 0], [220, 698, 206, 812, 15, -7], [250, 700, 240, 744, 9, -3], [269, 688, 258, 734, 9, -3], [287, 676, 276, 718, 8.5, -3], [304, 667, 295, 702, 8, -2], [320, 657, 313, 686, 7, -2]].map(tooth2);
+var LOWER = [[152, 846, 138, 776, 11, -5], [174, 862, 172, 830, 6.5, 0], [191, 864, 191, 832, 6.5, 0], [208, 862, 209, 830, 6.5, 0], [236, 850, 240, 760, 13.5, 6], [262, 830, 257, 782, 8.5, 2], [282, 808, 274, 760, 8.5, 2], [299, 782, 289, 738, 8, 2], [314, 754, 304, 718, 7, 2], [326, 724, 319, 696, 6, 2]].map(tooth2);
+var FACE = [
+  { a: [[212, 470], [186, 410], [186, 350], [226, 302]], b: [[150, 470], [134, 430], [146, 384], [176, 336]], grooves: [0.5], count: 26 },
+  { a: [[222, 462], [214, 400], [236, 340], [290, 300]], b: [[330, 446], [366, 420], [390, 380], [400, 344]], grooves: [0.2, 0.46, 0.74], count: 56 },
+  { a: [[356, 470], [386, 440], [420, 410], [440, 400]], b: [[330, 560], [370, 580], [410, 570], [436, 530]], grooves: [0.3, 0.62], count: 36 },
+  { a: [[242, 520], [220, 570], [204, 620], [200, 660]], b: [[342, 560], [330, 600], [290, 650], [244, 692]], grooves: [0.35, 0.68], count: 46 },
+  { a: [[196, 530], [178, 570], [156, 620], [140, 650]], b: [[136, 530], [130, 570], [112, 624], [100, 680]], grooves: [0.5], count: 22 }
+];
+var JAW_FLESH = [{ a: [[398, 590], [418, 650], [394, 726], [330, 810], [240, 876]], b: [[346, 636], [348, 690], [328, 748], [290, 800], [222, 846]], grooves: [0.35, 0.68], count: 44 }];
+function head() {
+  const [crown, cheek, ear, far] = [CROWN2, CHEEK, EAR, FAR_EAR].map((s) => blob(s));
+  const row = (list) => {
+    const d = list.map((t) => blob(t));
+    return `${outline(d, INK3, 6)}${path(d.join(""), PALE)}${path(list.map(([a, , , , e]) => brush([a, [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2 + 2], e], 7)).join(""), OLD, ` opacity=".8"`)}`;
+  };
+  const gum = (pts) => path(brush(pts, 15), "#7a1a22", ` stroke="${INK3}" stroke-width="4"`);
+  const snarl = [548, 570, 592, 614].map((y, i) => brush([[148 - i * 5, y + 10], [184 - i * 5, y - 4], [228 - i * 4, y + 14]], 7)).join("");
+  const eye = (x, y, rx, ry) => `<g class="lit"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fffaf6"/></g>`;
   return `<g transform="${HEAD2}">
-    ${both(`${outline([ear], INK3, 9)}${path(ear, "#a83e44")}${path(inner, RAW)}${path(brush([[34, -92], [84, -134], [160, -156]], 7), SHEEN, ` opacity=".5"`)}${path(bundle([[40, -84], [90, -132], [160, -154]], [[84, -46], [108, -84], [152, -144]], 5, 3).lines, DEEP2)}`)}
-    ${outline([face], INK3, 9)}${lit("fh", face, MEAT, `<g class="soft" opacity=".5">${path(both2([[70, -8], [104, 6], [110, 34], [84, 40]]) + both2([[20, -76], [54, -66], [40, -50], [14, -52]]), SHEEN)}</g>${both(path(FLOWS.map(([a, b, n]) => bundle(a, b, n, 3.4).lines).join(""), RAW))}`, DEEP2, 24, 0.9)}
-    ${path(mouth, GORE, ` stroke="${INK3}" stroke-width="6" stroke-linejoin="round"`)}<g class="soft" opacity=".8">${path(sym([[0, 92], [40, 100], [58, 130], [44, 176], [0, 190]]), "#5a0a14")}${path(sym([[0, 100], [24, 104], [28, 136], [0, 150]]), GORE)}</g>
-    ${path(sym([[0, 150], [12, 144], [23, 156], [24, 186], [10, 204], [0, 206]]), "#7f1822", ` stroke="${INK3}" stroke-width="4"`)}${path(brush([[0, 146], [1, 172], [0, 200]], 5), "#4a0a10")}
-    ${both(path(brush([[72, 112], [62, 132], [64, 162]], 10) + brush([[64, 98], [52, 126], [56, 172]], 7), "#a13c40", ` stroke="${INK3}" stroke-width="3"`))}
-    ${both(row(LOWER))}${path(brush([...LIP, [0, 209], ...flipped([...LIP].reverse(), 0)], 20), "#8b2a33", ` stroke="${INK3}" stroke-width="4"`)}${both(row(UPPER))}
-    ${outline([muzzle], INK3, 7)}${lit("fm", muzzle, MEAT, `<g class="soft" opacity=".55">${path(sym([[0, -6], [8, 0], [10, 30], [0, 36]]) + both2([[30, 40], [48, 54], [56, 78], [40, 66]]), SHEEN)}</g>${both(path(bundle(...SNOUT, 3).lines, RAW))}${path(snarl, DEEP2)}`, DEEP2, 13, 0.85)}
-    ${path(sym([[0, 34], [16, 32], [25, 42], [18, 56], [6, 62], [0, 72]]), GORE)}${path(brush([[-14, 38], [0, 35], [14, 38]], 4), "#a35a58", ` opacity=".8"`)}
-    ${both(eye)}
+    ${outline([far], INK3, 11)}${lit("ff", far, MEAT, path(bundle([[206, 300], [246, 170], [312, 34]], [[286, 300], [286, 170], [314, 40]], 4, 4).lines, RAW), DEEP2, 20, 0.9)}
+    <g transform="${OPEN2}">${path(blob(MAW), GORE, ` stroke="${INK3}" stroke-width="9"`)}</g>${path(blob(MAW), GORE)}<g class="soft" opacity=".8">${path(blob([[136, 750], [200, 744], [236, 772], [220, 826], [164, 832]]), "#7e0c10")}</g>${path(brush([[322, 664], [296, 716], [262, 776]], 8) + brush([[332, 672], [318, 716], [298, 754]], 7), "#8e2830")}
+    <g transform="${OPEN2}">${row(LOWER)}${gum(GUMS[1])}${outline([cheek], INK3, 11)}${lit("fc", cheek, "url(#nlw-hmeat2)", cords(31, JAW_FLESH, 3.2, 0.45), DEEP2, 16, 0.85)}</g>${outline([crown], INK3, 11)}
+    ${row(UPPER)}${gum(GUMS[0])}
+    ${lit("fh", crown, MEAT, `<g class="soft" opacity=".75">${path(blob([[196, 430], [236, 416], [250, 520], [222, 556], [196, 520]]) + blob([[340, 520], [400, 560], [380, 616], [330, 640], [286, 640], [320, 590]]) + blob([[420, 420], [446, 430], [440, 540], [414, 560], [408, 480]]), RAW)}</g>${cords(32, FACE, 3.4, 0.55)}${path(snarl, DEEP2)}`, DEEP2, 22, 0.85)}
+    <g class="soft">${path(blob([[250, 504], [284, 462], [344, 458], [354, 492], [318, 526], [274, 532]]) + blob([[128, 484], [164, 466], [198, 504], [190, 534], [150, 534], [126, 512]]), GORE)}</g>${eye(306, 498, 23, 18)}${eye(161, 505, 16, 17)}
+    ${path(brush([[340, 462], [308, 466], [268, 488], [226, 556]], 32) + brush([[124, 466], [150, 474], [184, 498], [208, 556]], 26), "#1d0306")}${path(brush([[322, 424], [282, 434], [248, 456], [230, 492]], 10) + brush([[148, 442], [174, 450], [196, 470], [212, 498]], 8) + brush([[348, 524], [306, 542], [266, 556]], 8), DEEP2)}
+    ${path(blob([[114, 662], [150, 646], [192, 654], [204, 676], [182, 698], [146, 706], [118, 692]]), GORE)}${path(brush([[128, 668], [150, 658], [180, 660]], 5), "#b08a78", ` opacity=".7"`)}
+    ${outline([ear], INK3, 11)}${lit("fn", ear, MEAT, `${path(blob(INNER), RAW)}${path(bundle([[352, 290], [450, 170], [636, 68]], [[430, 340], [500, 226], [622, 92]], 6, 4).lines, DEEP2)}${path(brush([[340, 296], [440, 170], [610, 76]], 7), SHEEN, ` opacity=".5"`)}`, DEEP2, 16, 0.8)}
   </g>`;
 }
-var both2 = (pts) => blob(pts) + blob(flipped(pts, 0));
-function bareFox(p) {
-  const r = dice(9), trunk = sym(TRUNK), yoke = sym(YOKE), all = [NECK2.d, trunk], limbs = path(ARM2.d + LEG2.d, p.mid);
-  const smoke = [...[ARM2, LEG2].flatMap((t) => Array.from({ length: 11 }, (_, i) => t.at(i / 11, -1.2))), ...[ARM2, LEG2].flatMap((t) => Array.from({ length: 11 }, (_, i) => {
-    const [x, y] = t.at(i / 11, -1.2);
-    return [-x, y + 14];
-  }))].map(([x, y]) => [x + (r() - 0.5) * 20, y + (r() - 0.5) * 20]);
-  const half = MUSCLES.map((m) => meat(m)).join(""), sheen = path(blob([[20, 216], [70, 214], [100, 232], [70, 250], [24, 246]]) + [0, 1, 2, 3].map((i) => `M${n1(14)} ${n1(296 + i * 36)}h${n1(24 - i * 2)}v14h-${n1(24 - i * 2)}z`).join(""), SHEEN);
-  const cord = path(brush([[4, 204], [44, 193], [98, 202]], 7) + brush([[0, 200], [2, 236], [0, 286]], 5), "#e0ab98", ` stroke="${DEEP2}" stroke-width="3"`);
-  const leg = (k) => member(`l${k}`, LEG2, LEG_SEAMS, 4, TOES, SOLE), arm = (k) => member(`a${k}`, ARM2, ARM_SEAMS, 6, FINGERS, PALM);
-  return `<g class="haze" opacity=".5">${limbs}${mirrored(limbs)}${path(all.join(""), p.mid)}</g><g class="soft" opacity=".6" filter="url(#nlw-hboil)">${path(puffs(smoke, 5, 15), p.mid)}</g>
-    ${outline([yoke], INK3, 8)}${lit("yk", yoke, MEAT, [bundle(...YOKE_FLOW, 3.5).lines].map((d) => {
-    const one = path(d, RAW);
-    return one + mirrored(one);
-  }).join(""), DEEP2, 18, 0.9)}
-    ${outline([NECK2.d], INK3, 8)}${lit("nk", NECK2.d, MEAT, `${path(along(NECK2, dice(3), 90, 0.2, 1.8), RAW)}${path(seam([[-50, 80], [-34, 150], [-6, 214]], 7) + seam([[50, 80], [34, 150], [6, 214]], 7), DEEP2)}`, DEEP2, 24, 0.9)}
-    ${outline([trunk], INK3, 8)}${lit("tk", trunk, RAW, `${mirrored(half)}${half}<g class="soft" opacity=".4">${sheen}${mirrored(sheen)}</g>${mirrored(cord)}${cord}`, DEEP2, 20, 0.75)}
-    ${mirrored(leg("l"))}${leg("r")}${mirrored(arm("l"))}${arm("r")}${head()}`;
+var TAILS2 = [
+  [[500, 610], [370, 610], [240, 588], [196, 510], [222, 400], [240, 264], [190, 150], [92, 78]],
+  [[500, 600], [520, 540], [420, 500], [320, 420], [302, 310], [390, 226], [520, 226], [660, 236], [760, 170]],
+  [[500, 600], [700, 580], [760, 510], [776, 390], [716, 270], [640, 160], [664, 28]],
+  [[500, 590], [610, 480], [660, 380], [770, 324], [880, 284], [984, 214]],
+  [[500, 620], [710, 650], [870, 650], [946, 580], [930, 464], [858, 344]],
+  [[500, 640], [410, 680], [280, 730], [140, 780], [48, 716], [72, 580], [196, 460], [262, 322]],
+  [[500, 630], [310, 676], [150, 640], [108, 720], [142, 850], [226, 962]],
+  [[500, 590], [640, 520], [800, 530], [884, 640], [864, 780], [740, 826], [590, 856], [540, 946]],
+  [[500, 590], [420, 460], [370, 370], [440, 280], [540, 190], [520, 60]]
+];
+function tails(n, hide, blood, light, mid) {
+  const r = dice(71), all = TAILS2.slice(0, n).map((pts) => tube(pts.map(([x, y], i) => {
+    const t = i / (pts.length - 1);
+    return [x, y, 44 * Math.min(1, 0.7 + t) * (t > 0.55 ? 1 - ((t - 0.55) / 0.45) ** 1.7 : 1) + 2];
+  }), 8));
+  const smoke = all.flatMap((t) => Array.from({ length: 10 }, () => t.at(0.2 + r() * 0.78, r() < 0.5 ? -1.1 : 1.1)));
+  return `<g class="soft" opacity=".45" filter="url(#nlw-hboil)">${path(puffs(smoke, 71, 18), mid)}</g>${all.map((t, i) => `<g class="tail">${outline([t.d], "#0c0303", 6)}${lit(`t${i}`, t.d, hide, `${path(along(t, r, 90, 0.13, 3), blood)}${path(along(t, r, 24, 0.26, 7, [-0.3, 0.8]), blood)}`, light, 11, 0.9)}</g>`).join("")}`;
+}
+function bareFox(p, n, hide, blood) {
+  const body = blob(BODY2), ribs = path(RIBS2.map(([a, b]) => blob([...a, ...[...b].reverse()])).join(""), MEAT, ` stroke="${GORE}" stroke-width="5"`);
+  const chest = path(brush([[502, 404], [504, 440], [502, 480]], 10) + brush([[498, 406], [462, 388], [418, 392]], 8) + brush([[506, 406], [544, 386], [590, 392]], 8), BONE2, ` stroke="${DEEP2}" stroke-width="3"`);
+  return `<g transform="${SHEET}">${tails(n, hide, blood, p.light, p.mid)}
+    <g class="soft" opacity=".8">${path(blob([[210, 930], [360, 900], [640, 900], [820, 930], [760, 976], [500, 985], [270, 976]]), "#050101")}</g>
+    ${limb2("ll", LEFT_SHIN)}${limb2("lr", RIGHT_SHIN)}
+    ${spine()}
+    ${outline([body], INK3, 9)}${lit("tk", body, MEAT, `${path(blob([[420, 470], [500, 480], [590, 470], [576, 560], [540, 580], [500, 560], [462, 580], [430, 560]]), DEEP2)}${ribs}${path(RIBS2.map(([a, b]) => brush(a.map(([x, y], i) => [(x + b[i][0]) / 2, (y + b[i][1]) / 2 - 1]), 4)).join(""), SHEEN, ` opacity=".6"`)}${cords(21, TRUNK, 3.2, 0.5)}`, DEEP2, 20, 0.85)}${limb2("nk", NECK2)}${chest}
+    ${path(blob([[470, 640], [502, 632], [534, 640], [512, 662], [502, 668], [492, 662]]), INK3)}${limb2("tl", LEFT_THIGH)}${limb2("tr", RIGHT_THIGH)}${loins()}${limb2("al", LEFT_ARM)}${limb2("ar", RIGHT_ARM)}
+    ${head()}</g>`;
 }
 
 // src/frontend/golden.ts
@@ -3203,9 +3282,9 @@ function paint(b, look, orbs) {
     return !dark ? `<path d="${d}" transform="${at}"/>` : `<g transform="${at}">${outline([d], LINE2, 8)}${lit(`c${i}`, d, bony ? "url(#nlw-hbone)" : HIDE, bony ? "" : path(d, "url(#nlw-hgrain)"), bony ? "#a58a6c" : p.light, 14, 0.85)}</g>`;
   }).join("");
   const boil = `<filter id="nlw-hboil" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>`;
-  const defs = mode ? `${linear("nlw-hgold", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `.7 ${p.light}`, `1 ${p.mid}`)}${linear("nlw-hunder", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `1 ${p.mid}`)}` : dark ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...stage === "burning" ? ["0 #34080a", "1 #220406"] : meat && red ? ["0 #8e120c", "1 #4c0807"] : !red ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"])}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"])}${meat ? linear("nlw-hmeat", `x1="0" y1="0" x2="0" y2="1"`, "0 #dc7f78", ".5 #b43f45", "1 #751a24") : ""}` : "";
+  const defs = mode ? `${linear("nlw-hgold", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `.7 ${p.light}`, `1 ${p.mid}`)}${linear("nlw-hunder", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `1 ${p.mid}`)}` : dark ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...stage === "burning" ? ["0 #34080a", "1 #220406"] : meat && red ? ["0 #8e120c", "1 #4c0807"] : !red ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"])}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"])}${meat ? linear("nlw-hmeat", `gradientUnits="userSpaceOnUse" x1="0" y1="300" x2="0" y2="960"`, "0 #d9807a", ".45 #b23c42", "1 #6f1620") + linear("nlw-hmeat2", `gradientUnits="userSpaceOnUse" x1="0" y1="540" x2="0" y2="940"`, "0 #9c3a40", "1 #4e0e16") : ""}` : "";
   const worn = kurama && (!look.shape || meat || stage !== "blood") ? {} : garbOf(b.tails, look.shape ?? (b.name ? "wolf" : ""));
-  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS2[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, meat && red ? { ...p, light: "#e2341c" } : p, seed, HIDE, BLOOD)}${meat ? bareFox(p) : versionTwo(p, worn.bare ? "" : ears, stage, worn, head)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
+  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS2[b.tails] && !b.name ? "" : ears) : meat ? bareFox(red ? { ...p, light: "#e2341c" } : p, n, HIDE, BLOOD) : dark ? `${bloodTails(n, kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, worn.bare ? "" : ears, stage, worn, head)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
   return sheet(b.form, dark && red ? "#c41c0c" : p.mid, `${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}`, `<g class="embers">${embers}</g>`, figure);
 }
 var AVATAR = { hide: "#ff9a1f", eyes: "#ff3d12" };
@@ -3401,16 +3480,16 @@ function renderPowers(h, figure, looks = {}, edit = null, editedOnly = false) {
 var WOUND_CLASS = { Raw: "raw", Treated: "treated", "Medical-Healed": "healed", Permanent: "perm" };
 var REGION_NAME = { head: "Head", torso: "Torso", larm: "Left arm", rarm: "Right arm", lleg: "Left leg", rleg: "Right leg" };
 var line2 = (d) => `<path d="${d}"/>`;
-var ARM3 = line2(BODY.arm);
-var LEG3 = line2(BODY.leg);
+var ARM2 = line2(BODY.arm);
+var LEG2 = line2(BODY.leg);
 var flip = (path) => `<g transform="matrix(-1 0 0 1 120 0)">${path}</g>`;
 var SHAPES2 = {
   head: line2(BODY.neck) + line2(BODY.head),
   torso: line2(BODY.torso),
-  larm: ARM3,
-  rarm: flip(ARM3),
-  lleg: LEG3,
-  rleg: flip(LEG3)
+  larm: ARM2,
+  rarm: flip(ARM2),
+  lleg: LEG2,
+  rleg: flip(LEG2)
 };
 var FIGURE = Object.values(SHAPES2).join("");
 var MARKS2 = `<g class="marks"><path d="M66 41q8 1 6 7 7-2 6 5-5-2-6 3-1-5-6-3 3-4-2-6 3-2 2-6zM80 56q7 4 3 10 7 1 4 8-3-4-6-1 1-6-3-7 4-4 2-10zM68 60q-2 7 3 9-5 2-3 8-6-4-4-9-3-3 4-8z"/><path class="more" d="M52 14q6 3 3 8 5 2 1 7-2-4-5-3 2-6 1-12zM48 58q6 5 2 10 6 3 1 9-3-4-6-2 3-8 3-17zM62 84q6 4 2 9 6 4 0 10-2-5-6-4 4-7 4-15zM33 64q5 5 0 11 5 4-1 12-1-6-4-7 5-8 5-16zM93 92q6 5 2 10 5 4 0 9-2-5-5-5 4-7 3-14zM50 132q6 6 1 12 6 5 0 13-2-6-5-7 5-9 4-18zM72 146q-6 6-1 12-6 5 0 13 2-6 5-7-5-9-4-18z"/></g>`;
@@ -3788,7 +3867,7 @@ function renderFoot(msg, checksOpen = false) {
 
 // src/frontend.ts
 var UI_KEY = "naruto_living_world.ui.v1";
-var OPEN2 = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
+var OPEN3 = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
 var PILL = { width: 260, height: 42 };
 function loadPrefs() {
   try {
@@ -3802,7 +3881,7 @@ var whereabouts = (m) => [m?.view.state.header?.transit, ...m?.view.state.header
 var viewport = () => ({ w: window.innerWidth || 1024, h: window.innerHeight || 768 });
 function sizeFor(collapsed, size) {
   const { w, h } = viewport();
-  return collapsed ? PILL : { width: Math.min(OPEN2[size].width, w - 16), height: Math.min(OPEN2[size].height, h - 96) };
+  return collapsed ? PILL : { width: Math.min(OPEN3[size].width, w - 16), height: Math.min(OPEN3[size].height, h - 96) };
 }
 function clampPos(x, y, size) {
   const { w, h } = viewport();

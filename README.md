@@ -53,7 +53,7 @@ To update, click **Update** in the extension's details and approve any new permi
 - **Power:** a picture of each power the header lists.
   - **Eyes:** Sharingan with its tomoe, Mangekyō with its Sight, Byakugan, Rinnegan, Rinne Sharingan, Tenseigan, Ketsuryūgan, and hybrids such as "Rinnegan + Sharingan".
   - **Tailed beasts:** the One-Tail to the Ten-Tails. A tail stays lit for each share of chakra left.
-  - **Jinchūriki:** the stage the header names, worn by the same body figure: Version 1 and its tails, Version 2, Nine-Tails Chakra Mode, Kurama Mode with its coat, or Tailed Beast Mode. The Ten-Tails' host is only uncontrolled or controlled.
+  - **Jinchūriki:** the stage the header names, worn by the same body figure: Version 1 and its tails, Version 2, Nine-Tails Chakra Mode, Kurama Mode with its coat, or Tailed Beast Mode. With eight tails out, Kurama's skinless fox takes the figure's place. The Ten-Tails' host is only uncontrolled or controlled.
   - **Other forms:** open gates, Sage Mode (toad, snake, slug and Six Paths) and the cursed seal.
   - **Your own:** original eyes and beasts are drawn from their name and any colour, shape or animal the header gives.
 - **Body:** each wound is numbered where it is, with how far it has healed and since which day. Tap a body part for its own wounds. Status tags, flags and HP and chakra thresholds are beside the figure.

@@ -543,14 +543,15 @@ describe("eyes, beasts and forms", () => {
     for (const out of [8, 9]) {
       const art = of(9, "flesh", out), ids = [...art.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
-      for (const id of ["nlw-hfh", "nlw-hfm", "nlw-htk", "nlw-hal", "nlw-har", "nlw-hll", "nlw-hlr"]) expect([out, id, ids.includes(id)]).toEqual([out, id, true]);
+      for (const id of ["nlw-hfh", "nlw-hfc", "nlw-htk", "nlw-hal", "nlw-har", "nlw-htl", "nlw-htr", "nlw-hll", "nlw-hlr"]) expect([out, id, ids.includes(id)]).toEqual([out, id, true]);
+      expect([out, art.match(/class="tail"/g)?.length]).toEqual([out, out]);
       for (const id of ["nlw-hhe", "nlw-hrb", "nlw-hsk"]) expect([out, id, ids.includes(id)]).toEqual([out, id, false]);
       for (const [, id] of art.matchAll(/url\(#([^)]+)\)/g)) expect([out, id, ids.includes(id!)]).toEqual([out, id, true]);
     }
     // That body is Kurama's alone: no other beast has it at any number of tails, nor an original one with nine.
-    for (let tails = 1; tails <= 8; tails++) for (let out = 0; out <= tails; out++) for (const form of ["shroud", "flesh", "mode"] as const) expect([tails, form, out, /nlw-h(?:fh|fm|tk|meat)"/.test(of(tails, form, out))]).toEqual([tails, form, out, false]);
-    for (const out of [8, 9]) expect(hostArt({ tails: 9, name: "Ashen Beast", pool: null, half: false, cloak: true, form: "flesh", out, linked: false })).not.toContain('id="nlw-hfm"');
-    for (let out = 0; out < 8; out++) expect(of(9, "flesh", out)).not.toContain('id="nlw-hfm"');
+    for (let tails = 1; tails <= 8; tails++) for (let out = 0; out <= tails; out++) for (const form of ["shroud", "flesh", "mode"] as const) expect([tails, form, out, /nlw-h(?:fh|fc|tk|meat2?)"/.test(of(tails, form, out))]).toEqual([tails, form, out, false]);
+    for (const out of [8, 9]) expect(hostArt({ tails: 9, name: "Ashen Beast", pool: null, half: false, cloak: true, form: "flesh", out, linked: false })).not.toContain('id="nlw-hfc"');
+    for (let out = 0; out < 8; out++) expect(of(9, "flesh", out)).not.toContain('id="nlw-hfc"');
     // A skull is worn like a hood: it ends above the eyes, and the host's own eyes and mouth glow below it.
     for (const [n, out] of [[8, 0], [9, 6], [9, 7]] as const) {
       const svg = of(n, "flesh", out), ys = [...skullOf(svg)!.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1]));
