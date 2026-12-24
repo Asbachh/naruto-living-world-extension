@@ -15,8 +15,8 @@ const PERSON = "(?:(?:wo)?m[ae]n|boys?|girls?|child(?:ren)?|kids?|toddlers?|bab(
 const IS_PERSON = new RegExp(`^${PERSON}$`, "iu");
 const FEW = "(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few) of the|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few|a pair of|a couple of|a group of|a dozen";
 const PLACES = "Leaf|Sand|Mist|Cloud|Stone|Rain|Sound|Grass|Waterfall|Star|Snow|Moon";
-/** "Sand guards at the gate": a crowd needs no "the". */
-const CROWD = new RegExp(`^(?:(?:${PLACES}) )?(?=\\p{L}+(?:s|men|children|people|folk)(?!\\p{L}))${PERSON}(?![\\p{L}'’-])`, "iu");
+/** "Sand guards at the gate" and "Mist swordsman": a crowd and a village's own need no "the". */
+const CROWD = new RegExp(`^(?:(?:${PLACES}) |(?=\\p{L}+(?:s|men|children|people|folk)(?!\\p{L})))${PERSON}(?![\\p{L}'’-])`, "iu");
 const OPENS = new RegExp(`^(${FEW}|an?|the|one|another|this|that)\\s+`, "iu");
 /** A phrase that gets this far without a person in it is about something else: "the body of a guard". */
 const LINKS = /^(?:of|at|in|on|to|by|for|from|near|behind|beside|under|over|who|whose|that|which|is|are|was|were|has|have|and|or|with|without|the|an?|his|her|their|its|dead|body)$/i;
@@ -43,14 +43,16 @@ export const isLabel = (name: string): boolean => { const who = someone(name, tr
 export const inText = (label: string): string => `${/ of the |^(?:several|some) /i.test(label) ? "" : "the "}${new RegExp(`^(?:${PLACES}|Anbu|Hy[uū]+ga|Uchiha)(?!\\p{L})|^\\p{Lu}\\S* \\p{Lu}\\S*$`, "u").test(label) && !new RegExp(`^(?:${FEW}) `, "i").test(label) ? label : label.replace(/^./u, (c) => c.toLowerCase())}`;
 
 const NIN = "(?:\\p{L}+-)?nins?|ninjas?|shinobi|kunoichi|genins?|ch[uū]nins?|j[oō]nins?";
-const SERVES = new RegExp(`\\b(?:(${PLACES})|(?:Hy[uū]+ga|Uchiha|Inuzuka|Aburame|Akimichi|Nara|Yamanaka))(?=(?: [\\p{L}-]+){0,2}? (?:${NIN}|anbu|guards?|medics?|scouts?|captains?|officers?|messengers?|sentr(?:y|ies)|soldiers?|agents?|patrol)(?!\\p{L}))`, "u");
+/** Work a village gives its ninja. In the show, those who do it in the background are nearly all men. */
+const WATCH = "guards?|gatekeepers?|sentr(?:y|ies)|lookouts?|scouts?|soldiers?|captains?|commanders?|officers?|swordsm[ae]n|warriors?|patrol(?:m[ae]n)?|watchm[ae]n|hunters?|trackers?";
+const SERVES = new RegExp(`\\b(?:(${PLACES})|(?:Hy[uū]+ga|Uchiha|Inuzuka|Aburame|Akimichi|Nara|Yamanaka))(?=(?: [\\p{L}-]+){0,2}? (?:${NIN}|anbu|${WATCH}|medics?|messengers?|agents?|spy|spies|operatives?|assassins?|proctors?|examiners?|instructors?|recruits?)(?!\\p{L}))`, "giu");
 const ROGUE = /\b(?:missing|rogue|ex|former)[- ]?(?:nin|ninja|shinobi)\b|\bnuke-?nin\b|\b(?:renegade|deserter)s?\b/i;
 /** The village a description gives someone. A missing-nin wears nobody's plate whole. */
 export function villageOf(about: string[]): Village | null {
   const text = about.join("; ");
   if (ROGUE.test(text)) return null;
-  const serves = SERVES.exec(text);
-  return villageIn(text) ?? (serves && ((serves[1]?.toLowerCase() ?? "leaf") as Village)); // the clans above are all Leaf
+  const serves = [...text.matchAll(SERVES)].find((m) => /^\p{Lu}/u.test(m[0])); // "a stone guard" may be a statue
+  return villageIn(text) ?? (serves ? ((serves[1]?.toLowerCase() ?? "leaf") as Village) : null); // the clans above are all Leaf
 }
 
 /** The words a background picture's file name may use, and what the card has to say for each. */
@@ -85,7 +87,7 @@ export function standIn(name: string, about: string[], unnamed: boolean, keys: s
   const text = about.join("; "), village = villageOf(about), rogue = ROGUE.test(text), child = CHILD.test(text), old = !child && OLD.test(text.replace(/\bold(?:er)? (?:friend|comrade|rival|enemy|teammate)s?\b/gi, ""));
   const roles = ROLES.filter(([, says]) => says.test(text)).map(([tag]) => tag);
   if (rogue && !roles.includes("thug")) roles.push("thug");
-  const sex = WOMAN.test(text) ? "woman" : MAN.test(text) ? "man" : "", ninja = !rogue && NINJA.test(text);
+  const sex = WOMAN.test(text) ? "woman" : MAN.test(text) || (unnamed && !village && new RegExp(`\\b(?:${WATCH})\\b`, "i").test(text)) ? "man" : "", ninja = !rogue && NINJA.test(text);
   if (ninja && !village && !roles.some((r) => r === "anbu" || r === "medic")) return null;
   let best: string[] = [], top = -Infinity;
   for (const key of keys) {

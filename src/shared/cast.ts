@@ -1,6 +1,6 @@
 import { formsOn } from "./forms";
 import { findPlace } from "./places";
-import { powersOf } from "./powers";
+import { beastNamed, powersOf } from "./powers";
 import { isLabel, someone, villageOf } from "./standins";
 import { villageIn, type Village } from "./village";
 import type { Combatant, LedgerRecord, TrackerState } from "./types";
@@ -30,11 +30,11 @@ const PEOPLE: Known[] = Object.entries(BOOK).flatMap(([v, list]) => list.split("
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 const inBook = (name: string): Known | null => { const n = plain(name); return PEOPLE.find((p) => plain(p.name) === n) ?? PEOPLE.find((p) => plain(p.short) === n) ?? null; };
-/** What to call someone in a small space. "Hired swordsman", "Third Kazekage" and "Killer B" don't shorten to their first word. */
+/** What to call someone in a small space. "Hired swordsman", "Third Kazekage", "Killer B" and "Son Gokū" don't shorten to their first word. */
 export function shortName(name: string): string {
   const known = inBook(name);
   if (known) return /^(?:First|Second|Third|Fourth|Fifth|Killer)$/.test(known.short) ? known.name : known.short;
-  return !isLabel(name) && /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0]! : name;
+  return !isLabel(name) && !beastNamed(name) && /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0]! : name;
 }
 /** The village whose headband they wear in public, for people in the book. */
 export const homeOf = (name: string): Village | null => inBook(name)?.village ?? null;

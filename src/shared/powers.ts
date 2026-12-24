@@ -50,11 +50,17 @@ const NUMBERS = ["", "one", "two", "three", "four", "five", "six", "seven", "eig
 const count = (s: string | undefined) => (!s ? 0 : /^\d/.test(s) ? Number(s) : Math.max(0, NUMBERS.indexOf(s.toLowerCase())));
 const NUM = "(10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)";
 const TAILS = new RegExp(`\\b${NUM}[ -]?tail(?:s|ed)?\\b(?! (?:attack|orphan))`, "i");
-const BEASTS = [/shukaku|\bichibi\b/i, /matatabi|\bnibi\b/i, /isobu|\bsanbi\b/i, /son gok[uū]|\by?onbi\b/i, /koku[oō]\b|\bgobi\b/i, /saiken|\brokubi\b/i, /ch[oō]mei|\b(?:shichi|nana)bi\b/i, /gy[uū]ki\b|\bhachibi\b/i, /kurama\b(?! clan)|\bky(?:uu|[uū])bi\b/i, /\bj(?:uu|[uū])bi\b|\bshinju\b|\bgod tree\b/i];
+const BEASTS = [/shukaku|\bichibi\b/i, /matatabi|\bnibi\b/i, /isobu|\bsanbi\b/i, /son gok[uū]|\by?onbi\b/i, /koku[oō](?!\p{L})|\bgobi\b/iu, /saiken|\brokubi\b/i, /ch[oō]mei|\b(?:shichi|nana)bi\b/i, /gy[uū]ki\b|\bhachibi\b/i, /kurama\b(?! clan)|\bky(?:uu|[uū])bi\b/i, /\bj(?:uu|[uū])bi\b|\bshinju\b|\bgod tree\b/i];
 const beastIn = (s: string) => BEASTS.findIndex((re) => re.test(s)) + 1 || count(s.match(TAILS)?.[1]);
 /** Other words for canon's beasts: "Nine-Tailed Demon Fox" is Kurama, a "Three-Tailed Wolf" is somebody's own. */
 const KIN = ["tanuki|raccoon|dog|sand|spirit", "cat|ghost|monster", "turtle|tortoise|crab|giant", "monkey|ape|gorilla", "horse|dolphin", "slug", "beetle|rhinoceros|horned|bug|insect", "ox|bull|octopus|giant", "fox|demon", "god|tree|divine|primordial"];
 const PLAIN = "the|a|an|of|and|tail(?:s|ed)?|beast|bij[uū]+|chakra|half|yin|yang|sealed|full|partial|konoha\\w*|suna\\w*|kiri\\w*|kumo\\w*|iwa\\w*|taki\\w*|village|hidden|leaf|sand|mist|cloud|stone|waterfall|land|fire|wind|water|lightning|earth";
+/** How many tails the beast by this name has: "Chōmei" and "the Seven-Tails" 7, but "Yakumo Kurama", who has a family name, 0. */
+export function beastNamed(name: string): number {
+  const n = beastIn(name);
+  const left = n ? name.replace(BEASTS[n - 1]!, " ").replace(TAILS, " ").replace(new RegExp(`\\b(?:${KIN[n - 1]}|${PLAIN})\\b`, "gi"), " ") : "";
+  return n && !/\p{L}/u.test(left) ? n : 0;
+}
 /** Not the beast's: jutsu such as Lava Release Chakra Mode, the Raikage's lightning, the Akatsuki's coat, a cloak lent by another host. */
 export const NOT_BEAST = /\b(?:release|butterfly|reincarnation eye|y[oō]u?ton|katon) chakra mode\b|lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
 /** The stage is known or gone, not worn: "chakra mode mastered", "cloak faded". */

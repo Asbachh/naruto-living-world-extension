@@ -97,7 +97,7 @@ Tap a card to open that person's banner, and tap it again to close it. Each bond
 **Talk to** and **Find** write the line for you. The round seal shows the home village of people from the Characters book, as the world knows it: it never gives away a hidden identity or a spy.
 
 #### Your own portraits
-People appear as ninja in shadow, and named people with no known village as their initial, because this repository can't include pictures from the show. In a private copy, you can use your own:
+People appear as ninja in shadow, and named people with no known village as their initial, because this repository can't include pictures from the show. Tailed beasts show their own drawing. In a private copy, you can use your own:
 
 1. Clone this repository and push it to a new **private** one. (GitHub's Fork button can't make a private fork of a public repository.)
 2. Put the pictures in a folder, each named after the person: `Kakashi Hatake.png`. PNG, JPG, WebP and AVIF work.

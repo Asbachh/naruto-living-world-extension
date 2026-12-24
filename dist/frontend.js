@@ -2020,10 +2020,15 @@ var NUMBERS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight
 var count = (s) => !s ? 0 : /^\d/.test(s) ? Number(s) : Math.max(0, NUMBERS.indexOf(s.toLowerCase()));
 var NUM = "(10|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten)";
 var TAILS = new RegExp(`\\b${NUM}[ -]?tail(?:s|ed)?\\b(?! (?:attack|orphan))`, "i");
-var BEASTS = [/shukaku|\bichibi\b/i, /matatabi|\bnibi\b/i, /isobu|\bsanbi\b/i, /son gok[uū]|\by?onbi\b/i, /koku[oō]\b|\bgobi\b/i, /saiken|\brokubi\b/i, /ch[oō]mei|\b(?:shichi|nana)bi\b/i, /gy[uū]ki\b|\bhachibi\b/i, /kurama\b(?! clan)|\bky(?:uu|[uū])bi\b/i, /\bj(?:uu|[uū])bi\b|\bshinju\b|\bgod tree\b/i];
+var BEASTS = [/shukaku|\bichibi\b/i, /matatabi|\bnibi\b/i, /isobu|\bsanbi\b/i, /son gok[uū]|\by?onbi\b/i, /koku[oō](?!\p{L})|\bgobi\b/iu, /saiken|\brokubi\b/i, /ch[oō]mei|\b(?:shichi|nana)bi\b/i, /gy[uū]ki\b|\bhachibi\b/i, /kurama\b(?! clan)|\bky(?:uu|[uū])bi\b/i, /\bj(?:uu|[uū])bi\b|\bshinju\b|\bgod tree\b/i];
 var beastIn = (s) => BEASTS.findIndex((re) => re.test(s)) + 1 || count(s.match(TAILS)?.[1]);
 var KIN = ["tanuki|raccoon|dog|sand|spirit", "cat|ghost|monster", "turtle|tortoise|crab|giant", "monkey|ape|gorilla", "horse|dolphin", "slug", "beetle|rhinoceros|horned|bug|insect", "ox|bull|octopus|giant", "fox|demon", "god|tree|divine|primordial"];
 var PLAIN = "the|a|an|of|and|tail(?:s|ed)?|beast|bij[uū]+|chakra|half|yin|yang|sealed|full|partial|konoha\\w*|suna\\w*|kiri\\w*|kumo\\w*|iwa\\w*|taki\\w*|village|hidden|leaf|sand|mist|cloud|stone|waterfall|land|fire|wind|water|lightning|earth";
+function beastNamed(name) {
+  const n = beastIn(name);
+  const left = n ? name.replace(BEASTS[n - 1], " ").replace(TAILS, " ").replace(new RegExp(`\\b(?:${KIN[n - 1]}|${PLAIN})\\b`, "gi"), " ") : "";
+  return n && !/\p{L}/u.test(left) ? n : 0;
+}
 var NOT_BEAST = /\b(?:release|butterfly|reincarnation eye|y[oō]u?ton|katon) chakra mode\b|lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
 var NOT_NOW = /^\s*(?:no|not|without)\b|\b(?:not yet|never|locked|unlock\w*|train\w*|learn\w*|stud\w*|master\w*|available|ready|exhaust\w*|cooldown|recover\w*|ended|spent|after-?(?:effects?|math)|faded|gone|dormant|sealed)\b|\bover$/i;
 var FORMS2 = [
@@ -3833,7 +3838,7 @@ function bodyPanel(h, aside, picked, since, looks = {}) {
 // src/shared/forms.ts
 var TAIL2 = "(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d)[ -]?tail(?:s|ed)?|tailed[ -]beast|fox|demon|beast|kurama|chakra|jinch[uū]riki)";
 var FORMS3 = [
-  ["sixpaths", /\bsix paths (?:sage|senjutsu|chakra|mode|form|state|power)\b|^six paths$/i, "sage"],
+  ["sixpaths", /\bsix paths (?:sage|senjutsu|chakra|mode|form|state|power)\b|^six paths$|\bten[ -]tails['’]? jinch[uū]riki\b/i, "sage"],
   ["beast", /\b(?:tailed[ -]beast|bij[uū]+|full[ -]beast|kurama|link(?:ed)?) mode\b|\bfull nine[ -]tails chakra mode\b|\bkcm ?2\b/i, "chakra"],
   ["chakra", /\b(?:nine[ -]tails )?chakra mode\b|\bkcm ?1?\b/i],
   ["version2", /\bversion (?:2|two|ii)\b|\bv2\b/i, "cloak"],
@@ -3873,7 +3878,7 @@ var PERSON = "(?:(?:wo)?m[ae]n|boys?|girls?|child(?:ren)?|kids?|toddlers?|bab(?:
 var IS_PERSON = new RegExp(`^${PERSON}$`, "iu");
 var FEW = "(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few) of the|two|three|four|five|six|seven|eight|nine|ten|\\d+|several|some|a few|a pair of|a couple of|a group of|a dozen";
 var PLACES2 = "Leaf|Sand|Mist|Cloud|Stone|Rain|Sound|Grass|Waterfall|Star|Snow|Moon";
-var CROWD = new RegExp(`^(?:(?:${PLACES2}) )?(?=\\p{L}+(?:s|men|children|people|folk)(?!\\p{L}))${PERSON}(?![\\p{L}'’-])`, "iu");
+var CROWD = new RegExp(`^(?:(?:${PLACES2}) |(?=\\p{L}+(?:s|men|children|people|folk)(?!\\p{L})))${PERSON}(?![\\p{L}'’-])`, "iu");
 var OPENS = new RegExp(`^(${FEW}|an?|the|one|another|this|that)\\s+`, "iu");
 var LINKS = /^(?:of|at|in|on|to|by|for|from|near|behind|beside|under|over|who|whose|that|which|is|are|was|were|has|have|and|or|with|without|the|an?|his|her|their|its|dead|body)$/i;
 var GONE = /^(?:(?:is|are|was|were|has|have|had|lies?|lying|been|already|now|just|all) )*(?:gone|left|leaves?|leaving|dead|died|dies|killed|slain|fled|flees?|fleeing|depart(?:s|ed)?|vanish(?:es|ed)?|absent|missing|buried)\b/i;
@@ -3905,14 +3910,15 @@ var isLabel = (name) => {
 };
 var inText = (label) => `${/ of the |^(?:several|some) /i.test(label) ? "" : "the "}${new RegExp(`^(?:${PLACES2}|Anbu|Hy[uū]+ga|Uchiha)(?!\\p{L})|^\\p{Lu}\\S* \\p{Lu}\\S*$`, "u").test(label) && !new RegExp(`^(?:${FEW}) `, "i").test(label) ? label : label.replace(/^./u, (c) => c.toLowerCase())}`;
 var NIN2 = "(?:\\p{L}+-)?nins?|ninjas?|shinobi|kunoichi|genins?|ch[uū]nins?|j[oō]nins?";
-var SERVES = new RegExp(`\\b(?:(${PLACES2})|(?:Hy[uū]+ga|Uchiha|Inuzuka|Aburame|Akimichi|Nara|Yamanaka))(?=(?: [\\p{L}-]+){0,2}? (?:${NIN2}|anbu|guards?|medics?|scouts?|captains?|officers?|messengers?|sentr(?:y|ies)|soldiers?|agents?|patrol)(?!\\p{L}))`, "u");
+var WATCH = "guards?|gatekeepers?|sentr(?:y|ies)|lookouts?|scouts?|soldiers?|captains?|commanders?|officers?|swordsm[ae]n|warriors?|patrol(?:m[ae]n)?|watchm[ae]n|hunters?|trackers?";
+var SERVES = new RegExp(`\\b(?:(${PLACES2})|(?:Hy[uū]+ga|Uchiha|Inuzuka|Aburame|Akimichi|Nara|Yamanaka))(?=(?: [\\p{L}-]+){0,2}? (?:${NIN2}|anbu|${WATCH}|medics?|messengers?|agents?|spy|spies|operatives?|assassins?|proctors?|examiners?|instructors?|recruits?)(?!\\p{L}))`, "giu");
 var ROGUE = /\b(?:missing|rogue|ex|former)[- ]?(?:nin|ninja|shinobi)\b|\bnuke-?nin\b|\b(?:renegade|deserter)s?\b/i;
 function villageOf(about) {
   const text = about.join("; ");
   if (ROGUE.test(text))
     return null;
-  const serves = SERVES.exec(text);
-  return villageIn(text) ?? (serves && (serves[1]?.toLowerCase() ?? "leaf"));
+  const serves = [...text.matchAll(SERVES)].find((m) => /^\p{Lu}/u.test(m[0]));
+  return villageIn(text) ?? (serves ? serves[1]?.toLowerCase() ?? "leaf" : null);
 }
 var ROLES = [
   ["anbu", /\banbu\b/i],
@@ -3950,7 +3956,7 @@ function standIn(name, about, unnamed, keys, taken = new Set) {
   const roles = ROLES.filter(([, says]) => says.test(text)).map(([tag]) => tag);
   if (rogue && !roles.includes("thug"))
     roles.push("thug");
-  const sex = WOMAN.test(text) ? "woman" : MAN.test(text) ? "man" : "", ninja = !rogue && NINJA.test(text);
+  const sex = WOMAN.test(text) ? "woman" : MAN.test(text) || unnamed && !village && new RegExp(`\\b(?:${WATCH})\\b`, "i").test(text) ? "man" : "", ninja = !rogue && NINJA.test(text);
   if (ninja && !village && !roles.some((r) => r === "anbu" || r === "medic"))
     return null;
   let best = [], top = -Infinity;
@@ -4007,7 +4013,7 @@ function shortName(name) {
   const known = inBook(name);
   if (known)
     return /^(?:First|Second|Third|Fourth|Fifth|Killer)$/.test(known.short) ? known.name : known.short;
-  return !isLabel(name) && /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0] : name;
+  return !isLabel(name) && !beastNamed(name) && /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0] : name;
 }
 var homeOf = (name) => inBook(name)?.village ?? null;
 var isKnown = (name) => !!inBook(name);
@@ -4094,7 +4100,7 @@ function standIns(people, from = PORTRAITS) {
   const keys = Object.keys(from).filter((k) => k.startsWith(STANDINS)), taken = new Set, found = new Map;
   const give = (name, about = [], unnamed = false) => {
     if (!found.has(name)) {
-      const key = !keys.length || isKnown(name) || picturesOf(name, from).length ? null : standIn(name, about, unnamed, keys, taken);
+      const key = !keys.length || isKnown(name) || beastNamed(name) || picturesOf(name, from).length ? null : standIn(name, about, unnamed, keys, taken);
       if (key)
         taken.add(key);
       found.set(name, key && from[key]);
@@ -4111,9 +4117,10 @@ var shadow = (b) => `<svg viewBox="0 0 100 118" preserveAspectRatio="xMidYMin sl
   ${path("M-6 122Q-2 100 24 93L50 88 76 93Q102 100 106 122z", "#1d120d", RIM)}${path("M50 9C76 9 87 31 85 56 84 76 79 90 68 98Q50 106 32 98C21 90 16 76 15 56 13 31 24 9 50 9z", "#1d120d", RIM)}
   ${path("M50 25C68 25 74 38 73 56 72 74 63 85 50 85 37 85 28 74 27 56 26 38 32 25 50 25z", "#0c0705")}${path("M29 90Q50 101 71 90", "none", ` stroke="#3a281e" stroke-width="2"`)}
   ${path("M18 41Q50 29 82 41L83 55Q50 43 17 55z", "#26304a")}${b?.village ? path("M30 34Q50 28 70 34V51Q50 45 30 51z", "#d5dadd", ` stroke="#5a6268" stroke-width="1.500"`) + plateMark(b, 50, 39.5, 14, "#23292d") : ""}</g></svg>`;
+var beastHead = (n) => beastArt(n, { now: 1, max: 1 }).replace(/viewBox="[^"]*"/, `viewBox="${n === 7 ? "80 18 180 160" : "95 36 150 150"}" preserveAspectRatio="xMidYMid slice"`);
 function face({ name, band, worn, stand, unnamed }, phase, cls = "") {
-  const own = picture2(name, phase, worn), src = own ?? stand;
-  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false">` : band?.village || unnamed ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
+  const own = picture2(name, phase, worn), src = own ?? stand, tails = src ? 0 : beastNamed(name);
+  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false">` : tails ? beastHead(tails) : band?.village || unnamed ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
   return `<span class="nlw-face ${cls}${src && !own ? " stand" : ""}${band?.village ? "" : " plain"}"${nationStyle(band)} title="${esc([name, band?.village && villageName(band.village), src && !own && "background face"].filter(Boolean).join(", "))}">${inside}</span>`;
 }
 

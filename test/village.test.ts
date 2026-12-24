@@ -9,6 +9,7 @@ import { summonArt } from "../src/frontend/summonart";
 import { renderContracts } from "../src/frontend/summons";
 import { castOf, partyOf, presentIn, samePerson, shortName, toneOf } from "../src/shared/cast";
 import { buildView, fold } from "../src/shared/engine";
+import { beastNamed } from "../src/shared/powers";
 import { parseHeader } from "../src/shared/parse";
 import { saveRecords } from "../src/shared/records";
 import { buildSave, RESUME } from "../src/shared/save";
@@ -209,9 +210,9 @@ describe("squad and nearby", () => {
     expect(PORTRAITS).toEqual({});
   });
   test("a form counts only while someone is in it", () => {
-    const first = { "Sharingan open": "sharingan", "opens his three-tomoe Sharingan": "sharingan", "Mangekyō Sharingan bleeding": "mangekyo", "Susano'o ribs forming": "susanoo", "Byakugō released": "hundred", "one-tailed chakra cloak": "cloak", "in the fox's cloak": "cloak", "Version 2 cloak": "version2", "Nine-Tails Chakra Mode": "chakra", "Full Nine-Tails Chakra Mode": "beast", "Six Paths Sage Mode": "sixpaths", "in Sage Mode": "sage", "Cursed Seal: Lv 2": "seal2", "curse mark spreading": "seal", "Sixth Gate open": "gates", "Strength of a Hundred Seal released": "hundred", "Byakugan active": "byakugan" };
+    const first = { "Sharingan open": "sharingan", "opens his three-tomoe Sharingan": "sharingan", "Mangekyō Sharingan bleeding": "mangekyo", "Susano'o ribs forming": "susanoo", "Byakugō released": "hundred", "one-tailed chakra cloak": "cloak", "in the fox's cloak": "cloak", "Version 2 cloak": "version2", "Nine-Tails Chakra Mode": "chakra", "Full Nine-Tails Chakra Mode": "beast", "Six Paths Sage Mode": "sixpaths", "Ten-Tails' jinchūriki": "sixpaths", "in Sage Mode": "sage", "Cursed Seal: Lv 2": "seal2", "curse mark spreading": "seal", "Sixth Gate open": "gates", "Strength of a Hundred Seal released": "hundred", "Byakugan active": "byakugan" };
     expect(Object.fromEntries(Object.keys(first).map((s) => [s, formsIn([s])[0]]))).toEqual(first);
-    for (const s of ["wary of the Sharingan", "caught in Itachi's Sharingan", "under Sharingan genjutsu", "Sharingan closed", "Sharingan covered", "no Sharingan yet", "cloak faded", "training Sage Mode", "travel cloak torn", "Akatsuki cloak", "red cloud cloak", "Lightning Release Chakra Mode", "at the third gate", "first gate open", "forming Tiger"]) expect([s, formsIn([s])]).toEqual([s, []]);
+    for (const s of ["wary of the Sharingan", "hunting the Ten-Tails' jinchūriki", "Seven-Tails jinchūriki", "caught in Itachi's Sharingan", "under Sharingan genjutsu", "Sharingan closed", "Sharingan covered", "no Sharingan yet", "cloak faded", "training Sage Mode", "travel cloak torn", "Akatsuki cloak", "red cloud cloak", "Lightning Release Chakra Mode", "at the third gate", "first gate open", "forming Tiger"]) expect([s, formsIn([s])]).toEqual([s, []]);
     expect(["Mangekyō", "Mangekyou Sharingan", "Byakugō Seal", "Kurama Mode", "Butterfly Mode"].map(formNamed)).toEqual(["mangekyo", "mangekyo", "hundred", "beast", "butterfly mode"]);
   });
   test("a portrait shows the form someone is in, at the right age", () => {
@@ -289,6 +290,17 @@ describe("squad and nearby", () => {
     // Another Akari isn't Akari Tatsushiro, whose picture only the full name finds.
     expect(["Akari", "Akari Tatsushiro", "Kakashi", "man 1"].map((n) => picture(n, "Part I", [], from))).toEqual([null, "More people/Akari Tatsushiro", "Kakashi Hatake", null]);
     expect(standIns([{ name: "Akari", about: ["his"], unnamed: false }], from)("Akari")).toStartWith("Stand-ins/man");
+  });
+  test("a village's lookout wears its headband, and a tailed beast is never given somebody's face", () => {
+    const { cast } = view(reply().replace("Kakashi Hatake, Sakura Haruno at the posts", "Chōmei, Waterfall Lookout, Mist swordsman, two scouts — lookout climbing the rim trail"));
+    const near = cast.people.filter((p) => p.here);
+    expect(near.map((p) => [p.name, p.unnamed, p.village])).toEqual([["Chōmei", false, null], ["Waterfall Lookout", true, "waterfall"], ["Mist swordsman", true, "mist"], ["Two scouts", true, null]]);
+    const from = Object.fromEntries(["man 1", "woman 2", "person 3", "man ninja mist 4"].map((k) => [`Stand-ins/${k}`, k])), stand = standIns(near, from);
+    // No Waterfall face among the pictures, so shadow with the Waterfall plate; scouts aren't given a villager's dress.
+    expect(near.map((p) => stand(p.name))).toEqual([null, null, "man ninja mist 4", "man 1"]);
+    expect(["Chōmei", "Kokuō", "Son Gokū", "the Nine-Tails", "Kurama", "Yakumo Kurama", "Naruto Uzumaki", "Two scouts"].map(beastNamed)).toEqual([7, 5, 4, 9, 9, 0, 0, 0]);
+    expect(shortName("Son Gokū")).toBe("Son Gokū");
+    expect(face({ name: "Chōmei", band: null, worn: [] }, "Part I")).toContain("nlw-beast");
   });
   test("only people with a known village wear its colours", () => {
     const sit = (name: string, unnamed: boolean, band: Parameters<typeof face>[0]["band"] = null) => face({ name, band, worn: [], unnamed }, "Part I");
