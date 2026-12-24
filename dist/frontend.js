@@ -1890,6 +1890,10 @@ function formIn(said) {
   }
   return { form: "", words: "" };
 }
+var LOST = "(?:uncontrolled|out of control|los(?:s|t|ing|es) (?:of )?control|not (?:yet )?(?:in|under) control|unstable|mindless|berserk|rampag\\w*|feral|incomplete|unmastered)";
+var FERAL = new RegExp(`^\\W*${LOST}\\W*$|\\b${LOST}\\b.*?\\b(?:ten[ -]tail\\w*|j(?:uu|[uū])bi|jinch[uū]riki|six paths|sage|host|form|mode|state|transformation)\\b|\\b(?:ten[ -]tail\\w*|j(?:uu|[uū])bi|jinch[uū]riki|six paths|sage|host|form|mode|state|transformation)\\b.*?\\b${LOST}\\b`, "i");
+var TEN = /^\W*(?:(?:un)?controlled |unstable |mastered |perfect )?(?:ten[ -]tail(?:s|ed)?['’]?s?|j(?:uu|[uū])bi) (?:beast )?(?:jinch[uū]riki )?(?:mode|state|form|transformation|(?:six paths )?sage(?: mode)?)\b/i;
+var RULED = /\b(?:(?:ten[ -]tail(?:s|ed)?|j(?:uu|[uū])bi)['’]?s? )?jinch[uū]riki (?:mode|state|form|transformation)\b|\bsix paths (?:sage |senjutsu |chakra )?(?:mode|state|form)\b|\bsage mode\b|\b(?:controlled|(?:in|under) (?:full |complete |your )?control)\b.*\b(?:ten[ -]tail\w*|j(?:uu|[uū])bi|beast|form|state)\b|\b(?:ten[ -]tail\w*|j(?:uu|[uū])bi|beast|form|state)\b.*\b(?:controlled|(?:in|under) (?:full |complete |your )?control)\b/i;
 function ownBeast2(host) {
   const said = host.match(/(?:jinch[uū]riki|host|vessel)\s*(?:of|to|for|:|\()\s*(?:the\s+)?([^()]+)/i)?.[1]?.replace(/[,;.].*$/, "").trim() ?? "";
   if (!said || NOT_YET.test(said) || BEASTS.some((re) => re.test(host)))
@@ -1971,8 +1975,9 @@ function powersOf(h) {
   const name = host ? ownBeast2(host) : "";
   if (name)
     chakra ??= h.pools.find((p) => p.name.length > 3 && name.toLowerCase().includes(p.name.toLowerCase())) ?? null;
-  const worn = formIn([...h.flags.map((f) => ({ name: f, all: f })), ...h.statuses.map((x) => ({ name: x.name, all: `${x.name} ${x.detail}` })), ...blood.split("|").map((x) => ({ name: x, all: x }))]);
-  const told = worn.form && worn.form !== "shroud" ? beastIn(worn.words) : 0;
+  const said = [...h.flags.map((f) => ({ name: f, all: f })), ...h.statuses.map((x) => ({ name: x.name, all: `${x.name} ${x.detail}` })), ...blood.split("|").map((x) => ({ name: x, all: x }))];
+  const worn = formIn(said);
+  const told = worn.form && worn.form !== "shroud" ? beastIn(worn.words) : said.some((x) => TEN.test(x.all) && !NOT_NOW.test(x.name)) ? 10 : 0;
   if (chakra || host || told) {
     const half = chakra?.max === 4.5 * PER_TAIL;
     const sized = chakra && chakra.max % PER_TAIL === 0 ? chakra.max / PER_TAIL : 0;
@@ -1981,7 +1986,11 @@ function powersOf(h) {
     const out = count(cloak.match(new RegExp(`\\b${NUM}[ -]tail`, "i"))?.[1]);
     const shown = out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0;
     const form = worn.form === "shroud" && tails === 9 && !name && shown >= 4 && !/\b(?:version|v) ?(?:1|one)\b/i.test(cloak) ? "flesh" : worn.form;
-    if (tails || chakra || name)
+    if (tails === 10 && !name) {
+      const lost = said.some((x) => FERAL.test(x.all) && !/\bno longer\b|\b(?:ended|faded|over|gone)\b/i.test(x.all)) || worn.form === "shroud" || worn.form === "flesh";
+      const form = worn.form === "beast" ? "beast" : lost ? "feral" : worn.form === "mode" || said.some((x) => RULED.test(x.all) && !NOT_NOW.test(x.name) && !NOT_BEAST.test(x.all)) ? "sage" : "";
+      beast = { tails, name, pool: chakra, half: false, cloak: !!form, form, out: 0, linked: false };
+    } else if (tails || chakra || name)
       beast = { tails, name, pool: chakra, half: half && !name, cloak: !!form, form, out: shown, linked: form === "mode" && tails === 9 && !name && LINKED.test(cloak) };
   }
   const nature = pool(/^(?:(?:toad |snake |slug |six paths )?sage(?: mode)?|six paths|natural energy)$/i);
@@ -2714,10 +2723,9 @@ var GARB = {
     front: [{ half: [[0, 140], [50, 136], [104, 146], [146, 172], [172, 160], [176, 118, 1], [204, 152], [202, 204], [168, 238], [116, 254], [58, 296], [0, 318]], marks: [[[0, 150], [3, 230], [0, 306]], [[28, 156], [84, 166], [140, 200]], [[36, 296], [62, 252], [120, 226]]], shade: [[176, 236], [118, 252], [56, 294], [0, 314]] }],
     head: [{ half: [[0, -84], [14, -78], [38, -88, 1], [32, -64], [13, -56], [12, -34], [22, -10], [0, -4]] }, { half: [[0, -20], [32, -14], [56, 12], [70, 50, 1], [44, 31], [22, 30], [0, 40, 1]], marks: [[[0, -14], [2, 8], [0, 28]], [[24, -10], [38, 6], [44, 24]]] }]
   },
-  8: { back: [{ half: [[0, 60], [58, 74], [108, 124], [130, 180], [0, 220]], marks: [[[58, 92], [90, 124], [108, 168]]] }], front: [{ half: [[0, 156], [40, 156], [82, 174], [100, 226], [90, 310], [70, 384], [64, 436], [0, 444]], core: [[0, 268], [44, 270], [54, 330], [42, 420], [0, 430]], marks: [[[0, 178], [2, 220], [0, 258]], [[8, 262], [44, 268], [80, 240]]] }, arm(0.82)] },
-  10: { back: [{ side: [thorn(92, 176, 18, 124, 25), thorn(122, 196, 46, 104, 23), thorn(134, 244, 72, 72, 19)] }], front: [arm(0.45)], face: "one" }
+  8: { back: [{ half: [[0, 60], [58, 74], [108, 124], [130, 180], [0, 220]], marks: [[[58, 92], [90, 124], [108, 168]]] }], front: [{ half: [[0, 156], [40, 156], [82, 174], [100, 226], [90, 310], [70, 384], [64, 436], [0, 444]], core: [[0, 268], [44, 270], [54, 330], [42, 420], [0, 430]], marks: [[[0, 178], [2, 220], [0, 258]], [[8, 262], [44, 268], [80, 240]]] }, arm(0.82)] }
 };
-var OWN2 = { wolf: { back: [MANE] }, bird: { back: [MANE] }, dragon: { back: GARB[10].back, front: [arm(0.5)] }, serpent: { head: GARB[7].head.slice(1), front: [tufts2([[92, 178, 40, 50], [112, 204, 62, 46]])] }, shade: GARB[6] };
+var OWN2 = { wolf: { back: [MANE] }, bird: { back: [MANE] }, dragon: { back: [{ side: [thorn(92, 176, 18, 124, 25), thorn(122, 196, 46, 104, 23), thorn(134, 244, 72, 72, 19)] }], front: [arm(0.5)] }, serpent: { head: GARB[7].head.slice(1), front: [tufts2([[92, 178, 40, 50], [112, 204, 62, 46]])] }, shade: GARB[6] };
 var garbOf = (tails, own) => own ? OWN2[own] ?? OWN2.wolf : GARB[tails] ?? {};
 function garb(layer, pieces, hide, blood, glow) {
   return (pieces ?? []).map(({ half, side, marks = [], shine = [], shade, core }, i) => {
@@ -2802,7 +2810,6 @@ var teeth2 = (half, y, drop, long, count) => {
 var light = (mouth) => `<g class="lit">${[-1, 1].map((k) => `<ellipse cx="${k * 21}" cy="50" rx="9" ry="12.500" fill="#fffaf4" transform="rotate(${k * 8} ${k * 21} 50)"/>`).join("")}${mouth}</g>`;
 var glare = light(path(teeth2(30, 90, 13, 12, 11), "#fffaf4"));
 var eyes = light("");
-var oneEye = `<g class="lit"><ellipse cy="46" rx="31" ry="20" fill="#fffaf4"/></g><g fill="none" stroke="#a3120a" stroke-width="3"><circle cy="46" r="3"/><circle cy="46" r="9.500"/><circle cy="46" r="16"/></g><g class="lit">${path(teeth2(32, 90, 13, 15, 11), "#fffaf4")}</g>`;
 function versionTwo(p, ears, stage, worn, head) {
   const r = dice(9), smoke = [...EDGE2, ...EDGE2].flatMap(([x, y], i) => [[x + r() * 14, y + r() * 40], [-x - r() * 14, y + i % 3 * 16]]);
   const air = `<g class="haze" opacity=".5" fill="${p.mid}">${SHAPE2}</g><g class="soft" opacity=".6" filter="url(#nlw-hboil)">${path(puffs(smoke, 5, 15), p.mid)}</g>`;
@@ -2815,7 +2822,7 @@ function versionTwo(p, ears, stage, worn, head) {
     arm: `${path(ARM, GRAIN2)}${core([[92, 230], [108, 250], [130, 350], [146, 440], [136, 450], [112, 360]])}`,
     leg: `${path(LEG, GRAIN2)}${core([[0, 440], [26, 450], [30, 560], [26, 680], [30, 790], [10, 800]])}`
   } });
-  const put = (layer, pieces) => garb(layer, pieces, HIDE, BLOOD, p.light), face = worn.face === "eyes" ? eyes : worn.face === "one" ? oneEye : glare, bony = stage !== "blood";
+  const put = (layer, pieces) => garb(layer, pieces, HIDE, BLOOD, p.light), face = worn.face ? eyes : glare, bony = stage !== "blood";
   return `${air}${put("gb", worn.back)}${head ? "" : ears}${body}${bony ? skeleton(stage === "burning") : folds(p.light, 0.3)}${put("gf", worn.front)}${face}${put("gh", worn.head)}${head ? ears + skull(head, BONE, BLOOD, HIDE, stage === "burning") : ""}`;
 }
 function bones(id, shapes, burning) {
@@ -2897,6 +2904,7 @@ var LINING = [[-74, 370], [-92, 520], [-128, 656], [-136, 716, 1], [-70, 686], [
 var SLEEVE = [[78, 184, 18], [98, 208, 29], [112, 262, 31], [125, 314, 33], [134, 356, 37]];
 var BEAD = "M-9 0A9 9 0 1 1 7 5.500C5 13-1 18-10 19-3 14-1 11-1.500 8.800A9 9 0 0 1-9 0z";
 var SEAL = "#22120a";
+var bead = (x, y, turn, size, color) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size} ${Math.abs(size)})">${path(BEAD, color)}</g>`;
 var mark2 = (d, w) => `<path d="${d}" fill="none" stroke="${SEAL}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 var coil = (x, y, r, turns) => {
   const N = turns * 16;
@@ -2920,7 +2928,7 @@ function seals(coat) {
   const limb = (coat ? "" : mark2("M106 226C114 274 124 322 134 392", 6)) + mark2("M117 418C130 426 146 424 157 412", 6) + `<circle cx="140" cy="450" r="6" fill="${SEAL}"/>` + mark2("M55 444C60 500 58 566 50 640 46 690 44 724 42 762", 7) + mark2("M14 768C26 776 40 776 51 768", 7) + `<circle cx="36" cy="796" r="7" fill="${SEAL}"/>` + mark2(coil(101, 204, 14, 2), 4.5);
   return `${mirrored(limb)}${limb}${mark2("M0 226V296M0 296C-28 300-38 330-39 366L-42 428M0 296C28 300 38 330 39 366L42 428", 6)}${mark2(coil(0, 352, 24, 3), 5)}${mark2("M-8 390L0 414 8 390", 6)}${coat ? "" : beads}`;
 }
-var beads = [[-54, 184], [-35, 198], [-13, 207], [13, 207], [35, 198], [54, 184]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${i > 2 ? -24 : 24}) scale(${i > 2 ? "-.85" : ".85"} .85)">${path(BEAD, SEAL)}</g>`).join("");
+var beads = [[-54, 184], [-35, 198], [-13, 207], [13, 207], [35, 198], [54, 184]].map(([x, y], i) => bead(x, y, i > 2 ? -24 : 24, i > 2 ? -0.85 : 0.85, SEAL)).join("");
 function chakraMode(p, coat, orbs, ink, crest = "") {
   const part = (id, d, inner, w) => `${lit(id, d, "url(#nlw-hgold)", inner, p.deep, w, 0.95)}${outline([d], ink, 5)}`;
   const body = figure({ fill: coat ? "url(#nlw-hunder)" : "url(#nlw-hgold)", line: ink, glow: p.deep, w: 14, strength: 0.95 });
@@ -2931,6 +2939,85 @@ function chakraMode(p, coat, orbs, ink, crest = "") {
   return `${flames(p, coat)}${orbs ? ORBS : ""}${coat ? lit("ln", blob(LINING), p.deep, lines([[[-52, 480], [-70, 580], [-98, 684]], [[52, 480], [78, 580], [120, 684]]], 9, ink, ` opacity=".55"`), ink, 16, 0.5) : ""}
     ${crest ? `<g fill="${p.mid}" stroke="${ink}" stroke-width="11" stroke-linejoin="round">${crest}</g>` : mirrored(horn) + horn}${body}${crest ? folds(ink, 0.55) : seals(coat)}${headband(p.light, ink)}${wear}
     ${path(licks([[-206, 560, -14, 40], [214, 470, 18, 46], [-180, 250, -10, 38], [186, 190, 14, 34], [-104, 60, -12, 34], [112, 40, 10, 40], [264, 640, 20, 36], [-216, 700, -16, 34]].map(([x, y, a, h]) => [coat ? x : x * 0.96, y, a, h])), p.mid)}`;
+}
+
+// src/frontend/sixpaths.ts
+var CHALK = { light: "#eef0e4", mid: "#cfd5c3", deep: "#8b9683" };
+var INK3 = "#1b1f1b";
+var SKIN = "url(#nlw-hskin)";
+var CLOTH = "url(#nlw-hcloth)";
+var chalkDefs = (c) => linear("nlw-hskin", `gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="836"`, `0 ${c.light}`, `1 ${c.mid}`) + linear("nlw-hcloth", `gradientUnits="userSpaceOnUse" x1="0" y1="360" x2="0" y2="836"`, "0 #3a3a3d", "1 #1c1c1f");
+var lines2 = (list, w, more = "") => path(list.map((l) => brush(l, w)).join(""), INK3, more);
+var CHEST = [[[10, 178], [34, 184], [60, 172]], [[5, 252], [30, 264], [56, 254], [68, 228]], [[7, 284], [23, 289], [34, 280]], [[7, 314], [22, 319], [33, 310]], [[7, 346], [20, 350], [30, 343]], [[45, 272], [49, 308], [43, 350]], [[88, 206], [98, 236], [96, 268]]];
+var body = (c) => {
+  const half = lines2(CHEST, 3.6, ` opacity=".7"`);
+  return `${figure({ fill: SKIN, line: INK3, glow: c.deep, w: 20, strength: 0.75 })}${mirrored(half)}${half}${lines2([[[0, 196], [1, 226], [0, 252]], [[0, 276], [1, 316], [0, 356]]], 3.6, ` opacity=".7"`)}`;
+};
+function torn(from, to, count, deep, seed) {
+  const r = dice(seed);
+  return Array.from({ length: count * 2 + 1 }, (_, i) => {
+    const t = (i + (i % 2 ? (r() - 0.5) * 0.7 : 0)) / (count * 2);
+    return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + (i % 2 ? deep * (0.45 + r() * 0.75) : -deep * r() * 0.25), 1];
+  });
+}
+function skirt(left, right, fold) {
+  const d = blob([...torn([-90, 366], [88, 366], 8, -22, 5), [94, 430], [96, 500], [96 + right * 0.4, 610], [96 + right * 0.8, 720], ...torn([96 + right, 792], [-96 - left, 792], 11, 34, 9), [-96 - left * 0.7, 700], [-96 - left * 0.3, 590], [-96, 500], [-94, 430]]);
+  return `${outline([d], INK3, 11)}${lit("sr", d, CLOTH, path(fold.map((f) => blob(f)).join(""), "#070708", ` opacity=".85"`), "#5b5d63", 7, 0.5)}`;
+}
+function plates(w, h, tilt, on) {
+  const a = tilt * Math.PI / 180, [c, s] = [Math.cos(a), Math.sin(a)], out = [];
+  for (let i = -4;i < 14; i++)
+    for (let j = -2;j < 26; j++) {
+      const u = i * w * 0.98, v = j * h * 0.74, x0 = u + (j % 2 ? w / 2 : 0), [cx, cy] = [x0 * c + v * s, v * c - x0 * s];
+      if (!on(cx, cy))
+        continue;
+      out.push(`M${[[0, -h / 2], [w / 2, -h / 4], [w / 2, h / 4], [0, h / 2], [-w / 2, h / 4], [-w / 2, -h / 4]].map(([p, q]) => `${n1(cx + p * c + q * s)} ${n1(cy + q * c - p * s)}`).join("L")}z`);
+    }
+  return out.join("");
+}
+var spike = (x, y, u, v, w) => {
+  const l = Math.hypot(u - x, v - y), [p, q] = [-(v - y) / l * w, (u - x) / l * w], at = (t, k) => [x + (u - x) * t + p * k, y + (v - y) * t + q * k];
+  return [at(0, 0.7), at(0.55, 1), [u, v, 1], at(0.55, -1), at(0, -0.7)];
+};
+function feral(c) {
+  const spikes = [spike(-60, 220, -232, 126, 9), spike(-56, 200, -172, 30, 10), spike(-40, 190, -104, -14, 9.5), spike(50, 190, 124, 34, 8.5), spike(60, 206, 192, 96, 9), spike(64, 240, 222, 190, 8), spike(-50, 330, -214, 404, 9), spike(56, 330, 192, 386, 8)].map((s) => blob(s));
+  const scales = (clip, d, w = 3.4) => `<g clip-path="url(#nlw-h${clip})"><path d="${d}" fill="${c.light}" fill-opacity=".35" stroke="${INK3}" stroke-width="${w}" stroke-linejoin="round"/></g>`;
+  const arm = scales("al", plates(25, 54, 13, (x, y) => y > 140 && y < 402 && x > 40 && (y < 350 || (Math.round(x) + Math.round(y)) % 3 > 0)));
+  const side = plates(25, 46, 4, (x, y) => y > 130 && y < 380 && x > 34 + Math.max(0, (y - 240) * 0.1) + (y < 200 ? -18 : 0)), cheek = plates(13, 23, 8, (x, y) => y > 50 && y < 126 && x > 20 + Math.abs(y - 88) * 0.2);
+  const r = dice(31), shards = Array.from({ length: 24 }, () => {
+    const x = (r() - 0.5) * 900, y = -80 + r() * 860, a = (r() - 0.5) * 2.6, l = 16 + r() * 34;
+    return Math.abs(x) < 170 && y > -20 ? "" : blob(spike(x, y, x + Math.sin(a) * l, y + Math.cos(a) * l, 3 + r() * 5));
+  }).filter(Boolean);
+  return `${path(shards.join(""), c.light, ` stroke="${INK3}" stroke-width="2" opacity=".9"`)}${outline(spikes, INK3, 8)}${lit("sp", spikes, c.light, "", c.deep, 7, 0.8)}${body(c)}
+    ${mirrored(`${arm}${scales("to", side)}${scales("ne", cheek)}${scales("he", cheek, 2.6)}`)}
+    ${skirt(168, 34, [[[14, 410], [22, 520], [44, 660], [60, 800], [-34, 806], [-12, 660], [4, 520]], [[-40, 470], [-70, 590], [-130, 720], [-168, 800], [-196, 800], [-136, 690], [-80, 580]], [[66, 520], [82, 640], [92, 790], [76, 790], [72, 650]]])}`;
+}
+var RIGHT = [[28, 176], [58, 164], [88, 176], [98, 214], [90, 300], [92, 392], [102, 476], [142, 572], [184, 676], [216, 752], [240, 826, 1], [190, 786], [148, 736], [112, 660], [84, 562], [66, 470], [56, 380], [52, 290], [46, 224]];
+var LEFT = [[-28, 176], [-58, 164], [-88, 176], [-98, 214], [-90, 300], [-92, 392], [-102, 476], [-148, 572], [-200, 676], [-262, 756, 1], [-220, 738], [-226, 828, 1], [-166, 780], [-120, 684], [-86, 566], [-66, 470], [-56, 380], [-52, 290], [-46, 224]];
+var FRONT = [[18, 212], [60, 138], [142, 46, 1], [120, 126], [84, 184], [46, 224]];
+var BACK = [[40, 172], [56, 96], [100, 0, 1], [100, 92], [80, 172]];
+var DIM = [[44, 226], [92, 142], [144, 44, 1], [130, 130], [90, 194], [52, 236]];
+var HORN2 = [[13, 31], [12, 8], [20, -14], [45, -40, 1], [38, -12], [40, 10], [38, 30], [26, 36]];
+var CRACKS = [[[-104, 190], [-112, 214], [-106, 236]], [[-118, 236], [-128, 262], [-122, 284]], [[-98, 262], [-108, 292], [-104, 312]], [[-126, 316], [-138, 344]], [[-114, 346], [-126, 372], [-122, 390]], [[-142, 372], [-150, 402]], [[-134, 410], [-142, 432]], [[-84, 262], [-76, 296]], [[-70, 320], [-78, 356]], [[-80, 400], [-88, 440], [-80, 462]], [[-104, 520], [-122, 566]], [[-136, 590], [-128, 632], [-146, 660]], [[-168, 660], [-186, 704]], [[-150, 710], [-166, 748]], [[-32, 280], [-20, 288], [-30, 300]], [[-34, 322], [-22, 330]], [[-44, 72], [-28, 78]], [[-46, 88], [-26, 90]], [[-42, 104], [-24, 100]]];
+var STAFF = (() => {
+  const x = -152, y = -36, R = 46, rod = (w, k) => `<path d="M${x} ${y + R}V842" stroke="${k}" stroke-width="${w}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${R}" stroke="${k}" stroke-width="${w}"/>`;
+  const small = [18, 46, 74, 106, 134, 162].map((d) => {
+    const a = d * Math.PI / 180;
+    return `<ellipse cx="${n1(x + Math.cos(a) * (R + 17))}" cy="${n1(y + Math.sin(a) * (R + 17))}" rx="7" ry="20" transform="rotate(${d - 90} ${n1(x + Math.cos(a) * (R + 17))} ${n1(y + Math.sin(a) * (R + 17))})"/>`;
+  }).join("");
+  return `<g fill="none"><g stroke="#8d9194" stroke-width="8">${small}</g>${rod(18, "#8d9194")}<g stroke="#141416" stroke-width="5">${small}</g>${rod(14, "#141416")}<path d="M${x - 3} 20V830" stroke="#4c4e53" stroke-width="2.500"/></g>`;
+})();
+var FIST = [0, 1, 2, 3].map((i) => blob([[-167 + i, 450 + i * 11], [-152, 446 + i * 11], [-136, 450 + i * 11], [-134, 458 + i * 11], [-152, 457 + i * 11], [-166 + i, 460 + i * 11]]));
+function mastered(c, smoke) {
+  const skin = (id, d, w = 12, inner = "") => `${outline(d, INK3, 9)}${lit(id, d, SKIN, inner, c.deep, w, 0.8)}`, dim = (d) => path(d, c.deep, ` opacity=".7"`);
+  const swirl = (pts, w, o) => `<g class="soft" opacity="${o}">${path(brush(pts, w), smoke)}</g>`;
+  const horn = (id) => skin(id, [blob(HORN2)], 8, dim(blob([[26, 40], [27, 6], [46, -42, 1], [48, 10], [46, 36]]))), r = dice(4), clouds = Array.from({ length: 34 }, (_, i) => [(i % 2 ? 1 : -1) * (90 + r() * 250), 30 + r() * 780]);
+  return `<g class="haze" opacity=".42">${path(puffs(clouds, 6, 54), smoke)}</g>${swirl([[-330, 330], [-120, 268], [160, 262], [350, 214]], 40, 0.7)}${ORBS}${skin("bk", [blob(BACK), blob(BACK.map(([x, y, k]) => k ? [-x, y, k] : [-x, y]))])}${body(c)}
+    ${skirt(44, 44, [[[6, 420], [14, 540], [34, 700], [44, 806], [-30, 806], [-18, 690], [-4, 540]], [[60, 560], [84, 680], [100, 790], [84, 790], [70, 680]], [[-60, 560], [-84, 680], [-104, 790], [-86, 790], [-70, 680]]])}
+    ${skin("cl", [blob(LEFT)], 16)}${skin("cr", [blob(RIGHT)], 16)}${lines2([[[74, 300], [78, 400], [96, 500]], [[128, 600], [160, 690], [204, 780]], [[-74, 300], [-78, 400], [-96, 500]]], 4, ` opacity=".55"`)}${lines2(CRACKS, 4, ` opacity=".85"`)}
+    ${skin("fb", [blob(FRONT), blob(FRONT.map(([x, y, k]) => k ? [-x, y, k] : [-x, y]))], 12, mirrored(dim(blob(DIM))) + dim(blob(DIM)))}${mirrored(horn("hl"))}<g transform="translate(5 6) scale(.84)">${horn("hr")}</g>
+    ${[[-80, 226], [-50, 242], [-18, 250], [18, 250], [50, 242], [80, 226]].map(([x, y], i) => bead(x, y, i > 2 ? -10 : 10, 1, INK3)).join("")}
+    ${STAFF}${outline(FIST, INK3, 6)}${path(FIST.join(""), c.mid)}${swirl([[-300, 640], [-120, 600], [110, 628], [330, 560]], 34, 0.62)}${swirl([[-250, 760], [-60, 770], [150, 742], [300, 690]], 30, 0.55)}`;
 }
 
 // src/frontend/tails.ts
@@ -3020,8 +3107,7 @@ var CREST = {
   6: "M588 86C596 36 622-10 666-36 688-40 690-16 672-10 640 10 622 48 624 110z",
   7: "M584 88L640 12 646-50C674-4 674 50 636 128z",
   8: "M600 98C666 98 712 58 708-22 748 50 724 130 636 164z",
-  9: "M584 88L694-76C706 0 692 88 636 158z",
-  10: "M584 88L630-24 640 60 694 26 636 154z"
+  9: "M584 88L694-76C706 0 692 88 636 158z"
 };
 var crestOf = (b, look) => look.shape ? { wolf: 2, dragon: 8, serpent: 3, bird: 7, shade: 9 }[look.shape] : b.name ? 2 : CREST[b.tails] ? b.tails : 9;
 var TAIL_OF = { 2: "flame", 6: "slug", 7: "wing", 8: "tentacle" };
@@ -3036,7 +3122,13 @@ function hostArt(b, look = {}, orbs = false) {
   }
   return art;
 }
+var sheet = (form, glow, defs, air, figure) => `<svg viewBox="0 0 340 334" class="nlw-art nlw-host ${form}" style="--glow:${glow}" aria-hidden="true"><defs>${defs}${linear("nlw-hfall", `x1="0" y1="0" x2="0" y2="1"`, ".86 #050303 0", "1 #050303 .5")}</defs>
+    <ellipse class="halo" cx="170" cy="170" rx="120" ry="130"/>${air}<g transform="translate(170 36) scale(.35)">${figure}</g><rect width="340" height="334" fill="url(#nlw-hfall)"/></svg>`;
 function paint(b, look, orbs) {
+  if (b.form === "feral" || b.form === "sage") {
+    const c = look.hide ? toned(look.hide) : CHALK;
+    return b.form === "feral" ? sheet("feral", look.hide ?? "#8a2a22", chalkDefs(c), "", feral(c)) : sheet("sage", look.hide ?? "#7d9a88", chalkDefs(c), "", mastered(c, look.hide ? c.deep : "#50695c"));
+  }
   const p = chakraOf(b, look), mode = b.form === "mode", dark = b.form === "flesh", kurama = b.tails === 9 && !b.name;
   const stage = !kurama || b.out < 6 ? "blood" : b.out === 6 ? "bone" : b.out === 7 ? "burning" : b.out >= 8 ? "meat" : "blood", meat = dark && stage === "meat";
   const red = !p.own, art = { name: "", tail: "fur", color: dark && red ? "#7a120a" : p.mid, dark: dark && red ? "#2a0504" : p.deep, tip: dark && red ? p.mid : p.light };
@@ -3051,8 +3143,7 @@ function paint(b, look, orbs) {
   const defs = mode ? `${linear("nlw-hgold", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `.7 ${p.light}`, `1 ${p.mid}`)}${linear("nlw-hunder", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `1 ${p.mid}`)}` : dark ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...stage === "burning" ? ["0 #34080a", "1 #220406"] : !red ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"])}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"])}${linear("nlw-hmeat", `x1="0" y1="0" x2="0" y2="1"`, "0 #c98d7c", "1 #96564a")}` : "";
   const worn = kurama && (!look.shape || stage !== "blood") ? {} : garbOf(b.tails, look.shape ?? (b.name ? "wolf" : ""));
   const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS2[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, worn.bare ? "" : ears, stage, worn, head)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
-  return `<svg viewBox="0 0 340 334" class="nlw-art nlw-host ${b.form}" style="--glow:${dark && red ? "#c41c0c" : p.mid}" aria-hidden="true"><defs>${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}${linear("nlw-hfall", `x1="0" y1="0" x2="0" y2="1"`, ".86 #050303 0", "1 #050303 .5")}</defs>
-    <ellipse class="halo" cx="170" cy="170" rx="120" ry="130"/><g class="embers">${embers}</g><g transform="translate(170 36) scale(.35)">${figure}</g><rect width="340" height="334" fill="url(#nlw-hfall)"/></svg>`;
+  return sheet(b.form, dark && red ? "#c41c0c" : p.mid, `${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}`, `<g class="embers">${embers}</g>`, figure);
 }
 var AVATAR = { hide: "#ff9a1f", eyes: "#ff3d12" };
 function rider(p = { light: "#fff6cf", mid: "#ffc23a", deep: "#7a3204" }) {
@@ -3125,13 +3216,15 @@ function host(p, o) {
   const b = p.beast;
   if (!b || !b.form || b.form === "beast")
     return "";
-  const title = { shroud: "Version 1 Cloak", flesh: "Version 2 Cloak", mode: b.linked ? "Kurama Mode" : `${beastName(b)} Chakra Mode` }[b.form];
+  const title = { feral: "Uncontrolled Sage Mode", sage: "Controlled Sage Mode", shroud: "Version 1 Cloak", flesh: "Version 2 Cloak", mode: b.linked ? "Kurama Mode" : `${beastName(b)} Chakra Mode` }[b.form];
   const rule = {
+    feral: ["The Ten-Tails' will floods the mind. If yours falters, your self is lost to it.", "Ninjutsu without senjutsu has no effect on you."],
+    sage: ["You have mastered the Ten-Tails: Six Paths Senjutsu, flight and the Truth-Seeking Balls are yours.", "Ninjutsu without senjutsu has no effect on you."],
     shroud: ["Bubbling chakra coats the body: sharper fangs, longer nails and ten times the strength.", b.out ? "" : "Tails come next, one by one."],
     flesh: ["Blood and dark chakra harden into skin and bone. It burns flesh on contact, your own too, and the rage is hard to hold.", b.tails !== 9 || b.name || b.out < 6 ? "" : b.out < 8 ? "From the sixth tail the fox's own skeleton grows over you." : "At eight tails the fox has a body of bare muscle, all but its skin."],
     mode: b.linked ? ["Kurama lends its chakra freely, so nothing drains you. It breaks you out of genjutsu at once, and you can share chakra cloaks with allies.", "Tailed Beast Mode is open from here."] : b.tails === 9 && !b.name ? ["The fox's chakra without its malice: speed to outrun the Raikage, chakra arms from anywhere on the body, and a sense for ill will.", "Until the fox trusts you, it drains your own chakra all the while."] : ["The beast's chakra, free of its malice."]
   }[b.form];
-  return card("host", hostArt(b, lookFor(o, beastKey(b)), p.sage?.kind === "sixpaths"), title, b.out ? `${plural(b.out, "tail")} out` : "", `${b.out && b.tails ? `<div class="nlw-pow__m"><b>Tails</b>${pips(b.out, b.tails, "Tails out")}<span>${b.out}/${b.tails}</span></div>` : ""}${text(...rule)}`);
+  return card("host", hostArt(b, lookFor(o, beastKey(b)), p.sage?.kind === "sixpaths"), title, b.out ? `${plural(b.out, "tail")} out` : b.tails === 10 && !b.name ? "Ten-Tails" : "", `${b.out && b.tails ? `<div class="nlw-pow__m"><b>Tails</b>${pips(b.out, b.tails, "Tails out")}<span>${b.out}/${b.tails}</span></div>` : ""}${text(...rule)}`);
 }
 var BEAST_MODE = "You are the whole beast, and its Tailed Beast Balls are yours. No shadow clones: each would take an equal share of the chakra.";
 var beastKey = (b) => `beast:${b.name || b.tails}`.slice(0, 120);
@@ -3143,7 +3236,7 @@ function beast(b, o) {
   const own = art && { o, key, sheet: { shades: { hide: look.hide ?? (BEASTS2[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } } };
   const whole = b.form === "beast", avatar = whole && b.tails === 9 && !b.name;
   const drawn = (pool) => avatar ? beastArt(9, pool ?? { now: 9, max: 9 }, "", { ...AVATAR, ...look }, rider()) : beastArt(b.tails, pool ?? (whole ? { now: 1, max: 1 } : null), b.name, look);
-  const cloak = whole ? "Tailed Beast Mode" : b.form === "mode" ? b.linked ? "Kurama mode" : "Chakra mode" : b.cloak ? b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak" : "";
+  const cloak = whole ? "Tailed Beast Mode" : b.form === "feral" ? "Uncontrolled" : b.form === "sage" ? "Controlled" : b.form === "mode" ? b.linked ? "Kurama mode" : "Chakra mode" : b.cloak ? b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak" : "";
   if (!b.pool)
     return card("beast", drawn(null), art.name, cloak || "Sealed", text(whole ? BEAST_MODE : "", "Its chakra shows here once you draw on it."), own);
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, b.pool.now / Math.max(1, b.pool.max) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
@@ -3476,7 +3569,7 @@ function dice2(msg) {
   const list = [...rolls].reverse().slice(0, 8).map((r) => `<li class="nlw-roll"><span>${esc(r.sum)}${r.against ? ` <b>vs ${esc(r.against)}</b>` : ""}</span>${r.result ? `<span class="nlw-tag ${/success/i.test(r.result) ? "nlw-tag--healed" : /fail|complication/i.test(r.result) ? "nlw-tag--raw" : ""}">${esc(r.result)}</span>` : ""}</li>`).join("");
   return `${head("Dice / Stat Block Mode", say("Drop Dice Mode", "Turn off"))}<p class="nlw-lead nlw-dim">Roll d20 + twice the stat against 10 routine, 15 hard, 20 expert or 25 heroic.</p>${list ? `<ul>${list}</ul>` : empty("No rolls yet.")}`;
 }
-function sheet(msg, ui) {
+function sheet2(msg, ui) {
   const { state, effective } = msg.view;
   const h = state.header;
   const total = STATS.reduce((n, s) => n + (h.stats[s] ?? 0), 0);
@@ -3611,7 +3704,7 @@ function form(kind, title, inner, extra = "", data = {}) {
 function render(msg, ui) {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
-  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
+  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet2(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 var TAB_MARK = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };

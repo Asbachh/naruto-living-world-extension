@@ -28,8 +28,8 @@ export interface Beast {
   /** Only half its chakra is sealed in this host. */
   half: boolean;
   cloak: boolean;
-  /** The stage the host is in now: chakra shroud, dark flesh and bone, chakra mode, or the whole beast. */
-  form: "" | "shroud" | "flesh" | "mode" | "beast";
+  /** The stage the host is in now: chakra shroud, dark flesh and bone, chakra mode, or the whole beast. The Ten-Tails' host has only two: "feral" while the beast has control, "sage" once the host does. */
+  form: "" | "shroud" | "flesh" | "mode" | "beast" | "feral" | "sage";
   /** Tails showing on the cloak, when the header gives a number. */
   out: number;
   /** Kurama lends its chakra freely: the full chakra mode, with the coat. */
@@ -59,7 +59,7 @@ const PLAIN = "the|a|an|of|and|tail(?:s|ed)?|beast|bij[uū]+|chakra|half|yin|yan
 const NOT_BEAST = /\b(?:release|butterfly|reincarnation eye|y[oō]u?ton|katon) chakra mode\b|lightning|raikage|raiton|tenseigan|akatsuki|red cloud|lion|susanoo|\b(?:lent|loaned|borrowed|shared|given)\b/i;
 /** The stage is known or gone, not worn: "chakra mode mastered", "cloak faded". */
 const NOT_NOW = /^\s*(?:no|not|without)\b|\b(?:not yet|never|locked|unlock\w*|train\w*|learn\w*|stud\w*|master\w*|available|ready|exhaust\w*|cooldown|recover\w*|ended|spent|after-?(?:effects?|math)|faded|gone|dormant|sealed)\b|\bover$/i;
-const FORMS: Array<[Exclude<Beast["form"], "">, RegExp]> = [
+const FORMS: Array<["beast" | "mode" | "flesh" | "shroud", RegExp]> = [
   ["beast", /\b(?:tailed[ -]beast|bij[uū]+|full[ -]beast) (?:mode|form)\b|\bbij[uū]+ka\b|\bfull(?:y)? (?:tailed[ -]beast |beast )?transform(?:ed|ation)\b/i],
   ["mode", /\b(?:chakra|kurama|link(?:ed)?|ky(?:uu|[uū])bi) mode\b|\bkcm ?[12]?\b/i],
   ["flesh", /\bversion (?:2|two|ii)\b|\bv2\b|\bdark(?: red)? (?:chakra )?(?:cloak|shroud)\b|\bskelet(?:al|on) (?:fox|frame|cloak|shroud)\b/i],
@@ -75,6 +75,11 @@ function formIn(said: Array<{ name: string; all: string }>): { form: Beast["form
   }
   return { form: "", words: "" };
 }
+/** The Ten-Tails' host without control of it: "uncontrolled", "losing control", "mindless". On its own, or said of the form itself. */
+const LOST = "(?:uncontrolled|out of control|los(?:s|t|ing|es) (?:of )?control|not (?:yet )?(?:in|under) control|unstable|mindless|berserk|rampag\\w*|feral|incomplete|unmastered)";
+const FERAL = new RegExp(`^\\W*${LOST}\\W*$|\\b${LOST}\\b.*?\\b(?:ten[ -]tail\\w*|j(?:uu|[uū])bi|jinch[uū]riki|six paths|sage|host|form|mode|state|transformation)\\b|\\b(?:ten[ -]tail\\w*|j(?:uu|[uū])bi|jinch[uū]riki|six paths|sage|host|form|mode|state|transformation)\\b.*?\\b${LOST}\\b`, "i");
+const TEN = /^\W*(?:(?:un)?controlled |unstable |mastered |perfect )?(?:ten[ -]tail(?:s|ed)?['’]?s?|j(?:uu|[uū])bi) (?:beast )?(?:jinch[uū]riki )?(?:mode|state|form|transformation|(?:six paths )?sage(?: mode)?)\b/i;
+const RULED = /\b(?:(?:ten[ -]tail(?:s|ed)?|j(?:uu|[uū])bi)['’]?s? )?jinch[uū]riki (?:mode|state|form|transformation)\b|\bsix paths (?:sage |senjutsu |chakra )?(?:mode|state|form)\b|\bsage mode\b|\b(?:controlled|(?:in|under) (?:full |complete |your )?control)\b.*\b(?:ten[ -]tail\w*|j(?:uu|[uū])bi|beast|form|state)\b|\b(?:ten[ -]tail\w*|j(?:uu|[uū])bi|beast|form|state)\b.*\b(?:controlled|(?:in|under) (?:full |complete |your )?control)\b/i;
 /** The name of an original beast, or "" when the header names a canon one or none at all. */
 function ownBeast(host: string): string {
   const said = host.match(/(?:jinch[uū]riki|host|vessel)\s*(?:of|to|for|:|\()\s*(?:the\s+)?([^()]+)/i)?.[1]?.replace(/[,;.].*$/, "").trim() ?? "";
@@ -158,8 +163,9 @@ export function powersOf(h: Header): Powers {
   // An original beast's pool may carry its own name instead of "Tailed Beast".
   if (name) chakra ??= h.pools.find((p) => p.name.length > 3 && name.toLowerCase().includes(p.name.toLowerCase())) ?? null;
   // A stage is a tag on the Condition line, or rides with the bloodline on Identity.
-  const worn = formIn([...h.flags.map((f) => ({ name: f, all: f })), ...h.statuses.map((x) => ({ name: x.name, all: `${x.name} ${x.detail}` })), ...blood.split("|").map((x) => ({ name: x, all: x }))]);
-  const told = worn.form && worn.form !== "shroud" ? beastIn(worn.words) : 0;
+  const said = [...h.flags.map((f) => ({ name: f, all: f })), ...h.statuses.map((x) => ({ name: x.name, all: `${x.name} ${x.detail}` })), ...blood.split("|").map((x) => ({ name: x, all: x }))];
+  const worn = formIn(said);
+  const told = worn.form && worn.form !== "shroud" ? beastIn(worn.words) : said.some((x) => TEN.test(x.all) && !NOT_NOW.test(x.name)) ? 10 : 0;
   if (chakra || host || told) {
     const half = chakra?.max === 4.5 * PER_TAIL;
     const sized = chakra && chakra.max % PER_TAIL === 0 ? chakra.max / PER_TAIL : 0;
@@ -170,7 +176,12 @@ export function powersOf(h: Header): Powers {
     const shown = out <= tails && !(out === tails && /tails\b/i.test(cloak) && !/\d[ -]tail/i.test(cloak)) ? out : 0;
     // Kurama's cloak turns to dark flesh at the fourth tail, unless the header still calls it Version 1.
     const form = worn.form === "shroud" && tails === 9 && !name && shown >= 4 && !/\b(?:version|v) ?(?:1|one)\b/i.test(cloak) ? "flesh" : worn.form;
-    if (tails || chakra || name) beast = { tails, name, pool: chakra, half: half && !name, cloak: !!form, form, out: shown, linked: form === "mode" && tails === 9 && !name && LINKED.test(cloak) };
+    if (tails === 10 && !name) {
+      // No cloaks and no tails to count. A cloak the header names anyway is the beast's doing, a chakra mode the host's.
+      const lost = said.some((x) => FERAL.test(x.all) && !/\bno longer\b|\b(?:ended|faded|over|gone)\b/i.test(x.all)) || worn.form === "shroud" || worn.form === "flesh";
+      const form = worn.form === "beast" ? "beast" : lost ? "feral" : worn.form === "mode" || said.some((x) => RULED.test(x.all) && !NOT_NOW.test(x.name) && !NOT_BEAST.test(x.all)) ? "sage" : "";
+      beast = { tails, name, pool: chakra, half: false, cloak: !!form, form, out: 0, linked: false };
+    } else if (tails || chakra || name) beast = { tails, name, pool: chakra, half: half && !name, cloak: !!form, form, out: shown, linked: form === "mode" && tails === 9 && !name && LINKED.test(cloak) };
   }
 
   const nature = pool(/^(?:(?:toad |snake |slug |six paths )?sage(?: mode)?|six paths|natural energy)$/i);

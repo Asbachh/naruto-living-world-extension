@@ -10,11 +10,13 @@ const SLEEVE: Knot[] = [[78, 184, 18], [98, 208, 29], [112, 262, 31], [125, 314,
 /** A curved bead, the mark on the collar. */
 const BEAD = "M-9 0A9 9 0 1 1 7 5.500C5 13-1 18-10 19-3 14-1 11-1.500 8.800A9 9 0 0 1-9 0z";
 const SEAL = "#22120a";
+/** One bead; a negative size turns it round. */
+export const bead = (x: number, y: number, turn: number, size: number, color: string) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size} ${Math.abs(size)})">${path(BEAD, color)}</g>`;
 const mark = (d: string, w: number) => `<path d="${d}" fill="none" stroke="${SEAL}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const coil = (x: number, y: number, r: number, turns: number) => { const N = turns * 16; return `M${Array.from({ length: N + 1 }, (_, i) => { const a = (i / 16) * Math.PI * 2, d = (i / N) * r; return `${n1(x + d * Math.cos(a))} ${n1(y + d * Math.sin(a))}`; }).join("L")}`; };
 const lines = (list: Pt[][], w: number, c: string, more = "") => path(list.map((l) => brush(l, w)).join(""), c, more);
 /** Nine black orbs, once the Six Paths are open too. */
-const ORBS = [[0, -66], ...[-16, 8, 31, 53].flatMap((a) => [1, -1].map((side) => [side * Math.cos((a * Math.PI) / 180) * 300, 330 - Math.sin((a * Math.PI) / 180) * 330]))]
+export const ORBS = [[0, -66], ...[-16, 8, 31, 53].flatMap((a) => [1, -1].map((side) => [side * Math.cos((a * Math.PI) / 180) * 300, 330 - Math.sin((a * Math.PI) / 180) * 330]))]
   .map(([x, y]) => `<circle cx="${n1(x!)}" cy="${n1(y!)}" r="21" fill="#0a0708" stroke="#77707e" stroke-width="2.500"/><path d="M${n1(x! - 11)} ${n1(y! - 6)}q4-9 14-9" fill="none" stroke="#b8b2c0" stroke-width="3" stroke-linecap="round" opacity=".7"/>`).join("");
 
 function flames(p: Paint, coat: boolean): string {
@@ -28,7 +30,7 @@ function seals(coat: boolean): string {
   const limb = (coat ? "" : mark("M106 226C114 274 124 322 134 392", 6)) + mark("M117 418C130 426 146 424 157 412", 6) + `<circle cx="140" cy="450" r="6" fill="${SEAL}"/>` + mark("M55 444C60 500 58 566 50 640 46 690 44 724 42 762", 7) + mark("M14 768C26 776 40 776 51 768", 7) + `<circle cx="36" cy="796" r="7" fill="${SEAL}"/>` + mark(coil(101, 204, 14, 2), 4.500);
   return `${mirrored(limb)}${limb}${mark("M0 226V296M0 296C-28 300-38 330-39 366L-42 428M0 296C28 300 38 330 39 366L42 428", 6)}${mark(coil(0, 352, 24, 3), 5)}${mark("M-8 390L0 414 8 390", 6)}${coat ? "" : beads}`;
 }
-const beads = [[-54, 184], [-35, 198], [-13, 207], [13, 207], [35, 198], [54, 184]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${i > 2 ? -24 : 24}) scale(${i > 2 ? "-.85" : ".85"} .85)">${path(BEAD, SEAL)}</g>`).join("");
+const beads = [[-54, 184], [-35, 198], [-13, 207], [13, 207], [35, 198], [54, 184]].map(([x, y], i) => bead(x!, y!, i > 2 ? -24 : 24, i > 2 ? -0.85 : 0.85, SEAL)).join("");
 
 /** `crest` is set for every beast but Kurama: its own ears or horns in place of the fox's flames, and none of the fox's seals. */
 export function chakraMode(p: Paint, coat: boolean, orbs: boolean, ink: string, crest = ""): string {

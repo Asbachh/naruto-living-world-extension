@@ -15,8 +15,6 @@ const teeth = (half: number, y: number, drop: number, long: number, count: numbe
 const light = (mouth: string) => `<g class="lit">${[-1, 1].map((k) => `<ellipse cx="${k * 21}" cy="50" rx="9" ry="12.500" fill="#fffaf4" transform="rotate(${k * 8} ${k * 21} 50)"/>`).join("")}${mouth}</g>`;
 const glare = light(path(teeth(30, 90, 13, 12, 11), "#fffaf4")), eyes = light("");
 
-/** The Ten-Tails sees with one ringed eye. */
-const oneEye = `<g class="lit"><ellipse cy="46" rx="31" ry="20" fill="#fffaf4"/></g><g fill="none" stroke="#a3120a" stroke-width="3"><circle cy="46" r="3"/><circle cy="46" r="9.500"/><circle cy="46" r="16"/></g><g class="lit">${path(teeth(32, 90, 13, 15, 11), "#fffaf4")}</g>`;
 /** Version 2: feral flesh in the shape of the beast, that flesh under Kurama's skeleton, or bare muscle. `head` is the skull worn on top, if any. */
 export function versionTwo(p: Paint, ears: string, stage: Stage, worn: Garb, head: number): string {
   const r = dice(9), smoke = [...EDGE, ...EDGE].flatMap(([x, y], i) => [[x + r() * 14, y + r() * 40], [-x - r() * 14, y + (i % 3) * 16]] as const);
@@ -27,7 +25,7 @@ export function versionTwo(p: Paint, ears: string, stage: Stage, worn: Garb, hea
     head: `${path(HEAD, GRAIN)}<g class="soft">${path(blob([[-46, 38], [0, 46], [46, 38], [42, 66], [0, 62], [-42, 66]]), BLOOD)}${path(blob([[-30, 84], [0, 78], [30, 84], [28, 112], [0, 116], [-28, 112]]), BLOOD)}</g>`,
     torso: `${path(TORSO, GRAIN)}<g class="soft">${path(sym([[0, 206], [34, 212], [48, 260], [40, 350], [42, 420], [0, 430]]), BLOOD, ` opacity=".93"`)}</g>`,
     arm: `${path(ARM, GRAIN)}${core([[92, 230], [108, 250], [130, 350], [146, 440], [136, 450], [112, 360]])}`, leg: `${path(LEG, GRAIN)}${core([[0, 440], [26, 450], [30, 560], [26, 680], [30, 790], [10, 800]])}` } });
-  const put = (layer: string, pieces: Garb["back"]) => garb(layer, pieces, HIDE, BLOOD, p.light), face = worn.face === "eyes" ? eyes : worn.face === "one" ? oneEye : glare, bony = stage !== "blood";
+  const put = (layer: string, pieces: Garb["back"]) => garb(layer, pieces, HIDE, BLOOD, p.light), face = worn.face ? eyes : glare, bony = stage !== "blood";
   return `${air}${put("gb", worn.back)}${head ? "" : ears}${body}${bony ? skeleton(stage === "burning") : folds(p.light, 0.3)}${put("gf", worn.front)}${face}${put("gh", worn.head)}${head ? ears + skull(head, BONE, BLOOD, HIDE, stage === "burning") : ""}`;
 }
 

@@ -8,6 +8,7 @@ import { garbOf } from "./garb";
 import { chakraMode } from "./golden";
 import { LINE, SHAPE, headband, versionOne, type Paint } from "./host";
 import { glowOf, toned } from "./own";
+import { CHALK, chalkDefs, feral, mastered } from "./sixpaths";
 import { bloodTails, clearTails } from "./tails";
 
 /** A jinchūriki wearing the beast's chakra: picks the stage, its colours and its tails, and sets the picture on the card. */
@@ -24,7 +25,7 @@ function chakraOf(b: Beast, look: BeastLook): Paint & { own: boolean } {
 const CREST: Record<number, string> = {
   1: "M594 96C602 46 640 24 672 40 694 60 684 112 636 150z", 2: "M588 88L668-14C682 40 676 100 636 150z", 3: "M584 88L612 18 622 74 666 30 652 96 694 84 632 156z",
   4: "M584 88C628 72 648 26 628-30 676 6 690 78 636 150z", 5: "M578 84L632-54C640-4 634 50 604 102zM608 100C650 76 680 68 708 76 690 110 666 132 636 150z", 6: "M588 86C596 36 622-10 666-36 688-40 690-16 672-10 640 10 622 48 624 110z",
-  7: "M584 88L640 12 646-50C674-4 674 50 636 128z", 8: "M600 98C666 98 712 58 708-22 748 50 724 130 636 164z", 9: "M584 88L694-76C706 0 692 88 636 158z", 10: "M584 88L630-24 640 60 694 26 636 154z",
+  7: "M584 88L640 12 646-50C674-4 674 50 636 128z", 8: "M600 98C666 98 712 58 708-22 748 50 724 130 636 164z", 9: "M584 88L694-76C706 0 692 88 636 158z",
 };
 const crestOf = (b: Beast, look: BeastLook) => look.shape ? { wolf: 2, dragon: 8, serpent: 3, bird: 7, shade: 9 }[look.shape] : b.name ? 2 : CREST[b.tails] ? b.tails : 9;
 
@@ -39,7 +40,14 @@ export function hostArt(b: Beast, look: BeastLook = {}, orbs = false): string {
   if (!art) { if (drawn.size > 5) drawn.clear(); drawn.set(key, art = paint(b, look, orbs)); }
   return art;
 }
+/** The one sheet every stage stands on. */
+const sheet = (form: string, glow: string, defs: string, air: string, figure: string) => `<svg viewBox="0 0 340 334" class="nlw-art nlw-host ${form}" style="--glow:${glow}" aria-hidden="true"><defs>${defs}${linear("nlw-hfall", `x1="0" y1="0" x2="0" y2="1"`, ".86 #050303 0", "1 #050303 .5")}</defs>
+    <ellipse class="halo" cx="170" cy="170" rx="120" ry="130"/>${air}<g transform="translate(170 36) scale(.35)">${figure}</g><rect width="340" height="334" fill="url(#nlw-hfall)"/></svg>`;
 function paint(b: Beast, look: BeastLook, orbs: boolean): string {
+  if (b.form === "feral" || b.form === "sage") {
+    const c = look.hide ? toned(look.hide) : CHALK;
+    return b.form === "feral" ? sheet("feral", look.hide ?? "#8a2a22", chalkDefs(c), "", feral(c)) : sheet("sage", look.hide ?? "#7d9a88", chalkDefs(c), "", mastered(c, look.hide ? c.deep : "#50695c"));
+  }
   const p = chakraOf(b, look), mode = b.form === "mode", dark = b.form === "flesh", kurama = b.tails === 9 && !b.name;
   // Version 2 is feral flesh in the shape of the beast. Only Kurama's goes on: a skeleton at the sixth tail that burns through at the seventh, and bare muscle at the eighth.
   const stage: Stage = !kurama || b.out < 6 ? "blood" : b.out === 6 ? "bone" : b.out === 7 ? "burning" : b.out >= 8 ? "meat" : "blood", meat = dark && stage === "meat";
@@ -57,8 +65,7 @@ function paint(b: Beast, look: BeastLook, orbs: boolean): string {
       : "";
   const worn = kurama && (!look.shape || stage !== "blood") ? {} : garbOf(b.tails, look.shape ?? (b.name ? "wolf" : ""));
   const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, worn.bare ? "" : ears, stage, worn, head)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
-  return `<svg viewBox="0 0 340 334" class="nlw-art nlw-host ${b.form}" style="--glow:${dark && red ? "#c41c0c" : p.mid}" aria-hidden="true"><defs>${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}${linear("nlw-hfall", `x1="0" y1="0" x2="0" y2="1"`, ".86 #050303 0", "1 #050303 .5")}</defs>
-    <ellipse class="halo" cx="170" cy="170" rx="120" ry="130"/><g class="embers">${embers}</g><g transform="translate(170 36) scale(.35)">${figure}</g><rect width="340" height="334" fill="url(#nlw-hfall)"/></svg>`;
+  return sheet(b.form, dark && red ? "#c41c0c" : p.mid, `${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}`, `<g class="embers">${embers}</g>`, figure);
 }
 
 /** What sets Kurama's avatar apart from the fox himself: burning gold chakra all through, seals on the shoulders, and his host standing on its brow. */

@@ -12,7 +12,8 @@ export interface Garb {
   back?: Piece[]; front?: Piece[]; head?: Piece[];
   /** The usual ears or horns are left out when the beast brings its own. */
   bare?: boolean;
-  face?: "eyes" | "one";
+  /** Only the eyes glow. */
+  face?: "eyes";
 }
 /** A curved thorn. */
 const thorn = (x: number, y: number, lean: number, long: number, w: number): Pt[] => {
@@ -51,11 +52,9 @@ const GARB: Record<number, Garb> = {
     head: [{ half: [[0, -84], [14, -78], [38, -88, 1], [32, -64], [13, -56], [12, -34], [22, -10], [0, -4]] }, { half: [[0, -20], [32, -14], [56, 12], [70, 50, 1], [44, 31], [22, 30], [0, 40, 1]], marks: [[[0, -14], [2, 8], [0, 28]], [[24, -10], [38, 6], [44, 24]]] }] },
   // Gyuki: a bull's neck and arms. The ox skull comes on top of this.
   8: { back: [{ half: [[0, 60], [58, 74], [108, 124], [130, 180], [0, 220]], marks: [[[58, 92], [90, 124], [108, 168]]] }], front: [{ half: [[0, 156], [40, 156], [82, 174], [100, 226], [90, 310], [70, 384], [64, 436], [0, 444]], core: [[0, 268], [44, 270], [54, 330], [42, 420], [0, 430]], marks: [[[0, 178], [2, 220], [0, 258]], [[8, 262], [44, 268], [80, 240]]] }, arm(0.82)] },
-  // The Ten-Tails: thorns, and a single eye.
-  10: { back: [{ side: [thorn(92, 176, 18, 124, 25), thorn(122, 196, 46, 104, 23), thorn(134, 244, 72, 72, 19)] }], front: [arm(0.45)], face: "one" },
 };
 /** Original beasts take after the nearest build: a mane, thorns or a slick mantle. */
-const OWN: Record<string, Garb> = { wolf: { back: [MANE] }, bird: { back: [MANE] }, dragon: { back: GARB[10]!.back!, front: [arm(0.5)] }, serpent: { head: GARB[7]!.head!.slice(1), front: [tufts([[92, 178, 40, 50], [112, 204, 62, 46]])] }, shade: GARB[6]! };
+const OWN: Record<string, Garb> = { wolf: { back: [MANE] }, bird: { back: [MANE] }, dragon: { back: [{ side: [thorn(92, 176, 18, 124, 25), thorn(122, 196, 46, 104, 23), thorn(134, 244, 72, 72, 19)] }], front: [arm(0.5)] }, serpent: { head: GARB[7]!.head!.slice(1), front: [tufts([[92, 178, 40, 50], [112, 204, 62, 46]])] }, shade: GARB[6]! };
 export const garbOf = (tails: number, own: string): Garb => (own ? OWN[own] ?? OWN.wolf! : GARB[tails] ?? {});
 
 /** Paints one layer of it in the host's hide. */

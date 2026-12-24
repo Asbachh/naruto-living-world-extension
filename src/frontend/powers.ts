@@ -88,13 +88,15 @@ const beastName = (b: Beast) => b.name || BEASTS[b.tails]?.name || "Tailed Beast
 function host(p: Powers, o: Opts): string {
   const b = p.beast;
   if (!b || !b.form || b.form === "beast") return "";
-  const title = { shroud: "Version 1 Cloak", flesh: "Version 2 Cloak", mode: b.linked ? "Kurama Mode" : `${beastName(b)} Chakra Mode` }[b.form];
+  const title = { feral: "Uncontrolled Sage Mode", sage: "Controlled Sage Mode", shroud: "Version 1 Cloak", flesh: "Version 2 Cloak", mode: b.linked ? "Kurama Mode" : `${beastName(b)} Chakra Mode` }[b.form];
   const rule = {
+    feral: ["The Ten-Tails' will floods the mind. If yours falters, your self is lost to it.", "Ninjutsu without senjutsu has no effect on you."],
+    sage: ["You have mastered the Ten-Tails: Six Paths Senjutsu, flight and the Truth-Seeking Balls are yours.", "Ninjutsu without senjutsu has no effect on you."],
     shroud: ["Bubbling chakra coats the body: sharper fangs, longer nails and ten times the strength.", b.out ? "" : "Tails come next, one by one."],
     flesh: ["Blood and dark chakra harden into skin and bone. It burns flesh on contact, your own too, and the rage is hard to hold.", b.tails !== 9 || b.name || b.out < 6 ? "" : b.out < 8 ? "From the sixth tail the fox's own skeleton grows over you." : "At eight tails the fox has a body of bare muscle, all but its skin."],
     mode: b.linked ? ["Kurama lends its chakra freely, so nothing drains you. It breaks you out of genjutsu at once, and you can share chakra cloaks with allies.", "Tailed Beast Mode is open from here."] : b.tails === 9 && !b.name ? ["The fox's chakra without its malice: speed to outrun the Raikage, chakra arms from anywhere on the body, and a sense for ill will.", "Until the fox trusts you, it drains your own chakra all the while."] : ["The beast's chakra, free of its malice."],
   }[b.form];
-  return card("host", hostArt(b, lookFor(o, beastKey(b)), p.sage?.kind === "sixpaths"), title, b.out ? `${plural(b.out, "tail")} out` : "", `${b.out && b.tails ? `<div class="nlw-pow__m"><b>Tails</b>${pips(b.out, b.tails, "Tails out")}<span>${b.out}/${b.tails}</span></div>` : ""}${text(...rule)}`);
+  return card("host", hostArt(b, lookFor(o, beastKey(b)), p.sage?.kind === "sixpaths"), title, b.out ? `${plural(b.out, "tail")} out` : b.tails === 10 && !b.name ? "Ten-Tails" : "", `${b.out && b.tails ? `<div class="nlw-pow__m"><b>Tails</b>${pips(b.out, b.tails, "Tails out")}<span>${b.out}/${b.tails}</span></div>` : ""}${text(...rule)}`);
 }
 
 /* ---------- tailed beasts ---------- */
@@ -108,7 +110,7 @@ function beast(b: Beast | null, o: Opts): string {
   const own = art && { o, key, sheet: { shades: { hide: look.hide ?? (BEASTS[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } } };
   const whole = b.form === "beast", avatar = whole && b.tails === 9 && !b.name;
   const drawn = (pool: Beast["pool"]) => avatar ? beastArt(9, pool ?? { now: 9, max: 9 }, "", { ...AVATAR, ...look }, rider()) : beastArt(b.tails, pool ?? (whole ? { now: 1, max: 1 } : null), b.name, look);
-  const cloak = whole ? "Tailed Beast Mode" : b.form === "mode" ? (b.linked ? "Kurama mode" : "Chakra mode") : b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
+  const cloak = whole ? "Tailed Beast Mode" : b.form === "feral" ? "Uncontrolled" : b.form === "sage" ? "Controlled" : b.form === "mode" ? (b.linked ? "Kurama mode" : "Chakra mode") : b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
   if (!b.pool) return card("beast", drawn(null), art!.name, cloak || "Sealed", text(whole ? BEAST_MODE : "", "Its chakra shows here once you draw on it."), own);
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (b.pool.now / Math.max(1, b.pool.max)) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
   return card("beast", art ? drawn(b.pool) : "", art?.name ?? "Tailed Beast", cloak, `${bar}${text(whole ? BEAST_MODE : "",

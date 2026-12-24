@@ -527,8 +527,8 @@ describe("eyes, beasts and forms", () => {
     expect(drawn("Nine-Tails Chakra Mode")).not.toBe(drawn("Kurama Mode"));
     // In Version 2 every host takes the shape of its beast. Only Kurama's grows bones, and the Eight-Tails wears an ox skull.
     const of = (tails: number, form: "shroud" | "flesh" | "mode", out = 0) => hostArt({ tails, name: "", pool: null, half: false, cloak: true, form, out, linked: false });
-    const skullOf = (svg: string) => svg.match(/id="nlw-hsk"><path d="([^"]+)"/)?.[1], others = [1, 2, 3, 4, 5, 6, 7, 8, 10];
-    expect(new Set(others.map((n) => of(n, "flesh").replace(/<g class="tail">[^]*?<\/g><\/g>/g, ""))).size).toBe(9);
+    const skullOf = (svg: string) => svg.match(/id="nlw-hsk"><path d="([^"]+)"/)?.[1], others = [1, 2, 3, 4, 5, 6, 7, 8];
+    expect(new Set(others.map((n) => of(n, "flesh").replace(/<g class="tail">[^]*?<\/g><\/g>/g, ""))).size).toBe(8);
     for (const n of others) {
       const svg = of(n, "flesh");
       expect([n, !!skullOf(svg), svg.includes('id="nlw-hrb"'), svg.match(/class="tail"/g)?.length]).toEqual([n, n === 8, false, n]);
@@ -541,7 +541,7 @@ describe("eyes, beasts and forms", () => {
       const svg = of(n, "flesh", out), ys = [...skullOf(svg)!.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1]));
       expect([n, Math.max(...ys) < 37.5, Math.min(...ys) > -100, svg.match(/<ellipse cx="-?21" cy="50"/g)?.length]).toEqual([n, true, true, 2]);
     }
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       expect([n, of(n, "shroud", n).match(/class="tail"/g)?.length]).toEqual([n, n]);
       expect([n, of(n, "mode").includes("M-9 0A9 9 0 1 1")]).toEqual([n, n === 9]);
       for (const svg of [of(n, "shroud", n), of(n, "flesh"), of(n, "mode")]) {
@@ -560,6 +560,32 @@ describe("eyes, beasts and forms", () => {
     expect(html("Nine-Tails Chakra Mode", 90000, { "beast:9": { hide: "#7a3cff" } })).not.toContain("#ffc62e");
     expect(auraOf(with_("", "Tailed Beast 9000/90000", { tags: "[Nine-Tails Chakra Mode]" }))).toBe("beast own");
     expect(renderPowers(with_("Jinchūriki of the Ashen <img src=x> Wolf", "Tailed Beast 9000/30000", { tags: "[Chakra Mode]" }), "")).not.toContain("<img");
+  });
+  test("the Ten-Tails' host has two states and no cloak", () => {
+    const beast = (tag: string, blood = "Jinchūriki of the Ten-Tails", vitals = "Tailed Beast 100000/100000") => powersOf(with_(blood, vitals, tag ? { tags: `[${tag}]` } : {})).beast;
+    const form = (tag: string, blood?: string, vitals?: string) => { const b = beast(tag, blood, vitals); return b && `${b.form}${b.out || ""}`; };
+    for (const [tag, want] of [
+      ["Uncontrolled Sage Mode", "feral"], ["Ten-Tails uncontrolled", "feral"], ["uncontrolled", "feral"], ["losing control", "feral"], ["Ten-Tails Jinchūriki State (unstable)", "feral"], ["Six Paths Sage Mode (not yet in control)", "feral"], ["mindless", "feral"],
+      ["Controlled Sage Mode", "sage"], ["Six Paths Sage Mode", "sage"], ["Ten-Tails Jinchūriki State", "sage"], ["Ten-Tails controlled", "sage"], ["Ten-Tails Sage Mode", "sage"], ["in full control of the Ten-Tails", "sage"], ["Ten-Tails under control", "sage"],
+      // Words that belong to the other beasts land on the nearer of the two.
+      ["Version 1", "feral"], ["Version 2", "feral"], ["chakra cloak: 4 tails", "feral"], ["Ten-Tails Chakra Mode", "sage"],
+      ["", ""], ["fatigue", ""], ["unstable footing", ""], ["chakra control strained", ""], ["chakra control strained by the beast", ""], ["Ten-Tails no longer uncontrolled", ""], ["Lightning Release Chakra Mode", ""], ["Six Paths Sage Mode not yet unlocked", ""], ["Tailed Beast Mode", "beast"],
+    ] as const) expect([tag, form(tag)]).toEqual([tag, want]);
+    // The state alone names the beast; without the Ten-Tails the same words mean nothing here.
+    expect(form("Ten-Tails Jinchūriki State", "", "")).toBe("sage");
+    expect(form("uncontrolled", "", "")).toBeNull();
+    expect(form("Six Paths Sage Mode", "", "Tailed Beast 90000/90000")).toBe("");
+    expect(form("uncontrolled", "Jinchūriki of the Four-Tails", "Tailed Beast 40000/40000")).toBe("");
+    const html = (tag: string, looks = {}) => renderPowers(with_("Jinchūriki of the Ten-Tails", "Tailed Beast 100000/100000", { tags: `[${tag}]` }), "", looks);
+    expect(html("Uncontrolled Sage Mode")).toMatch(/nlw-host feral[^]*Uncontrolled Sage Mode[^]*lost to it/);
+    expect(html("Controlled Sage Mode")).toMatch(/nlw-host sage[^]*Controlled Sage Mode[^]*Truth-Seeking Balls are yours/);
+    for (const tag of ["Uncontrolled Sage Mode", "Controlled Sage Mode"]) for (const looks of [{}, { "beast:10": { hide: "#7a3cff" } }]) {
+      const svg = html(tag, looks).match(/<svg[^]*?nlw-host[^]*?<\/svg>/)![0], ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+      expect(html(tag, looks)).not.toMatch(/Version [12]|tails out/);
+      for (const part of [BODY.head, BODY.torso, BODY.arm, BODY.leg]) expect(svg).toContain(`d="${large(part)}"`);
+      expect([tag, svg.includes('class="tail"'), ids.filter((id, i) => ids.indexOf(id) !== i), [...svg.matchAll(/(?:url\(|href=")#([\w-]+)/g)].map((m) => m[1]!).filter((id) => !ids.includes(id)), /NaN|undefined|Infinity/.test(svg)]).toEqual([tag, false, [], [], false]);
+    }
+    expect(html("Controlled Sage Mode", { "beast:10": { hide: "#7a3cff" } })).toContain("--glow:#7a3cff");
   });
   test("gates, sage mode and the cursed seal", () => {
     expect(powersOf(with_("", "Gates 6/8 · Sage 70/100 · Cursed Seal: Lv 2"))).toMatchObject({ gates: 6, sage: { now: 70, max: 100 }, seal: { level: 2 } });
