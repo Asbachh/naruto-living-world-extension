@@ -27,7 +27,9 @@ export function buildSave(s: TrackerState): string | null {
     const cost = costOf(j, s.header).standing;
     return [safe(j.name), j.rank ?? "?", cost ?? "?", j.study ? `${j.stage} ${j.study.done}/${j.study.need}` : j.stage, `seals: ${safe(j.seals) || "none"}`, safe(j.from)].filter((x) => x !== "").join(" | ");
   });
-  const sheet = `- Sheet beyond the header: ${known.join("; ") || "none"}`;
+  // This line replaces the card's own, so the contracts it listed have to be on it too.
+  const pacts = s.records.filter((r) => r.kind === "contract").map((r) => [safe(r.id), safe(r.state), r.met?.map(safe).join(", ") || "none", safe(r.owed ?? "") || "none"].join(" — "));
+  const sheet = `- Sheet beyond the header: ${[...known, ...(pacts.length ? [`Contracts: ${pacts.join("; ")}`] : [])].join("; ") || "none"}`;
   const since = s.log.filter((l) => !s.cardSave || l.turn > s.cardSave.turn);
   const ledger = since.length ? `LEDGER LINES${s.cardSave ? " SINCE THIS SAVE" : ""} (later lines win):\n${since.map((l) => `[LEDGER ${l.day}] ${l.text}`).join("\n")}\n` : "";
   let middle: string;

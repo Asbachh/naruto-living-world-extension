@@ -2199,6 +2199,18 @@ function natureOf(text) {
   const all = text.split(",").map((n) => n.replace(/\s*Release.*$/i, "").trim().toLowerCase()).filter(Boolean);
   return all.length === 1 ? WHEEL.find((n) => n.toLowerCase() === all[0]) ?? null : null;
 }
+function sealsOf(seals) {
+  if (!seals.trim())
+    return null;
+  if (/^none\b/i.test(seals.trim()))
+    return [];
+  return seals.split(/\s+or\s+/i)[0].split(/,|\u2192/).map((s) => s.replace(/\(.*?\)/g, "").trim()).filter(Boolean);
+}
+var handSeals = (h) => /\bhand seal mode\b/i.test(h?.modes ?? "");
+function castText(j, h, tail = "") {
+  const seals = handSeals(h) && j.stage !== "Mastered" ? sealsOf(j.seals) ?? [] : [];
+  return `I ${seals.length ? `form ${seals.join(" \u2192 ")} and ` : ""}use ${j.name}${tail}.`;
+}
 
 // src/shared/powers.ts
 var PER_TAIL = 1e4;
@@ -2433,6 +2445,342 @@ function recoveryOf(h) {
   };
 }
 
+// src/shared/places.ts
+var VILLAGE = { konoha: "Konohagakure", suna: "Sunagakure", kiri: "Kirigakure", iwa: "Iwagakure", kumo: "Kumogakure" };
+var VILLAGES = Object.keys(VILLAGE);
+var list = (kind, rows) => rows.map(([name, x, y, also = "", about]) => ({ name, x, y, kind, also: also.split("|").filter(Boolean), ...about ? { about } : {} }));
+var PLACES = {
+  world: [
+    ...list("great", [
+      ["Land of Fire", 800, 640, "Fire Country|Hi no Kuni"],
+      ["Land of Wind", 270, 965, "Wind Country|Kaze no Kuni"],
+      ["Land of Earth", 262, 300, "Earth Country|Tsuchi no Kuni"],
+      ["Land of Lightning", 1125, 300, "Lightning Country|Kaminari no Kuni"],
+      ["Land of Water", 1240, 725, "Water Country|Mizu no Kuni"]
+    ]),
+    ...list("land", [
+      ["Land of Waves", 938, 792, "Nami no Kuni|Wave Country|Tazuna's House|Tazuna's Stilted House|Wave Coastal Village"],
+      ["Land of Iron", 722, 410, "Tetsu no Kuni"],
+      ["Land of Snow", 620, 100, "Yuki no Kuni|Land of Spring"],
+      ["Land of Sound", 740, 535, "Oto no Kuni|Land of Rice Fields|Ta no Kuni"],
+      ["Land of Hot Water", 850, 590, "Yu no Kuni|Land of Steam"],
+      ["Land of Frost", 850, 482, "Shimo no Kuni"],
+      ["Land of Waterfalls", 580, 465, "Land of Waterfall|Taki no Kuni"],
+      ["Land of Grass", 520, 590, "Kusa no Kuni"],
+      ["Land of Rain", 445, 650, "Ame no Kuni"],
+      ["Land of Rivers", 555, 805, "Kawa no Kuni"],
+      ["Land of Tea", 738, 1150, "Cha no Kuni"],
+      ["Land of Birds", 385, 675, "Tori no Kuni"],
+      ["Land of Bears", 82, 340, "Land of Bear|Kuma no Kuni"],
+      ["Land of Mountain Streams", 133, 512],
+      ["Land of Silence", 120, 175, "", true],
+      ["Land of Haze", 170, 228, "", true],
+      ["Land of Valleys", 60, 275, "", true],
+      ["Land of Vegetables", 350, 165, "Na no Kuni", true],
+      ["Land of Flowers", 420, 215, "", true],
+      ["Land of Stone", 235, 578, "", true],
+      ["Land of Bean Jam", 62, 1235, "", true],
+      ["Land of Neck", 110, 1275, "", true],
+      ["Land of Honey", 175, 1240, "", true],
+      ["Land of Noodles", 245, 1280, "", true],
+      ["Land of Mountains", 385, 1262, "", true],
+      ["Land of Bamboo", 1308, 697, "", true],
+      ["Land of Fangs", 1066, 585, "", true],
+      ["Land of the Sky", 1800, 500, "Sora no Kuni", true],
+      ["Land of Forests", 1645, 490],
+      ["Land of Swamps", 1640, 585, "Land of Marsh|Numa no Kuni"],
+      ["Land of Demons", 1937, 628, "Oni no Kuni"],
+      ["Land of Woods", 1852, 742],
+      ["Land of Keys", 2028, 735],
+      ["Land of the Sea", 1000, 1542, "Umi no Kuni"],
+      ["Land of the Moon", 1336, 1469, "Tsuki no Kuni", true]
+    ]),
+    ...list("hidden", [
+      ["Konohagakure", 694, 677, "Hidden Leaf|Konoha"],
+      ["Sunagakure", 405, 900, "Hidden Sand|Suna", true],
+      ["Kirigakure", 1207, 768, "Hidden Mist|Kiri"],
+      ["Kumogakure", 1030, 425, "Hidden Cloud|Kumo", true],
+      ["Iwagakure", 335, 400, "Hidden Stone|Hidden Rock|Iwa", true],
+      ["Otogakure", 707, 516, "Hidden Sound|Sound Village"],
+      ["Amegakure", 473, 671, "Hidden Rain"],
+      ["Kusagakure", 491, 608, "Hidden Grass"],
+      ["Takigakure", 576, 500, "Hidden Waterfall"],
+      ["Yugakure", 779, 542, "Hidden Hot Water|Hidden Hot Springs"],
+      ["Shimogakure", 833, 500, "Hidden Frost"],
+      ["Hoshigakure", 88, 403, "Hidden Star"],
+      ["Tanigakure", 504, 751, "Hidden Valley"],
+      ["Tsukigakure", 1328, 1431, "Hidden Moon", true],
+      ["J\u014Dmae Village", 2010, 752, "Hidden Lock|J\u014Dmae no Sato"],
+      ["Ishigakure", 349, 650, "Village Hidden in Stones"],
+      ["Uzushiogakure", 950, 728, "Land of Whirlpools|Uzu no Kuni|Hidden Eddy|Village of Longevity", true]
+    ]),
+    ...list("site", [
+      ["Tanzaku Quarters", 622, 772, "Tanzaku Town|Tanzaku Gai", true],
+      ["Otafuku Gai", 748, 696, "Otafuku"],
+      ["Valley of the End", 681, 592, "Sh\u016Bmatsu no Tani"],
+      ["Great Naruto Bridge", 910, 784],
+      ["Tenchi Bridge", 487, 592, "Heaven and Earth Bridge"],
+      ["H\u014Dzuki Castle", 498, 575, "Blood Prison"],
+      ["Cemetery of the Mountains", 704, 362, "Mountains' Graveyard|Mountain Graveyard|Sangaku no Hakaba", true],
+      ["Takumi Village", 584, 900, "Takumi no Sato|Artisans Village"],
+      ["Ceramic Village", 503, 850],
+      ["Bamboo Village", 920, 658, "Take no Mura"],
+      ["Nadeshiko Village", 1193, 826, "Nadeshiko no Sato"],
+      ["R\u014Dran", 206, 1028, "Garden of Ry\u016Bmyaku"],
+      ["Degarashi Port", 793, 1221],
+      ["Todoroki Great Shrine", 1335, 1258, "Todoroki Shrine"],
+      ["Modoroki Shrine", 1144, 1006],
+      ["Nagi Island", 1180, 950],
+      ["Ouza Island", 1335, 1110],
+      ["Jiro Island", 822, 1482],
+      ["Fire Capital", 845, 815, "Keishi", true],
+      ["Kisaragi Village", 700, 800, "Kisaragi no Sato", true]
+    ])
+  ],
+  konoha: [
+    ...list("great", [
+      ["Hokage Tower", 720, 227, "Hokage's Office|Hokage Office|Hokage Residence|Mission Desk|Mission Assignment Desk"],
+      ["Konoha Ninja Academy", 648, 268, "Ninja Academy|Academy"],
+      ["Konoha Hospital", 639, 342, "Hospital"],
+      ["Ichiraku Ramen", 696, 694, "Ramen Ichiraku|Ichiraku"],
+      ["East Gate", 1246, 703],
+      ["South Gate", 750, 1180],
+      ["West Gate", 244, 703]
+    ]),
+    ...list("land", [
+      ["Hy\u016Bga Compound", 961, 337, "Hyuuga|Hyuga"],
+      ["Uchiha Compound", 1183, 800, "Naka Shrine|Uchiha", true],
+      ["Inuzuka Compound", 1111, 543, "Inuzuka"],
+      ["Akimichi Compound", 1095, 836, "Akimichi"],
+      ["Nara Compound", 1022, 985, "Nara Clan|Nara District|Nara"],
+      ["Yamanaka Compound", 895, 1090, "Yamanaka Clan|Yamanaka District|Yamanaka"],
+      ["Aburame Compound", 379, 930, "Aburame"]
+    ]),
+    ...list("site", [
+      ["Hokage Monument", 725, 150, "Hokage Rock|Hokage Faces|Stone Faces"],
+      ["Konoha Hot Springs", 528, 265, "Hot Springs|Onsen|Bathhouse"],
+      ["Ch\u016Bnin Exam Stadium", 542, 413, "Ch\u016Bnin Exam Finals Stadium|Circular Arena|Battle Arena"],
+      ["Market Square II", 743, 716, "Market District|Commercial District|Marketplace|Market|Central Crossroads"],
+      ["Yamanaka Flowers", 903, 1065, "Yamanaka Flower Shop"],
+      ["Konoha Library", 479, 369, "Museum|Library"],
+      ["Konoha Archive Library", 790, 172, "Archive Library"],
+      ["Kaguraoka Zoo", 414, 336],
+      ["Fire Plaza", 725, 268, "Market Square I"],
+      ["Research Facility", 785, 342],
+      ["J\u014Dnin Standby Station", 612, 290, "J\u014Dnin Station", true],
+      ["Dango Shop", 637, 941],
+      ["Konoha Cemetery", 490, 1060, "Cemetery|Memorial Cemetery"],
+      ["Intelligence Division", 721, 330, "Interrogation Division|Chobu"],
+      ["Police Headquarters", 720, 378, "Security HQ|Police HQ|Military Police|Police Force"],
+      ["Higurashi Weaponry", 757, 660, "Weapon Shop"],
+      ["Konoha Travel Supplies", 742, 1130],
+      ["Naka River", 1040, 690],
+      ["Southwest Lake Park", 600, 850, "Lake Park"],
+      ["Eastern River Park", 1158, 573],
+      ["Training Ground 3", 1325, 335, "Bell Test Field|Memorial Stone|Three Logs", true],
+      ["Training Ground 7", 1330, 455, "", true],
+      ["Forest of Death", 1300, 110, "Training Ground 44|44th Training", true],
+      ["Nara Clan Forest", 1225, 1085, "Nara Forest", true]
+    ])
+  ],
+  suna: [
+    ...list("great", [["Kazekage's Office", 700, 600, "Kazekage Office|Kazekage Residence|Citadel|Council Chamber"], ["Suna Hospital", 868, 590, "Hospital"]]),
+    ...list("site", [["Suna Greenhouse", 985, 716, "Greenhouse", true], ["Suna Aviary", 980, 372, "Aviary", true], ["Eye of the Sand", 700, 1018, "Suna no Me|Village Gate|Main Gate", true]])
+  ],
+  kiri: [
+    ...list("great", [["Mizukage's Office", 700, 738, "Mizukage Office|Mizukage Residence"], ["Kirigakure Academy", 560, 325, "Kiri Academy|Academy", true]]),
+    ...list("site", [["Memorial Park", 1176, 622, "Memorial Stone", true], ["Kirigakure Sealing Chamber", 1120, 1078, "Sealing Chamber", true], ["Canal Docks", 300, 682, "Kirigakure Harbor|Harbour|Harbor|Docks", true]])
+  ],
+  iwa: [
+    ...list("great", [["Tsuchikage's Office", 712, 318, "Tsuchikage Office|Tsuchikage Residence", true]]),
+    ...list("site", [["Stone Monument", 702, 566, "Ishi no Ishi", true]])
+  ],
+  kumo: [
+    ...list("great", [["Raikage's Office", 705, 550, "Raikage Office|Raikage Tower|Raikage Residence"]]),
+    ...list("site", [["Kumogakure Training Grounds", 945, 704, "Training Grounds|Conditioning Grounds|Kenjutsu Dojo|Boxing Gym", true]])
+  ]
+};
+var plain2 = (s) => ` ${s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['\u2019]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+var INDEX = Object.fromEntries(Object.keys(PLACES).map((l) => [l, PLACES[l].flatMap((p) => [p.name, ...p.also].map((n) => ({ key: plain2(n), p }))).sort((a, b) => b.key.length - a.key.length)]));
+var findPlace = (layer, text) => {
+  const t = plain2(text);
+  return INDEX[layer].find((e) => t.includes(e.key))?.p ?? null;
+};
+
+// src/shared/village.ts
+var VILLAGES2 = [
+  ["leaf", "Konohagakure", /\bkonoha(?:gakure)?\b|\b(?:hidden )?leaf village\b|\bhidden leaf\b/i],
+  ["sand", "Sunagakure", /\bsuna(?:gakure)?\b|\bhidden sand\b|\bsand village\b/i],
+  ["mist", "Kirigakure", /\bkiri(?:gakure)?\b|\bhidden mist\b|\bmist village\b/i],
+  ["cloud", "Kumogakure", /\bkumo(?:gakure)?\b|\bhidden cloud\b|\bcloud village\b/i],
+  ["stone", "Iwagakure", /\biwa(?:gakure)?\b|\bhidden stone\b/i],
+  ["sound", "Otogakure", /\boto(?:gakure)?\b|\bhidden sound\b|\bsound village\b/i],
+  ["rain", "Amegakure", /\bame(?:gakure)?\b|\bhidden rain\b/i],
+  ["grass", "Kusagakure", /\bkusa(?:gakure)?\b|\bhidden grass\b/i],
+  ["waterfall", "Takigakure", /\btaki(?:gakure)?\b|\bhidden waterfall\b/i],
+  ["hotwater", "Yugakure", /\byugakure\b|\bhidden hot water\b/i],
+  ["frost", "Shimogakure", /\bshimo(?:gakure)?\b|\bhidden frost\b/i],
+  ["star", "Hoshigakure", /\bhoshi(?:gakure)?\b|\bhidden star\b/i],
+  ["valley", "Tanigakure", /\btani(?:gakure)?\b|\bhidden valley\b/i],
+  ["whirlpool", "Uzushiogakure", /\buzushio(?:gakure)?\b|\bhidden eddy\b/i],
+  ["snow", "Yukigakure", /\byukigakure\b|\bhidden snow\b/i],
+  ["pebble", "Ishigakure", /\bishigakure\b/i],
+  ["moon", "Tsukigakure", /\btsukigakure\b|\bhidden moon\b/i],
+  ["key", "J\u014Dmae Village", /\bj[o\u014D]mae\b/i],
+  ["flower", "Nadeshiko Village", /\bnadeshiko\b/i],
+  ["craft", "Takumi Village", /\btakumi\b/i],
+  ["iron", "Land of Iron", /\bland of iron\b|\bsamurai\b/i],
+  ["allied", "Allied Shinobi Forces", /\ballied shinobi\b/i]
+];
+function villageIn(text) {
+  let best = null, at = Infinity;
+  for (const [key, , re] of VILLAGES2) {
+    const i = text.search(re);
+    if (i >= 0 && i < at)
+      [best, at] = [key, i];
+  }
+  return best;
+}
+var DESERTER = /\bmissing[- ]?nin\b(?![- ]?hunt)|\bnuke-?nin\b|\brogue\b|\brenegade\b|\bdefect(?:ed|or)\b|\bdeserter\b|\btraitor to\b/i;
+var OUTLAWS = /\bakatsuki\b/i;
+var BARE = /\bacademy (?:student|pupil)\b|\bstudent\b|\bcivilian\b|\bmerchant\b|\bfarmer\b/i;
+var NIN = /\b(?:genin|ch[u\u016B]nin|j[o\u014D]nin|anbu|root|sannin|shinobi|kunoichi|\w+-nin|samurai|kage)\b/i;
+function bandOf(h) {
+  const post = h.identity.split(/ \u2014 /)[0].split("|").slice(3).join("|");
+  if (BARE.test(post) && !NIN.test(post))
+    return null;
+  const sworn = villageIn(h.allegiance), served = villageIn(post);
+  if (sworn && served && sworn !== served && !DESERTER.test(h.allegiance))
+    return { village: sworn, struck: false };
+  const village = sworn ?? served;
+  return { village, struck: !!village && (DESERTER.test(`${post} ${h.allegiance}`) || OUTLAWS.test(`${post} ${h.allegiance}`) || left(h.allegiance, village)) };
+}
+function left(text, v) {
+  const m = text.match(VILLAGES2.find(([k]) => k === v)[2]);
+  return !!m && (/\b(?:former(?:ly)?(?: of)?|ex)[- ]+$/i.test(text.slice(0, m.index)) || /^\s*\(?former/i.test(text.slice(m.index + m[0].length)));
+}
+
+// src/shared/cast.ts
+var BOOK = {
+  leaf: "Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Shikamaru Nara, Ino Yamanaka, Ch\u014Dji Akimichi, Asuma Sarutobi, Kiba Inuzuka, Shino Aburame, Hinata Hy\u016Bga, Kurenai Y\u016Bhi, Neji Hy\u016Bga, Rock Lee|Lee, Tenten, Might Guy|Guy, Tsunade, Jiraiya, Orochimaru, Shizune, Itachi Uchiha, Kabuto Yakushi, Yoroi Akad\u014D, Misumi Tsurugi, Anko Mitarashi, Ibiki Morino, Hayate Gekk\u014D, Y\u016Bgao Uzuki, Genma Shiranui, Raid\u014D Namiashi, Aoba Yamashiro, Izumo Kamizuki, Kotetsu Hagane, Ebisu, Mizuki, Sai, Yamato, Danz\u014D Shimura, Torune Aburame, F\u016B Yamanaka|F\u016B Yamanaka, Shikaku Nara, Inoichi Yamanaka, Ch\u014Dza Akimichi, Hiashi Hy\u016Bga, Hizashi Hy\u016Bga, Sakumo Hatake, Minato Namikaze, Kushina Uzumaki, Rin Nohara, Obito Uchiha, Shisui Uchiha, Fugaku Uchiha, Dan Kat\u014D, Nawaki, Hashirama Senju, Tobirama Senju, Pakkun",
+  sand: "Gaara, Temari, Kankur\u014D, Baki, Rasa, Chiyo, Ebiz\u014D, Yashamaru, Y\u016Bra, Sasori, Third Kazekage",
+  mist: "Zabuza Momochi, Haku, Kisame Hoshigaki, Mei Terum\u012B, Ao, Ch\u014Dj\u016Br\u014D, Suigetsu H\u014Dzuki, Utakata, Yagura Karatachi, Gengetsu H\u014Dzuki, G\u014Dzu, Meizu",
+  cloud: "Fourth Raikage, Third Raikage, Killer B, Darui, Samui, Omoi, Karui, Yugito Nii, Motoi",
+  stone: "\u014Cnoki, Kurotsuchi, Akatsuchi, Kitsuchi, Deidara, Han, R\u014Dshi, M\u016B, Kakk\u014D, Taiseki",
+  sound: "Dosu Kinuta, Zaku Abumi, Kin Tsuchi, Jir\u014Db\u014D, Kid\u014Dmaru, Sakon, Ukon, Tayuya, Kimimaro Kaguya",
+  rain: "Hanz\u014D, Konan, Nagato, Yahiko",
+  grass: "Karin",
+  waterfall: "Kakuzu",
+  hotwater: "Hidan",
+  iron: "Mifune",
+  none: "Tazuna, Inari, Tsunami, Gat\u014D, Teuchi, Ayame, Konohamaru Sarutobi, Moegi, Udon, Hanabi Hy\u016Bga, Tobi, Zetsu, Madara Uchiha, Mikoto Uchiha, Chiriku, J\u016Bgo, Akamaru, Tonton, Gamabunta, Gamakichi, Katsuyu, Manda, Enma, Sarada Uchiha, Ch\u014Dch\u014D Akimichi"
+};
+var PEOPLE = Object.entries(BOOK).flatMap(([v, list]) => list.split(", ").map((x) => {
+  const [name = "", short] = x.split("|");
+  return { name, short: short ?? name.split(" ")[0], village: v === "none" ? null : v };
+}));
+var plain3 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+var inBook = (name) => {
+  const n = plain3(name);
+  return PEOPLE.find((p) => plain3(p.name) === n) ?? PEOPLE.find((p) => plain3(p.short) === n) ?? null;
+};
+function samePerson(a, b) {
+  const [x, y] = [plain3(a), plain3(b)];
+  if (!x || !y)
+    return false;
+  if (x === y)
+    return true;
+  const [few, many] = x.length < y.length ? [x, y] : [y, x], words = many.split(" ");
+  const short = inBook(many)?.short;
+  return few.split(" ").every((w) => words.includes(w)) && (few.split(" ").includes(words[0]) || !!short && plain3(short) === few);
+}
+var NAME = /^(\p{Lu}[\p{L}'\u2019]*(?:-\p{Lu}?[\p{L}]+)*(?: (?:(?:of|no|the) )*\p{Lu}[\p{L}'\u2019]*(?:-\p{L}+)*)*)/u;
+var GROUP = /^(?:the )?(?:team|squad|cell|unit|platoon|group|party|division|company)\b/i;
+var NOT_NAME = /^(?:the|a|an|at|in|on|after|before|during|now|then|still|just|both|all|everyone|everybody|nobody|none|no|solo|alone|captain|leader|sensei|j[o\u014D]nin|genin|ch[u\u016B]nin|medic|reserve|anbu|root|day|night|dawn|dusk|noon|rain|snow|fog|mist|training|mission|led|with|you|he|she|they|his|her|their|two|three|four|five|several|academy|hokage|and|or|but|while|as|its?)$/i;
+var unquote = (s) => s.replace(/[[\]"\u201C\u201D*_]/g, "").replace(/\s+/g, " ").trim();
+function leading(piece, sure) {
+  const text = unquote(piece).replace(/^(?:with|led by|and|plus|captain|leader|sensei|j[o\u014D]nin|medic)[: ]+/i, "");
+  const m = text.match(NAME);
+  if (!m || GROUP.test(text))
+    return null;
+  const name = m[1].replace(/['\u2019]s?$/, ""), rest = text.slice(m[1].length).trim();
+  if (NOT_NAME.test(name.split(" ")[0]) || /['\u2019]s$/.test(m[1]) || findPlace("world", name) || villageIn(name))
+    return null;
+  if (!inBook(name) && !name.includes(" ") && rest && !sure)
+    return null;
+  return { name, rest };
+}
+function partyOf(text) {
+  const clean = unquote(text), label = clean.match(/(?:^|[,;\u00B7(] ?)((?:the )?(?:Team|Squad|Cell|Unit|Platoon|Division) [\p{L}\p{N}-]+)/u)?.[1] ?? "";
+  const names = clean.replace(label, " ").split(/[,;\u00B7()&/:]|\band\b|\bwith\b|\bled by\b| \u2014 /).map((x) => leading(x, true)?.name).filter((x) => !!x);
+  return { label, names: names.filter((n, i) => !names.slice(0, i).some((m) => samePerson(m, n))) };
+}
+function presentIn(scene, known = []) {
+  const out = [];
+  const add = (name, at) => {
+    if (!out.some((o) => samePerson(o.name, name)))
+      out.push({ name, at });
+  };
+  const text = unquote(scene);
+  let at = 0;
+  for (const piece of text.split(/([;.]|,| and | & | with )/)) {
+    if (/^[;.]$/.test(piece))
+      break;
+    if (piece.trim() && !/^(?:,| and | & | with )$/.test(piece)) {
+      const hit = leading(piece.replace(/\([^)]*\)/g, ""), false);
+      if (hit)
+        add(hit.name, at);
+      else if (!GROUP.test(piece.trim()))
+        break;
+    }
+    at += piece.length;
+  }
+  const names = [...PEOPLE.flatMap((p) => [p.name, p.short]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
+  for (const n of names) {
+    const m = new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}]|['\u2019]s\\b)`, "u").exec(text);
+    if (m && !/\b(?:for|without|about|missing|absent|toward|towards|from|than|like|where|whether|if|find|until|before)\s+$/i.test(text.slice(0, m.index)))
+      add(n, m.index);
+  }
+  return out.sort((a, b) => a.at - b.at).map((o) => o.name);
+}
+function castOf(s) {
+  const h = s.header;
+  if (!h)
+    return { label: "", people: [] };
+  const me = (n) => samePerson(n, h.name) || /^(?:you|player|\{\{user\}\})$/i.test(n);
+  const party = partyOf(h.party), open = [...s.records].reverse().filter((r) => r.open);
+  const told = open.flatMap((r) => r.kind === "person" ? [r.id] : r.kind === "bond" ? [r.id, r.who] : r.kind === "knowledge" ? [r.who] : []).filter((n) => /^\p{Lu}[\p{L}'\u2019 -]+$/u.test(n) && !GROUP.test(n));
+  const fighters = (s.combat?.fighters ?? []).filter((f) => !me(f.name));
+  const here = [...presentIn(h.scene, [...party.names, ...told]), ...fighters.map((f) => f.name)];
+  const names = [];
+  for (const n of [...party.names, ...here]) {
+    if (me(n))
+      continue;
+    const at = names.findIndex((x) => samePerson(x, n));
+    if (at < 0)
+      names.push(n);
+    else if (n.length > names[at].length)
+      names[at] = n;
+  }
+  const is = (a) => (b) => samePerson(a, b);
+  return { label: party.label, people: names.map((name) => {
+    const them = is(name), bonds = open.filter((r) => r.kind === "bond");
+    return {
+      name,
+      squad: party.names.some(them),
+      here: here.some(them),
+      village: inBook(name)?.village ?? null,
+      fighter: fighters.find((f) => them(f.name)) ?? null,
+      toYou: bonds.find((r) => them(r.id) && me(r.who)) ?? null,
+      fromYou: bonds.find((r) => me(r.id) && them(r.who)) ?? null,
+      others: bonds.filter((r) => them(r.id) && !me(r.who) || them(r.who) && !me(r.id)),
+      last: open.find((r) => r.kind === "person" && them(r.id)) ?? null,
+      knows: open.filter((r) => r.kind === "knowledge" && !!r.who && them(r.who)),
+      goals: open.filter((r) => r.kind === "undertaking" && them(r.id.replace(/^Q-|-\d+$/g, "").replace(/-/g, " ")))
+    };
+  }).sort((a, b) => Number(b.squad) - Number(a.squad) || Number(b.here) - Number(a.here)) };
+}
+
 // src/shared/records.ts
 var clean2 = (s) => s.replace(/\s+/g, " ").trim();
 var bare = (s) => clean2(s.replace(/[[\]]/g, ""));
@@ -2463,6 +2811,14 @@ function parseRecord(item) {
     return make("bloodline", bare(m[1]), "", m[2]);
   return null;
 }
+function contractOf(entry) {
+  const m = entry.match(/^(?:clan:\s*)?(\S.*?)[\s:|\u2014,(]+(?:standing:?\s*)?(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?(.*)$/i), r = m && make("contract", bare(m[1]), "", m[2]);
+  if (!r)
+    return null;
+  const [met = "", ...owed] = m[3].split(/\s+\u2014\s+|\s*\|\s*/).map(clean2).slice(1);
+  const said = (x) => /^(?:none|no debts?|nothing|nobody|n\/a|-)\b/i.test(x) ? "" : x;
+  return { ...r, met: said(met.replace(/^(?:members )?met:?\s*/i, "")).split(/,\s*|\s+and\s+/).map(bare).filter(Boolean), owed: said(owed.join(" \u2014 ").replace(/^debts?(?: or promises)?:\s*/i, "")) };
+}
 var splitLedger = (text) => tidy(text).split(" \xB7 ").map(clean2).filter(Boolean);
 function saveRecords(save) {
   const text = tidy(save);
@@ -2490,6 +2846,9 @@ function saveRecords(save) {
     if (/^K-\d+$/i.test(f[0]) && f[1])
       add({ ...make("knowledge", f[0].toUpperCase(), "", f[1]), cause: f[2] ?? "" });
   }
+  const deals = body.match(/\bContracts:[ \t]*([\s\S]*?)(?=;[ \t]*(?:bloodline|every style|styles?|stats?)\b|\r?\n|<shinobi>|===END_SAVE===|$)/i)?.[1] ?? "";
+  for (const x of deals.split(/\][ \t,;]*\[|;|\r?\n/))
+    add(contractOf(bare(x)));
   for (const x of field("NPC state")) {
     const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
     if (m)
@@ -2653,6 +3012,77 @@ function costOf(j, h) {
   };
 }
 
+// src/shared/summons.ts
+var STANDINGS = ["Unknown", "Tolerated", "Recognised", "Trusted", "Honoured"];
+var standingOf = (text) => {
+  const word = text.match(/\b(unknown|tolerated|recogni[sz]ed|trusted|honou?red)\b/i)?.[1].toLowerCase();
+  return word ? STANDINGS.find((s) => s.toLowerCase().startsWith(word.slice(0, 3))) ?? null : null;
+};
+var CLANS = {
+  toad: { one: "toad", home: "Mount My\u014Dboku", boss: "Gamabunta", members: ["Gamabunta", "Gamakichi", "Gamatatsu", "Gamahiro", "Gamaken", "Fukasaku", "Shima", "Gerotora", "Gamamaru"] },
+  slug: { one: "slug", home: "Shikkotsu Forest", boss: "Katsuyu", members: ["Katsuyu"] },
+  snake: { one: "snake", home: "Ry\u016Bchi Cave", boss: "Manda", members: ["Manda", "Aoda"] },
+  hound: { one: "ninja hound", home: "", boss: "", members: ["Pakkun", "Bull", "Urushi", "Shiba", "Bisuke", "Akino", "\u016Ahei", "Guruko"] },
+  monkey: { one: "monkey", home: "", boss: "Enma", members: ["Enma"] },
+  salamander: { one: "salamander", home: "", boss: "Ibuse", members: ["Ibuse"] },
+  hawk: { one: "hawk", home: "", boss: "", members: [] },
+  tortoise: { one: "ninja tortoise", home: "", boss: "", members: [] },
+  cat: { one: "ninja cat", home: "", boss: "", members: [] }
+};
+var CLAN_WORDS = [
+  ["toad", /\b(?:toads?|frogs?|gama\w*|my[o\u014D]boku)\b/i],
+  ["slug", /\b(?:slugs?|katsuyu|shikkotsu\w*)\b/i],
+  ["snake", /\b(?:snakes?|serpents?|vipers?|manda|ry[u\u016B]chi\w*)\b/i],
+  ["hound", /\b(?:ninken|hounds?|dogs?|wolf|wolves)\b/i],
+  ["monkey", /\b(?:monkeys?|apes?|enma)\b/i],
+  ["salamander", /\b(?:salamanders?|ibuse)\b/i],
+  ["hawk", /\b(?:hawks?|falcons?|eagles?)\b/i],
+  ["tortoise", /\b(?:tortoises?|turtles?|ningame)\b/i],
+  ["cat", /\b(?:cats?|ninneko|ninby[o\u014D])\b/i]
+];
+var clanIn = (text) => CLAN_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
+var isSummoning = (j) => /^summoning(?: technique| jutsu)?$/i.test(j.name.trim());
+function summoning(s) {
+  const mine = s.jutsu.find(isSummoning), book = lookup("Summoning Technique");
+  if (mine)
+    return { j: { ...mine, seals: mine.seals || book?.seals || "" }, learned: mine.stage !== "Stored" && mine.stage !== "Studying" };
+  return book && { learned: false, j: { key: book.key, name: "Summoning", rank: book.rank, nature: "", kind: book.kind, seals: book.seals, stage: "Usable", study: null, base: null, baseFrom: null, perClone: null, printed: null, from: "", touched: 0 } };
+}
+var TIGHT = /\b(?:tunnels?|underground|subterranean|sewers?|catacombs?|mineshaft)\b/i;
+var knowsSummoning = (s) => !!summoning(s)?.learned;
+function sizesOf(s, standing, clan, name) {
+  const own = summoning(s), h = s.header;
+  if (!own)
+    return [];
+  const price = (rank) => costOf({ ...own.j, stage: own.learned ? own.j.stage : "Usable", base: rank === "C" && own.j.base !== null && own.j.baseFrom !== "rank" ? own.j.base : baseGuess(rank), baseFrom: "rank", printed: null }, h);
+  const at = standing ? STANDINGS.indexOf(standing) : 0, one = clan?.one ?? `summon from ${name}`;
+  const row = (size, what, ranks, answer, willing, call) => {
+    const costs = ranks.map(price), first = costs[0];
+    const blocks = own.learned ? [...first.blocks, ...size === "Boss" && h && TIGHT.test([...h.place, h.scene].join(" ")) ? ["No room for a boss down here"] : []] : [];
+    return { size, what, cost: costs.map((c) => c.now ?? c.standing ?? 0), blocks, answer, willing, say: own.learned && !blocks.length ? castText(own.j, h, ` to call ${call}`) : "" };
+  };
+  const boss = clan?.boss ?? "";
+  return [
+    row("Small", "A messenger or scout", ["C"], "Can answer", true, `a small ${one}`),
+    row("Medium", "A fighter", ["B"], "Can answer", true, `a ${one} big enough to fight`),
+    row("Boss", boss || "The clan's strongest", ["A", "S"], at >= 2 ? "Comes willingly" : at === 1 ? "Comes angry and may leave" : "Won't come willingly", at >= 2, boss || `the boss of ${name}`)
+  ];
+}
+function contractsOf(s) {
+  const own = summoning(s);
+  const past = s.log.flatMap((l) => splitLedger(l.text).map(parseRecord).filter((r) => r?.kind === "contract").map((r) => ({ ...r, day: l.day })));
+  const seen = [s.header?.scene ?? "", ...(s.combat?.fighters ?? []).map((f) => f.name), ...s.records.filter((r) => r.kind === "person" || r.kind === "bond").flatMap((r) => [r.id, r.who])].join(" \xB7 ");
+  return s.records.filter((r) => r.kind === "contract").reverse().map((r) => {
+    const clan = clanIn(r.id), about = clan ? CLANS[clan] : null, standing = standingOf(r.state), mine = past.filter((p) => p.key === r.key);
+    const told = [seen, ...mine.map((p) => p.cause), r.cause].join(" \xB7 ");
+    const met = [...r.met ?? []];
+    for (const m of about?.members ?? [])
+      if (new RegExp(`(?<![\\p{L}])${m}(?![\\p{L}])`, "u").test(told) && !met.some((x) => x.includes(m)))
+        met.push(m);
+    return { name: r.id, clan, standing, day: r.day, cause: r.cause, met, owed: r.owed ?? "", history: mine.reverse().map((p) => ({ day: p.day, standing: standingOf(p.state) ?? p.state, cause: p.cause })), sizes: sizesOf(s, standing, about, r.id), stage: own?.learned ? own.j.stage : "" };
+  });
+}
+
 // src/shared/engine.ts
 var MAX_STOPS = 200;
 function emptyState() {
@@ -2678,8 +3108,9 @@ function emptyState() {
   };
 }
 function record(s, r, day) {
-  const next = { ...r, day, turn: s.turn };
   const at = s.records.findIndex((x) => x.key === r.key);
+  const old = at >= 0 && r.kind === "contract" ? { met: s.records[at].met, owed: s.records[at].owed } : {};
+  const next = { ...old, ...r, day, turn: s.turn };
   if (at >= 0)
     s.records.splice(at, 1);
   s.records.push(next);
@@ -2970,7 +3401,7 @@ function buildView(state) {
       checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn)
     checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), band: h && bandOf(h), contracts: contractsOf(state), summons: knowsSummoning(state), cast: castOf(state), checks: [...checks, ...state.warnings.slice(-6)] };
 }
 
 // src/shared/looks.ts
@@ -3125,7 +3556,8 @@ function buildSave(s) {
     const cost = costOf(j, s.header).standing;
     return [safe(j.name), j.rank ?? "?", cost ?? "?", j.study ? `${j.stage} ${j.study.done}/${j.study.need}` : j.stage, `seals: ${safe(j.seals) || "none"}`, safe(j.from)].filter((x) => x !== "").join(" | ");
   });
-  const sheet = `- Sheet beyond the header: ${known.join("; ") || "none"}`;
+  const pacts = s.records.filter((r) => r.kind === "contract").map((r) => [safe(r.id), safe(r.state), r.met?.map(safe).join(", ") || "none", safe(r.owed ?? "") || "none"].join(" \u2014 "));
+  const sheet = `- Sheet beyond the header: ${[...known, ...pacts.length ? [`Contracts: ${pacts.join("; ")}`] : []].join("; ") || "none"}`;
   const since = s.log.filter((l) => !s.cardSave || l.turn > s.cardSave.turn);
   const ledger = since.length ? `LEDGER LINES${s.cardSave ? " SINCE THIS SAVE" : ""} (later lines win):
 ${since.map((l) => `[LEDGER ${l.day}] ${l.text}`).join(`

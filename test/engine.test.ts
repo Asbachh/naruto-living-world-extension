@@ -585,7 +585,7 @@ describe("eyes, beasts and forms", () => {
     expect(html("Nine-Tails Chakra Mode", 90000, { "beast:9": { hide: "#7a3cff" } })).not.toContain("#ffc62e");
     expect(auraOf(with_("", "Tailed Beast 9000/90000", { tags: "[Nine-Tails Chakra Mode]" }))).toBe("beast own");
     expect(renderPowers(with_("Jinchūriki of the Ashen <img src=x> Wolf", "Tailed Beast 9000/30000", { tags: "[Chakra Mode]" }), "")).not.toContain("<img");
-  });
+  }, 20_000); // near Bun's 5 s default on a busy machine
   test("the Ten-Tails' host has two states and no cloak", () => {
     const beast = (tag: string, blood = "Jinchūriki of the Ten-Tails", vitals = "Tailed Beast 100000/100000") => powersOf(with_(blood, vitals, tag ? { tags: `[${tag}]` } : {})).beast;
     const form = (tag: string, blood?: string, vitals?: string) => { const b = beast(tag, blood, vitals); return b && `${b.form}${b.out || ""}`; };

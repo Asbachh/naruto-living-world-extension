@@ -1,6 +1,7 @@
 import { PER_TAIL, powersOf, type Beast, type Eye, type EyeKind, type Powers } from "../shared/powers";
 import type { Header } from "../shared/types";
 import { BEASTS, beastArt } from "./beasts";
+import { bandOf, type Band } from "../shared/village";
 import { AVATAR, hostArt, rider } from "./cloak";
 import { baseOf, eyePair, shadesOf, TOMOE, type Look } from "./eyes";
 import { dice, ink, linear, n1, path, radial, ring } from "./draw";
@@ -21,7 +22,7 @@ const TOMOE_RULE = ["", "Tracks fast movement.", "Reads hand seals, predicts the
 
 const pips = (now: number, max: number, label: string) => `<span class="nlw-pips" role="img" aria-label="${esc(`${label}: ${now} of ${max}`)}">${Array.from({ length: max }, (_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("")}</span>`;
 /** Saved designs, and the one being edited. */
-interface Opts { looks: Looks; edit: LookEdit | null }
+interface Opts { looks: Looks; edit: LookEdit | null; band: Band | null }
 const lookFor = (o: Opts, key: string): PowerLook => (o.edit?.key === key ? o.edit.draft : o.looks[key]) ?? {};
 /** `own` makes the card's picture the player's to change. */
 function card(cls: string, art: string, title: string, tag: string, body: string, own?: { o: Opts; key: string; sheet: Sheet }): string {
@@ -96,7 +97,7 @@ function host(p: Powers, o: Opts): string {
     flesh: ["Blood and dark chakra harden into skin and bone. It burns flesh on contact, your own too, and the rage is hard to hold.", b.tails !== 9 || b.name || b.out < 6 ? "" : b.out < 8 ? "From the sixth tail the fox's own skeleton grows over you." : "At eight tails the fox has a body of bare muscle, all but its skin."],
     mode: b.linked ? ["Kurama lends its chakra freely, so nothing drains you. It breaks you out of genjutsu at once, and you can share chakra cloaks with allies.", "Tailed Beast Mode is open from here."] : b.tails === 9 && !b.name ? ["The fox's chakra without its malice: speed to outrun the Raikage, chakra arms from anywhere on the body, and a sense for ill will.", "Until the fox trusts you, it drains your own chakra all the while."] : ["The beast's chakra, free of its malice."],
   }[b.form];
-  return card("host", hostArt(b, lookFor(o, beastKey(b)), p.sage?.kind === "sixpaths"), title, b.out ? `${plural(b.out, "tail")} out` : b.tails === 10 && !b.name ? "Ten-Tails" : "", `${b.out && b.tails ? `<div class="nlw-pow__m"><b>Tails</b>${pips(b.out, b.tails, "Tails out")}<span>${b.out}/${b.tails}</span></div>` : ""}${text(...rule)}`);
+  return card("host", hostArt(b, lookFor(o, beastKey(b)), p.sage?.kind === "sixpaths", o.band), title, b.out ? `${plural(b.out, "tail")} out` : b.tails === 10 && !b.name ? "Ten-Tails" : "", `${b.out && b.tails ? `<div class="nlw-pow__m"><b>Tails</b>${pips(b.out, b.tails, "Tails out")}<span>${b.out}/${b.tails}</span></div>` : ""}${text(...rule)}`);
 }
 
 /* ---------- tailed beasts ---------- */
@@ -109,7 +110,7 @@ function beast(b: Beast | null, o: Opts): string {
   const key = beastKey(b), look: BeastLook = lookFor(o, key);
   const own = art && { o, key, sheet: { shades: { hide: look.hide ?? (BEASTS[b.name ? 0 : b.tails]?.color ?? glowOf(b.name)), eyes: look.eyes ?? "#ffb43c" } } };
   const whole = b.form === "beast", avatar = whole && b.tails === 9 && !b.name;
-  const drawn = (pool: Beast["pool"]) => avatar ? beastArt(9, pool ?? { now: 9, max: 9 }, "", { ...AVATAR, ...look }, rider()) : beastArt(b.tails, pool ?? (whole ? { now: 1, max: 1 } : null), b.name, look);
+  const drawn = (pool: Beast["pool"]) => avatar ? beastArt(9, pool ?? { now: 9, max: 9 }, "", { ...AVATAR, ...look }, rider(o.band)) : beastArt(b.tails, pool ?? (whole ? { now: 1, max: 1 } : null), b.name, look);
   const cloak = whole ? "Tailed Beast Mode" : b.form === "feral" ? "Uncontrolled" : b.form === "sage" ? "Controlled" : b.form === "mode" ? (b.linked ? "Kurama mode" : "Chakra mode") : b.cloak ? (b.out ? `Cloak, ${plural(b.out, "tail")} out` : "Chakra cloak") : "";
   if (!b.pool) return card("beast", drawn(null), art!.name, cloak || "Sealed", text(whole ? BEAST_MODE : "", "Its chakra shows here once you draw on it."), own);
   const bar = `<div class="nlw-pow__m"><b>Chakra</b><span class="nlw-pow__bar"><i style="width:${Math.max(0, Math.min(100, (b.pool.now / Math.max(1, b.pool.max)) * 100)).toFixed(1)}%"></i></span><span>${num(b.pool.now)}/${num(b.pool.max)}</span></div>`;
@@ -201,7 +202,7 @@ export function auraStyle(h: Header, looks: Looks = {}): string {
 
 /** Every eye, beast and form in the header, or only the one being edited. Empty for a shinobi who has none. */
 export function renderPowers(h: Header, figure: string, looks: Looks = {}, edit: LookEdit | null = null, editedOnly = false): string {
-  const p = powersOf(h), o: Opts = { looks, edit: edit && { ...edit, draft: cleanLook(edit.key, edit.draft) ?? {} } };
+  const p = powersOf(h), o: Opts = { looks, band: bandOf(h), edit: edit && { ...edit, draft: cleanLook(edit.key, edit.draft) ?? {} } };
   const cards: Record<string, () => string> = { host: () => host(p, o), beast: () => beast(p.beast, o), gates: () => gates(p.gates, figure), sage: () => sage(p, h.name, o), seal: () => seal(p.seal, o), eyes: () => eyes(p, h.name, o) };
   if (editedOnly) return cards[edit?.key.split(":")[0] ?? ""]?.() ?? "";
   return Object.values(cards).map((draw) => draw()).join("");

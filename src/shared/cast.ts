@@ -1,0 +1,133 @@
+import { findPlace } from "./places";
+import { villageIn, type Village } from "./village";
+import type { Combatant, LedgerRecord, TrackerState } from "./types";
+
+/**
+ * Who is with the player: the squad on the Bond / Party line and the people in
+ * the Current Scene. The card's own lines decide; the book below only helps to
+ * tell a name from the words around it, and says whose headband someone wears.
+ */
+
+/** People in the Characters book by the headband they wear in public. "Full Name|short name" where the short name isn't the first word. Nobody's secret allegiance is here. */
+const BOOK: Partial<Record<Village | "none", string>> = {
+  leaf: "Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Shikamaru Nara, Ino Yamanaka, Chōji Akimichi, Asuma Sarutobi, Kiba Inuzuka, Shino Aburame, Hinata Hyūga, Kurenai Yūhi, Neji Hyūga, Rock Lee|Lee, Tenten, Might Guy|Guy, Tsunade, Jiraiya, Orochimaru, Shizune, Itachi Uchiha, Kabuto Yakushi, Yoroi Akadō, Misumi Tsurugi, Anko Mitarashi, Ibiki Morino, Hayate Gekkō, Yūgao Uzuki, Genma Shiranui, Raidō Namiashi, Aoba Yamashiro, Izumo Kamizuki, Kotetsu Hagane, Ebisu, Mizuki, Sai, Yamato, Danzō Shimura, Torune Aburame, Fū Yamanaka|Fū Yamanaka, Shikaku Nara, Inoichi Yamanaka, Chōza Akimichi, Hiashi Hyūga, Hizashi Hyūga, Sakumo Hatake, Minato Namikaze, Kushina Uzumaki, Rin Nohara, Obito Uchiha, Shisui Uchiha, Fugaku Uchiha, Dan Katō, Nawaki, Hashirama Senju, Tobirama Senju, Pakkun",
+  sand: "Gaara, Temari, Kankurō, Baki, Rasa, Chiyo, Ebizō, Yashamaru, Yūra, Sasori, Third Kazekage",
+  mist: "Zabuza Momochi, Haku, Kisame Hoshigaki, Mei Terumī, Ao, Chōjūrō, Suigetsu Hōzuki, Utakata, Yagura Karatachi, Gengetsu Hōzuki, Gōzu, Meizu",
+  cloud: "Fourth Raikage, Third Raikage, Killer B, Darui, Samui, Omoi, Karui, Yugito Nii, Motoi",
+  stone: "Ōnoki, Kurotsuchi, Akatsuchi, Kitsuchi, Deidara, Han, Rōshi, Mū, Kakkō, Taiseki",
+  sound: "Dosu Kinuta, Zaku Abumi, Kin Tsuchi, Jirōbō, Kidōmaru, Sakon, Ukon, Tayuya, Kimimaro Kaguya",
+  rain: "Hanzō, Konan, Nagato, Yahiko", grass: "Karin", waterfall: "Kakuzu", hotwater: "Hidan", iron: "Mifune",
+  none: "Tazuna, Inari, Tsunami, Gatō, Teuchi, Ayame, Konohamaru Sarutobi, Moegi, Udon, Hanabi Hyūga, Tobi, Zetsu, Madara Uchiha, Mikoto Uchiha, Chiriku, Jūgo, Akamaru, Tonton, Gamabunta, Gamakichi, Katsuyu, Manda, Enma, Sarada Uchiha, Chōchō Akimichi",
+};
+interface Known { name: string; short: string; village: Village | null }
+const PEOPLE: Known[] = Object.entries(BOOK).flatMap(([v, list]) => list.split(", ").map((x) => {
+  const [name = "", short] = x.split("|");
+  return { name, short: short ?? name.split(" ")[0]!, village: v === "none" ? null : (v as Village) };
+}));
+
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+const inBook = (name: string): Known | null => { const n = plain(name); return PEOPLE.find((p) => plain(p.name) === n) ?? PEOPLE.find((p) => plain(p.short) === n) ?? null; };
+/** "Naruto" and "Naruto Uzumaki" are one person; "Uchiha" alone is nobody in particular. */
+export function samePerson(a: string, b: string): boolean {
+  const [x, y] = [plain(a), plain(b)];
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const [few, many] = x.length < y.length ? [x, y] : [y, x], words = many.split(" ");
+  const short = inBook(many)?.short;
+  return few.split(" ").every((w) => words.includes(w)) && (few.split(" ").includes(words[0]!) || (!!short && plain(short) === few));
+}
+
+const NAME = /^(\p{Lu}[\p{L}'’]*(?:-\p{Lu}?[\p{L}]+)*(?: (?:(?:of|no|the) )*\p{Lu}[\p{L}'’]*(?:-\p{L}+)*)*)/u;
+const GROUP = /^(?:the )?(?:team|squad|cell|unit|platoon|group|party|division|company)\b/i;
+/** Capitalised words that start a phrase, not a name. */
+const NOT_NAME = /^(?:the|a|an|at|in|on|after|before|during|now|then|still|just|both|all|everyone|everybody|nobody|none|no|solo|alone|captain|leader|sensei|j[oō]nin|genin|ch[uū]nin|medic|reserve|anbu|root|day|night|dawn|dusk|noon|rain|snow|fog|mist|training|mission|led|with|you|he|she|they|his|her|their|two|three|four|five|several|academy|hokage|and|or|but|while|as|its?)$/i;
+const unquote = (s: string) => s.replace(/[[\]"“”*_]/g, "").replace(/\s+/g, " ").trim();
+
+/** The name a piece of a list opens with, or nothing. `sure` lists are only names, so a single unknown word counts too. */
+function leading(piece: string, sure: boolean): { name: string; rest: string } | null {
+  const text = unquote(piece).replace(/^(?:with|led by|and|plus|captain|leader|sensei|j[oō]nin|medic)[: ]+/i, "");
+  const m = text.match(NAME);
+  if (!m || GROUP.test(text)) return null;
+  const name = m[1]!.replace(/['’]s?$/, ""), rest = text.slice(m[1]!.length).trim();
+  if (NOT_NAME.test(name.split(" ")[0]!) || /['’]s$/.test(m[1]!) || findPlace("world", name) || villageIn(name)) return null;
+  if (!inBook(name) && !name.includes(" ") && rest && !sure) return null;
+  return { name, rest };
+}
+
+/** Squad name and members on the Bond / Party line. */
+export function partyOf(text: string): { label: string; names: string[] } {
+  const clean = unquote(text), label = clean.match(/(?:^|[,;·(] ?)((?:the )?(?:Team|Squad|Cell|Unit|Platoon|Division) [\p{L}\p{N}-]+)/u)?.[1] ?? "";
+  const names = clean.replace(label, " ").split(/[,;·()&/:]|\band\b|\bwith\b|\bled by\b| — /).map((x) => leading(x, true)?.name).filter((x): x is string => !!x);
+  return { label, names: names.filter((n, i) => !names.slice(0, i).some((m) => samePerson(m, n))) };
+}
+
+/** People the Current Scene puts here: its opening list, then anyone else it names whom the book or the ledger knows. */
+export function presentIn(scene: string, known: string[] = []): string[] {
+  const out: Array<{ name: string; at: number }> = [];
+  const add = (name: string, at: number) => { if (!out.some((o) => samePerson(o.name, name))) out.push({ name, at }); };
+  const text = unquote(scene);
+  let at = 0;
+  for (const piece of text.split(/([;.]|,| and | & | with )/)) {
+    if (/^[;.]$/.test(piece)) break;
+    if (piece.trim() && !/^(?:,| and | & | with )$/.test(piece)) {
+      const hit = leading(piece.replace(/\([^)]*\)/g, ""), false);
+      if (hit) add(hit.name, at);
+      else if (!GROUP.test(piece.trim())) break;
+    }
+    at += piece.length;
+  }
+  const names = [...PEOPLE.flatMap((p) => [p.name, p.short]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
+  for (const n of names) {
+    const m = new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}]|['’]s\\b)`, "u").exec(text);
+    // "waiting for Sasuke" doesn't put Sasuke here.
+    if (m && !/\b(?:for|without|about|missing|absent|toward|towards|from|than|like|where|whether|if|find|until|before)\s+$/i.test(text.slice(0, m.index))) add(n, m.index);
+  }
+  return out.sort((a, b) => a.at - b.at).map((o) => o.name);
+}
+
+export interface Person {
+  name: string;
+  squad: boolean;
+  here: boolean;
+  village: Village | null;
+  /** Their line in the combat panel. */
+  fighter: Combatant | null;
+  /** How they feel about the player, and the other way round. */
+  toYou: LedgerRecord | null;
+  fromYou: LedgerRecord | null;
+  others: LedgerRecord[];
+  /** Where the ledger last put them, or what it says they're doing. */
+  last: LedgerRecord | null;
+  knows: LedgerRecord[];
+  goals: LedgerRecord[];
+}
+export interface Cast { label: string; people: Person[] }
+
+export function castOf(s: TrackerState): Cast {
+  const h = s.header;
+  if (!h) return { label: "", people: [] };
+  const me = (n: string) => samePerson(n, h.name) || /^(?:you|player|\{\{user\}\})$/i.test(n);
+  const party = partyOf(h.party), open = [...s.records].reverse().filter((r) => r.open);
+  const told = open.flatMap((r) => (r.kind === "person" ? [r.id] : r.kind === "bond" ? [r.id, r.who] : r.kind === "knowledge" ? [r.who] : [])).filter((n) => /^\p{Lu}[\p{L}'’ -]+$/u.test(n) && !GROUP.test(n));
+  // A fighter's line outlives neither the fight nor the fighter.
+  const fighters = (s.combat?.fighters ?? []).filter((f) => !me(f.name));
+  const here = [...presentIn(h.scene, [...party.names, ...told]), ...fighters.map((f) => f.name)];
+  const names: string[] = [];
+  for (const n of [...party.names, ...here]) {
+    if (me(n)) continue;
+    const at = names.findIndex((x) => samePerson(x, n));
+    if (at < 0) names.push(n);
+    else if (n.length > names[at]!.length) names[at] = n; // the fuller name wins
+  }
+  const is = (a: string) => (b: string) => samePerson(a, b);
+  return { label: party.label, people: names.map((name) => {
+    const them = is(name), bonds = open.filter((r) => r.kind === "bond");
+    return {
+      name, squad: party.names.some(them), here: here.some(them), village: inBook(name)?.village ?? null, fighter: fighters.find((f) => them(f.name)) ?? null,
+      toYou: bonds.find((r) => them(r.id) && me(r.who)) ?? null, fromYou: bonds.find((r) => me(r.id) && them(r.who)) ?? null,
+      others: bonds.filter((r) => (them(r.id) && !me(r.who)) || (them(r.who) && !me(r.id))),
+      last: open.find((r) => r.kind === "person" && them(r.id)) ?? null, knows: open.filter((r) => r.kind === "knowledge" && !!r.who && them(r.who)),
+      goals: open.filter((r) => r.kind === "undertaking" && them(r.id.replace(/^Q-|-\d+$/g, "").replace(/-/g, " "))),
+    };
+  }).sort((a, b) => Number(b.squad) - Number(a.squad) || Number(b.here) - Number(a.here)) };
+}

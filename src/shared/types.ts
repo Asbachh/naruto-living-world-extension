@@ -126,6 +126,9 @@ export interface LedgerRecord {
   day: string;
   turn: number;
   open: boolean;
+  /** Contracts, from a save's list: members met, and debts or promises. */
+  met?: string[];
+  owed?: string;
 }
 
 export interface Combatant {

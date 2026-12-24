@@ -1,4 +1,6 @@
 import { dice, ink, n1, path } from "./draw";
+import type { Band } from "../shared/village";
+import { plateMark } from "./crest";
 import { BODY, large } from "./dummy";
 import { licks, lit, outline, puffs } from "./figure";
 
@@ -23,13 +25,15 @@ export function figure({ fill, line, glow, w, strength, inside = {} }: Skin): st
 const thin = (d: string, color: string, opacity: number) => `<path d="${large(d)}" fill="none" stroke="${color}" stroke-width="5.200" stroke-linecap="round" opacity="${opacity}"/>`;
 /** The faint folds of the body. */
 export const folds = (color: string, opacity: number) => thin(BODY.folds, color, opacity);
-/** The forehead protector, its plate left blank: the header doesn't say whose village it is. */
-export const headband = (fill: string, line: string) => `${thin(BODY.strap, line, 0.5)}<path d="${large(BODY.plate)}" fill="${fill}" stroke="${line}" stroke-width="4" stroke-linejoin="round"/>`;
+/** The plate is left blank until the header says whose village it is. */
+export const BLANK: Band = { village: null, struck: false };
+/** The forehead protector; null is someone who hasn't earned one. */
+export const headband = (fill: string, line: string, band: Band | null) => (band ? `${thin(BODY.strap, line, 0.5)}<path d="${large(BODY.plate)}" fill="${fill}" stroke="${line}" stroke-width="4" stroke-linejoin="round"/>${plateMark(band, 0, 34, 25, line, line)}` : "");
 
 /* ---------- Version 1 ---------- */
 
-export function versionOne(p: Paint, ears: string, seed: number, tails: string): string {
-  return `${ears ? shroud(p, seed, SHAPE + ears, tails) : seep(p)}${figure({ fill: "#d8c596", line: "#4d2f16", glow: p.mid, w: 15, strength: 0.6 })}${folds("#6b4d22", 0.5)}${headband("#dfe3e6", "#4b5358")}`;
+export function versionOne(p: Paint, ears: string, seed: number, tails: string, band: Band | null = BLANK): string {
+  return `${ears ? shroud(p, seed, SHAPE + ears, tails) : seep(p)}${figure({ fill: "#d8c596", line: "#4d2f16", glow: p.mid, w: 15, strength: 0.6 })}${folds("#6b4d22", 0.5)}${headband("#dfe3e6", "#4b5358", band)}`;
 }
 /** A bright torn rim, darker and clearer inside. */
 function shroud(p: Paint, seed: number, shape: string, tails: string): string {

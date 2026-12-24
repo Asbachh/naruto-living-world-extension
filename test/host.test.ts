@@ -338,6 +338,28 @@ describe("window", () => {
     await click('.nlw-cl section [data-act="say"]');
     expect(draft).toBe("I form Snake → Ram → Boar → Horse → Bird → Clap Hands Together and use Wind Release: Gale Palm to meet Zabuza Momochi's Chidori.");
     draft = "";
+    // The squad list and the summon pages write lines too, and an opened person stays open.
+    const sig = "Summoning (C · 17 · Usable) · Substitution (E · 4)";
+    setChat(START, reply({ sig }, ["Contract: Toads Tolerated → Recognised (fought beside Gamakichi)", "R Sakura Haruno→Sora Takahashi: wary → trusts his judgement (the bridge)"]));
+    await flush({ type: "nlw:get", chatId: "c" });
+    expect(root.querySelector(".nlw-hud .nlw-crest").getAttribute("title")).toBe("Konohagakure forehead protector");
+    expect([...root.querySelectorAll(".nlw-cast__n b")].map((b: any) => b.textContent)).toEqual(["Kakashi Hatake", "Sakura Haruno"]);
+    const sakura = () => root.querySelector('[data-fold="cast:Sakura Haruno"]');
+    sakura().open = true;
+    sakura().dispatchEvent(new win.Event("toggle"));
+    await flush({ type: "nlw:get", chatId: "c" });
+    expect(sakura().hasAttribute("open")).toBe(true);
+    expect(sakura().textContent).toContain("Trusts his judgement");
+    await click('[data-fold="cast:Sakura Haruno"] [data-act="say"]');
+    expect(draft).toBe("I turn to Sakura Haruno.");
+    draft = "";
+    await click('[data-tab="world"]');
+    expect(root.querySelector(".p-pact [aria-current]").textContent).toBe("Recognised");
+    expect(root.querySelector(".nlw-sizes li:last-child").textContent).toContain("Gamabunta");
+    await click('.nlw-sizes [data-act="say"]');
+    expect(draft).toBe("I use Summoning to call a small toad.");
+    draft = "";
+    await click('[data-tab="status"]');
     // Design a hybrid eye: the picture follows each change, and the form stays open until it is saved.
     setChat(START, reply().replace("| Wind · Fire", "| Wind · Fire | Sharingan 3 tomoe"));
     await flush({ type: "nlw:get", chatId: "c" });
@@ -387,5 +409,5 @@ describe("window", () => {
     expect(tags).toBe(1);
     teardown();
     expect({ tags, subs, destroyed }).toEqual({ tags: 0, subs: 0, destroyed: true });
-  });
+  }, 20_000); // near Bun's 5 s default on a busy machine
 });

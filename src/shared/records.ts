@@ -29,6 +29,14 @@ export function parseRecord(item: string): LedgerRecord | null {
   return null;
 }
 
+/** "Toads — Recognised — Gamakichi, Gamabunta — owes them a feast" from a save's own list of contracts. */
+function contractOf(entry: string): LedgerRecord | null {
+  const m = entry.match(/^(?:clan:\s*)?(\S.*?)[\s:|—,(]+(?:standing:?\s*)?(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?(.*)$/i), r = m && make("contract", bare(m[1]!), "", m[2]!);
+  if (!r) return null;
+  const [met = "", ...owed] = m![3]!.split(/\s+—\s+|\s*\|\s*/).map(clean).slice(1);
+  const said = (x: string) => (/^(?:none|no debts?|nothing|nobody|n\/a|-)\b/i.test(x) ? "" : x);
+  return { ...r, met: said(met.replace(/^(?:members )?met:?\s*/i, "")).split(/,\s*|\s+and\s+/).map(bare).filter(Boolean), owed: said(owed.join(" — ").replace(/^debts?(?: or promises)?:\s*/i, "")) };
+}
 /** Changes on one ledger line. The separator is " · ". */
 export const splitLedger = (text: string) => tidy(text).split(" · ").map(clean).filter(Boolean);
 
@@ -52,6 +60,9 @@ export function saveRecords(save: string): LedgerRecord[] {
     const f = x.split("|").map(clean);
     if (/^K-\d+$/i.test(f[0]!) && f[1]) add({ ...make("knowledge", f[0]!.toUpperCase(), "", f[1])!, cause: f[2] ?? "" });
   }
+  // The contracts sit inside "Sheet beyond the header", between other lists.
+  const deals = body.match(/\bContracts:[ \t]*([\s\S]*?)(?=;[ \t]*(?:bloodline|every style|styles?|stats?)\b|\r?\n|<shinobi>|===END_SAVE===|$)/i)?.[1] ?? "";
+  for (const x of deals.split(/\][ \t,;]*\[|;|\r?\n/)) add(contractOf(bare(x)));
   for (const x of field("NPC state")) {
     const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
     if (m) add(make("person", bare(m[1]!), "", m[2]!.split("|").map(clean).filter(Boolean).slice(0, 2).join(", ")));

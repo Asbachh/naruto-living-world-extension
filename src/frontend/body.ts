@@ -1,5 +1,7 @@
 import { WOUND_RULES } from "../shared/conditions";
 import type { Header, Region, Wound } from "../shared/types";
+import { bandOf, type Band } from "../shared/village";
+import { plateMark } from "./crest";
 import { BODY } from "./dummy";
 import { btn, esc } from "./html";
 import { auraOf, auraStyle } from "./powers";
@@ -34,7 +36,7 @@ export function spotOf(text: string, region: Region): [number, number] {
   return [right ? 120 - x : x, y];
 }
 
-function figure(wounds: Wound[], picked: Region | null, aura: string): string {
+function figure(wounds: Wound[], picked: Region | null, aura: string, band: Band | null): string {
   const worst = (r: Region) => (["Raw", "Treated", "Permanent", "Medical-Healed"] as const).find((t) => wounds.some((w) => w.tag === t && w.regions.includes(r)));
   const parts = (Object.keys(SHAPES) as Region[]).map((r) => {
     const t = worst(r);
@@ -50,7 +52,7 @@ function figure(wounds: Wound[], picked: Region | null, aura: string): string {
     return `<g class="dot ${WOUND_CLASS[w.tag]}" data-part="${r}" transform="translate(${x} ${y})"><circle r="7.5"/><text y="3.8" text-anchor="middle">${i + 1}</text></g>`;
   })).join("");
   return `<svg viewBox="8 0 104 220" role="group" aria-label="Body. Pick a part to see its wounds">
-    ${aura ? `<g class="aura">${FIGURE}</g>` : ""}${reach}${parts}${aura.includes("marked") ? MARKS : ""}<path class="line" d="${BODY.strap}${BODY.folds}"/><path class="plate" d="${BODY.plate}"/>${dots}</svg>`;
+    ${aura ? `<g class="aura">${FIGURE}</g>` : ""}${reach}${parts}${aura.includes("marked") ? MARKS : ""}<path class="line" d="${band ? BODY.strap : ""}${BODY.folds}"/>${band ? `<path class="plate" d="${BODY.plate}"/>${plateMark(band, 60, 13.5, 6.4, "#23292d")}` : ""}${dots}</svg>`;
 }
 
 const STEPS = ["Raw", "Treated", "Healed"];
@@ -73,5 +75,5 @@ export function bodyPanel(h: Header, aside: string, picked: Region | null, since
   if (picked) aside = `<div class="nlw-picked"><h4 class="nlw-body__t">${REGION_NAME[picked]}</h4>${btn("part.all", "Back")}</div>${wounds || `<p class="nlw-good">No wounds here.</p>`}`;
   else if (!h.wounds.length) aside += `<p class="nlw-dim nlw-body__none">No wounds.</p>`;
   const aura = auraOf(h, looks);
-  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h, looks)}>${figure(h.wounds, picked, aura)}<div>${aside}</div></div>${picked ? "" : wounds}`;
+  return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h, looks)}>${figure(h.wounds, picked, aura, bandOf(h))}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }

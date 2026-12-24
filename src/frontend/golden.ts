@@ -1,5 +1,6 @@
 import { dice, n1, path } from "./draw";
 import { blob, brush, licks, lit, outline, puffs, tube, type Knot, type Pt } from "./figure";
+import type { Band } from "../shared/village";
 import { SHAPE, figure, folds, headband, mirrored, type Paint } from "./host";
 
 /** Chakra mode: the figure turns to pale fire with a burning edge, and dark seals run over it. Once the beast lends its chakra freely, a long coat of it hangs open over the body. */
@@ -33,7 +34,7 @@ function seals(coat: boolean): string {
 const beads = [[-54, 184], [-35, 198], [-13, 207], [13, 207], [35, 198], [54, 184]].map(([x, y], i) => bead(x!, y!, i > 2 ? -24 : 24, i > 2 ? -0.85 : 0.85, SEAL)).join("");
 
 /** `crest` is set for every beast but Kurama: its own ears or horns in place of the fox's flames, and none of the fox's seals. */
-export function chakraMode(p: Paint, coat: boolean, orbs: boolean, ink: string, crest = ""): string {
+export function chakraMode(p: Paint, coat: boolean, orbs: boolean, band: Band | null, ink: string, crest = ""): string {
   const part = (id: string, d: string, inner: string, w: number) => `${lit(id, d, "url(#nlw-hgold)", inner, p.deep, w, 0.95)}${outline([d], ink, 5)}`;
   const body = figure({ fill: coat ? "url(#nlw-hunder)" : "url(#nlw-hgold)", line: ink, glow: p.deep, w: 14, strength: 0.95 });
   const horn = path(licks([[30, 30, 20, 128]]), p.deep, ` stroke="${ink}" stroke-width="4"`) + path(licks([[29, 28, 19, 84]]), p.light);
@@ -41,6 +42,6 @@ export function chakraMode(p: Paint, coat: boolean, orbs: boolean, ink: string, 
   const flap = (i: number) => part(`p${i}`, blob(i ? PANEL : PANEL2), `${path(blob((i ? [[82, 290], [78, 410], [100, 550], [154, 672], [256, 726], [186, 640], [136, 540], [104, 420], [104, 290]] : [[-80, 290], [-76, 410], [-90, 550], [-114, 736], [-178, 756], [-148, 640], [-116, 540], [-98, 420], [-104, 290]]) as Pt[]), p.mid, ` opacity=".85"`)}${lines((i ? [[[62, 320], [68, 430], [92, 550]], [[72, 410], [94, 530], [136, 640]], [[80, 594], [98, 646], [112, 686]]] : [[[-62, 320], [-66, 430], [-76, 550]], [[-74, 410], [-86, 530], [-110, 652]], [[-70, 594], [-82, 654], [-92, 704]]]) as Pt[][], 6, p.deep)}`, 17);
   const wear = !coat ? "" : `${mirrored(sleeve("sl"))}${sleeve("sr")}${flap(0)}${flap(1)}${mark("M36 212C44 290 46 396 58 500 64 590 74 646 88 694M-36 212C-44 290-46 396-56 500-60 590-68 646-78 698", 7)}${beads}`;
   return `${flames(p, coat)}${orbs ? ORBS : ""}${coat ? lit("ln", blob(LINING), p.deep, lines([[[-52, 480], [-70, 580], [-98, 684]], [[52, 480], [78, 580], [120, 684]]], 9, ink, ` opacity=".55"`), ink, 16, 0.5) : ""}
-    ${crest ? `<g fill="${p.mid}" stroke="${ink}" stroke-width="11" stroke-linejoin="round">${crest}</g>` : mirrored(horn) + horn}${body}${crest ? folds(ink, 0.55) : seals(coat)}${headband(p.light, ink)}${wear}
+    ${crest ? `<g fill="${p.mid}" stroke="${ink}" stroke-width="11" stroke-linejoin="round">${crest}</g>` : mirrored(horn) + horn}${body}${crest ? folds(ink, 0.55) : seals(coat)}${headband(p.light, ink, band)}${wear}
     ${path(licks([[-206, 560, -14, 40], [214, 470, 18, 46], [-180, 250, -10, 38], [186, 190, 14, 34], [-104, 60, -12, 34], [112, 40, 10, 40], [264, 640, 20, 36], [-216, 700, -16, 34]].map(([x, y, a, h]) => [coat ? x! : x! * 0.96, y!, a!, h!] as const)), p.mid)}`;
 }

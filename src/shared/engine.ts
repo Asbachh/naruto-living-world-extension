@@ -2,8 +2,11 @@ import { lookup, named } from "./catalog";
 import { natureOf, type Nature } from "./clash";
 import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Rest } from "./conditions";
 import { diceCommand, diceListed, footerLines, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
+import { castOf, type Cast } from "./cast";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
+import { contractsOf, knowsSummoning, type Contract } from "./summons";
+import { bandOf, type Band } from "./village";
 import { STATS, WOUND_TAGS, type CombatPanel, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type Rank, type SignatureItem, type Stat, type TrackerState } from "./types";
 
 export interface SourceMessage {
@@ -25,8 +28,10 @@ export function emptyState(): TrackerState {
 }
 
 function record(s: TrackerState, r: LedgerRecord, day: string): void {
-  const next = { ...r, day, turn: s.turn };
   const at = s.records.findIndex((x) => x.key === r.key);
+  // A ledger line says only what changed, so a contract keeps the members and debts its save listed.
+  const old = at >= 0 && r.kind === "contract" ? { met: s.records[at]!.met, owed: s.records[at]!.owed } : {};
+  const next = { ...old, ...r, day, turn: s.turn };
   if (at >= 0) s.records.splice(at, 1);
   s.records.push(next);
 }
@@ -281,6 +286,12 @@ export interface TrackerView {
   jutsu: JutsuView[];
   /** Named in the combat panel by anyone but the player, in the panel's order: allies first, then enemies. */
   incoming: Incoming[];
+  /** The forehead protector the Identity line describes. */
+  band: Band | null;
+  contracts: Contract[];
+  /** Summoning is learned, whether or not a contract is on record. */
+  summons: boolean;
+  cast: Cast;
   checks: string[];
 }
 
@@ -313,5 +324,5 @@ export function buildView(state: TrackerState): TrackerView {
   }
   for (const j of jutsu) if (j.learned && j.cost.mismatch) checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn) checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), checks: [...checks, ...state.warnings.slice(-6)] };
+  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), band: h && bandOf(h), contracts: contractsOf(state), summons: knowsSummoning(state), cast: castOf(state), checks: [...checks, ...state.warnings.slice(-6)] };
 }

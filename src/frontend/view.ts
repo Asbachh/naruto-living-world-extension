@@ -1,6 +1,9 @@
 import { capacityOf, type CondKind, type Condition } from "../shared/conditions";
 import { bodyPanel, FIGURE } from "./body";
 import { renderClash, type Clash } from "./clash";
+import { renderCast } from "./cast";
+import { crest, nationStyle } from "./crest";
+import { renderContracts } from "./summons";
 import { lookKey, type LookEdit } from "./lookform";
 import { renderPowers } from "./powers";
 import { btn, esc } from "./html";
@@ -64,7 +67,7 @@ function spiral(): string {
   }
   return d;
 }
-const CREST = `<span class="nlw-crest" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="${spiral()}"/></svg></span>`;
+const SPIRAL = spiral();
 
 function gauge(label: string, now: number, max: number, cls: string, was: number | null = null): string {
   const pct = max > 0 ? Math.max(0, Math.min(100, (now / max) * 100)) : 0;
@@ -98,7 +101,7 @@ export function renderHud(msg: StateMsg | null): string {
   ].join("") : "";
   const when = h && h.day !== null ? `Day ${h.day}${time ? `, ${time}` : ""}` : "";
   const where = !h ? "" : h.transit ? "On the road" : h.place.at(-1) ?? "";
-  return `<div class="nlw-hud">${CREST}<div class="nlw-hud__top"><div class="nlw-hud__who"><b>${esc(h?.name || "Living World")}</b>${when || where ? `<small>${when ? `<span>${when}</span>` : ""}${esc(where)}</small>` : ""}</div>
+  return `<div class="nlw-hud"${nationStyle(msg?.view.band)}>${crest(msg?.view.band, SPIRAL)}<div class="nlw-hud__top"><div class="nlw-hud__who"><b>${esc(h?.name || "Living World")}</b>${when || where ? `<small>${when ? `<span>${when}</span>` : ""}${esc(where)}</small>` : ""}</div>
     ${h ? `<button type="button" class="nlw-icon" data-act="edit" data-target="vitals" aria-label="Edit HP and chakra" title="Edit HP and chakra">✎</button>` : ""}
     <button type="button" class="nlw-icon" data-act="collapse" aria-label="Minimize" title="Minimize">–</button></div>${bars ? `<div class="nlw-bars">${bars}</div>` : ""}${moodles(msg)}</div>`;
 }
@@ -107,7 +110,7 @@ export function renderPill(msg: StateMsg | null): string {
   const h = msg?.view.state.header;
   const text = h ? [h.day === null ? "" : `Day ${h.day}`, h.hp ? `HP ${h.hp.now}` : "", h.chakra ? `Chakra ${h.chakra.now}` : ""].filter(Boolean).join(" · ") : "Living World";
   const low = !!h?.hp?.max && h.hp.now / h.hp.max < 0.25;
-  return `<button type="button" class="nlw-pill${low ? " low" : ""}" data-act="expand" aria-label="Open Living World">${CREST}<span>${esc(text)}</span></button>`;
+  return `<button type="button" class="nlw-pill${low ? " low" : ""}"${nationStyle(msg?.view.band)} data-act="expand" aria-label="Open Living World">${crest(msg?.view.band, SPIRAL)}<span>${esc(text)}</span></button>`;
 }
 
 /* ---------- status ---------- */
@@ -171,13 +174,13 @@ function status(msg: StateMsg, ui: Ui): string {
   const h = state.header!;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
     : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
-  const powers = powerCards(msg, ui);
+  const powers = powerCards(msg, ui), people = renderCast(msg, ui.open);
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderClash(msg.view, ui.clash, ui.open.clash)) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
     ${recovery(msg)}
-    ${h.objective || h.party ? head("Right now") : ""}${row("Goal", h.objective)}${row("With", h.party)}`;
+    ${h.objective || (h.party && !people) ? head("Right now") : ""}${row("Goal", h.objective)}${people ? fold(ui, "cast", "Squad and nearby", people, msg.view.cast.label) : row("With", h.party)}`;
 }
 
 /* ---------- sheet ---------- */
@@ -319,6 +322,7 @@ function records(msg: StateMsg, ui: Ui): string {
   const newest = [...s.records].reverse();
   const groups = RECORD_HEAD.map(([kind, title]) => {
     const open = newest.filter((r) => r.kind === kind && r.open);
+    if (kind === "contract") return fold(ui, "rec:contract", title, renderContracts(msg), open.length ? String(open.length) : "");
     // Quests on the header that no ledger line has touched yet.
     const fresh = kind === "mission" ? s.header!.quests.filter((q) => !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
     return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map(quest).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";

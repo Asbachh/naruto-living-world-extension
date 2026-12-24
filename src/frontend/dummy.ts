@@ -9,7 +9,7 @@ export const BODY = {
   leg: "M61 115q8 2 15-1l1 27-3 28-1 31 7 9q0 5-8 5h-9l0-44-2-29z",
   strap: "M47 17q13-5 26 0",
   folds: "M60 52v24M50 74q10 5 20 0M46 103q14 4 28 0",
-  plate: "M53 12.6q7-2 14 0v5.2q-7-2-14 0z",
+  plate: "M50.6 10.8q9.4-2.4 18.8 0v7.8q-9.4-2.4-18.8 0z",
 } as const;
 
 /** The same line on the large sheet the stages are painted on: x 0 is the middle, the head starts at y 0 and the feet end at 836. */
