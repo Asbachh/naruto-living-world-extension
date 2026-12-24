@@ -27,6 +27,33 @@ const PEOPLE: Known[] = Object.entries(BOOK).flatMap(([v, list]) => list.split("
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 const inBook = (name: string): Known | null => { const n = plain(name); return PEOPLE.find((p) => plain(p.name) === n) ?? PEOPLE.find((p) => plain(p.short) === n) ?? null; };
+/** What to call someone in a small space. "Hired swordsman", "Third Kazekage" and "Killer B" don't shorten to their first word. */
+export function shortName(name: string): string {
+  const known = inBook(name);
+  if (known) return /^(?:First|Second|Third|Fourth|Fifth|Killer)$/.test(known.short) ? known.name : known.short;
+  return /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0]! : name;
+}
+/** The village whose headband they wear in public, for people in the book. */
+export const homeOf = (name: string): Village | null => inBook(name)?.village ?? null;
+
+/** The feel of a bond's words, for its colour. Mixed or unfamiliar words stay plain. */
+export type Tone = "warm" | "love" | "wary" | "hostile" | "plain";
+const TONES: Array<[Tone, RegExp]> = [
+  ["hostile", /\b(?:hat(?:e|es|ed|red)|hostil\w*|enem(?:y|ies)|loath\w*|despis\w*|resent\w*|furious|veng\w*|betray\w*|murderous|contempt\w*)\b/i],
+  ["wary", /\b(?:wary|warily|suspicio\w*|suspects?|distrust\w*|mistrust\w*|doubt\w*|guarded|uneasy|afraid|fear\w*|rival\w*|jealous\w*|annoyed|irritated|disappointed|tense|strained)\b/i],
+  ["love", /\b(?:lov(?:e|es|ed|ing)|in love|ador(?:e|es|ed|ing)|crush|romantic\w*|devoted|betrothed|married|dating)\b/i],
+  ["warm", /\b(?:trust\w*|friend\w*|fond\w*|respect\w*|loyal\w*|grateful|admir\w*|cares?|caring|protective|close|proud|warm\w*|all(?:y|ies)|comrade\w*|likes?|affection\w*|bonded|family)\b/i],
+];
+export function toneOf(state: string): Tone {
+  // "No longer trusts him" isn't trust, and "not hostile" isn't hostility.
+  const no = /\b(?:not?|never|no longer|hardly|barely|without|lost|losing|less|\w+n['’]t)\s+(?:(?:a|an|the|his|her|their|any|quite|really|fully|yet|all|of)\s+)*$/i;
+  const hits = TONES.flatMap(([tone, re]) => { const m = re.exec(state); return m ? [{ tone, off: no.test(state.slice(0, m.index)) }] : []; });
+  const felt = new Set(hits.map((h) => (!h.off ? h.tone : h.tone === "warm" || h.tone === "love" ? "wary" : "plain")));
+  if (felt.has("love")) felt.delete("warm");
+  if (felt.has("hostile")) felt.delete("wary");
+  return felt.size === 1 ? [...felt][0]! : "plain";
+}
+
 /** "Naruto" and "Naruto Uzumaki" are one person; "Uchiha" alone is nobody in particular. */
 export function samePerson(a: string, b: string): boolean {
   const [x, y] = [plain(a), plain(b)];
@@ -78,7 +105,9 @@ export function presentIn(scene: string, known: string[] = []): string[] {
   }
   const names = [...PEOPLE.flatMap((p) => [p.name, p.short]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
   for (const n of names) {
-    const m = new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}]|['’]s\\b)`, "u").exec(text);
+    // The "Aoba" in "Mika Aoba" is her family name, not Aoba Yamashiro.
+    const inOther = (i: number) => out.some((o) => { const s = text.lastIndexOf(o.name, i); return s >= 0 && i < s + o.name.length && !samePerson(o.name, n); });
+    const m = [...text.matchAll(new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}]|['’]s\\b)`, "gu"))].find((x) => !inOther(x.index));
     // "waiting for Sasuke" doesn't put Sasuke here.
     if (m && !/\b(?:for|without|about|missing|absent|toward|towards|from|than|like|where|whether|if|find|until|before)\s+$/i.test(text.slice(0, m.index))) add(n, m.index);
   }
@@ -123,7 +152,7 @@ export function castOf(s: TrackerState): Cast {
   return { label: party.label, people: names.map((name) => {
     const them = is(name), bonds = open.filter((r) => r.kind === "bond");
     return {
-      name, squad: party.names.some(them), here: here.some(them), village: inBook(name)?.village ?? null, fighter: fighters.find((f) => them(f.name)) ?? null,
+      name, squad: party.names.some(them), here: here.some(them), village: homeOf(name), fighter: fighters.find((f) => them(f.name)) ?? null,
       toYou: bonds.find((r) => them(r.id) && me(r.who)) ?? null, fromYou: bonds.find((r) => me(r.id) && them(r.who)) ?? null,
       others: bonds.filter((r) => (them(r.id) && !me(r.who)) || (them(r.who) && !me(r.id))),
       last: open.find((r) => r.kind === "person" && them(r.id)) ?? null, knows: open.filter((r) => r.kind === "knowledge" && !!r.who && them(r.who)),

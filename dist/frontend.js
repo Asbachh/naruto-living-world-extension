@@ -236,7 +236,7 @@ var STYLES = `
 .nlw-fight h3 span{color:#ff9a6a;font-size:19px;line-height:1}.nlw-fight h3 em{margin-left:auto;font-size:12.5px;font-style:normal}
 .nlw-fight li{padding:5px 0 7px;border-bottom:1px solid rgba(201,162,75,.35)}
 .nlw-fight__b{display:grid;grid-template-columns:52px minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:12.5px}
-.nlw-fight .nlw-track{border-color:#8a7846;background:#0a0d10}.nlw-fight .hp i{background:linear-gradient(90deg,#c83228,#f0a030)}.nlw-fight .ck i{background:linear-gradient(180deg,#e4feff,#4ae0ff 38%,#148ec9)}
+.nlw-fight__b .nlw-track{border-color:#8a7846;background:#0a0d10}.nlw-fight__b.hp i{background:linear-gradient(90deg,#c83228,#f0a030)}.nlw-fight__b.ck i{background:linear-gradient(180deg,#e4feff,#4ae0ff 38%,#148ec9)}
 .nlw-fight .nlw-k{color:var(--gold-hi)}.nlw-fight .nlw-chips{margin:4px 0}
 .nlw-cl{margin:8px -10px -8px;border-top:1px solid var(--gold)}
 .nlw-cl summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 10px;color:#f7cf60;font-size:14.5px;font-weight:700;cursor:pointer;list-style:none}.nlw-cl summary::-webkit-details-marker{display:none}.nlw-cl summary:hover{background:rgba(217,83,40,.22)}
@@ -424,12 +424,21 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-checks{margin:0 0 10px;padding:5px 10px;border:1px dashed #b8761c;background:var(--paper)}.nlw-checks summary{color:#8a4a08;font-weight:700;cursor:pointer}.nlw-checks li{padding:3px 0}
 
 /* squad and nearby */
-.nlw-cast{display:grid;gap:5px}.nlw-cast>li{border:1px solid var(--rule);border-radius:4px;background:var(--paper)}.nlw-cast summary{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 6px;cursor:pointer;list-style:none}.nlw-cast summary::-webkit-details-marker{display:none}
-.nlw-cast__m{flex:none;display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--gold);border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--nation-hi),var(--nation) 45%,var(--nation-lo));color:#1f0c07}.nlw-cast__m svg{display:block;width:100%}
-.nlw-cast__m:has(i){background:#d9c79a}.nlw-cast__m i{font-size:16px;font-style:normal;font-weight:700}
-.nlw-cast__n{flex:1;min-width:0}.nlw-cast__n b,.nlw-cast__n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nlw-cast__n small{color:var(--ink-2);font-size:12px}
-.nlw-cast .away .nlw-cast__m{filter:grayscale(.75);opacity:.75}.nlw-cast summary>.nlw-dim{flex:none;font-size:12px}
-.nlw-cast__b{padding:4px 10px 8px;border-top:1px solid var(--rule)}.nlw-cast__r{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:3px 0;overflow-wrap:anywhere}.nlw-cast__r b{color:var(--ink-2)}.nlw-cast__r small{display:block;color:var(--ink-2);font-size:12px}.nlw .nlw-cast__b p{margin:3px 0}
+.nlw-cast{display:grid;grid-auto-flow:row dense;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.nlw-cast.four{grid-template-columns:repeat(4,minmax(0,1fr))}.nlw .nlw-cast__h{margin:12px 0 6px;color:var(--ink-2);font-size:13.5px}
+.nlw-face{position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,var(--nation-hi),var(--nation) 52%,var(--nation-lo))}.nlw-face>*{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}.nlw-face:has(i){background:radial-gradient(circle at 50% 38%,#e6d6ab,#a98c54 60%,#4d3a1c)}.nlw-face i{display:grid;place-items:center;color:#2b1a0c;font-size:2.6em;font-style:normal;font-weight:700}
+.nlw-who button{position:relative;display:block;width:100%;padding:0;overflow:hidden;border:2px solid #7a5a24;border-radius:6px;background:#160d08;color:#faf1d6;font:inherit;text-align:left;box-shadow:0 2px 0 #b89c62;cursor:pointer}.nlw-who .nlw-face{aspect-ratio:1/.88}.nlw-cast:has(.nlw-who img) .nlw-who .nlw-face{aspect-ratio:1/1.14}.nlw-who button:hover{border-color:var(--gold-hi)}
+.nlw-who button[aria-expanded=true]{border-color:var(--red);box-shadow:0 0 0 2px #f0cf72}.nlw-who__n{position:absolute;inset:auto 0 0;display:grid;gap:1px;padding:26px 7px 6px;background:linear-gradient(180deg,transparent,rgba(16,8,4,.82) 42%,#100804)}
+.nlw-who__n b,.nlw-who__n small{display:-webkit-box;overflow:hidden;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}.nlw-who__n b{color:#f7cf60;font-size:15px;line-height:1.2}.nlw-who__n small{color:#eadfc0;font-size:12px;line-height:1.25}.nlw-who__n .nlw-fight__b{display:block}.nlw-who__n .nlw-track{height:6px}
+.nlw-who__s{position:absolute;left:5px;top:5px;width:27px;height:27px;border:2px solid var(--gold);border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--nation-hi),var(--nation) 45%,var(--nation-lo));color:#1f0c07}.nlw-who__s svg{display:block;width:100%}
+.nlw-who .nlw-face i{padding-bottom:34%}.nlw-who em{position:absolute;right:5px;top:6px;padding:1px 7px;border-radius:9px;background:rgba(22,13,8,.86);color:#eadfc0;font-size:11.5px;font-style:normal;font-weight:700}.nlw-cast .away .nlw-face{filter:grayscale(.85) brightness(.8)}
+.nlw-ban{grid-column:1/-1;overflow:hidden;padding-bottom:9px;border:1.5px solid var(--gold);border-radius:5px;background:linear-gradient(180deg,#2d1910,#130a06);color:#faf1d6;overflow-wrap:anywhere}.nlw .nlw-ban p{margin:8px 12px 0}
+.nlw-ban__t{display:grid;grid-template-columns:152px minmax(0,1fr);gap:4px;min-height:128px;border-bottom:1px solid rgba(201,162,75,.45)}.nlw-face.wide{clip-path:polygon(0 0,100% 0,80% 100%,0 100%)}.nlw-face.wide>*{position:absolute;inset:0}.nlw-ban__t>div{align-self:center;padding:9px 12px 10px 0}.nlw-ban__t>div>b{display:block;color:#f7cf60;font-size:18px;line-height:1.2}
+.nlw-ban small{display:block;color:#d9c79a;font-size:12.5px}.nlw-ban .nlw-fight__b{margin-top:4px}.nlw-ban .nlw-chips{margin:5px 0 0}.nlw-ban__r{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:5px 12px 0}.nlw-ban__r>b{color:var(--gold-hi)}
+.nlw .nlw-ties{display:grid;gap:9px;padding:11px 12px 4px}.nlw-ties li{display:grid;grid-template-columns:50px minmax(0,1fr) 50px;gap:7px;align-items:center;--tone:#c9a24b}.nlw-ties .warm{--tone:#62c67f}.nlw-ties .love{--tone:#f28aa8}.nlw-ties .wary{--tone:#f0a24a}.nlw-ties .hostile{--tone:#ee5140}
+.nlw-ties li>span{min-width:0;text-align:center}.nlw-ties li>span small{overflow:hidden;color:#eadfc0;text-overflow:ellipsis;white-space:nowrap}.nlw-ties .nlw-face{width:42px;height:42px;margin:0 auto 1px;border:2px solid var(--tone);border-radius:50%}.nlw-ties .nlw-face i{font-size:20px}
+.nlw-ties li>div{min-width:0;text-align:center}.nlw-ties li>div b{color:var(--tone)}.nlw-ties li>div i{position:relative;display:block;height:3px;margin:5px 9px 5px 0;border-radius:2px;background:var(--tone)}.nlw-ties li>div i::after{content:"";position:absolute;right:-9px;top:-5px;border:6.5px solid transparent;border-left:10px solid var(--tone);border-right:0}
+.nlw-ties .wary>div i{background:repeating-linear-gradient(90deg,var(--tone) 0 9px,transparent 9px 14px)}
+@container (max-width:420px){.nlw-cast.four{grid-template-columns:repeat(3,minmax(0,1fr))}.nlw-ban__t{grid-template-columns:118px minmax(0,1fr)}.nlw-who__n small{font-size:11.5px}.nlw-who .nlw-face{aspect-ratio:1/1.08}.nlw-cast:has(.nlw-who img) .nlw-who .nlw-face{aspect-ratio:1/1.42}}
 .nlw-rec{padding:5px 0 6px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}.nlw-rec>span{float:right;font-size:12px}
 .nlw-log li+li{margin-top:4px}
 .nlw-done{margin-top:12px}
@@ -3821,31 +3830,200 @@ function bodyPanel(h, aside, picked, since, looks = {}) {
   return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h, looks)}>${figure2(h.wounds, picked, aura, bandOf(h))}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
 
+// src/shared/cast.ts
+var BOOK = {
+  leaf: "Naruto Uzumaki, Sasuke Uchiha, Sakura Haruno, Kakashi Hatake, Iruka Umino, Hiruzen Sarutobi, Shikamaru Nara, Ino Yamanaka, Chōji Akimichi, Asuma Sarutobi, Kiba Inuzuka, Shino Aburame, Hinata Hyūga, Kurenai Yūhi, Neji Hyūga, Rock Lee|Lee, Tenten, Might Guy|Guy, Tsunade, Jiraiya, Orochimaru, Shizune, Itachi Uchiha, Kabuto Yakushi, Yoroi Akadō, Misumi Tsurugi, Anko Mitarashi, Ibiki Morino, Hayate Gekkō, Yūgao Uzuki, Genma Shiranui, Raidō Namiashi, Aoba Yamashiro, Izumo Kamizuki, Kotetsu Hagane, Ebisu, Mizuki, Sai, Yamato, Danzō Shimura, Torune Aburame, Fū Yamanaka|Fū Yamanaka, Shikaku Nara, Inoichi Yamanaka, Chōza Akimichi, Hiashi Hyūga, Hizashi Hyūga, Sakumo Hatake, Minato Namikaze, Kushina Uzumaki, Rin Nohara, Obito Uchiha, Shisui Uchiha, Fugaku Uchiha, Dan Katō, Nawaki, Hashirama Senju, Tobirama Senju, Pakkun",
+  sand: "Gaara, Temari, Kankurō, Baki, Rasa, Chiyo, Ebizō, Yashamaru, Yūra, Sasori, Third Kazekage",
+  mist: "Zabuza Momochi, Haku, Kisame Hoshigaki, Mei Terumī, Ao, Chōjūrō, Suigetsu Hōzuki, Utakata, Yagura Karatachi, Gengetsu Hōzuki, Gōzu, Meizu",
+  cloud: "Fourth Raikage, Third Raikage, Killer B, Darui, Samui, Omoi, Karui, Yugito Nii, Motoi",
+  stone: "Ōnoki, Kurotsuchi, Akatsuchi, Kitsuchi, Deidara, Han, Rōshi, Mū, Kakkō, Taiseki",
+  sound: "Dosu Kinuta, Zaku Abumi, Kin Tsuchi, Jirōbō, Kidōmaru, Sakon, Ukon, Tayuya, Kimimaro Kaguya",
+  rain: "Hanzō, Konan, Nagato, Yahiko",
+  grass: "Karin",
+  waterfall: "Kakuzu",
+  hotwater: "Hidan",
+  iron: "Mifune",
+  none: "Tazuna, Inari, Tsunami, Gatō, Teuchi, Ayame, Konohamaru Sarutobi, Moegi, Udon, Hanabi Hyūga, Tobi, Zetsu, Madara Uchiha, Mikoto Uchiha, Chiriku, Jūgo, Akamaru, Tonton, Gamabunta, Gamakichi, Katsuyu, Manda, Enma, Sarada Uchiha, Chōchō Akimichi"
+};
+var PEOPLE = Object.entries(BOOK).flatMap(([v, list]) => list.split(", ").map((x) => {
+  const [name = "", short] = x.split("|");
+  return { name, short: short ?? name.split(" ")[0], village: v === "none" ? null : v };
+}));
+var plain2 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+var inBook = (name) => {
+  const n = plain2(name);
+  return PEOPLE.find((p) => plain2(p.name) === n) ?? PEOPLE.find((p) => plain2(p.short) === n) ?? null;
+};
+function shortName(name) {
+  const known = inBook(name);
+  if (known)
+    return /^(?:First|Second|Third|Fourth|Fifth|Killer)$/.test(known.short) ? known.name : known.short;
+  return /^\p{Lu}[\p{L}'’-]* \p{Lu}[\p{L}'’-]*$/u.test(name) ? name.split(" ")[0] : name;
+}
+var homeOf = (name) => inBook(name)?.village ?? null;
+var TONES = [
+  ["hostile", /\b(?:hat(?:e|es|ed|red)|hostil\w*|enem(?:y|ies)|loath\w*|despis\w*|resent\w*|furious|veng\w*|betray\w*|murderous|contempt\w*)\b/i],
+  ["wary", /\b(?:wary|warily|suspicio\w*|suspects?|distrust\w*|mistrust\w*|doubt\w*|guarded|uneasy|afraid|fear\w*|rival\w*|jealous\w*|annoyed|irritated|disappointed|tense|strained)\b/i],
+  ["love", /\b(?:lov(?:e|es|ed|ing)|in love|ador(?:e|es|ed|ing)|crush|romantic\w*|devoted|betrothed|married|dating)\b/i],
+  ["warm", /\b(?:trust\w*|friend\w*|fond\w*|respect\w*|loyal\w*|grateful|admir\w*|cares?|caring|protective|close|proud|warm\w*|all(?:y|ies)|comrade\w*|likes?|affection\w*|bonded|family)\b/i]
+];
+function toneOf(state) {
+  const no = /\b(?:not?|never|no longer|hardly|barely|without|lost|losing|less|\w+n['’]t)\s+(?:(?:a|an|the|his|her|their|any|quite|really|fully|yet|all|of)\s+)*$/i;
+  const hits = TONES.flatMap(([tone, re]) => {
+    const m = re.exec(state);
+    return m ? [{ tone, off: no.test(state.slice(0, m.index)) }] : [];
+  });
+  const felt = new Set(hits.map((h) => !h.off ? h.tone : h.tone === "warm" || h.tone === "love" ? "wary" : "plain"));
+  if (felt.has("love"))
+    felt.delete("warm");
+  if (felt.has("hostile"))
+    felt.delete("wary");
+  return felt.size === 1 ? [...felt][0] : "plain";
+}
+function samePerson(a, b) {
+  const [x, y] = [plain2(a), plain2(b)];
+  if (!x || !y)
+    return false;
+  if (x === y)
+    return true;
+  const [few, many] = x.length < y.length ? [x, y] : [y, x], words = many.split(" ");
+  const short = inBook(many)?.short;
+  return few.split(" ").every((w) => words.includes(w)) && (few.split(" ").includes(words[0]) || !!short && plain2(short) === few);
+}
+
+// src/frontend/portraits.ts
+var PORTRAITS = {};
+
+// src/frontend/faces.ts
+var LOOKS = {
+  Young: ["Young"],
+  "Part I": ["Part I", "", "Shippuden"],
+  Shippuden: ["Shippuden", "", "Part I"],
+  Adult: ["Adult", "", "Shippuden"]
+};
+function phaseOf(h) {
+  const arc = Number(/NS-ARC-(\d+)/.exec(h.token)?.[1] ?? 0);
+  if (/NS-HIST/.test(h.token) || arc === 6)
+    return "Young";
+  if (arc)
+    return arc < 6 ? "Part I" : arc < 20 ? "Shippuden" : "Adult";
+  return /NS-FILM/.test(h.token) || /shipp[uū]+den|part (?:ii|two|2)\b/i.test(h.phase) ? "Shippuden" : "Part I";
+}
+function picture2(name, phase, from = PORTRAITS) {
+  const theirs = Object.keys(from).map((key) => ({ key, name: key.replace(/ \([^)]*\)$/, ""), look: / \(([^)]*)\)$/.exec(key)?.[1] ?? "" })).filter((k) => samePerson(k.name, name) && name.split(" ").length <= k.name.split(" ").length);
+  for (const look of LOOKS[phase]) {
+    const hit = theirs.find((k) => k.look === look);
+    if (hit)
+      return from[hit.key];
+  }
+  return null;
+}
+var RIM = ` stroke="var(--nation-hi)" stroke-opacity=".5" stroke-width="1.500"`;
+var shadow = (b) => `<svg viewBox="0 0 100 118" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g stroke-linejoin="round">
+  ${path("M80 44C92 45 98 52 108 49 102 60 92 60 80 53zM80 49C90 56 92 66 101 70 90 72 82 64 78 55z", "#26304a")}
+  ${path("M-6 122Q-2 100 24 93L50 88 76 93Q102 100 106 122z", "#1d120d", RIM)}${path("M50 9C76 9 87 31 85 56 84 76 79 90 68 98Q50 106 32 98C21 90 16 76 15 56 13 31 24 9 50 9z", "#1d120d", RIM)}
+  ${path("M50 25C68 25 74 38 73 56 72 74 63 85 50 85 37 85 28 74 27 56 26 38 32 25 50 25z", "#0c0705")}${path("M29 90Q50 101 71 90", "none", ` stroke="#3a281e" stroke-width="2"`)}
+  ${path("M18 41Q50 29 82 41L83 55Q50 43 17 55z", "#26304a")}${path("M30 34Q50 28 70 34V51Q50 45 30 51z", "#d5dadd", ` stroke="#5a6268" stroke-width="1.500"`)}${plateMark(b, 50, 39.5, 14, "#23292d")}</g></svg>`;
+function face(name, band, phase, cls = "") {
+  const src = picture2(name, phase);
+  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false">` : band?.village ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
+  return `<span class="nlw-face ${cls}"${nationStyle(band)} title="${esc(band?.village ? `${name}, ${villageName(band.village)}` : name)}">${inside}</span>`;
+}
+
+// src/shared/parse.ts
+var tidy = (s) => s.replace(/[^\S\r\n]+/g, " ");
+var plain3 = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function jutsuKey(name) {
+  const s = plain3(name).toLowerCase();
+  const end = s.lastIndexOf(")") + 1;
+  return (s.slice(0, end).replace(/\([^)]*\)/g, " ") + s.slice(end)).replace(/\b(technique|jutsu|no jutsu)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+}
+var SAVE_LINES = [
+  "Divergences",
+  "Prevented",
+  "Deaths and survivals",
+  "Knowledge",
+  "Relationships",
+  "Promises",
+  "Possessions of note",
+  "Faction operations",
+  "Organizational resources",
+  "NPC obligations",
+  "Active quests",
+  "Personal objectives",
+  "Condition and gear",
+  "Location states",
+  "History in this branch",
+  "Background quests",
+  "Blocked chains",
+  "Secrets",
+  "Recurring commitments",
+  "Squads and circles",
+  "Offscreen clock",
+  "Last moment",
+  "NPC state",
+  "Undertakings",
+  "Relationship overlay",
+  "Consequence anchors",
+  "Processed IDs"
+].join("|");
+var SHEET2 = new RegExp(`(^[ \\t]*(?:[-•*][ \\t]*)?\\**Sheet beyond the header[ \\t]*\\**:\\**)([\\s\\S]*?)(?=\\r?\\n[ \\t]*(?:[-•*][ \\t]*)?\\**(?:${SAVE_LINES})\\b|\\r?\\n(?:ARC TOKEN|LEDGER LINES|<shinobi>|===)|$(?![\\s\\S]))`, "im");
+
+// src/shared/records.ts
+var clean = (s) => s.replace(/\s+/g, " ").trim();
+var splitLedger = (text) => tidy(text).split(" · ").map(clean).filter(Boolean);
+var BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"];
+var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
+
+// src/frontend/fight.ts
+var share = (pool, word, words) => pool ? Math.min(1, pool.now / Math.max(1, pool.max)) : words.includes(word) ? words.indexOf(word) / (words.length - 1) : null;
+var track = (at) => `<span class="nlw-track">${at === null ? "" : `<i style="width:${Math.round(at * 100)}%"></i>`}</span>`;
+var bar = (label, cls, pool, word, words) => pool || word ? `<div class="nlw-fight__b ${cls}"><span>${label}</span>${track(share(pool, word, words))}<span>${pool ? `${pool.now}/${pool.max}` : esc(word)}</span></div>` : "";
+var bars = (f) => bar("Body", "hp", f.hp, f.body, BODY_BANDS) + bar("Chakra", "ck", f.chakra, f.reserve, CHAKRA_BANDS);
+function bodyBar(f) {
+  const at = share(f.hp, f.body, BODY_BANDS);
+  return at === null ? "" : `<span class="nlw-fight__b hp" title="Body ${esc(f.hp ? `${f.hp.now}/${f.hp.max}` : f.body)}">${track(at)}</span>`;
+}
+
 // src/frontend/cast.ts
 var cap = (s) => s.replace(/^./, (c) => c.toUpperCase());
 var low = (s) => /^[\p{Lu}\W]+$/u.test(s) ? s.toLowerCase() : s;
-function person(p, you, open, fighting) {
-  const id = `cast:${p.name}`, first = p.name.split(" ")[0], band = { village: p.village, struck: false };
-  const row = (label, text, why = "", day = "") => text || why ? `<div class="nlw-cast__r"><b>${esc(label)}</b><div>${esc(text)}${day ? ` <span class="nlw-since">${esc(day)}</span>` : ""}${why ? `<small>${esc(why)}</small>` : ""}</div></div>` : "";
-  const f = p.fighter;
-  const rows = [
-    f ? row("Fight", cap([f.body && `body ${f.body}`, f.hp && `HP ${f.hp.now}/${f.hp.max}`, f.reserve && `chakra ${f.reserve}`, f.chakra && `chakra ${f.chakra.now}/${f.chakra.max}`, ...f.tags].filter(Boolean).join(", ")), f.notes.join("; ")) : "",
-    p.toYou ? row("To you", cap(p.toYou.state), p.toYou.cause, p.toYou.day) : "",
-    p.fromYou ? row("From you", cap(p.fromYou.state), p.fromYou.cause, p.fromYou.day) : "",
-    p.last ? row(p.here ? "Before this" : "Last known", cap(p.last.state), p.last.cause, p.last.day) : "",
-    ...p.knows.map((r) => row(cap(low(r.state)), cap(r.cause || r.id), "", r.day)),
-    ...p.goals.map((r) => row("Goal", cap(low(r.state)), r.cause, r.day)),
-    ...p.others.slice(0, 4).map((r) => row(r.id === p.name || r.id.split(" ")[0] === first ? `To ${r.who.split(" ")[0]}` : `From ${r.id.split(" ")[0]}`, cap(r.state), r.cause, r.day))
-  ].join("");
-  const tags = [p.squad ? `<span class="nlw-tag">Squad</span>` : "", p.here ? "" : `<span class="nlw-dim">Not here</span>`].join("");
-  const act = p.here ? fighting ? "" : btn("say", `Talk to ${first}`, { text: `I turn to ${p.name}.` }) : btn("say", `Find ${first}`, { text: `I go looking for ${p.name}.` });
-  return `<li class="${p.here ? "" : "away"}"><details data-fold="${esc(id)}"${open[id] ? " open" : ""}><summary><span class="nlw-cast__m"${nationStyle(band)} title="${esc(p.village ? `Home: ${villageName(p.village)}` : p.name)}">${p.village ? seal(p.village) : `<i>${esc([...p.name][0] ?? "")}</i>`}</span>
-    <span class="nlw-cast__n"><b>${esc(p.name)}</b>${p.toYou ? `<small>${esc(cap(p.toYou.state))}</small>` : p.last && !p.here ? `<small>${esc(cap(p.last.state))}</small>` : ""}</span>${tags}</summary>
-    <div class="nlw-cast__b">${rows || `<p class="nlw-dim">Nothing on the ledger between ${esc(you.split(" ")[0])} and ${esc(first)} yet.</p>`}${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></details></li>`;
+var band = (name) => ({ village: homeOf(name), struck: false });
+var why = (r) => [cap(r.cause), r.day].filter(Boolean).join(" · ");
+function card2(p, open, s) {
+  const line = p.toYou ? cap(p.toYou.state) : p.last && !p.here ? cap(p.last.state) : "";
+  return `<li class="nlw-who${p.here ? "" : " away"}"${nationStyle(band(p.name))}><button type="button" data-act="who" data-name="${esc(p.name)}" aria-expanded="${open}" aria-label="${esc([p.name, line, p.here ? "" : "not here"].filter(Boolean).join(", "))}">${face(p.name, band(p.name), s.phase)}
+    ${p.village ? `<span class="nlw-who__s">${seal(p.village)}</span>` : ""}${p.here ? "" : `<em>Away</em>`}<span class="nlw-who__n">${p.fighter ? bodyBar(p.fighter) : ""}<b>${esc(shortName(p.name))}</b>${line ? `<small>${esc(line)}</small>` : ""}</span></button></li>`;
 }
-function renderCast(msg, open) {
-  const { cast, state } = msg.view;
-  return cast.people.length ? `<ul class="nlw-cast">${cast.people.map((p) => person(p, state.header.name || "you", open, !!state.combat)).join("")}</ul>` : "";
+function tie(r, s) {
+  const end = (name) => {
+    const me = samePerson(name, s.you) || /^(?:you|player|\{\{user\}\})$/i.test(name);
+    return { name: me ? "You" : shortName(name), pic: face(me ? s.you : name, me ? s.mine : band(name), s.phase) };
+  };
+  const [a, b] = [end(r.id), end(r.who)];
+  return `<li class="${toneOf(r.state)}"><span>${a.pic}<small>${esc(a.name)}</small></span><div><b>${esc(cap(r.state))}</b><i role="img" aria-label="${esc(`${a.name} to ${b.name}`)}"></i>${why(r) ? `<small>${esc(why(r))}</small>` : ""}</div><span>${b.pic}<small>${esc(b.name)}</small></span></li>`;
+}
+function banner(p, s) {
+  const row = (label, r, text = r.state) => `<div class="nlw-ban__r"><b>${esc(label)}</b><div>${esc(cap(text))}${why(r) && text !== r.cause ? `<small>${esc(why(r))}</small>` : r.day ? `<small>${esc(r.day)}</small>` : ""}</div></div>`;
+  const ties = [p.toYou, p.fromYou, ...p.others.slice(0, 4)].filter((r) => !!r);
+  const rows = [p.last ? row(p.here ? "Before this" : "Last known", p.last) : "", ...p.knows.map((r) => row(cap(low(r.state)), r, r.cause || r.id)), ...p.goals.map((r) => row("Goal", r, low(r.state)))].join("");
+  const act = p.here ? s.fighting ? "" : btn("say", `Talk to ${shortName(p.name)}`, { text: `I turn to ${p.name}.` }) : btn("say", `Find ${shortName(p.name)}`, { text: `I go looking for ${p.name}.` });
+  const f = p.fighter, about = [p.village ? villageName(p.village) : "", p.squad ? "Squad" : "", p.here ? "Here" : "Not here"].filter(Boolean).join(" · ");
+  return `<li class="nlw-ban${p.here ? "" : " away"}"${nationStyle(band(p.name))}><div class="nlw-ban__t">${face(p.name, band(p.name), s.phase, "wide")}<div><b>${esc(p.name)}</b><small>${esc(about)}</small>
+      ${f ? `${bars(f)}${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<small>${esc(f.notes.join("; "))}</small>` : ""}` : ""}${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></div>
+    ${ties.length ? `<ul class="nlw-ties">${ties.map((r) => tie(r, s)).join("")}</ul>` : ""}${rows}${ties.length || rows || f ? "" : `<p>Nothing on the ledger between ${esc(shortName(s.you))} and ${esc(shortName(p.name))} yet.</p>`}</li>`;
+}
+function renderCast(msg, who) {
+  const { cast: { people }, state } = msg.view;
+  if (!people.length)
+    return "";
+  const s = { you: state.header.name || "you", mine: msg.view.band, phase: phaseOf(state.header), fighting: !!state.combat };
+  const open = who === null ? undefined : people.find((p) => p.name === who) ?? people.find((p) => p.toYou);
+  const group = (list, cls = "") => `<ul class="nlw-cast ${cls}">${list.map((p) => card2(p, p === open, s) + (p === open ? banner(p, s) : "")).join("")}</ul>`;
+  const squad = people.filter((p) => p.squad), rest = people.filter((p) => !p.squad);
+  if (!squad.length || !rest.length)
+    return group(people, people.length > 3 ? "four" : "");
+  return `${group(squad, squad.length > 3 ? "four" : "")}<h4 class="nlw-cast__h">Also here</h4>${group(rest, "four")}`;
 }
 
 // src/shared/rules.ts
@@ -5629,45 +5807,6 @@ var jutsu_default = [
   ["Ōtsutsuki Teleportation", "", "", "Shinjutsu, Space–Time Ninjutsu, Barrier Ninjutsu, Fūinjutsu", ""]
 ];
 
-// src/shared/parse.ts
-var tidy = (s) => s.replace(/[^\S\r\n]+/g, " ");
-var plain2 = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-function jutsuKey(name) {
-  const s = plain2(name).toLowerCase();
-  const end = s.lastIndexOf(")") + 1;
-  return (s.slice(0, end).replace(/\([^)]*\)/g, " ") + s.slice(end)).replace(/\b(technique|jutsu|no jutsu)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
-}
-var SAVE_LINES = [
-  "Divergences",
-  "Prevented",
-  "Deaths and survivals",
-  "Knowledge",
-  "Relationships",
-  "Promises",
-  "Possessions of note",
-  "Faction operations",
-  "Organizational resources",
-  "NPC obligations",
-  "Active quests",
-  "Personal objectives",
-  "Condition and gear",
-  "Location states",
-  "History in this branch",
-  "Background quests",
-  "Blocked chains",
-  "Secrets",
-  "Recurring commitments",
-  "Squads and circles",
-  "Offscreen clock",
-  "Last moment",
-  "NPC state",
-  "Undertakings",
-  "Relationship overlay",
-  "Consequence anchors",
-  "Processed IDs"
-].join("|");
-var SHEET2 = new RegExp(`(^[ \\t]*(?:[-•*][ \\t]*)?\\**Sheet beyond the header[ \\t]*\\**:\\**)([\\s\\S]*?)(?=\\r?\\n[ \\t]*(?:[-•*][ \\t]*)?\\**(?:${SAVE_LINES})\\b|\\r?\\n(?:ARC TOKEN|LEDGER LINES|<shinobi>|===)|$(?![\\s\\S]))`, "im");
-
 // src/shared/catalog.ts
 var byKey = new Map;
 var byShort = new Map;
@@ -5681,12 +5820,6 @@ for (const e of byKey.values()) {
   if (short !== e.key)
     byShort.set(short, byShort.has(short) ? null : e);
 }
-
-// src/shared/records.ts
-var clean = (s) => s.replace(/\s+/g, " ").trim();
-var splitLedger = (text) => tidy(text).split(" · ").map(clean).filter(Boolean);
-var BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"];
-var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
 
 // src/shared/summons.ts
 var STANDINGS = ["Unknown", "Tolerated", "Recognised", "Trusted", "Honoured"];
@@ -6012,13 +6145,7 @@ var sealOf = (c) => SEAL_BY_NAME.find(([re]) => re.test(c.name))?.[1] ?? SEAL2[c
 var condition = (c, since) => `<li class="nlw-cond k-${c.kind}${c.grave ? " grave" : ""}"><span class="nlw-seal" aria-hidden="true">${sealOf(c)}</span>
     <div><b>${esc(c.name)}</b>${since}${c.effect ? `<div class="nlw-small">${esc(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc(c.detail)}</div>` : ""}</div></li>`;
 function fighter(f) {
-  const bar = (label, cls, pool, band, bands) => {
-    if (!pool && !band)
-      return "";
-    const at = pool ? pool.now / Math.max(1, pool.max) : bands.includes(band) ? bands.indexOf(band) / (bands.length - 1) : 0;
-    return `<div class="nlw-fight__b ${cls}"><span>${label}</span><span class="nlw-track">${pool || bands.includes(band) ? `<i style="width:${Math.round(Math.min(1, at) * 100)}%"></i>` : ""}</span><span>${pool ? `${pool.now}/${pool.max}` : esc(band)}</span></div>`;
-  };
-  return `<li><b>${esc(f.name)}</b>${bar("Body", "hp", f.hp, f.body, BODY_BANDS)}${bar("Chakra", "ck", f.chakra, f.reserve, CHAKRA_BANDS)}
+  return `<li><b>${esc(f.name)}</b>${bars(f)}
     ${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<div class="nlw-small">${esc(f.notes.join("; "))}</div>` : ""}</li>`;
 }
 var combat = (c, helper) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
@@ -6053,7 +6180,7 @@ function status(msg, ui) {
   const changes = fresh ? state.changes : [];
   const h = state.header;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
-  const powers = powerCards(msg, ui), people = renderCast(msg, ui.open);
+  const powers = powerCards(msg, ui), people = renderCast(msg, ui.who);
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderClash(msg.view, ui.clash, ui.open.clash)) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
@@ -6655,6 +6782,12 @@ function setup(ctx) {
       case "part.all":
         ui.part = null;
         return paint();
+      case "who": {
+        const name = b.dataset.name;
+        ui.who = b.getAttribute("aria-expanded") === "true" ? null : name;
+        paint();
+        return [...shell.querySelectorAll("[data-act=who]")].find((x) => x.dataset.name === name)?.focus({ preventScroll: true });
+      }
       case "size":
         ui.size = b.dataset.size;
         return collapse(false);

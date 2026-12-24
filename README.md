@@ -23,7 +23,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It t
 <td width="33%" valign="top"><img src="docs/map.webp" alt="The route from Konohagakure to the Great Naruto Bridge"><br><b>Map</b><br>Your road across the world, maps of the five great villages, and a painted view of every place.</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/squad.webp" alt="The squad list, with Sakura and Naruto opened to show their bonds and where Naruto was last seen"><br><b><a href="#squad-and-nearby">Squad and nearby</a></b><br>Who is with you, how they feel about you, what they know, and where the others were last seen.</td>
+<td width="33%" valign="top"><img src="docs/squad.webp" alt="Cards for Kakashi, Sakura and Naruto. Sakura's banner is open, with coloured lines showing who feels what about whom"><br><b><a href="#squad-and-nearby">Squad and nearby</a></b><br>A card for everyone with you. Tap one to see who feels what about whom, what they know, and where they were last seen.</td>
 <td width="33%" valign="top"><img src="docs/village.webp" alt="A Sunagakure shinobi: the window's seal is green with the Sand's hourglass, and so is the forehead plate"><br><b>Village headbands</b><br>Your village's mark and colours. Missing-nin get theirs scratched through.</td>
 <td width="33%" valign="top"><img src="docs/dice.webp" alt="The stat wheel with eight stats, two d20 checks and style ranks"><br><b>Dice Mode</b><br>Your eight stats, what each adds to a roll, and your latest d20 checks.</td>
 </tr>
@@ -90,9 +90,21 @@ Conditions also show as small seals under the HP bar on every tab. If something 
 
 ### Squad and nearby
 
-The squad comes from the header's Bond / Party line, and everyone else from Current Scene and the combat panel. Tap a person for their bonds with you and others, where they were last seen, what they know, and how they're holding up in a fight. If the header only says "Team 7", its members aren't guessed.
+The squad comes from the header's Bond / Party line, and everyone else from Current Scene and the combat panel. Everyone gets a card, squad first, and anyone who isn't here is greyed out. If the header only says "Team 7", its members aren't guessed.
+
+Tap a card to open that person's banner, and tap it again to close it. Each bond is a line from the one who feels it to the one it's about: green for warm, pink for love, dashed orange for wary, red for hostile, and gold when the words are mixed or unclear. Below are what they know, their goals and where they were last seen. In a fight, the cards and the banner show how they're holding up.
 
 **Talk to** and **Find** write the line for you. The round seal shows the home village of people from the Characters book, as the world knows it: it never gives away a hidden identity or a spy.
+
+#### Your own portraits
+People appear as ninja in shadow, because this repository can't include pictures from the show. In a private copy, you can use your own:
+
+1. Clone this repository and push it to a new **private** one. (GitHub's Fork button can't make a private fork of a public repository.)
+2. Put the pictures in a folder, each named after the person: `Kakashi Hatake.png`. PNG, JPG, WebP and AVIF work.
+3. For people who grow up, add the age: `Naruto Uzumaki (Part I).png`, `Naruto Uzumaki (Shippuden).png`. The other ages are `(Young)`, for the past eras and Kakashi Gaiden, and `(Adult)`, for the epilogue. The picture changes when the header's arc does; if the right age is missing, the closest one is used, except in the past eras.
+4. In the private copy, run `bun run portraits "path/to/the folder"`, then commit `dist/`. This needs Python with Pillow.
+
+Your own character works too: name the picture after them. The command refuses to run in this public repository.
 
 ### Summon pages
 Each contract on the ledger, or in a save's list, gets a page in **World**:

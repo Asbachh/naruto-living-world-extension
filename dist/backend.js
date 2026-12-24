@@ -2747,6 +2747,7 @@ var inBook = (name) => {
   const n = plain3(name);
   return PEOPLE.find((p) => plain3(p.name) === n) ?? PEOPLE.find((p) => plain3(p.short) === n) ?? null;
 };
+var homeOf = (name) => inBook(name)?.village ?? null;
 function samePerson(a, b) {
   const [x, y] = [plain3(a), plain3(b)];
   if (!x || !y)
@@ -2800,7 +2801,11 @@ function presentIn(scene, known = []) {
   }
   const names = [...PEOPLE.flatMap((p) => [p.name, p.short]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
   for (const n of names) {
-    const m = new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}]|['\u2019]s\\b)`, "u").exec(text);
+    const inOther = (i) => out.some((o) => {
+      const s = text.lastIndexOf(o.name, i);
+      return s >= 0 && i < s + o.name.length && !samePerson(o.name, n);
+    });
+    const m = [...text.matchAll(new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}]|['\u2019]s\\b)`, "gu"))].find((x) => !inOther(x.index));
     if (m && !/\b(?:for|without|about|missing|absent|toward|towards|from|than|like|where|whether|if|find|until|before)\s+$/i.test(text.slice(0, m.index)))
       add(n, m.index);
   }
@@ -2832,7 +2837,7 @@ function castOf(s) {
       name,
       squad: party.names.some(them),
       here: here.some(them),
-      village: inBook(name)?.village ?? null,
+      village: homeOf(name),
       fighter: fighters.find((f) => them(f.name)) ?? null,
       toYou: bonds.find((r) => them(r.id) && me(r.who)) ?? null,
       fromYou: bonds.find((r) => me(r.id) && them(r.who)) ?? null,

@@ -1,10 +1,28 @@
-/** Bundles both entry points. The map paintings go inside frontend.js, since Lumiverse loads that one file. */
+/**
+ * Bundles both entry points. The map paintings go inside frontend.js, since Lumiverse loads that one file.
+ * `bun scripts/build.ts <folder>` also puts in that folder's portraits, for a private copy (scripts/portraits.py calls it).
+ */
+import { readdir } from "node:fs/promises";
 import type { BunPlugin } from "bun";
 
+const folder = process.argv[2];
+if (folder) {
+  // dist/ is committed, so other people's pictures must never be built in the public repository.
+  const same = (url: string) => url.trim().toLowerCase().replace(/^.*github\.com[:/]/, "").replace(/\.git$/, "");
+  const { github } = await Bun.file("spindle.json").json();
+  const remotes = Bun.spawnSync(["git", "remote", "get-url", "--push", "origin"]).stdout.toString();
+  if (same(remotes) === same(github)) throw new Error(`This is the public repository (${github}). Build portraits in a private copy instead; see "Your own portraits" in the README.`);
+}
+const address = async (path: string) => `data:image/${path.split(".").pop()};base64,${Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64")}`;
 const pictures: BunPlugin = {
   name: "pictures",
   setup(build) {
-    build.onLoad({ filter: /\.(webp|avif)$/ }, async ({ path }) => ({ loader: "js", contents: `export default "data:image/${path.slice(-4)};base64,${Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64")}"` }));
+    build.onLoad({ filter: /\.(webp|avif)$/ }, async ({ path }) => ({ loader: "js", contents: `export default "${await address(path)}"` }));
+    if (folder) build.onLoad({ filter: /[\\/]frontend[\\/]portraits\.ts$/ }, async () => {
+      const files = (await readdir(folder)).filter((f) => f.endsWith(".webp")).sort();
+      const all = Object.fromEntries(await Promise.all(files.map(async (f) => [f.slice(0, -5).normalize("NFC"), await address(`${folder}/${f}`)])));
+      return { loader: "js", contents: `export const PORTRAITS = ${JSON.stringify(all)};` };
+    });
   },
 };
 for (const [entry, target] of [["src/backend.ts", "bun"], ["src/frontend.ts", "browser"]] as const) {

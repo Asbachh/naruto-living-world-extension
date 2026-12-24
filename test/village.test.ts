@@ -3,9 +3,11 @@ import { hostArt } from "../src/frontend/cloak";
 import { crest, nationStyle, plate, seal } from "../src/frontend/crest";
 import { bodyPanel } from "../src/frontend/body";
 import { renderCast } from "../src/frontend/cast";
+import { phaseOf, picture } from "../src/frontend/faces";
+import { PORTRAITS } from "../src/frontend/portraits";
 import { summonArt } from "../src/frontend/summonart";
 import { renderContracts } from "../src/frontend/summons";
-import { castOf, partyOf, presentIn, samePerson } from "../src/shared/cast";
+import { castOf, partyOf, presentIn, samePerson, shortName, toneOf } from "../src/shared/cast";
 import { buildView, fold } from "../src/shared/engine";
 import { parseHeader } from "../src/shared/parse";
 import { saveRecords } from "../src/shared/records";
@@ -164,20 +166,45 @@ describe("squad and nearby", () => {
     expect(kakashi!.knows).toHaveLength(1);
     expect(naruto!.last!.state).toBe("at the waterfall");
     expect([sakura!.toYou!.state, sakura!.fromYou!.state]).toEqual(["trusts his judgement", "fond"]);
-    const html = renderCast(msg(view(text)), {});
-    expect(html).toContain("I turn to Kakashi Hatake.");
-    expect(html).toContain("I go looking for Naruto Uzumaki.");
+    const shown = (who?: string | null) => renderCast(msg(view(text)), who);
+    expect(shown("Kakashi Hatake")).toContain("I turn to Kakashi Hatake.");
+    expect(shown("Naruto Uzumaki")).toContain("I go looking for Naruto Uzumaki.");
+    expect(shown()).toContain("I turn to Sakura Haruno.");
+    // Her bond points at you and yours points back.
+    expect([...shown().matchAll(/aria-label="(\w+ to \w+)"/g)].map((m) => m[1])).toEqual(["Sakura to You", "You to Sakura"]);
+    expect(shown(null)).not.toContain("nlw-ban");
   });
   test("a fighter is nearby while the panel shows them", () => {
     const { cast } = view(`${header()}\n${COMBAT}\nMist.`);
     const z = cast.people.find((p) => p.name === "Zabuza Momochi")!;
     expect(z).toMatchObject({ here: true, squad: false, village: "mist" });
     expect(z.fighter!.body).toBe("hurt");
-    expect(renderCast(msg(view(`${header()}\n${COMBAT}\nMist.`)), {})).not.toContain("I turn to");
+    const html = renderCast(msg(view(`${header()}\n${COMBAT}\nMist.`)), "Zabuza Momochi");
+    expect(html).toContain("nlw-fight__b hp");
+    expect(html).not.toContain("I turn to");
   });
   test("never links a hidden identity", () => {
     const { cast } = view(reply().replace("Kakashi Hatake, Sakura Haruno at the posts", "Tobi, Zetsu, Kabuto Yakushi at the posts"));
     expect(cast.people.map((p) => [p.name, p.village])).toEqual([["Tobi", null], ["Zetsu", null], ["Kabuto Yakushi", "leaf"]]);
+  });
+  test("a family name isn't someone else's first name", () => {
+    expect(presentIn("Mika Aoba and Kakashi Hatake at the gate")).toEqual(["Mika Aoba", "Kakashi Hatake"]);
+    expect(presentIn("Mika Aoba and Aoba at the gate; Aoba waves")).toEqual(["Mika Aoba", "Aoba"]);
+  });
+  test("shortens names only when a first name is left", () =>
+    expect(["Sakura Haruno", "Kakashi", "Mika Aoba", "Hired swordsman", "Third Kazekage", "Killer B", "Old man of the pier"].map(shortName)).toEqual(["Sakura", "Kakashi", "Mika", "Hired swordsman", "Third Kazekage", "Killer B", "Old man of the pier"]));
+  test("a bond's colour follows its words, and unclear ones stay plain", () => {
+    const tones = { "trusts his judgement": "warm", fond: "warm", "in love": "love", "adores her": "love", "openly hostile": "hostile", wary: "wary", "no longer trusts him": "wary", "doesn't trust you": "wary", "not hostile": "plain", "wary but grateful": "plain", stranger: "plain", "grief and respect": "warm", "watching you": "plain" };
+    expect(Object.fromEntries(Object.keys(tones).map((s) => [s, toneOf(s)]))).toEqual(tones as any);
+  });
+  test("portraits grow up with the story, and a private build's never end up in the public one", async () => {
+    const at = (token: string, phase = "") => phaseOf({ token, phase });
+    expect(["NS-ARC-01", "NS-ARC-05", "NS-ARC-06", "NS-ARC-07", "NS-ARC-19", "NS-ARC-20", "NS-HIST-2", "NS-FILM-RTN"].map((t) => at(t))).toEqual(["Part I", "Part I", "Young", "Shippuden", "Shippuden", "Adult", "Young", "Shippuden"]);
+    expect([at("NS-SANDBOX", "Part I · Genin days"), at("NS-SANDBOX", "Part II · Shippūden"), at("")]).toEqual(["Part I", "Shippuden", "Part I"]);
+    const from = { "Naruto Uzumaki (Part I)": "boy", "Naruto Uzumaki": "teen", "Kakashi Hatake": "kakashi", "Kankurō": "kankuro", "Haku": "haku" };
+    expect((["Part I", "Shippuden", "Adult", "Young"] as const).map((p) => picture("Naruto Uzumaki", p, from))).toEqual(["boy", "teen", "teen", null]);
+    expect([picture("Kakashi", "Part I", from), picture("Kankuro", "Shippuden", from), picture("Haku Mori", "Part I", from), picture("Itachi Uchiha", "Part I", from)]).toEqual(["kakashi", "kankuro", null, null]);
+    expect(PORTRAITS).toEqual({});
   });
   test("a chat with no header has no cast", () => expect(castOf(fold(msgs("hi")).state)).toEqual({ label: "", people: [] }));
 });

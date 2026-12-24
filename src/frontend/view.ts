@@ -3,11 +3,12 @@ import { bodyPanel, FIGURE } from "./body";
 import { renderClash, type Clash } from "./clash";
 import { renderCast } from "./cast";
 import { crest, nationStyle } from "./crest";
+import { bars } from "./fight";
 import { renderContracts } from "./summons";
 import { lookKey, type LookEdit } from "./lookform";
 import { renderPowers } from "./powers";
 import { btn, esc } from "./html";
-import { BODY_BANDS, CHAKRA_BANDS, splitLedger } from "../shared/records";
+import { splitLedger } from "../shared/records";
 import { renderMap, type MapUi } from "./map";
 import { castText, sealsMissing } from "../shared/clash";
 import type { JutsuView } from "../shared/engine";
@@ -36,6 +37,8 @@ export interface Ui {
   size: Size;
   /** Body part whose wounds show beside the figure. */
   part: Region | null;
+  /** The person whose banner is open. Undefined until one is picked, null once it is closed. */
+  who?: string | null;
   /** The edit just accepted, for the Undo on its notice. */
   undo: string | null;
   /** Open form: "vitals", "stats", "import", "jutsu:new", "jutsu:<key>" or "look:<power>". */
@@ -126,13 +129,7 @@ const condition = (c: Condition, since: string) => `<li class="nlw-cond k-${c.ki
     <div><b>${esc(c.name)}</b>${since}${c.effect ? `<div class="nlw-small">${esc(c.effect)}</div>` : ""}${c.detail ? `<div class="nlw-small nlw-dim">${esc(c.detail)}</div>` : ""}</div></li>`;
 
 function fighter(f: Combatant): string {
-  // Numbers for the player's side; the card gives everyone else a band.
-  const bar = (label: string, cls: string, pool: Combatant["hp"], band: string, bands: readonly string[]) => {
-    if (!pool && !band) return "";
-    const at = pool ? pool.now / Math.max(1, pool.max) : bands.includes(band) ? bands.indexOf(band) / (bands.length - 1) : 0;
-    return `<div class="nlw-fight__b ${cls}"><span>${label}</span><span class="nlw-track">${pool || bands.includes(band) ? `<i style="width:${Math.round(Math.min(1, at) * 100)}%"></i>` : ""}</span><span>${pool ? `${pool.now}/${pool.max}` : esc(band)}</span></div>`;
-  };
-  return `<li><b>${esc(f.name)}</b>${bar("Body", "hp", f.hp, f.body, BODY_BANDS)}${bar("Chakra", "ck", f.chakra, f.reserve, CHAKRA_BANDS)}
+  return `<li><b>${esc(f.name)}</b>${bars(f)}
     ${f.tags.length ? `<div class="nlw-chips">${f.tags.map((x) => `<span class="out">${esc(x)}</span>`).join("")}</div>` : ""}${f.notes.length ? `<div class="nlw-small">${esc(f.notes.join("; "))}</div>` : ""}</li>`;
 }
 
@@ -174,7 +171,7 @@ function status(msg: StateMsg, ui: Ui): string {
   const h = state.header!;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
     : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
-  const powers = powerCards(msg, ui), people = renderCast(msg, ui.open);
+  const powers = powerCards(msg, ui), people = renderCast(msg, ui.who);
   return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderClash(msg.view, ui.clash, ui.open.clash)) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}

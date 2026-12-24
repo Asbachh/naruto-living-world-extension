@@ -397,6 +397,12 @@ export function setup(ctx: SpindleFrontendContext) {
         paint();
         return shell.querySelector<HTMLElement>("[data-act=checks]")?.focus();
       case "part.all": ui.part = null; return paint();
+      case "who": {
+        const name = b.dataset.name!;
+        ui.who = b.getAttribute("aria-expanded") === "true" ? null : name;
+        paint();
+        return [...shell.querySelectorAll<HTMLElement>("[data-act=who]")].find((x) => x.dataset.name === name)?.focus({ preventScroll: true });
+      }
       case "size":
         ui.size = b.dataset.size as Size;
         return collapse(false);

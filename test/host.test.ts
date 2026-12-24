@@ -338,19 +338,25 @@ describe("window", () => {
     await click('.nlw-cl section [data-act="say"]');
     expect(draft).toBe("I form Snake → Ram → Boar → Horse → Bird → Clap Hands Together and use Wind Release: Gale Palm to meet Zabuza Momochi's Chidori.");
     draft = "";
-    // The squad list and the summon pages write lines too, and an opened person stays open.
+    // The squad list and the summon pages write lines too, and a picked person stays open.
     const sig = "Summoning (C · 17 · Usable) · Substitution (E · 4)";
     setChat(START, reply({ sig }, ["Contract: Toads Tolerated → Recognised (fought beside Gamakichi)", "R Sakura Haruno→Sora Takahashi: wary → trusts his judgement (the bridge)"]));
     await flush({ type: "nlw:get", chatId: "c" });
     expect(root.querySelector(".nlw-hud .nlw-crest").getAttribute("title")).toBe("Konohagakure forehead protector");
-    expect([...root.querySelectorAll(".nlw-cast__n b")].map((b: any) => b.textContent)).toEqual(["Kakashi Hatake", "Sakura Haruno"]);
-    const sakura = () => root.querySelector('[data-fold="cast:Sakura Haruno"]');
-    sakura().open = true;
-    sakura().dispatchEvent(new win.Event("toggle"));
+    const cards = () => [...root.querySelectorAll('[data-act="who"]')].map((b: any) => [b.dataset.name, b.getAttribute("aria-expanded")]);
+    const picked = () => root.querySelector(".nlw-ban")?.textContent ?? "";
+    // Whoever has a bond with you starts open; one is open at a time, and a second tap closes it.
+    expect(cards()).toEqual([["Kakashi Hatake", "false"], ["Sakura Haruno", "true"]]);
+    await click('[data-name="Kakashi Hatake"]');
+    expect(cards()).toEqual([["Kakashi Hatake", "true"], ["Sakura Haruno", "false"]]);
+    expect(picked()).toContain("Nothing on the ledger between Sora and Kakashi yet.");
     await flush({ type: "nlw:get", chatId: "c" });
-    expect(sakura().hasAttribute("open")).toBe(true);
-    expect(sakura().textContent).toContain("Trusts his judgement");
-    await click('[data-fold="cast:Sakura Haruno"] [data-act="say"]');
+    expect(picked()).toContain("Kakashi Hatake");
+    await click('[data-name="Kakashi Hatake"]');
+    expect(root.querySelector(".nlw-ban")).toBeNull();
+    await click('[data-name="Sakura Haruno"]');
+    expect(root.querySelector(".nlw-ties .warm").textContent).toContain("Trusts his judgement");
+    await click('.nlw-ban [data-act="say"]');
     expect(draft).toBe("I turn to Sakura Haruno.");
     draft = "";
     await click('[data-tab="world"]');
