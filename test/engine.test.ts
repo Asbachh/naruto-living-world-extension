@@ -512,8 +512,8 @@ describe("eyes, beasts and forms", () => {
     for (const tag of ["chakra cloak", "chakra cloak: 3 tails", "chakra cloak: 4 tails", "chakra cloak: 6 tails", "chakra cloak: 8 tails", "Nine-Tails Chakra Mode", "Kurama Mode"]) {
       const ids = [...drawn(tag).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
       expect(drawn(tag)).toContain('viewBox="0 0 340 334"');
-      // The host is the Status page's own body figure in every stage.
-      for (const part of [BODY.head, BODY.torso, BODY.arm, BODY.leg]) expect(drawn(tag)).toContain(`d="${large(part)}"`);
+      // The host is the Status page's own body figure in every stage but the eighth tail, where the fox has taken its place.
+      for (const part of [BODY.head, BODY.torso, BODY.arm, BODY.leg]) expect([tag, drawn(tag).includes(`d="${large(part)}"`)]).toEqual([tag, !tag.includes("8 tails")]);
       expect([tag, ids.filter((id, i) => ids.indexOf(id) !== i)]).toEqual([tag, []]);
       expect([tag, [...drawn(tag).matchAll(/(?:url\(|href=")#([\w-]+)/g)].map((m) => m[1]!).filter((id) => !ids.includes(id))]).toEqual([tag, []]);
       expect(drawn(tag)).not.toMatch(/NaN|undefined|Infinity/);
@@ -539,6 +539,18 @@ describe("eyes, beasts and forms", () => {
     // Kurama's is a fox's frame: ribs, forelegs and hind legs of its own, worn outside a body that still shows.
     for (const out of [6, 7]) for (const id of ["nlw-hrb", "nlw-hfl", "nlw-hfr", "nlw-hhl", "nlw-hhr", "nlw-hsk", "nlw-hto"]) expect([out, id, of(9, "flesh", out).includes(`id="${id}"`)]).toEqual([out, id, true]);
     for (const out of [6, 7]) { const ids = [...of(9, "flesh", out).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!); expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]); }
+    // At eight tails nothing of the host is left: a skinless fox stands there, with no skeleton outside it and no plain head.
+    for (const out of [8, 9]) {
+      const art = of(9, "flesh", out), ids = [...art.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+      for (const id of ["nlw-hfh", "nlw-hfm", "nlw-htk", "nlw-hal", "nlw-har", "nlw-hll", "nlw-hlr"]) expect([out, id, ids.includes(id)]).toEqual([out, id, true]);
+      for (const id of ["nlw-hhe", "nlw-hrb", "nlw-hsk"]) expect([out, id, ids.includes(id)]).toEqual([out, id, false]);
+      for (const [, id] of art.matchAll(/url\(#([^)]+)\)/g)) expect([out, id, ids.includes(id!)]).toEqual([out, id, true]);
+    }
+    // That body is Kurama's alone: no other beast has it at any number of tails, nor an original one with nine.
+    for (let tails = 1; tails <= 8; tails++) for (let out = 0; out <= tails; out++) for (const form of ["shroud", "flesh", "mode"] as const) expect([tails, form, out, /nlw-h(?:fh|fm|tk|meat)"/.test(of(tails, form, out))]).toEqual([tails, form, out, false]);
+    for (const out of [8, 9]) expect(hostArt({ tails: 9, name: "Ashen Beast", pool: null, half: false, cloak: true, form: "flesh", out, linked: false })).not.toContain('id="nlw-hfm"');
+    for (let out = 0; out < 8; out++) expect(of(9, "flesh", out)).not.toContain('id="nlw-hfm"');
     // A skull is worn like a hood: it ends above the eyes, and the host's own eyes and mouth glow below it.
     for (const [n, out] of [[8, 0], [9, 6], [9, 7]] as const) {
       const svg = of(n, "flesh", out), ys = [...skullOf(svg)!.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1]));

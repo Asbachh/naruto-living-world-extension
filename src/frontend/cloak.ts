@@ -1,5 +1,6 @@
 import type { Beast } from "../shared/powers";
 import type { BeastLook, TailKind } from "../shared/looks";
+import { bareFox } from "./bare";
 import { BEASTS, type BeastArt } from "./beasts";
 import { dice, linear, n1, path, radial } from "./draw";
 import { grain, lit, outline } from "./figure";
@@ -50,21 +51,21 @@ function paint(b: Beast, look: BeastLook, orbs: boolean): string {
   }
   const p = chakraOf(b, look), mode = b.form === "mode", dark = b.form === "flesh", kurama = b.tails === 9 && !b.name;
   // Version 2 is feral flesh in the shape of the beast. Only Kurama's goes on: a skeleton at the sixth tail that burns through at the seventh, and bare muscle at the eighth.
-  const stage: Stage = !kurama || b.out < 6 ? "blood" : b.out === 6 ? "bone" : b.out === 7 ? "burning" : b.out >= 8 ? "meat" : "blood", meat = dark && stage === "meat";
+  const meat = dark && kurama && b.out >= 8, stage: Stage = !kurama || b.out < 6 || meat ? "blood" : b.out === 6 ? "bone" : "burning";
   const red = !p.own, art: BeastArt = { name: "", tail: "fur", color: dark && red ? "#7a120a" : p.mid, dark: dark && red ? "#2a0504" : p.deep, tip: dark && red ? p.mid : p.light };
   const kind = look.tails ?? (b.name || dark && b.tails !== 7 ? "fur" : TAIL_OF[b.tails] ?? "fur"), n = mode ? 0 : b.out || (dark ? (kurama ? 4 : b.tails) : 0), seed = b.tails * 7 + n;
   const roll = dice(21), embers = Array.from({ length: 34 }, () => `<circle cx="${n1(roll() * 340)}" cy="${n1(10 + roll() * 310)}" r="${n1(0.4 + roll() * 1.400)}" opacity="${n1(0.2 + roll() * 0.7)}"/>`).join("");
   // Under a skull, ears lie out to the sides and horns stand on the bone. The card gives the Eight-Tails an ox skull.
-  const crest = crestOf(b, look), head = !dark ? 0 : stage === "bone" || stage === "burning" ? 9 : b.tails === 8 && !b.name && !look.shape ? 8 : 0, bony = head === 8, hide = meat ? "url(#nlw-hmeat)" : HIDE;
-  const ears = ["", "scale(-1 1) "].map((side, i) => { const at = `${side}${head ? (bony ? "translate(15 -42)" : "translate(14 -52) rotate(24 38 40)") + " " : ""}translate(4 ${dark ? 48 : 52}) scale(.5) translate(-567 -150)`, d = CREST[crest]!; return !dark ? `<path d="${d}" transform="${at}"/>` : `<g transform="${at}">${outline([d], LINE, 8)}${lit(`c${i}`, d, bony ? "url(#nlw-hbone)" : hide, bony || meat ? "" : path(d, "url(#nlw-hgrain)"), bony ? "#a58a6c" : meat ? "#4a1f1d" : p.light, 14, 0.85)}</g>`; }).join("");
+  const crest = crestOf(b, look), head = !dark ? 0 : stage === "bone" || stage === "burning" ? 9 : b.tails === 8 && !b.name && !look.shape ? 8 : 0, bony = head === 8;
+  const ears = ["", "scale(-1 1) "].map((side, i) => { const at = `${side}${head ? (bony ? "translate(15 -42)" : "translate(14 -52) rotate(24 38 40)") + " " : ""}translate(4 ${dark ? 48 : 52}) scale(.5) translate(-567 -150)`, d = CREST[crest]!; return !dark ? `<path d="${d}" transform="${at}"/>` : `<g transform="${at}">${outline([d], LINE, 8)}${lit(`c${i}`, d, bony ? "url(#nlw-hbone)" : HIDE, bony ? "" : path(d, "url(#nlw-hgrain)"), bony ? "#a58a6c" : p.light, 14, 0.85)}</g>`; }).join("");
   const boil = `<filter id="nlw-hboil" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>`;
   const defs = mode
     ? `${linear("nlw-hgold", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `.7 ${p.light}`, `1 ${p.mid}`)}${linear("nlw-hunder", `x1="0" y1="0" x2="0" y2="1"`, `0 ${p.light}`, `1 ${p.mid}`)}`
     : dark
-      ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...(stage === "burning" ? ["0 #34080a", "1 #220406"] : !red ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"]))}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...(stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"]))}${linear("nlw-hmeat", `x1="0" y1="0" x2="0" y2="1"`, "0 #c98d7c", "1 #96564a")}`
+      ? `${linear("nlw-hhide", `gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="830"`, ...(stage === "burning" ? ["0 #34080a", "1 #220406"] : meat && red ? ["0 #8e120c", "1 #4c0807"] : !red ? [`0 ${p.mid}`, `1 ${p.deep}`] : ["0 #c3200d", ".5 #cf2410", "1 #8f1208"]))}<pattern id="nlw-hgrain" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(6) scale(.62)">${path(grain(77, 230, 150, 3), BLOOD)}</pattern><pattern id="nlw-hgrain2" href="#nlw-hgrain" patternTransform="rotate(-8) scale(.9)"/>${linear("nlw-hbone", `x1="0" y1="0" x2="0" y2="1"`, ...(stage === "burning" ? ["0 #fff0e4", "1 #ffb092"] : ["0 #f6efe0", "1 #d8c6a6"]))}${meat ? linear("nlw-hmeat", `x1="0" y1="0" x2="0" y2="1"`, "0 #dc7f78", ".5 #b43f45", "1 #751a24") : ""}`
       : "";
-  const worn = kurama && (!look.shape || stage !== "blood") ? {} : garbOf(b.tails, look.shape ?? (b.name ? "wolf" : ""));
-  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, p, seed, HIDE, BLOOD)}${versionTwo(p, worn.bare ? "" : ears, stage, worn, head)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
+  const worn = kurama && (!look.shape || meat || stage !== "blood") ? {} : garbOf(b.tails, look.shape ?? (b.name ? "wolf" : ""));
+  const figure = mode ? chakraMode(p, b.linked || orbs, orbs, kurama && !p.own ? "#8a3a06" : p.deep, kurama || !BEASTS[b.tails] && !b.name ? "" : ears) : dark ? `${bloodTails(n, meat ? "fur" : kind, art, meat && red ? { ...p, light: "#e2341c" } : p, seed, HIDE, BLOOD)}${meat ? bareFox(p) : versionTwo(p, worn.bare ? "" : ears, stage, worn, head)}` : versionOne(p, n ? ears : "", b.tails * 5 + n, clearTails(n, kind, art, p, seed));
   return sheet(b.form, dark && red ? "#c41c0c" : p.mid, `${radial("nlw-htail", `gradientUnits="userSpaceOnUse" cx="0" cy="0" r="150"`, `0 ${art.dark}`, `.55 ${art.color}`, `1 ${art.tip}`)}${boil}${defs}`, `<g class="embers">${embers}</g>`, figure);
 }
 

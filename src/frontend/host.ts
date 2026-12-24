@@ -2,7 +2,7 @@ import { dice, ink, n1, path } from "./draw";
 import { BODY, large } from "./dummy";
 import { licks, lit, outline, puffs } from "./figure";
 
-/** A jinchūriki is the Status page's own body figure, wearing the beast's chakra. This file holds that figure and Version 1. */
+/** A jinchūriki is the Status page's own body figure, wearing the beast's chakra, until Kurama's eighth tail (bare.ts). This file holds that figure and Version 1. */
 export interface Paint { light: string; mid: string; deep: string }
 export const LINE = "#120809";
 export const mirrored = (inner: string) => `<g transform="scale(-1 1)">${inner}</g>`;
