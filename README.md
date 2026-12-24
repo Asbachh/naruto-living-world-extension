@@ -1,19 +1,76 @@
 # Naruto Living World
 
-A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It reads the card's `### WORLD STATE ###` header and does nothing in chats that don't use the card.
+A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It turns the card's `### WORLD STATE ###` header into a window with your health, wounds, powers, jutsu, map and saves. It does nothing in chats that don't use the card.
+
+<p align="center">
+  <img src="docs/power.webp" width="32%" alt="The Status tab showing the Nine-Tails and how much of its chakra is left">
+  <img src="docs/jutsu.webp" width="32%" alt="The Jutsu tab with learned techniques as scrolls, each with its cost and the casts left">
+  <img src="docs/map.webp" width="32%" alt="The Map tab with the route from Konohagakure to the Great Naruto Bridge">
+</p>
+
+## Install
+You need Lumiverse 0.6.0 or newer and the card.
+
+1. In Lumiverse, open the drawer and go to **Extensions**.
+2. Click **Add Extension** and paste this address:
+   ```
+   https://github.com/Asbachh/naruto-living-world-extension
+   ```
+3. Click **Install from Source**.
+4. New extensions start switched off, so turn on the switch next to **Naruto Living World**.
+5. Open its details and click **Enable All** under **Permissions**. On a shared server, an admin may have to do this.
+6. Open a chat that uses the Naruto card. The window fills in after the first gameplay reply.
+
+| Permission | Used to |
+|---|---|
+| `chats`, `chat_mutation` | Read the chat. Messages are never edited |
+| `interceptor` | Remind the AI of costs and open records. You can turn this off under **Saves** |
+| `ui_panels` | Show the window |
+
+To update, click **Update** in the extension's details and approve any new permissions.
+
+## What it shows
 
 | Tab | Shows |
 |---|---|
-| Status | HP, chakra and extra pools; the combat panel during a fight; **Power**, a picture of your eyes (Sharingan tomoe, Mangekyō and its Sight, Byakugan, Rinnegan, Rinne Sharingan, Tenseigan, Ketsuryūgan), tailed beast from the One-Tail to the Ten-Tails (a tail stays lit for each share of chakra left), the jinchūriki in the stage the header names (Version 1 and its tails, Version 2, Nine-Tails Chakra Mode, Kurama Mode with its coat, Tailed Beast Mode; for the Ten-Tails, only uncontrolled and controlled), worn by the same body figure, original eyes and beasts drawn from their name and any colour, shape or animal the header gives, hybrid eyes such as "Rinnegan + Sharingan", open gates, Sage Mode (toad, snake, slug and Six Paths) and cursed seal, shown only when the header lists them; **Change look** on any of these but the gates lets you design the picture yourself; what the last reply changed; a body figure with each wound numbered where it is, how far it has healed and since which day; tap a body part for its own wounds; status tags, flags and HP/chakra thresholds beside it; what rest will recover |
+| Status | HP, chakra and extra pools, the current fight, your powers, wounds and conditions, and what rest will recover. [More below](#status) |
 | Sheet | Style ranks and identity. In Dice Mode (Stat Block Mode), also the eight stats, each one's roll bonus and the latest d20 checks. The mode follows the player's command and stays on until dropped |
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
 | Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture. The button at the top goes back out. Each picture comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
 | World | Place, arc, scene, gear, and the latest state of every mission, promise, bond, secret, person, contract and operation on the card's ledger lines, which you can search |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings |
 
-**Change look** opens a form with a live picture. Eyes and Sage Mode: tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours; choices that would clutter the eye are locked and say why. Tailed beasts: body, tails, hide and eye colour. Cursed seals: mark and colours. A design belongs to the character's name, so it stays when you resume a save in a new chat, and it never changes the story or the rules.
+### Status
 
-Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar. **Treat**, **Do it** and **Use** write a line in the message box for you to change or send; they never send it themselves.
+<p align="center">
+  <img src="docs/combat.webp" width="32%" alt="The combat panel with three fighters, their body and chakra bars, and the stakes">
+  <img src="docs/wounds.webp" width="32%" alt="The body figure with three numbered wounds, each at a different stage of healing">
+  <img src="docs/eyes.webp" width="32%" alt="A Mangekyō Sharingan with seven of ten Sight left">
+</p>
+
+- **Combat:** the card's combat panel, during a fight.
+- **This reply:** what the last reply changed.
+- **Power:** a picture of each power the header lists.
+  - **Eyes:** Sharingan with its tomoe, Mangekyō with its Sight, Byakugan, Rinnegan, Rinne Sharingan, Tenseigan, Ketsuryūgan, and hybrids such as "Rinnegan + Sharingan".
+  - **Tailed beasts:** the One-Tail to the Ten-Tails. A tail stays lit for each share of chakra left.
+  - **Jinchūriki:** the stage the header names, worn by the same body figure: Version 1 and its tails, Version 2, Nine-Tails Chakra Mode, Kurama Mode with its coat, or Tailed Beast Mode. The Ten-Tails' host is only uncontrolled or controlled.
+  - **Other forms:** open gates, Sage Mode (toad, snake, slug and Six Paths) and the cursed seal.
+  - **Your own:** original eyes and beasts are drawn from their name and any colour, shape or animal the header gives.
+- **Body:** each wound is numbered where it is, with how far it has healed and since which day. Tap a body part for its own wounds. Status tags, flags and HP and chakra thresholds are beside the figure.
+- **Recovery:** what rest will give back.
+
+Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar.
+
+### Change look
+**Change look** lets you design the picture of any power except the gates. It opens a form with a live picture:
+- **Eyes and Sage Mode:** tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours. Choices that would clutter the eye are locked and say why.
+- **Tailed beasts:** body, tails, hide and eye colour.
+- **Cursed seals:** mark and colours.
+
+A design belongs to the character's name, so it stays when you resume a save in a new chat. It never changes the story or the rules.
+
+### Buttons that write for you
+**Treat**, **Do it** and **Use** write a line in the message box for you to change or send. They never send it themselves.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
@@ -37,4 +94,4 @@ Place names and positions are in `src/shared/places.ts`, and the descriptions in
 All paintings and drawings are original and generated by the scripts above; no artwork was copied. The world's coastline is traced from ShadowRebirth's *The Elemental Nations*, and Konohagakure's layout follows a village map by Cooro. The other four villages are our own layouts from the World book's descriptions, with ideas for their general plan from village maps by RALEX (@AlexFarkas_Pato). Places the book doesn't pin down are marked as approximate, and a land it only names is painted from its name.
 
 ## Remove
-Disable or uninstall it in Lumiverse. Chat messages are never edited. A save you resumed with it shows its `<shinobi>` block again.
+Switch it off or click **Remove extension** in its details under **Extensions**. Lumiverse may delete its saves when you remove it, so first use **Copy** on any you want to keep. Chat messages are never edited. A save you resumed with it shows its `<shinobi>` block again.
