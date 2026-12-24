@@ -536,6 +536,9 @@ describe("eyes, beasts and forms", () => {
       // Nothing the beast puts on the head comes down over the eyes.
       for (const [x, y] of (garbOf(n, "").head ?? []).flatMap((piece) => piece.half ?? [])) expect([n, x, x < 32 && y > 40]).toEqual([n, x, false]);
     }
+    // Kurama's is a fox's frame: ribs, forelegs and hind legs of its own, worn outside a body that still shows.
+    for (const out of [6, 7]) for (const id of ["nlw-hrb", "nlw-hfl", "nlw-hfr", "nlw-hhl", "nlw-hhr", "nlw-hsk", "nlw-hto"]) expect([out, id, of(9, "flesh", out).includes(`id="${id}"`)]).toEqual([out, id, true]);
+    for (const out of [6, 7]) { const ids = [...of(9, "flesh", out).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!); expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]); }
     // A skull is worn like a hood: it ends above the eyes, and the host's own eyes and mouth glow below it.
     for (const [n, out] of [[8, 0], [9, 6], [9, 7]] as const) {
       const svg = of(n, "flesh", out), ys = [...skullOf(svg)!.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1]));

@@ -26,7 +26,7 @@ export function versionTwo(p: Paint, ears: string, stage: Stage, worn: Garb, hea
     torso: `${path(TORSO, GRAIN)}<g class="soft">${path(sym([[0, 206], [34, 212], [48, 260], [40, 350], [42, 420], [0, 430]]), BLOOD, ` opacity=".93"`)}</g>`,
     arm: `${path(ARM, GRAIN)}${core([[92, 230], [108, 250], [130, 350], [146, 440], [136, 450], [112, 360]])}`, leg: `${path(LEG, GRAIN)}${core([[0, 440], [26, 450], [30, 560], [26, 680], [30, 790], [10, 800]])}` } });
   const put = (layer: string, pieces: Garb["back"]) => garb(layer, pieces, HIDE, BLOOD, p.light), face = worn.face ? eyes : glare, bony = stage !== "blood";
-  return `${air}${put("gb", worn.back)}${head ? "" : ears}${body}${bony ? skeleton(stage === "burning") : folds(p.light, 0.3)}${put("gf", worn.front)}${face}${put("gh", worn.head)}${head ? ears + skull(head, BONE, BLOOD, HIDE, stage === "burning") : ""}`;
+  return `${air}${bony ? spines(stage === "burning") : ""}${put("gb", worn.back)}${head ? "" : ears}${body}${bony ? skeleton(stage === "burning") : folds(p.light, 0.3)}${put("gf", worn.front)}${face}${put("gh", worn.head)}${head ? ears + skull(head, BONE, BLOOD, HIDE, stage === "burning") : ""}`;
 }
 
 /* ---------- the skeleton that grows outside the flesh ---------- */
@@ -42,12 +42,25 @@ function shaft(x: number, y: number, u: number, v: number, w: number): Pt[] {
   const side = (k: number): Pt[] => [[w * 1.200, k * w * 1.050], [w * 2.600, k * w * 0.5], [l - w * 2.600, k * w * 0.5], [l - w * 1.200, k * w * 1.050]];
   return [...side(-1), ...end(l, -1), ...side(1).reverse(), ...end(0, 1).reverse()].map(([a, b]): Pt => [x + a * c - b * s, y + a * s + b * c]);
 }
-const RIBS: Pt[][] = [0, 1, 2, 3, 4].map((i) => { const y = 206 + i * 26, w = 60 - i * i * 0.9; return [[6, y - 4, 1], [w * 0.5, y - 16], [w, y - 9], [w + 5, y + 6, 1], [w - 4, y + 4], [w * 0.5, y - 5], [6, y + 6, 1]]; });
-const COLLAR: Pt[] = [[8, 180], [36, 168], [66, 168], [84, 180], [66, 181], [38, 181], [11, 192]], PELVIS: Pt[] = [[6, 424], [20, 402], [46, 388], [58, 400], [50, 422], [32, 436], [8, 448]];
-const LIMBS: Pt[][] = [shaft(94, 196, 116, 330, 10), shaft(110, 346, 134, 444, 6), shaft(126, 342, 150, 440, 6), ...[0, 1, 2, 3].map((i) => shaft(133 + i * 8, 454, 137 + i * 5, 484 - Math.abs(i - 1.500) * 3, 3)), shaft(36, 456, 36, 604, 12), shaft(28, 626, 29, 772, 8.500), shaft(46, 628, 44, 768, 5.500), ...[0, 1, 2, 3].map((i) => shaft(20 + i * 10, 788, 20 + i * 15, 822, 3.500))];
+/** A claw or a spur of bone that hangs from `x`, `y`; `bow` bends it. */
+const claw = (x: number, y: number, u: number, v: number, w: number, bow: number): Pt[] => { const l = Math.hypot(u - x, v - y), [p, q] = [-(v - y) / l, (u - x) / l], at = (t: number, k: number): Pt => { const b = Math.sin(t * Math.PI) * bow; return [x + (u - x) * t + p * (k + b), y + (v - y) * t + q * (k + b)]; }; return [at(0, w), at(0.45, w * 0.85), [u, v, 1], at(0.45, -w * 0.7), at(0, -w)]; };
+/** A fox's ribs: a deep narrow cage that closes round the chest from behind and stays open in front. */
+const RIBS: Pt[][] = [0, 1, 2, 3, 4, 5].map((i) => { const y = 196 + i * 29, o = 88 - i * 2 - Math.max(0, i - 2) * 3, e = 15 + i * 4.500; return [[o - 13, y - 13], [o + 1, y - 9], [o + 6, y + 5], [o - 6, y + 20], [e + 24, y + 31], [e, y + 32, 1], [e + 22, y + 20], [o - 19, y + 9], [o - 10, y + 1], [o - 14, y - 5]]; });
+/** The frame outside the right arm and leg: shoulder blade, foreleg and paw, then hip, hind leg with its raised heel, and paw. */
+const BLADE: Pt[] = [[104, 198], [93, 166], [95, 134], [114, 104], [146, 88, 1], [165, 112], [160, 142], [149, 168], [148, 196], [128, 208]];
+const FORELEG: Pt[][] = [shaft(142, 192, 184, 318, 13), [[166, 262, 1], [192, 288], [204, 330], [210, 396], [212, 458], [200, 466], [194, 400], [186, 344], [172, 312]], shaft(182, 332, 188, 462, 7.500), ...[[184, 476], [198, 473], [211, 477]].map(([x, y]): Pt[] => [[x! - 8, y!], [x!, y! - 7], [x! + 8, y!], [x!, y! + 8]])];
+const PAW: Pt[][] = [[178, 488, 166, 534], [190, 488, 186, 542], [203, 488, 207, 542], [214, 486, 228, 532]].flatMap(([x, y, u, v], i) => [shaft(x!, y!, u!, v!, 5), claw(u!, v! + 3, u! + (i - 1.500) * 5, v! + 44, 6, i < 2 ? -7 : 7)]);
+const HIND: Pt[][] = [[[58, 392], [84, 376], [110, 390], [112, 424], [94, 456], [76, 452], [84, 424], [70, 408]], shaft(90, 444, 114, 588, 13), [[104, 584], [120, 580], [130, 594], [124, 610], [108, 610], [100, 598]], shaft(113, 606, 98, 706, 9.500), shaft(127, 610, 110, 704, 4.500), [[92, 712], [108, 704], [138, 676, 1], [130, 712], [112, 732], [96, 730]], shaft(98, 732, 96, 790, 6), shaft(110, 732, 112, 790, 6)];
+const HIND_PAW: Pt[][] = [[88, 796, 78], [98, 799, 94], [110, 799, 111], [121, 796, 128]].map(([x, y, u], i) => claw(x!, y!, u!, y! + 42, 7, i < 2 ? -5 : 5));
+/** Spines of the backbone, seen past the neck. */
+const BACK: Pt[][] = [claw(62, 162, 84, 92, 8, 4), claw(82, 168, 116, 112, 8, 4)];
+/** Cords of flesh that hold the frame to the body. */
+const CORDS: Pt[][] = [[[112, 222], [138, 238], [160, 232]], [[130, 300], [152, 312], [180, 300]], [[138, 352], [162, 366], [190, 356]], [[150, 414], [174, 424], [198, 414]], [[56, 490], [80, 506], [104, 496]], [[56, 548], [84, 560], [112, 548]], [[52, 640], [80, 654], [110, 642]], [[50, 702], [76, 714], [102, 704]]];
+/** Kurama's skeleton over its host. The part behind the body comes first. */
+const spines = (burning: boolean) => mirrored(bones("bk", BACK, burning)) + bones("bj", BACK, burning);
 function skeleton(burning: boolean): string {
-  const spine = Array.from({ length: 5 }, (_, i): Pt[] => { const y = 340 + i * 16; return [[-9, y - 6], [0, y - 8], [9, y - 6], [18, y - 2, 1], [9, y + 5], [0, y + 6], [-9, y + 5], [-18, y - 2, 1]]; });
-  return `${bones("sp", spine, burning)}${bones("rb", [...RIBS, ...RIBS.map((s) => flipped(s, 0))], burning)}${bones("st", [[[-8, 182], [0, 179], [8, 182], [7, 270], [4, 318], [0, 332, 1], [-4, 318], [-7, 270]], PELVIS, flipped(PELVIS, 0), COLLAR, flipped(COLLAR, 0)], burning)}${mirrored(bones("bl", LIMBS, burning))}${bones("br", LIMBS, burning)}`;
+  const side = (k: string) => `${path(CORDS.map((c) => brush(c, 15)).join(""), LINE)}${path(CORDS.map((c) => brush(c, 9)).join(""), HIDE)}${bones(`s${k}`, [BLADE], burning)}${path(brush([[132, 98], [130, 146], [126, 192]], 5), burning ? "#ff7a58" : "#8f765b", ` opacity=".8"`)}${bones(`h${k}`, [...HIND, ...HIND_PAW], burning)}${bones(`f${k}`, [...FORELEG, ...PAW], burning)}`;
+  return `${mirrored(side("l"))}${side("r")}${bones("rb", [...RIBS, ...RIBS.map((s) => flipped(s, 0))], burning)}`;
 }
 
 /* ---------- eight tails: bare muscle ---------- */

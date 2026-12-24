@@ -17,19 +17,21 @@ interface Skull {
   /** Lower jaw: half width, lowest point, thickness, half width of the chin. */
   jaw: [number, number, number, number];
   blunt?: boolean;
+  /** Where the cheekbones come to rest; the muzzle hangs from there. */
+  cheek: number;
 }
 const SKULLS: Record<number, Skull> = {
   // Gyuki, an ox: a flat broad forehead, a heavy muzzle with great nostrils, and grinding teeth.
   8: { half: [[0, -114], [52, -114], [90, -102], [98, -76], [84, -52], [94, -26], [82, 0], [62, 24], [54, 66], [62, 112], [56, 146], [30, 162], [0, 164]], eye: [[38, -12, 1], [54, -46], [92, -64, 1], [92, -32], [72, -8], [54, -2]], nose: [[5, 100, 1], [22, 88], [38, 112], [32, 140], [8, 132, 1]], cracks: [[[0, -108], [8, -70], [0, -30], [4, 30]], [[30, -108], [38, -84], [28, -66]], [[50, 20], [38, 50], [42, 80]]],
-    upper: [[5, 10, 5], [16, 10, 5], [39, 9, 4.5], [49, 9, 4.5]], lower: [[5, 12, 5], [16, 12, 5], [27, 11, 4.5]], jaw: [65, 164, 18, 34], blunt: true },
+    upper: [[5, 10, 5], [16, 10, 5], [39, 9, 4.5], [49, 9, 4.5]], lower: [[5, 12, 5], [16, 12, 5], [27, 11, 4.5]], jaw: [65, 164, 18, 34], blunt: true, cheek: 5 },
   // Kurama, a fox: slanted eyes, a long snout and long fangs.
-  9: { half: [[0, -126], [36, -121], [66, -100], [80, -72], [84, -46], [92, -20], [98, 12, 1], [80, 26], [54, 36], [40, 70], [34, 112], [24, 142], [0, 150]], eye: [[14, -4, 1], [34, -34], [74, -56, 1], [80, -26], [66, 2], [36, 14]], nose: [[3, 88, 1], [16, 100], [15, 122], [4, 116, 1]], cracks: [[[24, 14], [30, 40], [26, 70]], [[40, -112], [32, -96], [42, -82]], [[0, 20], [2, 50], [0, 80]]],
-    upper: [[5, 7, 2.5], [13, 7, 2.5], [36, 27, 4.5], [46, 12, 3.5]], lower: [[5, 7, 2.5], [18, 18, 4], [28, 10, 3], [36, 8, 3]], jaw: [60, 156, 12, 20] },
+  9: { half: [[0, -112], [28, -112], [56, -98], [72, -70], [80, -44], [96, -20], [108, 14, 1], [84, 26], [58, 32], [42, 58], [34, 96], [30, 128], [18, 148], [0, 152]], eye: [[20, 2, 1], [34, -34], [80, -62, 1], [86, -30], [72, -4], [44, 12]], nose: [[3, 122, 1], [14, 124], [16, 138], [5, 144, 1]], cracks: [[[14, 14], [20, 56], [17, 104]], [[0, -100], [4, -62], [0, -20]], [[34, -104], [40, -86], [32, -74]], [[34, 44], [28, 70], [30, 92]]],
+    upper: [[5, 7, 2.5], [13, 7, 2.5], [36, 27, 4.5], [46, 12, 3.5]], lower: [[5, 7, 2.5], [18, 18, 4], [28, 10, 3], [36, 8, 3]], jaw: [60, 164, 12, 13], cheek: -17 },
 };
 /** Lays a skull back over the head: its brow comes down to the hairline and the snout, now pointing at the viewer, turns short. The face starts at y 37. */
-function tip(pts: Pt[], low: number): Pt[] {
-  const snout = 30 / (low - 34);
-  return pts.map(([x, y, c]) => { const at: [number, number] = [x * 0.62, y < 34 ? 5 + (y - 34) * 0.5 : 5 + (y - 34) * snout]; return c ? [...at, c] : at; });
+function tip(pts: Pt[], low: number, cheek: number): Pt[] {
+  const snout = (35 - cheek) / (low - 34), dome = cheek < 0 ? 0.42 : 0.5;
+  return pts.map(([x, y, c]) => { const at: [number, number] = [x * 0.62, y < 34 ? cheek + (y - 34) * dome : cheek + (y - 34) * snout]; return c ? [...at, c] : at; });
 }
 /** Both halves of the lower jaw in one piece, from hinge to hinge. */
 function mandible([w, low, t, chin]: [number, number, number, number]): string {
@@ -39,7 +41,7 @@ function mandible([w, low, t, chin]: [number, number, number, number]): string {
 
 export function skull(kind: number, bone: string, dark: string, flesh: string, burning: boolean): string {
   const s = SKULLS[kind] ?? SKULLS[9]!, [ink, shade, rim, white] = burning ? ["#5a0f08", "#ff7a58", "#ff5a34", "#ffe6d8"] : ["#2a1714", "#a58a6c", "#b59a7a", "#f6efe0"];
-  const low = Math.max(...s.half.map(([, y]) => y)), lay = (pts: Pt[]) => tip(pts, low), both = (one: string) => `<g transform="scale(-1 1)">${one}</g>${one}`;
+  const low = Math.max(...s.half.map(([, y]) => y)), lay = (pts: Pt[]) => tip(pts, low, s.cheek), both = (one: string) => `<g transform="scale(-1 1)">${one}</g>${one}`;
   const tooth = (x: number, y: number, h: number, w: number) => s.blunt ? `M${x - w} ${y}L${x - w * 0.85} ${y + h}Q${x} ${y + h * 1.200} ${x + w * 0.85} ${y + h}L${x + w} ${y}z` : `M${x - w} ${y}Q${x - w * 0.8} ${y + h * 0.6} ${x - w * 0.3} ${y + h}Q${x + w * 0.9} ${y + h * 0.5} ${x + w} ${y}z`;
   const ivory = (d: string) => both(path(d, white, ` stroke="${ink}" stroke-width="1.600" stroke-linejoin="round"`)), [wide, chin, thick] = s.jaw;
   const top = sym(lay(s.half)), brim = sym([[0, -10], [52, -32], [59, -12], [55, 6], [36, 21], [0, 32]]), jaw = mandible(s.jaw);
