@@ -25,6 +25,10 @@ for (const e of byKey.values()) {
   if (short !== e.key) byShort.set(short, byShort.has(short) ? null : e);
 }
 
+/** Names of two words or more by their first word, for finding them in a sentence. */
+const byWord = new Map<string, Array<[string, CatalogEntry]>>();
+for (const [key, e] of [...byKey, ...byShort]) if (e && key.includes(" ")) { const w = key.split(" ")[0]!; byWord.set(w, [...(byWord.get(w) ?? []), [key, e]]); }
+
 export function lookup(name: string): CatalogEntry | null {
   const key = jutsuKey(name);
   return byKey.get(key) ?? byKey.get(ALIASES[key] ?? "") ?? byShort.get(key) ?? null;
@@ -38,7 +42,7 @@ export function named(text: string): CatalogEntry | null {
   if (exact) return exact;
   const line = ` ${jutsuKey(text)} `;
   let best: CatalogEntry | null = null, length = 0;
-  for (const [key, e] of [...byKey, ...byShort]) if (e && key.length > length && key.includes(" ") && line.includes(` ${key} `)) [best, length] = [e, key.length];
+  for (const w of new Set(line.trim().split(" "))) for (const [key, e] of byWord.get(w) ?? []) if (key.length > length && line.includes(` ${key} `)) [best, length] = [e, key.length];
   return best;
 }
 

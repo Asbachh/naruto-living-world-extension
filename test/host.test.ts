@@ -46,6 +46,21 @@ describe("backend", () => {
     expect(r.messages[at].content).toContain("K-01 Sora: TOLD (Iruka)");
     expect(r.messages.filter((m: any) => m.__isChatHistory && m.content.includes("<shinobi>"))).toHaveLength(0);
   });
+  test("the AI is told what goes on out of sight, and the window isn't", async () => {
+    setChat(START, reply({ day: 5 }, ["OP-ROOT-01: PROPOSED → ACTIVE (Danzō watches Sora)", "K-01 [Danzō]: UNAWARE → SUSPECTED (Sora's seal)"]), "go");
+    const note = async () => { const r = await interceptor(history(), ctx()); return r.messages[r.breakdown[0].messageIndex].content; };
+    expect(await note()).toContain("THE WORLD OUT OF SIGHT");
+    expect(await note()).toContain("OP-ROOT-01");
+    await front({ type: "nlw:get", chatId: "c" }, "u");
+    expect(state().known.hidden).toBe(2);
+    expect(JSON.stringify(state())).not.toMatch(/Danz|ROOT|OUT OF SIGHT|Orochimaru/);
+    expect(state().known.ahead[0]).toMatchObject({ hint: expect.any(String), title: "" });
+    await front({ type: "nlw:settings", chatId: "c", patch: { spoilers: true } }, "u");
+    expect(state().known.ahead[0].title).not.toBe("");
+    await front({ type: "nlw:settings", chatId: "c", patch: { spoilers: false, world: false } }, "u");
+    expect(await note()).not.toContain("THE WORLD OUT OF SIGHT");
+    expect(await note()).toContain("OP-ROOT-01"); // the ledger reminder stays
+  });
   test("leaves other chats untouched", async () => {
     setChat("hi", "hello <shinobi>x</shinobi>");
     const h = history();
@@ -145,7 +160,7 @@ describe("backend", () => {
     await front({ type: "nlw:get", chatId: "c" }, "u");
     expect(state().looks).toEqual({});
     setChat(START, reply());
-    for (const key of ["gates:1", "beast:", "x", 5, null, `eyes:${"a".repeat(200)}`]) {
+    for (const key of ["wings:1", "beast:", "x", 5, null, `eyes:${"a".repeat(200)}`]) {
       await look(key, { hide: "#000000" });
       expect(out.at(-1)).toEqual({ type: "nlw:error", message: "That power can't be redrawn." });
     }
@@ -153,9 +168,50 @@ describe("backend", () => {
     expect(state().looks).toEqual({});
     expect(storage.get("looks.json")).toEqual([]);
   });
+  test("drawings are kept to a size that can be stored", async () => {
+    setChat(START, reply());
+    const big = { art: { s: Array.from({ length: 40 }, (_, i) => ({ k: "line", c: "#ff0000", w: 9, p: Array.from({ length: 600 }, (_, j) => (i * j * 7) % 1000) })) } };
+    for (let i = 0; i < 60; i++) await front({ type: "nlw:look", chatId: "c", key: `jutsu:number ${i}`, look: big }, "u");
+    expect(out.at(-1)).toMatchObject({ type: "nlw:error", message: expect.stringContaining("filled the space") });
+    const kept = storage.get("looks.json").length;
+    expect(kept).toBeGreaterThan(20);
+    await front({ type: "nlw:look", chatId: "c", key: "jutsu:number 0", look: null }, "u");
+    expect(storage.get("looks.json")).toHaveLength(kept - 1);
+  });
+  test("a power of one's own is stored, told to the AI, renamed with its design and deleted", async () => {
+    setChat(START, reply(), "go");
+    const glass = { kind: "blood", name: "Glass Release", natures: ["Fire", "Wind"], origin: "A glassblowers' clan", does: "Shapes molten sand.", weak: "Heavy blows shatter it." };
+    const make = (craft: unknown, id?: string, u = "u") => front({ type: "nlw:craft", chatId: "c", craft, ...(id ? { id } : {}) }, u);
+    const note = async () => { const r = await interceptor(history(), ctx()); return r.messages[r.breakdown[0].messageIndex].content; };
+    expect(await note()).not.toContain("THE PLAYER'S OWN POWERS");
+    await make(glass);
+    const id = state().crafts[0].id;
+    expect(state().crafts).toMatchObject([{ id: expect.stringMatching(/^id-/), name: "Glass Release", from: "born" }]);
+    await front({ type: "nlw:look", chatId: "c", key: "blood:Glass Release", look: { form: "spikes", words: "Green glass that sings." } }, "u");
+    expect(await note()).toMatch(/Glass Release — Kekkei genkai, Fire and Wind blended.*Looks: Green glass that sings\./);
+    await make(glass);
+    expect(out.at(-1).message).toContain("You already made Glass Release");
+    await make({ ...glass, name: "Mirror Release" }, id);
+    expect(state().crafts).toMatchObject([{ id, name: "Mirror Release" }]);
+    expect(state().looks).toEqual({ "blood:Mirror Release": { form: "spikes", words: "Green glass that sings." } });
+    await front({ type: "nlw:settings", chatId: "c", patch: { own: false } }, "u");
+    expect(await note()).not.toContain("Mirror Release");
+    for (const [craft, why, at] of [[{ kind: "blood", name: "" }, "Give it a name"], [glass, "no longer in storage", "id-0"]] as const) { await make(craft, at); expect(out.at(-1).message).toContain(why); }
+    out.length = 0;
+    await make({ ...glass, name: "Stolen Release" }, undefined, "someone else");
+    expect(out.map((m) => m.type)).toEqual(["nlw:error"]);
+    expect(storage.get("crafts.json")).toHaveLength(1);
+    // Another character of the same player sees none of it.
+    setChat(START, reply().replace("Sora Takahashi", "Aki Uchiha"));
+    await front({ type: "nlw:get", chatId: "c" }, "u");
+    expect(state().crafts).toEqual([]);
+    setChat(START, reply());
+    await make(null, id);
+    expect([state().crafts, state().looks]).toEqual([[], {}]);
+  });
   test("another account's chat can't be read, copied or edited", async () => {
     setChat(START, reply());
-    for (const m of [{ type: "nlw:get" }, { type: "nlw:save", label: "x" }, { type: "nlw:edit", lines: ["HP 1/100"] }, { type: "nlw:undo", id: "x" }, { type: "nlw:look", key: "beast:9", look: { hide: "#112233" } }, { type: "nlw:settings", patch: { inject: false } }, { type: "nlw:save.import", text: "x" }]) {
+    for (const m of [{ type: "nlw:get" }, { type: "nlw:save", label: "x" }, { type: "nlw:edit", lines: ["HP 1/100"] }, { type: "nlw:undo", id: "x" }, { type: "nlw:look", key: "beast:9", look: { hide: "#112233" } }, { type: "nlw:craft", craft: { kind: "eyes", name: "Kagan" } }, { type: "nlw:settings", patch: { inject: false } }, { type: "nlw:save.import", text: "x" }]) {
       out.length = 0;
       await front({ ...m, chatId: "c" }, "intruder");
       expect(out).toEqual([{ type: "nlw:error", message: "That chat isn't in your account." }]);
@@ -210,8 +266,10 @@ describe("window", () => {
     const sub = () => { subs++; return () => void subs--; };
     const flush = async (msg: any) => { out.length = 0; await front(msg, "u"); for (const m of [...out]) push(m); };
     let sent: any[] = [];
+    let modal: any = null;
+    const showModal = () => { const box = win.document.createElement("div") as any, gone: Array<() => void> = []; win.document.body.append(box); return (modal = { root: box, dismiss() { modal = null; box.remove(); gone.forEach((f) => f()); }, onDismiss: (f: () => void) => void gone.push(f) }); };
     const teardown = setup({
-      ui: { createFloatWidget: () => ({ root, setSize() {}, moveTo() {}, getPosition: () => ({ x: 20, y: 80 }), onDragEnd: sub, destroy: () => { destroyed = true; root.remove(); } }) },
+      ui: { showModal, createFloatWidget: () => ({ root, setSize() {}, moveTo() {}, getPosition: () => ({ x: 20, y: 80 }), onDragEnd: sub, destroy: () => { destroyed = true; root.remove(); } }) },
       messages: { registerTagInterceptor: () => { tags++; return () => void tags--; } },
       composer: { getState: () => ({ mounted: true, text: draft }), setText: (t: string) => (draft = t), focus() {} },
       getActiveChat: () => ({ chatId: "c" }), sendToBackend: (m: any) => sent.push(m),
@@ -280,6 +338,10 @@ describe("window", () => {
     await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="world"]');
     expect(root.textContent).toContain("Training Ground 3");
+    expect(root.querySelector('[data-fold="ahead"]').textContent).toContain("Coming up");
+    expect(root.querySelector('[data-fold="ahead"] [data-setting="spoilers"]').checked).toBe(false);
+    expect(root.querySelector('[data-fold="events"]').textContent).toContain("Mizuki is locked up");
+    expect(root.querySelector('[data-fold="seats"]').textContent).toContain("Third Hokage, Hiruzen Sarutobi");
     await click('[data-tab="status"]');
     await click('[data-target="vitals"]');
     await click('[data-target="vitals"]');
@@ -298,16 +360,34 @@ describe("window", () => {
     setChat(START, reply(), "go", reply({ hp: "100/100", ck: "120/120 · Tailed Beast 90000/90000" }).replace("Konoha orphan", "Nine-Tails jinchūriki"));
     await flush({ type: "nlw:get", chatId: "c" });
     expect(root.querySelector(".nlw-rest") === null).toBe(true);
-    // The clash helper follows the combat panel until the player picks something else.
+    // The fight guide follows the combat panel; its comparison does too, until the player picks something else.
     const fight = (doing: string, o = {}) => reply(o).replace("***\n", `***\n${COMBAT.replace("raising the Executioner's Blade", doing)}\n`);
     const helper = () => root.querySelector(".nlw-cl").textContent;
     setChat(START, fight("raising the Executioner's Blade"));
     await flush({ type: "nlw:get", chatId: "c" });
-    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(false);
+    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(true);
+    expect(root.querySelector(".nlw-cl__m").hasAttribute("open")).toBe(false);
     expect(helper()).toContain("Pick the rank of the technique coming at you");
+    expect(helper()).toContain("Zabuza wants the bridge builder, not you");
+    await click('.nlw-tips [data-act="say"]');
+    expect(draft).not.toBe("");
+    draft = "";
+    // What the character hasn't worked out isn't in the window at all, unless the player asks for it.
+    const foe = () => root.querySelector(".nlw-foe").textContent;
+    expect(foe()).toContain("One more exchange and you'll know how they fight.");
+    expect(JSON.stringify(out.filter((m: any) => m.type === "nlw:state").at(-1))).not.toContain("Water Prison");
+    const all = root.querySelector('[data-setting="sheets"]');
+    all.checked = true;
+    all.dispatchEvent(new win.Event("change", { bubbles: true }));
+    await pump();
+    expect(foe()).toContain("Water Prison");
+    root.querySelector('[data-setting="sheets"]').checked = false;
+    root.querySelector('[data-setting="sheets"]').dispatchEvent(new win.Event("change", { bubbles: true }));
+    await pump();
+    expect(foe()).not.toContain("Water Prison");
     setChat(START, fight("raising the Executioner's Blade"), "go", fight("forming Water Release: Water Dragon Bullet"));
     await flush({ type: "nlw:get", chatId: "c" });
-    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(true);
+    expect(root.querySelector(".nlw-ans").textContent).toContain("Meet Water Dragon Bullet");
     expect(helper()).toContain("Theirs carries on as C-rank: 15–30 HP if it lands");
     expect(helper()).toContain("+30 chakra: holds it off");
     expect(helper()).toContain("Don't meet it head-on: Shadow Clone, Substitution");
@@ -317,8 +397,8 @@ describe("window", () => {
     await click('.nlw-cl [data-value="Lightning"]');
     expect(root.querySelector("[data-clash-name]").value).toBe("");
     await click('.nlw-cl [data-value="C"]');
-    expect(root.querySelector(".nlw-cl section h4").textContent).toStartWith("Wins");
-    await click('.nlw-cl section [data-act="say"]');
+    expect(root.querySelector(".nlw-cl__m section h4").textContent).toStartWith("Wins");
+    await click('.nlw-cl__m section [data-act="say"]');
     expect(draft).toBe("I use Wind Release: Gale Palm to meet Zabuza Momochi's technique.");
     draft = "";
     const rushed = root.querySelector('[data-clash="rushed"]');
@@ -335,7 +415,7 @@ describe("window", () => {
     setChat(START, fight("raising the Executioner's Blade"), "go", fight("forming Water Release: Water Dragon Bullet"), "go", fight("forming Chidori", { modes: "Hand Seal Mode" }));
     await flush({ type: "nlw:get", chatId: "c" });
     expect(root.querySelector("[data-clash-name]").value).toBe("Chidori");
-    await click('.nlw-cl section [data-act="say"]');
+    await click('.nlw-cl__m section [data-act="say"]');
     expect(draft).toBe("I form Snake → Ram → Boar → Horse → Bird → Clap Hands Together and use Wind Release: Gale Palm to meet Zabuza Momochi's Chidori.");
     draft = "";
     // The squad list and the summon pages write lines too, and a picked person stays open.
@@ -401,6 +481,66 @@ describe("window", () => {
     root.querySelector('form[data-form="look"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
     await pump();
     expect(art()).toBe(auto);
+    // Drawing: a stroke on the sheet, undone and drawn again, ends up on the picture, in the note and in storage.
+    const point = (type: string, x: number, y: number) => { const e = new win.Event(type, { bubbles: true, cancelable: true }) as any; Object.assign(e, { clientX: x, clientY: y, button: 0, pointerId: 1 }); modal.root.querySelector(".nlw-st__ink").dispatchEvent(e); };
+    const press = (sel: string) => modal.root.querySelector(sel).dispatchEvent(new win.Event("click", { bubbles: true }));
+    const line = () => { point("pointerdown", 0.2, 0.2); point("pointermove", 0.5, 0.6); point("pointermove", 0.8, 0.2); point("pointerup", 0.8, 0.2); };
+    await click('[data-target="look:eyes:sharingan"]');
+    await click('[data-act="look.draw"][data-sheet="iris"]');
+    line();
+    expect(modal.root.querySelector("[data-note]").textContent).toContain("red");
+    press('[data-st-act="undo"]');
+    expect(modal.root.querySelector("[data-drawn]").innerHTML).toBe("");
+    press('[data-st-act="ink"][data-value="#35d6c8"]');
+    line();
+    press('[data-st-act="done"]');
+    expect(modal).toBeNull();
+    expect(art()).toContain("#35d6c8");
+    expect(root.querySelector('[data-look="words"]').placeholder).toContain("teal");
+    // Cancel drops a drawing; closing the window with its own button keeps it.
+    await click('[data-act="look.draw"][data-sheet="sheet"]');
+    line();
+    press('[data-st-act="cancel"]');
+    expect(art()).not.toContain("#d3141a\" stroke-width=\"18");
+    await click('[data-act="look.draw"][data-sheet="sheet"]');
+    line();
+    modal.dismiss();
+    expect(root.querySelector('[data-act="look.wipe"][data-sheet="sheet"]')).not.toBeNull();
+    await click('[data-act="look.wipe"][data-sheet="sheet"]');
+    root.querySelector('form[data-form="look"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+    await pump();
+    expect(storage.get("looks.json")).toMatchObject([{ key: "eyes:sharingan", look: { both: { art: { s: [{ k: "line", c: "#35d6c8", n: 3, a: [500, 500] }] } } } }]);
+    expect(root.querySelector(".nlw-seen").textContent).toContain("teal");
+    // Making a bloodline: the checklist follows, and the card offers to bring it into the story.
+    const enter = (sel: string, value: string) => { const el = root.querySelector(sel); el.value = value; el.dispatchEvent(new win.Event("input", { bubbles: true })); };
+    await click('[data-tab="jutsu"]');
+    await click('[data-shelf="made"]');
+    await click('[data-target="craft:new"]');
+    await click('[data-act="craft.kind"][data-value="blood"]');
+    enter('[data-craft="name"]', "Glass Release");
+    await click('[data-act="craft.nature"][data-value="Fire"]');
+    expect(root.querySelector("[data-fit]").textContent).toContain("ordinary Fire Release");
+    await click('[data-act="craft.nature"][data-value="Wind"]');
+    enter('[data-craft="does"]', "Shapes molten sand.");
+    enter('[data-craft="weak"]', "Heavy blows shatter it.");
+    enter('[data-craft="origin"]', "A glassblowers' clan");
+    expect(root.querySelector("[data-fit]").textContent).toContain("Fits the Naruto world");
+    root.querySelector('form[data-form="craft"]').dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+    await pump();
+    expect(root.querySelector("form")).toBeNull();
+    expect(root.querySelector(".nlw-cards").textContent).toContain("Glass Release");
+    await click('[data-act="craft.say"]');
+    expect(draft).toStartWith("(OOC: Sora Takahashi has Glass Release");
+    draft = "";
+    await click('[data-target="look:blood:Glass Release"]');
+    await click('[data-field="form"][data-value="wall"]');
+    expect(root.querySelector('[data-look="words"]').placeholder).toBe("A rising wall.");
+    await click('[data-act="cancel"]');
+    await click('.nlw-acts [data-act="edit"][data-target^="craft:"]');
+    await click('[data-act="craft.delete"]');
+    expect(root.textContent).toContain("Delete for good?");
+    await click('[data-act="craft.delete"]');
+    expect(root.textContent).toContain("Nothing here yet");
     chat = home;
     await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="saves"]');

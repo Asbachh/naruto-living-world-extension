@@ -43,6 +43,8 @@ export interface Powers {
   /** `max` is 0 when the header shows the mode without its gauge. */
   sage: { now: number; max: number; kind: "toad" | "snake" | "slug" | "sixpaths" | "" } | null;
   seal: { level: number; name: "Heaven" | "Earth" | "" } | null;
+  /** Chakra modes worn now that are neither a beast's nor a sage's, by the name the header gives. */
+  modes: string[];
 }
 
 export const PER_TAIL = 10_000;
@@ -143,6 +145,30 @@ function eyesIn(identity: string, own = false): Eye[] {
   return eyes;
 }
 
+/** Chakra modes a shinobi puts on: the Raikage's lightning, the Akimichi's butterfly, Susanoo. A bare "mode" counts too, unless it is one of the card's play modes. */
+const MODES = /\bsusano+o?\b|\bstrength of a hundred\b|\bcreation rebirth\b|\b[\p{L}' -]{3,40}? (?:chakra |release )?(?:mode|armou?r)\b/iu;
+const NOT_MODE = /\b(?:sage|dice|stat|seal|eco|architect|hard|story|tailed|bij[uū]+|beast|jinch[uū]riki|kurama|link(?:ed)?|ky[uū]+bi|(?:nine|ten|eight|seven|six|five|four|three|two|one)[ -]tail\w*|six paths|flak|leather|samurai|broken|cracked|heavy|light|chain|plate|torn|body|steel|iron)\b/i;
+function modesIn(h: Header): string[] {
+  const all = [...h.flags, ...h.statuses.map((s) => (s.detail && /mode/i.test(s.detail) && !/mode/i.test(s.name) ? `${s.name} ${s.detail}` : s.name))];
+  return [...new Set(all.filter((x) => !NOT_NOW.test(x)).flatMap((x) => { const m = x.match(MODES)?.[0].trim(); return m && !NOT_MODE.test(m) ? [m[0]!.toUpperCase() + m.slice(1, 48)] : []; }))].slice(0, 3);
+}
+
+/** Which eye sits where. A Rinne Sharingan opens on the brow unless the header gives it a side. */
+export function facing(p: Powers): { right?: Eye; left?: Eye; brow?: Eye } {
+  const order: EyeKind[] = ["mix", "rinnesharingan", "rinnegan", "tenseigan", "eternal", "mangekyo", "own", "ketsuryugan", "sixpaths", "sharingan", "byakugan", "toad", "snake"];
+  const brow = p.eyes.find((e) => e.kind === "rinnesharingan" && !e.side && !/\bboth\b/i.test(e.about));
+  const pair = p.eyes.filter((e) => e !== brow);
+  const best = (list: Eye[]) => [...list].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
+  const both = best(pair.filter((e) => !e.side));
+  return { brow, left: best(pair.filter((e) => e.side === "left")) ?? both, right: best(pair.filter((e) => e.side === "right")) ?? both };
+}
+/** The eyes to draw, each once. */
+export const shownEyes = (p: Powers): Eye[] => { const { brow, right, left } = facing(p); return [...new Set([brow, right, left].filter((e): e is Eye => !!e))]; };
+/* What a power's design is saved under. */
+export const eyesKey = (p: Powers) => `eyes:${shownEyes(p).map((e) => (e.kind === "own" ? e.name : e.mix?.join(" ") ?? e.kind)).sort().join("+")}`.slice(0, 120);
+export const beastKey = (b: Beast) => `beast:${b.name || b.tails}`.slice(0, 120);
+export const cloakKey = (b: Beast) => `cloak:${b.name || b.tails}`.slice(0, 120);
+
 export function powersOf(h: Header): Powers {
   const pool = (re: RegExp) => h.pools.find((p) => re.test(p.name)) ?? null;
   const vitals = h.raw.match(/^ ?Vitals.*$/m)?.[0] ?? "";
@@ -200,5 +226,6 @@ export function powersOf(h: Header): Powers {
     gates: Math.min(8, pool(/^(?:eight )?gates?$/i)?.now ?? 0),
     sage: (nature || mode) && { now: nature?.now ?? 0, max: nature?.max ?? 0, kind: six ? "sixpaths" : /toad|frog|my[oō]boku/i.test(about) ? "toad" : /snake|ry[uū]chi/i.test(about) ? "snake" : /slug|shikkotsu/i.test(about) ? "slug" : "" } || null,
     seal: h.cursedSeal ? { level: Math.min(2, h.cursedSeal), name: (h.raw.match(/(?:cursed seal|seal) of (heaven|earth)/i)?.[1]!.toLowerCase().replace(/^./, (c) => c.toUpperCase()) ?? "") as "" } : null,
+    modes: modesIn(h).filter((m) => !worn.words.toLowerCase().includes(m.toLowerCase())),
   };
 }

@@ -1,11 +1,13 @@
 import type { ChatGetMessageDTO, SpindleAPI } from "lumiverse-spindle-types";
 import { search } from "./shared/catalog";
+import { cleanCraft, craftLook, craftsOf, inPlay, renderOwn, type Craft, type StoredCraft } from "./shared/crafts";
 import { buildView, fold as foldChat, type FoldResult, type SourceMessage } from "./shared/engine";
-import { cleanLook, looksOf, type StoredLook } from "./shared/looks";
+import { cleanLook, kindOf, looksOf, type StoredLook } from "./shared/looks";
 import { lastSave, parseHeader, parseLine } from "./shared/parse";
 import { inject, renderTracker, stripHistory } from "./shared/prompt";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
+import { knownOf, playerState, renderWorld } from "./shared/world";
 import { DEFAULT_SETTINGS, type Header, type ManualEdit, type SaveMeta, type Settings, type TrackerState } from "./shared/types";
 
 declare const spindle: SpindleAPI;
@@ -23,6 +25,11 @@ const SAVE_INDEX = "saves/index.json";
 const LOOKS = "looks.json";
 const MAX_LOOKS = 300;
 const MAX_KEY = 130;
+/** Drawings are the only big thing in there. */
+const MAX_LOOKS_SIZE = 4_000_000;
+/** What the player made, by character like the designs. */
+const CRAFTS = "crafts.json";
+const MAX_CRAFTS = 60;
 
 /* ---------- storage ---------- */
 
@@ -31,7 +38,7 @@ const clamp = (v: unknown, lo: number, hi: number, d: number) => (Number.isFinit
 function sanitize(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
   return {
-    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), autosave: !!s.autosave,
+    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), world: !!s.world, own: !!s.own, spoilers: !!s.spoilers, sheets: !!s.sheets, autosave: !!s.autosave,
   };
 }
 
@@ -113,11 +120,32 @@ spindle.registerInterceptor(
     if (!state.active) return messages;
     const stripped = stripHistory(messages);
     if (!settings.inject) return stripped;
-    const done = inject(stripped, renderTracker(buildView(state)), settings.injectDepth);
+    const own = settings.own && state.header ? await ownNote(state, ctx.userId) : "";
+    const done = inject(stripped, [renderTracker(buildView(state)), own, settings.world ? renderWorld(state) : ""].filter(Boolean).join("\n\n"), settings.injectDepth);
     return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
   },
   { priority: 62 },
 );
+
+/** How the player's powers look, and those they made. */
+async function ownNote(state: TrackerState, userId?: string): Promise<string> {
+  const [looks, crafts] = await Promise.all([loadList<StoredLook>(LOOKS, userId), loadList<StoredCraft>(CRAFTS, userId)]), who = state.header!.name;
+  return renderOwn({ header: state.header, jutsu: state.jutsu, records: state.records, crafts: craftsOf(crafts, who) }, looksOf(looks, who));
+}
+/** A renamed power keeps its design. One that is deleted takes it along, unless the story already has that power. */
+async function moveLook(who: string, old: Craft, now: Craft | null, live: boolean, userId?: string): Promise<void> {
+  const from = craftLook(old), to = now && craftLook(now);
+  if (from === to || from === "sage:any" || (live && !to)) return;
+  const all = await loadList<StoredLook>(LOOKS, userId), was = all.find((l) => l?.who === who && l.key === from);
+  if (!was) return;
+  const taken = all.some((l) => l?.who === who && l.key === to), rest = all.filter((l) => l !== was);
+  await write(LOOKS, to && !taken && kindOf(to) === kindOf(from) ? [...rest, { ...was, key: to }] : rest, userId);
+}
+async function writeLooks(looks: StoredLook[], userId?: string): Promise<void> {
+  const list = looks.slice(-MAX_LOOKS);
+  if (JSON.stringify(list).length > MAX_LOOKS_SIZE) throw new Error("Your drawings have filled the space for them. Remove one you no longer need, then save this again.");
+  await write(LOOKS, list, userId);
+}
 
 /* ---------- saves ---------- */
 
@@ -155,12 +183,12 @@ async function autosave(chatId: string, userId?: string): Promise<void> {
 const reply = (msg: BackendToFrontend, userId?: string) => spindle.sendToFrontend(msg, userId);
 
 async function sendState(chatId: string, wanted: number | undefined, userId?: string): Promise<void> {
-  const [{ settings, source, edits }, saves, looks] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId), loadList<StoredLook>(LOOKS, userId)]);
+  const [{ settings, source, edits }, saves, looks, crafts] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId), loadList<StoredLook>(LOOKS, userId), loadList<StoredCraft>(CRAFTS, userId)]);
   const full = fold(source, edits);
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
-  const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
+  const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known: knownOf(state, undefined, settings.spoilers), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {
@@ -201,7 +229,7 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
       await exclusive(userId, async () => write(editsPath(msg.chatId), (await loadList<ManualEdit>(editsPath(msg.chatId), userId)).filter((e) => e.id !== msg.id), userId));
       return sendState(msg.chatId, undefined, userId);
     case "nlw:look": {
-      const key = typeof msg.key === "string" && /^(?:eyes|beast|sage|seal):./.test(msg.key) && msg.key.length <= MAX_KEY ? msg.key : null;
+      const key = typeof msg.key === "string" && kindOf(msg.key) && msg.key.length <= MAX_KEY ? msg.key : null;
       if (!key) throw new Error("That power can't be redrawn.");
       const look = msg.look === null ? null : cleanLook(key, msg.look);
       await exclusive(userId, async () => {
@@ -209,7 +237,24 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
         const who = fold(source, edits, msg.turn).state.header?.name;
         if (!who) throw new Error("There's no character in this chat yet.");
         const rest = (await loadList<StoredLook>(LOOKS, userId)).filter((l) => l && !(l.who === who && l.key === key));
-        await write(LOOKS, (look ? [...rest, { who, key, look }] : rest).slice(-MAX_LOOKS), userId);
+        await writeLooks(look ? [...rest, { who, key, look }] : rest, userId);
+      });
+      return sendState(msg.chatId, msg.turn, userId);
+    }
+    case "nlw:craft": {
+      const wanted = msg.craft && cleanCraft(msg.craft);
+      if (msg.craft && !wanted) throw new Error("Give it a name first.");
+      await exclusive(userId, async () => {
+        const { source, edits } = await load(msg.chatId, userId), { state } = fold(source, edits, msg.turn), who = state.header?.name;
+        if (!who) throw new Error("There's no character in this chat yet.");
+        const all = await loadList<StoredCraft>(CRAFTS, userId), mine = craftsOf(all, who), old = msg.id ? mine.find((c) => c.id === msg.id) : undefined;
+        if (msg.id && !old) throw new Error("That one is no longer in storage.");
+        if (wanted && mine.some((c) => c !== old && c.kind === wanted.kind && c.name.toLowerCase() === wanted.name.toLowerCase())) throw new Error(`You already made ${wanted.name}. Give this one another name.`);
+        if (wanted && !old && mine.length >= MAX_CRAFTS) throw new Error(`That's ${MAX_CRAFTS} of your own already. Delete one you no longer need.`);
+        const craft: Craft | null = wanted && { ...wanted, id: old?.id ?? (await newId()) };
+        const put = craft ? [{ who, craft }] : [];
+        await write(CRAFTS, old ? all.flatMap((c) => (c?.who === who && c.craft?.id === old.id ? put : [c])) : [...all, ...put], userId);
+        if (old) await moveLook(who, old, craft, inPlay(old, state.header, state.jutsu), userId);
       });
       return sendState(msg.chatId, msg.turn, userId);
     }
