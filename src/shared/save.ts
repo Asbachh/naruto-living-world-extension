@@ -4,6 +4,7 @@ import { findJutsu } from "./engine";
 import { fieldKind, jutsuEntry, jutsuKey, parseHeader, pastHeader, sheetOf, STAGE_TEXT, stripFooters, tidy, type JutsuOp } from "./parse";
 import { metLine } from "./people";
 import { briefText, contractEntries } from "./records";
+import { rippleLines } from "./ripples";
 import { costOf } from "./rules";
 
 export const RESUME = "Naruto_Start_Continuer\nResume";
@@ -30,6 +31,12 @@ function missionLines(s: TrackerState): string[] {
   const over = new Set(s.records.filter((r) => r.kind === "mission" && !r.open).map((r) => r.id));
   return Object.entries(s.briefs).filter(([code, b]) => b.full && !over.has(code)).map(([code, b]) => `MISSION ${code} ${briefText(b, safe)}`);
 }
+
+/** Where each branch was taken, and which arcs play has replaced. The header names only the latest of both. */
+const roadLines = (s: TrackerState): string[] => [
+  ...Object.entries(s.branches).map(([code, b]) => `ROAD ${code} | ${safe(b.token)} | ${safe(b.chapter)}`),
+  ...s.ownArcs.map((a) => `OWNARC ${safe(a.token)} | ${safe(a.chapter)} | ${a.day ?? "-"} | ${safe(a.title)}`),
+];
 
 /* ---------- the "Sheet beyond the header" line ---------- */
 
@@ -147,5 +154,5 @@ export function buildSave(s: TrackerState): string | null {
   } else {
     middle = `OPERATIONAL STATE:\n- Sheet beyond the header: ${sheetText(s, [])}\n- Last moment: ${s.header.scene || "see Current Scene"}`;
   }
-  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s)].join("\n")}\n</shinobi>\n===END_SAVE===`;
+  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s), ...roadLines(s), ...rippleLines(s, safe)].join("\n")}\n</shinobi>\n===END_SAVE===`;
 }

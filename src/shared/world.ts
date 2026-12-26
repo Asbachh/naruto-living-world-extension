@@ -2,7 +2,9 @@ import data from "../data/events.json";
 import { shortName } from "./cast";
 import { isPlayer, modeIn } from "./witness";
 import { splitLedger } from "./records";
-import type { LedgerRecord, TrackerState } from "./types";
+import { ownBranch, quiet, ripplesKnown, snowball, type RippleView } from "./ripples";
+import { factsOf, MAKES, questionOf, ROADS, UNDER } from "./roads";
+import type { LedgerRecord, OwnArc, TrackerState } from "./types";
 import { villageIn, villageName, type Village } from "./village";
 import { INFO, SEATS, UNDERCURRENTS, type EventInfo, type Seat } from "./world-info";
 
@@ -55,14 +57,22 @@ function past(e: Row, p: Place): boolean {
   return rank(e.arc) < rank(p.arc) || (e.arc === p.arc && e.to7 < p.lo);
 }
 
+/** The order things happened in. Kakashi's war comes before everything, and the film after the summit. */
+const ORDER = new Map(ROWS.map((r, i) => [r.code, (r.arc === "NS-ARC-06" ? -1 : r.arc === "NS-FILM-RTN" ? rank(r.arc) + 0.5 : rank(r.arc)) * 1000 + i / 1000]));
+
 /* ---------- the whole truth ---------- */
+
+/** A fact the books count on that isn't true here, or that nobody can be sure of. */
+interface Loss { fact: string; sure: boolean; /** What took it away. */ why: string; /** It matters to events after this point only. */ after: number }
 
 export type EventStatus =
   | "done" | "now" | "later"
   /** It went, or will go, another way than the books have it. */
   | "changed"
   /** What it needs can't happen any more. */
-  | "blocked";
+  | "blocked"
+  /** A fact it stands on was changed in an earlier arc, or play has put an arc of its own in its place. */
+  | "fallen";
 export interface WorldEvent {
   code: string;
   title: string;
@@ -70,6 +80,12 @@ export interface WorldEvent {
   status: EventStatus;
   /** It rests on something that went another way, so nobody can say how it goes. */
   shaky: boolean;
+  /** The fact it stood on, once it has fallen. */
+  lost: Loss | null;
+  /** Facts it stands on that play still has to decide about. */
+  doubts: Loss[];
+  /** How a branch bends it, when it still comes. */
+  bend: string;
   /** The player's character is part of it, or was. */
   withYou: boolean;
   /** On the Quests line right now. */
@@ -96,6 +112,8 @@ export interface World {
   /** What is still to come, in order. */
   ahead: Ahead[];
   branches: Array<{ code: string; name: string }>;
+  /** The arc of its own that play is in. */
+  own: OwnArc | null;
 }
 
 const dayIn = (text: string): number | null => { const m = text.match(/\d+/); return m ? Number(m[0]) : null; };
@@ -104,36 +122,61 @@ const latest = (days: Array<number | null | undefined>): number | null => { cons
 export function worldOf(s: TrackerState): World {
   const h = s.header, today = h?.day ?? null;
   const place = h ? placeOf(h.token, h.chapter) : null;
-  const branches = Object.keys(s.branches).map((c) => c.slice(1)).filter((c) => BRANCHES.has(c)).map((code) => ({ code, name: BRANCHES.get(code)!.name }));
-  const none: World = { place, events: [], idle: 0, due: [], dueArcs: [], ahead: [], branches };
+  const branches = Object.keys(s.branches).map((c) => c.slice(1)).filter((c) => BRANCHES.has(c) || ROADS.has(c)).map((code) => ({ code, name: BRANCHES.get(code)?.name ?? ROADS.get(code)!.name }));
+  const running = s.ownArcs.find((a) => a.open) ?? null;
+  const none: World = { place, events: [], idle: 0, due: [], dueArcs: [], ahead: [], branches, own: running };
   if (!h) return none;
-  const bent = new Set(branches.flatMap((b) => BRANCHES.get(b.code)!.hits));
+  const bent = new Set(branches.flatMap((b) => BRANCHES.get(b.code)?.hits ?? []));
+  const losses = new Map<string, Loss[]>(), bends = new Map<string, string>();
+  const lose = (l: Loss) => losses.set(l.fact, [...(losses.get(l.fact) ?? []), l]);
+  for (const { code, name } of branches) {
+    const road = ROADS.get(code);
+    if (!road) continue;
+    // A branch changes what comes after the event it leaves from. One that leaves from none changes what was still to come when it was taken.
+    const from = BRANCHES.get(code)?.hits[0], was = s.branches[`#${code}`]!, then = from || code.startsWith("9000") ? null : placeOf(was.token, was.chapter);
+    const after = from ? ORDER.get(from)! : then ? Math.max(-Infinity, ...ROWS.filter((e) => past(e, then)).map((e) => ORDER.get(e.code)!)) : -Infinity;
+    for (const fact of road.gone) lose({ fact, sure: true, why: `${name} #${code}`, after });
+    for (const fact of road.doubt) lose({ fact, sure: false, why: `${name} #${code}`, after });
+    for (const [c, how] of road.bends) if (ORDER.get(c)! > after) bends.set(c, bends.has(c) ? `${bends.get(c)}; ${how}` : how);
+  }
+  // An arc of play's own takes the place of all that its chapter hadn't reached.
+  const swapped = s.ownArcs.map((a) => ({ arc: ARCS.find((x) => a.token.includes(x[0]))?.[0] ?? "", upTo: chaptersOf(a.chapter)?.[1] ?? 0, open: a.open }));
   const ledger = new Map(s.records.filter((r) => r.kind === "mission").map((r) => [r.id.slice(1), r]));
   const line = new Set(h.quests.flatMap((q) => q.match(/#7\d{6}/)?.[0].slice(1) ?? []));
   const marks = s.marks.map((m) => ({ ...m, place: placeOf(m.token, m.chapter) }));
 
-  const off = new Set<string>();
-  const events = ROWS.map((e): WorldEvent => {
-    const r = ledger.get(e.code) ?? null, on = line.has(e.code), said = r?.state ?? "";
+  const off = new Set<string>(), status = new Map<string, WorldEvent>();
+  for (const e of [...ROWS].sort((a, b) => ORDER.get(a.code)! - ORDER.get(b.code)!)) {
+    const r = ledger.get(e.code) ?? null, on = line.has(e.code), said = r?.state ?? "", lived = !!s.quests[`#${e.code}`];
+    const hits = (UNDER.get(e.code) ?? []).flatMap((f) => { const all = (losses.get(f) ?? []).filter((l) => l.after < ORDER.get(e.code)!); return all.length ? [all.find((l) => l.sure) ?? all[0]!] : []; });
+    const lost = hits.find((l) => l.sure) ?? null, bend = bends.get(e.code) ?? "", swap = lived ? undefined : swapped.find((x) => x.arc === e.arc);
     const st: EventStatus = /^(?:SUPERSEDED|DIVERGED|INVALIDATED|CHANGED|PREVENTED)\b/i.test(said) ? "changed"
       : /^BLOCKED\b/i.test(said) ? "blocked"
       : r && !r.open ? "done"
       : on || /^(?:OPEN|ADVANCED|ACTIVE)\b/i.test(said) ? "now"
       : bent.has(e.code) ? "changed"
-      : !place ? "later" : past(e, place) ? "done"
+      : swap && e.from7 > swap.upTo ? "fallen"
+      : lost && !bend && !lived ? "fallen"
+      : !place ? "later" : past(e, place) || (swap?.open && e.arc === place.arc) ? "done"
       : e.arc === place.arc && e.from7 > 0 && e.from7 <= place.hi && e.to7 >= place.lo ? "now" : "later";
-    const shaky = e.needs.some((c) => off.has(c));
-    if (shaky || st === "changed" || st === "blocked") off.add(e.code);
+    const shaky = e.needs.some((c) => off.has(c)), gone = st === "changed" || st === "blocked" || st === "fallen";
+    if (shaky || gone) off.add(e.code);
+    // What this event was to make true is open again. A written branch has already said what becomes of it.
+    if ((gone && !(st === "changed" && !r)) || (shaky && st !== "done")) for (const fact of MAKES.get(e.code) ?? []) lose({ fact, sure: false, why: `#${e.code} ${e.title} went another way`, after: ORDER.get(e.code)! });
     const moved = marks.findIndex((m) => m.place && past(e, m.place));
-    return {
-      code: e.code, title: e.title, arc: e.arc, status: st, shaky, withYou: on || !!s.quests[`#${e.code}`], onLine: on, gist: e.gist, record: r,
+    status.set(e.code, {
+      code: e.code, title: e.title, arc: e.arc, status: st, shaky, lost: st === "fallen" && !(swap && e.from7 > swap.upTo) ? lost : null, doubts: (st === "now" || st === "later") && !r ? hits.filter((l) => !l.sure) : [], bend: gone ? "" : bend,
+      withYou: on || lived, onLine: on, gist: e.gist, record: r,
       day: st !== "done" ? null : r && !r.open ? dayIn(r.day) : moved > 0 ? marks[moved]!.day : null, before: st === "done" && moved === 0,
-    };
-  });
+    });
+  }
+  const events = ROWS.map((e) => status.get(e.code)!);
   const byCode = new Map(events.map((e) => [e.code, e]));
 
   /* The pace. The books give an order, not dates, so this only says what could have happened, never that it must. */
   if (!place) return { ...none, events: events.filter((e) => e.record || e.withYou) };
+  // Nor does it run while play is in an arc of its own.
+  if (running) return { ...none, events };
   const own = ASIDE.includes(place.arc) ? ROWS.filter((e) => e.arc === place.arc) : ROWS.filter((e) => MAIN.includes(e.arc) && rank(e.arc) >= rank(place.arc));
   const movedOn = latest([marks.at(-1)?.day, ...s.records.filter((r) => /^#7/.test(r.id)).map((r) => dayIn(r.day))]);
   const idle = today === null || movedOn === null ? 0 : Math.max(0, today - movedOn);
@@ -159,7 +202,7 @@ export function worldOf(s: TrackerState): World {
     else if (!ev.onLine && ev.status === "later") ahead.push({ event: ev, days: waits.has(e.code) ? null : Math.max(0, start[i]! - idle), at: start[i]!, newArc: e.arc !== place.arc });
   });
   const whole = [...new Set(due.map((e) => e.arc))].filter((arc) => list.filter((e) => e.arc === arc).every((e) => due.includes(byCode.get(e.code)!)) && due.filter((e) => e.arc === arc).length > 3);
-  return { place, events, idle, due, dueArcs: whole, ahead, branches };
+  return { ...none, events, idle, due, dueArcs: whole, ahead };
 }
 
 /* ---------- the databook's clock ---------- */
@@ -206,6 +249,8 @@ export interface Known {
   /** Newest first. */
   events: Heard[];
   seats: Array<{ village: string; who: string }>;
+  /** What the player has changed, and what came of it. */
+  road: { changed: Array<{ day: number | null; name: string }>; /** The arc of their own the story is in. */ arc: string; coming: RippleView[]; came: RippleView[]; /** Ended where the character couldn't see. */ unseen: number };
   /** Ledger entries kept off the page. */
   hidden: number;
 }
@@ -240,6 +285,9 @@ function agesAtStart(s: TrackerState): Map<string, number> {
 /** Whether an event ended the way the books, and so its news, have it. */
 const asWritten = (e: WorldEvent) => e.status === "done" && !e.shaky && !/^(?:FAILED|ABANDONED)\b/i.test(e.record?.state ?? "");
 
+/** Whether its news can be told in the books' words. An event a branch has bent came out in some other way. */
+const newsHolds = (e: WorldEvent) => asWritten(e) && !e.bend;
+
 /** Who the world believes is in charge, or who really is. */
 function seatsOf(s: TrackerState, w: World, truly: boolean): Seat[] {
   if (!w.place || w.place.arc === "NS-ARC-06") return [];
@@ -260,6 +308,7 @@ const stage = (q: string, code: string) => q.slice(q.indexOf(code) + code.length
 
 /** One glimpse a day, since a battle can hold ten events. It stops where the player's story has left the books. */
 function glimpses(w: World, spoilers: boolean): Glimpse[] {
+  if (w.own) return [{ days: null, hint: "This arc is your own. Nobody has written what comes next.", title: "" }];
   if (!w.place) return [];
   const out: Glimpse[] = [];
   let last = -1;
@@ -268,22 +317,29 @@ function glimpses(w: World, spoilers: boolean): Glimpse[] {
     if (event.shaky) return [...out, { days: null, hint: "Your story has gone its own way, and nobody can say what comes of it.", title: "" }];
     if (at === last) continue;
     last = at;
-    out.push({ days, hint: ROW.get(event.code)!.hint, title: spoilers ? event.title : "" });
+    out.push({ days, hint: event.bend ? "Something you changed will make this one go differently." : ROW.get(event.code)!.hint, title: spoilers ? event.title : "" });
   }
   return out.length < MAX_AHEAD ? [...out, { days: null, hint: "Nothing more is written. The rest is up to you.", title: "" }] : out;
+}
+
+/** The changes play has made, by the names the header gives them. */
+function changedOf(s: TrackerState, w: World): Known["road"]["changed"] {
+  const own = s.header ? ownBranch(s.header.phase) : "";
+  return [...w.branches.map((b) => ({ day: s.branches[`#${b.code}`]!.day, name: b.name })), ...(own ? [{ day: null, name: cap(own) }] : [])];
 }
 
 export function knownOf(s: TrackerState, w: World = worldOf(s), spoilers = false): Known {
   const h = s.header;
   const hidden = s.log.reduce((n, l) => n + l.seen.filter((x) => !x).length, 0);
-  if (!h) return { ahead: [], events: [], seats: [], hidden };
+  const road = { changed: changedOf(s, w), arc: w.own?.title ?? "", ...ripplesKnown(s, spoilers) };
+  if (!h) return { ahead: [], events: [], seats: [], road, hidden };
   const stays = staysOf(s), ages = agesAtStart(s), today = h.day, heard: Heard[] = [], old: Heard[] = [];
   for (const e of w.events) {
     if (e.withYou) {
       const seen = s.quests[`#${e.code}`], mine = s.known.find((r) => r.id === `#${e.code}`);
       const state = e.onLine ? stage(h.quests.find((q) => q.includes(e.code))!, e.code) : mine && !mine.open ? mine.state : "";
       heard.push({ kind: e.onLine ? "now" : "lived", day: e.onLine ? seen?.first ?? null : (mine && !mine.open ? dayIn(mine.day) : null) ?? seen?.last ?? null, title: s.questTitles[`#${e.code}`] ?? e.title, text: e.onLine ? ROW.get(e.code)!.hint : mine?.cause ? cap(mine.cause) : "", tag: cap(state.toLowerCase()), code: `#${e.code}`, ...(e.onLine && mine?.cause ? { latest: cap(mine.cause) } : {}) });
-    } else if (asWritten(e)) {
+    } else if (newsHolds(e)) {
       const day = reaches(e, stays), info = ROW.get(e.code)!;
       if (day === null || (!e.before && e.day !== null && today !== null && day > today)) continue;
       const item: Heard = { kind: "talk", day: e.before || e.day === null ? null : day, title: "", text: info.news, tag: info.wide ? "News" : "Village talk" };
@@ -297,21 +353,50 @@ export function knownOf(s: TrackerState, w: World = worldOf(s), spoilers = false
   }
   const order = (x: Heard) => (x.kind === "now" ? Infinity : x.day ?? -1);
   const events = [...old.slice(-MAX_OLD_NEWS), ...heard].map((x, i) => ({ x, i })).sort((a, b) => order(b.x) - order(a.x) || b.i - a.i).map(({ x }) => x).slice(0, MAX_HEARD);
-  return { ahead: glimpses(w, spoilers), events, seats: seatsOf(s, w, false).map((x) => ({ village: villageName(x.village), who: x.who })), hidden };
+  return { ahead: glimpses(w, spoilers), events, seats: seatsOf(s, w, false).map((x) => ({ village: villageName(x.village), who: x.who })), road, hidden };
 }
 
 /** The state without anything the character can't know. The page is built from this, so nothing hidden ever leaves the backend. */
 export function playerState(s: TrackerState): TrackerState {
   const log = s.log.map((l) => ({ ...l, text: splitLedger(l.text).filter((_, i) => l.seen[i] !== false).join(" · "), seen: [] })).filter((l) => l.text);
-  return { ...s, records: s.known, log, cardSave: null, branches: {}, marks: [], people: [] };
+  const header = s.header && { ...s.header, phase: quiet(s.header.phase), raw: s.header.raw.replace(/^[ \t]*Campaign Phase\b.*$/im, quiet) };
+  return { ...s, header, records: s.known, log, cardSave: null, branches: {}, ripples: [], ownArcs: [], marks: [], people: [] };
 }
 
 /* ---------- the narrator's note ---------- */
 
 const MAX_LIST = 6;
-const tell = (e: WorldEvent) => `#${e.code} ${e.title}${e.gist ? `: ${e.gist}` : ""}`;
+/** A bent event carries its bend with it, or its summary would pull the story back to the books. */
+const tell = (e: WorldEvent) => `#${e.code} ${e.title}${e.gist ? `: ${e.gist}` : ""}${e.bend ? ` BUT IN THIS STORY: ${e.bend}` : ""}`;
 const names = (list: WorldEvent[]) => list.map((e) => `#${e.code} ${e.title}`).join("; ");
 const days = (n: number) => (n === 1 ? "1 day" : n >= 60 ? `${n >= 730 ? `${Math.round(n / 365)} years` : `${Math.round(n / 30)} months`}` : `${n} days`);
+
+/** What play has done to the facts under this arc, and under the next one once that is close. */
+function renderFacts(s: TrackerState, w: World): string[] {
+  if (!w.place) return [];
+  const out: string[] = [], next = w.ahead[0], arcs = [...(w.own ? [] : [w.place.arc]), ...(next?.newArc ? [next.event.arc] : [])];
+  const at = (arc: string) => w.events.filter((e) => e.arc === arc), codes = (list: WorldEvent[]) => list.map((e) => `#${e.code} ${e.title}`).join("; ");
+  const gone: string[] = [], bent: string[] = [], doubt = new Map<string, string[]>();
+  for (const arc of arcs) {
+    for (const f of factsOf(arc)) {
+      const fell = at(arc).filter((e) => e.lost?.fact === f.name), open = at(arc).filter((e) => e.doubts.some((d) => d.fact === f.name));
+      if (fell.length) gone.push(`- ${f.name} (${fell[0]!.lost!.why}). So not as the books have them: ${codes(fell)}. What is true here: ${f.instead}`);
+      const why = open[0]?.doubts.find((d) => d.fact === f.name)!.why;
+      if (why) doubt.set(why, [...(doubt.get(why) ?? []), `${f.name} (${open.map((e) => `#${e.code}`).join(", ")} ${open.length > 1 ? "stand" : "stands"} on it)`]);
+    }
+    // What is under way or next says so where it is told.
+    for (const e of at(arc)) if (e.bend && e.status === "later" && e !== next?.event) bent.push(`- #${e.code} ${e.title}: ${e.bend}`);
+    const asks = questionOf(arc).filter((q) => at(arc).some((e) => e.lost?.fact === q));
+    if (asks.length) gone.push(`- What ${arcName(arc)} is about rested on ${asks.join(" and ")}. If nobody can ask it any more, don't force it: the arc needs a question of its own, made of what play has left lying about.`);
+  }
+  if (gone.length) out.push("NO LONGER TRUE IN THIS STORY:", ...gone);
+  if (bent.length) out.push("STILL COMES, BUT DIFFERENTLY:", ...bent);
+  if (doubt.size) out.push("IS IT STILL TRUE? Decide from what play has shown:", ...[...doubt].slice(0, MAX_LIST).map(([why, facts]) => `- since ${why}: ${facts.join("; ")}`));
+  if (gone.length || bent.length || doubt.size) out.push("When the turn of one of these comes, write the verdict on the ledger (#code: OPEN → BLOCKED or DIVERGED, with the cause). Those people still want something: let them go after it another way, and don't send the same trouble back under another name.");
+  const heavy = snowball(s), left = w.own ? [] : factsOf(w.place.arc).filter((f) => at(w.place!.arc).some((e) => f.codes.includes(e.code) && (e.status === "now" || e.status === "later")));
+  if (heavy.length) out.push(`SNOWBALL: ${heavy.map((r) => `${r.id} (${r.text || r.size})`).join(", ")} ${heavy.length > 1 ? "have all come true in this arc. Together they bring" : "has come true. It brings"} down something that the arc stands on.${left.length ? ` Take the one it bears on, and say on the ledger what falls with it: ${left.map((f) => f.name).join("; ")}.` : ""}`);
+  return out;
+}
 
 /** Everything going on, for the model. It is told in so many words what the player's character doesn't know. */
 export function renderWorld(s: TrackerState, w: World = worldOf(s)): string {
@@ -319,7 +404,12 @@ export function renderWorld(s: TrackerState, w: World = worldOf(s)): string {
   if (!h) return "";
   const me = shortName(h.name) || "the player's character", today = h.day, out: string[] = [];
   const arc = w.place?.arc ?? "", here = w.events.filter((e) => e.arc === arc);
-  if (w.place) {
+  if (w.own) {
+    const after = w.place && MAIN[rank(arc) + 1];
+    out.push(`AN ARC OF ITS OWN: "${w.own.title}"${w.own.day === null ? "" : `, since Day ${w.own.day}`}${arc ? `, in place of what was left of ${arcName(arc)} (${arc})` : ""}. The original events don't come back, and none of them is due. Run it by its own question, movers and clock.${after ? ` Once the question has its answer, take AU Arc off the header and weigh ${arcName(after)} (${after}) by what is still true.` : ""}`);
+    const mine = here.filter((e) => (e.status === "now" && (e.onLine || e.record)));
+    if (mine.length) out.push("STILL UNDER WAY FROM BEFORE:", ...mine.map((e) => `- ${tell(e)}`));
+  } else if (w.place) {
     const done = here.filter((e) => e.status === "done"), now = here.filter((e) => e.status === "now" && !w.due.includes(e)), later = here.filter((e) => e.status === "later" && !w.due.includes(e));
     out.push(`STORY SO FAR: ${arcName(arc)} (${arc})${done.length ? `. Over: ${done.map((e) => e.title).join("; ")}` : ""}.`);
     if (now.length) out.push("UNDER WAY:", ...now.map((e) => `- ${tell(e)}${e.onLine ? ` (${me} is in this one: play it, don't summarise it)` : e.record ? ` (ledger: ${e.record.state}${e.record.cause ? `, ${e.record.cause}` : ""})` : ""}`));
@@ -337,10 +427,11 @@ export function renderWorld(s: TrackerState, w: World = worldOf(s)): string {
     const list = w.events.filter((e) => e.status === k && (!w.place || e.arc === arc || e.record));
     if (list.length) out.push(`${label}: ${list.map((e) => `#${e.code} ${e.title}${e.record?.cause ? ` (${e.record.cause})` : ""}`).join("; ")}`);
   }
-  if (here.some((e) => e.shaky && e.status !== "done")) out.push("What follows from those in this arc may not happen as written above: work out afresh who does what and why, and don't bend events back to the original.");
+  out.push(...renderFacts(s, w));
+  if (!w.own && here.some((e) => e.shaky && e.status !== "done" && e.status !== "fallen")) out.push("What follows from those in this arc may not happen as written above: work out afresh who does what and why, and don't bend events back to the original.");
   if (w.branches.length) out.push(`BRANCHES TAKEN: ${w.branches.map((b) => `${b.name} #${b.code}`).join("; ")}`);
   const truths = seatsOf(s, w, true).filter((x) => x.truth).map((x) => `In ${villageName(x.village)}, people take the leader to be: ${x.who}. In truth ${x.truth}.`);
-  const under = [...(w.place ? UNDERCURRENTS[arc] ?? [] : []), ...truths];
+  const under = [...(w.place && !w.own ? UNDERCURRENTS[arc] ?? [] : []), ...truths];
   if (under.length) out.push(`BEHIND THE SCENES, unless play has changed it: ${under.join(" ")}`);
 
   const age = (r: LedgerRecord) => { const d = dayIn(r.day); return d === null || today === null ? null : today - d; };
@@ -353,7 +444,7 @@ export function renderWorld(s: TrackerState, w: World = worldOf(s)): string {
 
   const stays = staysOf(s), talk: string[] = [], coming: string[] = [];
   for (const e of w.events) {
-    if (e.withYou || e.before || e.day === null || today === null || !asWritten(e)) continue;
+    if (e.withYou || e.before || e.day === null || today === null || !newsHolds(e)) continue;
     const day = reaches(e, stays);
     if (day !== null && day <= today && day > today - 14) talk.push(ROW.get(e.code)!.news);
     else if (day !== null && day > today) coming.push(`${ROW.get(e.code)!.news} (around Day ${day})`);

@@ -8,7 +8,7 @@ const DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolve
 const STAGE = /\b(dormant|eligible|open|advanced|active|closed|completed|failed|blocked|diverged|superseded|changed|prevented)\b/i;
 
 /** "old → new (cause)" → the new state and its cause. */
-function change(text: string): { state: string; cause: string } {
+export function change(text: string): { state: string; cause: string } {
   const m = clean(text).match(/^(.*?)(?:[ \t]*\(([^()]*(?:\([^()]*\)[^()]*)*)\))?$/)!;
   return { state: clean(m[1]!.split("→").at(-1)!), cause: clean(m[2] ?? "") };
 }

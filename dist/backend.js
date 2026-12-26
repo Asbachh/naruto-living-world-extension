@@ -2082,6 +2082,8 @@ function ledgerOps(text) {
 }
 var SAVE_LINES = [
   "Divergences",
+  "Ripples",
+  "AU Arc",
   "Prevented",
   "Deaths and survivals",
   "Knowledge",
@@ -4540,6 +4542,391 @@ function parseCombat(text) {
   return out.fighters.length || out.exchange ? out : null;
 }
 
+// src/shared/ripples.ts
+var FIELDS = ["Branch", "AU Arc", "Ripples", "History"];
+var field = (phase, label) => part(phase, label, FIELDS.filter((f) => f !== label));
+var trimEnd = (s, marks) => {
+  let n = s.length;
+  while (n && marks.includes(s[n - 1]))
+    n--;
+  return s.slice(0, n);
+};
+var codeOf = (n) => `RP-${n.padStart(2, "0")}`;
+var auTitle = (phase) => {
+  const t = field(phase, "AU Arc").replace(/^["\u201C[]+|["\u201D\]]+$/g, "").trim();
+  return /^(?:none|n\/a|-|\u2014)?\.?$/i.test(t) ? "" : t;
+};
+var ownBranch = (phase) => field(phase, "Branch").match(/\bdivergent\b[ \t]*(?:[\u2014\u2013:-][ \t]*)?(.*)$/i)?.[1].trim() ?? "";
+var quiet = (line) => line.replace(/[ \t]*\u2014[ \t]*Ripples[ \t]*:.*?(?=[ \t]\u2014[ \t](?:Branch|AU Arc|History)[ \t]*:|$)/im, "");
+function noteOf(raw) {
+  let text = raw.trim();
+  const size = /^\(?(stir|wave|flood)\b[\s,:)\u2014\u2013-]*/i.exec(text);
+  if (size)
+    text = text.slice(size[0].length);
+  const day = [...text.matchAll(/\bDay (\d{1,6})\b/gi)].at(-1), last = !!day && !trimEnd(text.slice(day.index + day[0].length), " .,;)]");
+  if (last)
+    text = trimEnd(trimEnd(text.slice(0, day.index), " ").replace(/\b(?:by|on|around|about|due|before)$/i, ""), " ,;:(\u2014\u2013-");
+  return { size: size?.[1].toLowerCase() ?? "", text: text.trim(), due: last ? Number(day[1]) : null };
+}
+function ripplesOn(phase) {
+  return field(phase, "Ripples").split(/[;\u00B7|]\s*(?=RP-?\d)|(?<=\bDay \d{1,6})[,.]?\s+(?=RP-?\d)/i).flatMap((x) => {
+    const m = x.trim().match(/^RP-?(\d{1,4})\b\s*(?:\([^()]*\))?[\s:,\u2014\u2013-]*(.*)$/i);
+    return m ? [{ id: codeOf(m[1]), ...noteOf(m[2]) }] : [];
+  });
+}
+var ENDS = [[/^(?:has )?land(?:s|ed|ing)\b/i, "landed"], [/^(?:has )?(?:gr(?:own|ows|ew)|merge[sd]?|join(?:s|ed)|became|becomes)\b/i, "grown"], [/^(?:has )?(?:fade[sd]?|fading|settled|closed|resolved|ended|done|over|gone)\b/i, "faded"]];
+var OPEN = /^(?:still )?(?:open(?:s|ed)?|new|waiting|moved)\b[\s:,\u2014\u2013-]*/i;
+function rippleChange(item) {
+  const m = item.match(/^RP-?(\d{1,4})\b\s*(?:\(from [^()]*\))?[ :]*(.*)$/i);
+  if (!m)
+    return null;
+  const id = codeOf(m[1]), { state, cause } = change(m[2]), was = m[2].split("\u2192").slice(0, -1).join("\u2192").trim();
+  const end = ENDS.find(([re]) => re.test(state));
+  const into = [...`${state} ${cause}`.matchAll(/\bRP-?(\d{1,4})\b/gi)].map((x) => codeOf(x[1])).find((x) => x !== id) ?? "";
+  const a = noteOf(was.replace(OPEN, "")), b = end ? { size: "", text: "", due: null } : noteOf(state.replace(OPEN, ""));
+  const rest = end ? state.replace(end[0], "").replace(/^[\s,:;\u2014\u2013-]*(?:into\s+)?(?:RP-?\d+)?[\s,:;\u2014\u2013-]*/i, "") : "";
+  return { id, size: b.size || a.size, text: b.text || a.text, due: b.due ?? a.due, end: end?.[1] ?? null, into: end?.[1] === "grown" ? into : "", cause: cause || rest };
+}
+function put(s, id, n) {
+  let r = s.ripples.find((x) => x.id === id);
+  if (!r)
+    s.ripples.push(r = { id, size: "", text: "", due: null, end: null, into: "", cause: "", day: s.header?.day ?? null, turn: s.turn, arc: "", listed: -1, late: 0, seen: false });
+  const today = s.header?.day ?? null;
+  if (n.due !== null && r.due !== null && n.due > r.due && today !== null && today >= r.due)
+    r.late++;
+  if (n.size)
+    r.size = n.size;
+  if (n.text)
+    r.text = n.text;
+  if (n.due !== null)
+    r.due = n.due;
+  return r;
+}
+function headRipples(s, phase, restored) {
+  if (restored)
+    s.ripples = [];
+  for (const n of ripplesOn(phase)) {
+    const old = s.ripples.find((x) => x.id === n.id);
+    if (old?.end && (n.due === null || n.due === old.due)) {
+      old.listed = s.turn;
+      continue;
+    }
+    if (old?.end)
+      Object.assign(old, { end: null, into: "", cause: "", turn: s.turn, seen: false });
+    put(s, n.id, n).listed = s.turn;
+  }
+}
+function reached(text, scene) {
+  if (!plainSeen(text, scene))
+    return false;
+  if (scene.restored)
+    return true;
+  const names = [...text.matchAll(/(?<![\p{L}])\p{Lu}[\p{L}'\u2019-]+/gu)].filter((m) => CALLED.includes(m[0]) || !/(?:^|[.!?] ?)$/.test(text.slice(Math.max(0, m.index - 2), m.index))).map((m) => m[0]);
+  return names.some((n) => scene.there(n) || scene.name.split(" ").includes(n) || scene.prose.includes(n));
+}
+function ledgerRipple(s, c, scene) {
+  const r = put(s, c.id, c);
+  r.turn = s.turn;
+  if (!c.end) {
+    r.end = null;
+    return false;
+  }
+  Object.assign(r, { end: c.end, into: c.into, cause: c.cause, day: s.header?.day ?? null, arc: s.header?.token ?? "" });
+  return r.seen = !scene || reached(`${r.text}. ${r.cause}`, scene);
+}
+var MAX_KEPT = 30;
+var rippleLines = (s, safe) => s.ripples.filter((r) => r.end).slice(-MAX_KEPT).map((r) => `RIPPLE ${r.id} | ${r.end} | ${r.day ?? "-"} | ${r.size || "-"} | ${r.seen ? "seen" : "-"} | ${r.arc || "-"} | ${r.into || "-"} | ${safe(r.text)} | ${safe(r.cause)}`);
+function readRipple(s, line) {
+  const [id = "", end = "", day = "", size = "", seen = "", arc = "", into = "", text = "", cause = ""] = line.replace(/^RIPPLE /, "").split("|").map((x) => x.trim());
+  if (!/^RP-\d+$/.test(id) || !/^(?:landed|grown|faded)$/.test(end) || s.ripples.some((r) => r.id === id))
+    return;
+  const said = (x) => x === "-" ? "" : x;
+  s.ripples.push({ id, size: said(size), text, due: null, end, into: said(into), cause, day: /^\d+$/.test(day) ? Number(day) : null, turn: s.turn, arc: said(arc), listed: -1, late: 0, seen: seen === "seen" });
+}
+var MAX_OPEN = 5;
+var SIZE = { flood: 0, wave: 1, stir: 2, "": 3 };
+var plural = (n) => `${n} day${n === 1 ? "" : "s"}`;
+var openRipples = (s) => s.ripples.filter((r) => !r.end).sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || SIZE[a.size] - SIZE[b.size]);
+function renderRipples(s) {
+  const h = s.header, today = h?.day ?? null;
+  if (!h)
+    return [];
+  const open = openRipples(s), stale = s.ripples.filter((r) => r.end && r.listed === s.headerTurn && r.turn < s.headerTurn);
+  if (!open.length && !stale.length)
+    return [];
+  const what = (r) => `${r.id}${r.size ? ` ${r.size}` : ""}: ${r.text || "no description yet"}`;
+  const when = (r) => {
+    const n = r.due - today;
+    return `Day ${r.due}, ${n === 0 ? "today" : n > 0 ? `in ${plural(n)}` : `${plural(-n)} late`}${r.late ? ", put off already" : ""}`;
+  };
+  const dated = open.filter((r) => r.due !== null && today !== null), due = dated.filter((r) => r.due <= today), later = dated.filter((r) => r.due > today), loose = open.filter((r) => !dated.includes(r));
+  const lost = open.filter((r) => r.listed < s.headerTurn && r.turn < s.headerTurn), out = ["RIPPLES (what play has set moving; the open ones belong on the Campaign Phase line):"];
+  if (due.length)
+    out.push(`- DUE NOW: ${due.map((r) => `${what(r)} (${when(r)})`).join("; ")}. ${due.length > 1 ? "Take them in this order. Each" : "It"} happens in this reply or the next: in the scene if it can reach the player's character, and if not, as a trace they could notice. Then the ledger says how it ended (${due[0].id} open \u2192 landed, grown into RP-nn, or faded, with the cause), and it leaves the header.`);
+  if (later.length)
+    out.push(`- ON THE WAY, not yet: ${later.map((r) => `${what(r)} (${when(r)})`).join("; ")}`);
+  if (loose.length)
+    out.push(`- WITHOUT A DAY: ${loose.map(what).join("; ")}. Give each the Day it arrives.`);
+  if (lost.length)
+    out.push(`- STILL OPEN BUT GONE FROM THE HEADER: ${lost.map((r) => r.id).join(", ")}. Put each back, or say on the ledger how it ended.`);
+  if (stale.length)
+    out.push(`- OVER, so take off the header: ${stale.map((r) => `${r.id} (${r.end})`).join(", ")}`);
+  if (open.length > MAX_OPEN)
+    out.push(`- ${open.length} are open and the header holds ${MAX_OPEN}: finish ${open.reduce((a, b) => SIZE[b.size] > SIZE[a.size] ? b : a).id} off-screen, with a result.`);
+  return out;
+}
+function snowball(s) {
+  const arc = s.header?.token ?? "", hit = s.ripples.filter((r) => r.end && r.end !== "faded" && r.arc === arc).sort((a, b) => a.turn - b.turn);
+  const fresh = (r) => !!r && s.turn - r.turn < 2;
+  const flood = hit.filter((r) => r.size === "flood").at(-1), waves = hit.filter((r) => r.size === "wave");
+  if (fresh(flood))
+    return [flood];
+  return waves.length && waves.length % 3 === 0 && fresh(waves.at(-1)) ? waves.slice(-3) : [];
+}
+function ripplesKnown(s, spoilers) {
+  const today = s.header?.day ?? null, over = s.ripples.filter((r) => r.end), told = over.filter((r) => r.seen || spoilers);
+  return {
+    coming: openRipples(s).map((r) => ({ size: r.size, days: r.due === null || today === null ? null : Math.max(0, r.due - today), day: null, end: null, text: spoilers ? r.text : "", cause: "" })),
+    came: told.map((r) => ({ size: r.size, days: null, day: r.day, end: r.end, text: r.text, cause: r.cause })).reverse().slice(0, 20),
+    unseen: over.length - told.length
+  };
+}
+// src/data/roads.json
+var roads_default = {
+  arcs: {
+    "NS-ARC-01": { question: ["TEAM 7 IS ONE TEAM", "ZABUZA EXPECTS TO BE PAID"], facts: [["NARUTO GREW UP ALONE", ["7101101", "7101102"], "A boy who is loved at home may still fail the exam, but he does not walk into the night for one kind word. Mizuki has to lie to another child, or steal the scroll himself. Without that night Naruto has no shadow clones yet, and does not know what he carries."], ["THE UCHIHA ARE DEAD", ["7101103", "7101109"], "Sasuke has a family that waits up for him. He is proud, quicker to laugh, and has nobody to kill. He may be on this team or on another. On the bridge he has a great deal to lose."], ["KAKASHI CARRIES OBITO'S EYE AND HIS WORDS", ["7101104", "7101106", "7101109", "7101110"], "With Obito at home, Kakashi has two eyes of his own and a friend who is later than he is. With Obito's lesson never learned, he passes nobody. The bell test asks something else, and Zabuza meets a j\u014Dnin without the Sharingan."], ["TEAM 7 IS ONE TEAM", ["7101105", "7101106", "7101107", "7101108", "7101109", "7101110"], "Another squad walks Tazuna home. Zabuza and Haku are still hired. Who falls on that bridge depends on who stands on it. Naruto and Sasuke learn elsewhere, from other people, and have not yet had to trust each other."], ["TAZUNA'S LIE HOLDS", ["7101106", "7101107", "7101108", "7101109", "7101110"], "More shinobi come, or better ones. Zabuza stops fighting in the open. He takes a hostage, cuts a rope at night, waits for fog. The danger moves from the bridge to the family's house."], ["ZABUZA EXPECTS TO BE PAID", ["7101108", "7101109", "7101110"], "He is nobody's sword any more. He robs Gat\u014D, kills him, or sells him. The bridge battle has lost its reason, and an army of thugs has lost its employer."]] },
+    "NS-ARC-02": { question: ["THE SNAKE IS NOT RECOGNIZED", "THE PLOT IS SECRET"], facts: [["TEAM 7 IS ONE TEAM", ["7102101", "7102102", "7102103", "7102104", "7102105"], "The exam takes cells of three, so each of them enters beside somebody else, or not at all. Orochimaru is here for Sasuke, wherever he sits. Whoever is next to him in the forest meets the snake."], ["NARUTO HAS THE SHADOW CLONES", ["7102107", "7102109", "7102110"], "He goes into a tower full of prodigies with a lake of chakra and no use for it. Kiba beats him, or he wins by something nobody has a name for. Neji is not proved wrong in public."], ["THE SNAKE IS NOT RECOGNIZED", ["7102103", "7102106", "7102109"], "The exam becomes a hunt, with children inside the fence. Orochimaru has no quiet month. He strikes early and half ready, or slips away, wounded, and knows who saw him."], ["SASUKE CARRIES THE MARK", ["7102104", "7102106", "7102109", "7102112"], "Zaku keeps his arms. Kakashi has nothing to seal, and Sasuke trains because he wants to. The Sound has no thread to pull on later. It will have to come in person."], ["GAARA CANNOT BE HURT", ["7102108", "7102109", "7102111", "7102112"], "Lee keeps his arm and his leg. The Sand's weapon is shaken, or out, and Baki has to ask his Kazekage for a new plan. The man who answers is not the Kazekage."], ["THE PLOT IS SECRET", ["7102109", "7102110", "7102111", "7102112"], "The village smiles and sharpens its knives, and lets the finals go on as bait. The Sand has to choose: go through with it, deny it, or send somebody to talk. The Sound does not get to choose."], ["NEJI BELIEVES IN FATE", ["7102107", "7102110"], "He has no need to break Hinata, and is ashamed that he once wanted to. His match with Naruto is a question and not a sentence."]] },
+    "NS-ARC-03": { question: ["THE SAND FIGHTS BESIDE THE SOUND", "HIRUZEN IS ALONE WITH OROCHIMARU"], facts: [["THE SAND FIGHTS BESIDE THE SOUND", ["7103101", "7103103", "7103104", "7103105", "7103106"], "There are half as many enemies in the streets, and nobody at the walls is sure of the other half. Gaara's family is told to stand still, or go home. He is not good at either."], ["HIRUZEN IS ALONE WITH OROCHIMARU", ["7103102", "7103107"], "The barrier opens, or never closes. Orochimaru does not get his duel. He leaves with both his arms and a grudge, or he does not leave."], ["SASUKE RUNS AFTER GAARA", ["7103101", "7103103", "7103104", "7103105"], "Nobody is out in the forest for the others to rescue. Gaara is met at the wall by grown shinobi, who have no reason to be gentle."], ["NARUTO REACHES GAARA", ["7103106", "7103108"], "Nobody tells Gaara that a person can be that lonely and not be a monster. He goes home as he came, and his brother and sister still walk three steps behind him."], ["NARUTO CAN CALL THE TOADS", ["7103106"], "There is nothing in that forest as big as Shukaku. Jiraiya has to choose between the walls and the boy."], ["THE THIRD DIES", ["7103107", "7103108"], "There is no funeral and no empty chair. The old man steps down in his own time and names his own heir. Danz\u014D has waited for that chair all his life."]] },
+    "NS-ARC-04": { question: ["THE CHAIR IS EMPTY", "OROCHIMARU LIVES, WITH DEAD ARMS"], facts: [["THE CHAIR IS EMPTY", ["7104101", "7104103", "7104105", "7104108"], "Nobody has to drag Tsunade home to be Hokage. She may still be wanted for the beds. A doctor is asked differently, and says no differently."], ["ITACHI COMES TO THE LEAF", ["7104101", "7104102"], "He comes because the Third is dead, so that Danz\u014D and the counselors can see he is alive. With the Third in his chair he has no reason. Akatsuki sends a pair that is really after the fox."], ["OROCHIMARU LIVES, WITH DEAD ARMS", ["7104104", "7104106", "7104107"], "If he is whole he needs no healer, and Tsunade drinks in peace until somebody else finds her. If he is dead, Kabuto comes to the same town alone, with a different question."], ["SASUKE CHASES HIS BROTHER", ["7104101", "7104102", "7104108"], "His wrist and his mind are whole. He has not been told that he is not worth killing. He is at home, or on the road with the others, and he has time to think."], ["NARUTO LEARNS THE RASENGAN HERE", ["7104103", "7104105", "7104107"], "There is no bet to win and no necklace to wear. Tsunade sees a loud boy and nothing else. The spiral comes later, from somebody else, or never."], ["TSUNADE SAYS NO TO THE DEAD", ["7104106", "7104107", "7104108"], "Dan and Nawaki are walking about, and do not look at her quite right. Orochimaru has his hands back. The first person who must face him is Jiraiya, drugged, and without her."]] },
+    "NS-ARC-05": { question: ["SASUKE WANTS TO LEAVE", "OROCHIMARU NEEDS A BODY NOW"], facts: [["SASUKE WANTS TO LEAVE", ["7105101", "7105102", "7105103", "7105104", "7105105", "7105106", "7105107", "7105108", "7105109", "7105110"], "There is nothing in him for the Sound to talk to. The four have orders and a barrel. They are sent home, or they take him by force, and he fights them every mile. The village is chasing a kidnapping and not a deserter."], ["OROCHIMARU NEEDS A BODY NOW", ["7105102", "7105104", "7105105", "7105106", "7105107", "7105108", "7105109"], "There is no deadline in his bones, so nobody is in a hurry. If he has his hands, he comes for the boy himself, politely, in daylight. If he is dead, his four serve Kabuto or nobody, and the mark is a scar that aches."], ["TSUNADE IS THE FIFTH", ["7105103", "7105105", "7105106", "7105109"], "Nobody in the Leaf can stop Ch\u014Dji's last pill from killing him, or close the hole in Neji. Lee has had no operation and does not come running. Whoever holds the chair sends grown shinobi, or nobody."], ["THE SAND IS A FRIEND", ["7105107", "7105108", "7105109"], "Nobody steps out of the trees. Kiba, Shikamaru and Lee must win alone, be saved by somebody else, or not be saved."], ["ALL FIVE COME HOME", ["7105110"], "A name is cut into the stone. Shikamaru never leads again, or never stops. The promise that Sakura asked for has cost a life, and all three of Team 7 know it."], ["NARUTO AND SASUKE BOTH LIVE", ["7105110"], "One of them is dead by the other's hand. Every arc after this has a hole in the middle, and somebody will try to fill it."]] },
+    "NS-ARC-06": { question: ["RIN IS TAKEN", "OBITO IS LEFT UNDER THE ROCKS"], facts: [["RIN IS TAKEN", ["7106103", "7106104", "7106105"], "Nobody has to choose between the mission and a friend. The quarrel stays a quarrel, and comes back on a worse day. Obito's eyes stay asleep."], ["KAKASHI TURNS BACK", ["7106103", "7106104", "7106105"], "Obito goes in alone, with eyes that wake too late or not at all. The one who walked on has completed his mission, and has to go on being that person."], ["OBITO IS LEFT UNDER THE ROCKS", ["7106105", "7106106"], "He limps home and complains about it. Kakashi has no gift to live up to. Under a mountain an old man has a plan that needs a boy, and no boy."], ["THE BRIDGE FALLS", ["7106106"], "The Rock's supplies keep coming. The war runs on. Minato becomes Hokage late, or becomes a name on the stone."]] },
+    "NS-ARC-07": { question: ["GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL", "AKATSUKI HUNTS IN SECRET"], facts: [["GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL", ["7207102", "7207103", "7207104", "7207105", "7207106", "7207110"], "The Sand has another ruler, or a council that cannot agree. The beast is in a prisoner, a stranger or a pot, and Akatsuki goes wherever it is. The Leaf is not asked for help, or is asked late and very politely."], ["SASUKE IS WITH OROCHIMARU", ["7207101", "7207108", "7207110"], "Team 7 has no empty place. Sakura has no reason to ask a dying man about the snake, so his last gift is about something else. Danz\u014D needs another excuse to put his own boy on this team."], ["NARUTO WENT AWAY WITH JIRAIYA", ["7207101"], "There is no homecoming. He has been here all along, known to everybody, taught by whoever stayed, and not a surprise to anyone."], ["SAKURA IS TSUNADE'S PUPIL", ["7207104", "7207107", "7207108"], "Nobody can draw the poison out of Kankur\u014D, or make three doses for later. Sasori wins, or Chiyo spends everything she has an hour too soon."], ["AKATSUKI HUNTS IN SECRET", ["7207102", "7207103", "7207105", "7207106", "7207109"], "The villages know the names and the rings, and the Sand is waiting. The pair comes in disguise, or four come at once, or the beast is bought and not stolen."], ["CHIYO GIVES HER LIFE", ["7207110"], "Gaara was saved another way, or was not saved at all. The old woman goes home with her opinions, and is in everybody's way for years."]] },
+    "NS-ARC-08": { question: ["SASUKE IS WITH OROCHIMARU", "OROCHIMARU LIVES AND HAS KABUTO"], facts: [["SASORI TELLS SAKURA ABOUT THE BRIDGE", ["7208101", "7208102", "7208103"], "Nobody from the Leaf is there at noon. Kabuto waits, shrugs, and goes back with a dull report. A trail to Sasuke has to come from somebody else."], ["SASUKE IS WITH OROCHIMARU", ["7208105", "7208106", "7208107", "7208108"], "There is nobody at the end of that corridor. If he is home, he is on this mission himself, or is kept off it, and either one is a quarrel."], ["DANZ\u014C CAN PLACE HIS OWN MAN", ["7208101", "7208105", "7208106"], "The fourth member of the team is somebody with friends. Nobody has been told to kill Sasuke in his sleep."], ["THE FOX IS NOT A FRIEND", ["7208104", "7208105"], "If the two of them already talk, or the seal is whole, there is no fourth tail at the crater and no wound on Sakura's arm. Orochimaru is met by people who can think."], ["OROCHIMARU LIVES AND HAS KABUTO", ["7208103", "7208104", "7208106", "7208107", "7208108"], "With one of them gone the other is alone, careless and in a hurry. The hideout is half empty, and doors are open that should not be."]] },
+    "NS-ARC-09": { question: ["HIDAN AND KAKUZU HUNT TOGETHER", "ASUMA MEETS HIDAN FIRST"], facts: [["HIDAN AND KAKUZU HUNT TOGETHER", ["7209102", "7209103", "7209106", "7209107", "7209108"], "One without the other is half as clever, or half as hard to kill. The temple is hit by another pair, or still stands."], ["ASUMA MEETS HIDAN FIRST", ["7209103", "7209104", "7209105", "7209107"], "If he lives, nobody rides out for revenge. Shikamaru grows up at the usual speed, across a shogi board. If somebody else got there first, it is that person's pupils who ride."], ["TEAM 10 IS WHOLE", ["7209104", "7209105", "7209106", "7209107"], "If Ch\u014Dji died in the forest long ago, there are two of them, and they know about graves. A plan for three is now a plan for two and a stranger."], ["KAKASHI GOES WITH THEM", ["7209105", "7209106", "7209107", "7209108"], "Nobody takes the first heart in one blow. They have to win before the second one gets up."], ["NARUTO FINDS HIS WIND", ["7209101", "7209108"], "The Rasenshuriken is a notion on a training field. Kakuzu has to be taken apart one heart at a time."], ["AKATSUKI NEEDS MORE BEASTS", ["7209102", "7209103"], "With none left to hunt, or no statue to feed, these two are only here for the money. They can be bought, misled or left behind."]] },
+    "NS-ARC-10": { question: ["SASUKE HUNTS ITACHI"], facts: [["SASUKE IS WITH OROCHIMARU", ["7210101", "7210102"], "Nobody kills the snake in his bed. He changes bodies on time, wears somebody else's face, and is strong again for three years. Three prisoners stay in their cells."], ["SASUKE HUNTS ITACHI", ["7210102", "7210103", "7210104", "7210105", "7210106", "7210107"], "He goes with a squad and with permission, or knows enough not to go at all. Deidara has no quarrel in this forest, and is alive and bored."], ["ITACHI IS ALONE AND ILL", ["7210107", "7210108"], "If he is at home, or already dead, there is no crow and no warning, and nobody stands in the road for him."], ["DEIDARA IS STILL IN IT", ["7210104", "7210105", "7210106"], "No forest is blown off the map. Sasuke reaches his brother rested, and the great snake Manda is still alive and in a bad temper."], ["JIRAIYA KNOWS WHERE TO LOOK", ["7210108"], "He looks for Akatsuki's leader in the wrong country for another year. The Rain goes on being a place that nobody comes back from."]] },
+    "NS-ARC-11": { question: ["JIRAIYA GOES ALONE", "NAGATO RULES THE RAIN"], facts: [["JIRAIYA GOES ALONE", ["7211101", "7211102", "7211104", "7211106", "7211107", "7211108"], "With a second pair of hands he comes home, or two people do not. If he never goes, the Leaf will meet the Rinnegan with no warning at all."], ["NAGATO RULES THE RAIN", ["7211102", "7211103", "7211104", "7211105", "7211106", "7211107"], "If Hanz\u014D lives, or Yahiko does, or the god has been found and stopped, Jiraiya walks into a town with a different secret in it."], ["NOBODY KNOWS WHO PAIN IS", ["7211103", "7211105", "7211107"], "If he has guessed already, he comes to talk. The first thing he takes out is a book. Nagato has read it."], ["JIRAIYA DIES IN THE RAIN", ["7211108"], "He comes home without an arm and with the answer. He is at the next planning table, and insufferable. Nobody has to tell Naruto anything on a bench at night."]] },
+    "NS-ARC-12": { question: ["SASUKE HUNTS ITACHI", "THE BROTHERS MEET ALONE"], facts: [["SASUKE HUNTS ITACHI", ["7212101", "7212102", "7212103", "7212104", "7212105"], "There is no duel at the hideout. Itachi built his whole death around somebody who has not come, and he has a few months left."], ["THE BROTHERS MEET ALONE", ["7212101", "7212103", "7212104", "7212105"], "Somebody is standing in the doorway. With a witness there Itachi has to lie harder, or cannot go on lying."], ["ITACHI DIES AT SASUKE'S FEET", ["7212105", "7212106", "7212107"], "He is alive, and has to explain himself, which is harder for him than the fight. Sasuke's eyes do not change today."], ["THE MASKED MAN TELLS IT FIRST", ["7212106", "7212107"], "Sasuke hears the truth from somebody who wants nothing from him, or who wants him to live. He is still angry. He has three or four names now, and not a whole village."], ["JIRAIYA DIES IN THE RAIN", ["7212108"], "There is no code to break. The answer walks in and sits down. Naruto has a teacher for the mountain, and no reason yet to hate the man who is coming."]] },
+    "NS-ARC-13": { question: ["PAIN COMES FOR NARUTO"], facts: [["TAKA GOES AFTER KILLER B", ["7213101"], "The Cloud has no grievance, and no reason to call five Kage to one table."], ["PAIN COMES FOR NARUTO", ["7213103", "7213104", "7213105", "7213106", "7213107", "7213108", "7213109", "7213110"], "The village stands, and people go to work in it. Naruto has not been a hero, and nobody has cheered. Danz\u014D has no ruins to climb."], ["JIRAIYA DIES IN THE RAIN", ["7213102", "7213108", "7213109"], "Naruto has no dead teacher to put between himself and Nagato, and perhaps a living one beside him. The question in the paper tree is asked in other words."], ["NARUTO LEARNS THE TOADS' WAY", ["7213102", "7213106"], "He comes back with nothing new. The bodies are stopped by numbers, by people who understand the rods, or not at all."], ["TSUNADE IS THE FIFTH", ["7213103", "7213105"], "There are no slugs on the shoulders of the wounded. The same blow kills most of them."], ["HINATA FALLS", ["7213107", "7213108"], "The fox stays in. What the Fourth left behind the seal is still waiting there. Naruto goes into the last fight without having met his father."], ["NAGATO GIVES THEM BACK", ["7213110"], "The dead of that day stay dead. Count them by name: Kakashi, Shizune, Fukasaku, and everybody who was in the street."]] },
+    "NS-ARC-14": { question: ["TAKA GOES AFTER KILLER B", "SASUKE HUNTS THE LEAF'S LEADERS"], facts: [["TAKA GOES AFTER KILLER B", ["7214101", "7214102", "7214103", "7214104"], "The Raikage has no brother to avenge and calls no summit. Somebody else will have to, later, for a worse reason."], ["DANZ\u014C WEARS THE HAT", ["7214101", "7214103", "7214108", "7214109"], "Tsunade is awake, or somebody honest sits in her chair. Root has no license to kill Sasuke. The Leaf has a voice at the table that the others can stand."], ["SASUKE HUNTS THE LEAF'S LEADERS", ["7214102", "7214104", "7214105", "7214107", "7214108", "7214109", "7214110"], "The roof does not come down. He is at home, or wants a hearing and not a head. Karin is not stabbed, and the Raikage keeps his arm."], ["THE MASKED MAN CALLS HIMSELF MADARA", ["7214105", "7214106"], "He is a stranger with one eye. He still declares war. Fewer people believe him at first, and that suits him."], ["SEVEN BEASTS ARE TAKEN", ["7214106"], "He is short of more than two, so he cannot wait and cannot threaten. He bargains, or steals, or starts with one village."], ["NARUTO BEGS FOR SASUKE", ["7214102", "7214107", "7214110"], "Nobody kneels in the snow, and Sakura has no lie to tell. The Raikage has met the boy on a better day, or has not met him."]] },
+    "NS-ARC-15": { question: ["WAR IS DECLARED"], facts: [["WAR IS DECLARED", ["7215101", "7215104", "7215105", "7215107", "7215108"], "Nobody hides Naruto on an island. Five villages go home and go on distrusting each other, and what one of them was hiding stays hidden."], ["NARUTO AND KILLER B ARE KEPT IN THE DARK", ["7215101", "7215107", "7215108"], "He knows what he is being protected from. The Kage have to argue with him now, and not on the second day."], ["HIS PARENTS ARE WAITING IN THE SEAL", ["7215102", "7215103"], "If they lived, he can ask them at dinner. If that door has been opened before, or broken, he meets the fox with only what he brought."], ["KABUTO HAS AN ARMY OF THE DEAD", ["7215101", "7215107", "7215108"], "There are a hundred thousand White Zetsu, and nobody famous among them. The war is ugly and shorter, or somebody else has found the scroll."], ["KONAN GUARDS NAGATO'S BODY", ["7215106"], "If Nagato lives, he guards himself. If she has company, the masked man pays more than one eye. Without those eyes his great plan has no key."], ["KISAME GETS HIS REPORT OUT", ["7215104", "7215105", "7215107"], "The island stays a rumor. Yamato is not taken, and the White Zetsu cannot borrow his wood."]] },
+    "NS-ARC-16": { question: ["WAR IS DECLARED", "KABUTO HAS AN ARMY OF THE DEAD"], facts: [["WAR IS DECLARED", ["7216101", "7216105", "7216110"], "There is no Alliance and no front. Each village meets its trouble by itself, and hears about the others too late."], ["KABUTO HAS AN ARMY OF THE DEAD", ["7216101", "7216102", "7216103", "7216104", "7216106", "7216107", "7216108", "7216109", "7216110"], "The divisions fight White Zetsu, and nobody that they ever loved. Madara stays dead."], ["ONLY THE DEAD CAN BE CALLED", ["7216101", "7216102", "7216104", "7216106", "7216107", "7216108"], "Go through the coffins by name. Whoever is alive in this branch does not climb out of one: Zabuza, Haku, Asuma, Sasori, Deidara, Nagato, Itachi, Chiyo. Put the living where they would really be. Whoever died only in this branch can be called, and is sent to the people who loved them."], ["GAARA LEADS THE ALLIANCE", ["7216101", "7216106"], "Somebody else stands up in front of eighty thousand people who killed each other's fathers. They wear one headband, and eat at five fires."], ["NARUTO AND KILLER B ARE KEPT IN THE DARK", ["7216105"], "He is at the front from the first hour, or has promised not to be, and somebody is guarding the promise."], ["THE IMPOSTORS GO UNSEEN", ["7216105", "7216110"], "The night is quiet. Nobody needs Naruto to tell a friend from an enemy, so nobody lets him out."], ["ITACHI DIES AT SASUKE'S FEET", ["7216107", "7216108"], "A living Itachi is not on Kabuto's strings. Nobody meets Naruto on the road, and Nagato, if he was called, has nobody beside him who can stop him."]] },
+    "NS-ARC-17": { question: ["MADARA IS CALLED BACK", "SEVEN BEASTS ARE TAKEN"], facts: [["MADARA IS CALLED BACK", ["7217101", "7217103", "7217105"], "The five Kage have the whole night for one masked man, and nobody breaks them. The Alliance still has its leaders at dawn."], ["THE MASKED MAN IS OBITO", ["7217102", "7217105", "7217110"], "Kakashi fights a stranger, and nobody cries out when the mask breaks. If Obito came home as a boy, ask who is standing there in his place, and who trained him."], ["ITACHI AND SASUKE MEET AGAIN", ["7217103", "7217104"], "Nobody tells Sasuke that he is loved whatever he does. Kabuto is stopped by somebody else, or is not stopped. Sasuke goes to look for his answer without that one."], ["THE HOKAGE ARE RAISED", ["7217107", "7217108", "7217109", "7217110"], "There is nobody dead to ask what a village is for. The barrier around the Ten-Tails is made by the living, and it leaks."], ["SASUKE COMES TO HELP", ["7217108", "7217109"], "He has been beside them all along, or comes to finish everybody, or does not come. Sakura keeps looking over her shoulder."], ["NEJI STANDS IN FRONT OF THEM", ["7217106"], "He is somewhere else, or long dead, or quicker. Somebody else sees the spears coming. It does not have to be a death."], ["SEVEN BEASTS ARE TAKEN", ["7217102", "7217105"], "What rises is not whole. It is weak on the side of the beast that is missing, or it does not rise."]] },
+    "NS-ARC-18": { question: ["OBITO TAKES THE TEN-TAILS IN", "MADARA IS CALLED BACK"], facts: [["OBITO TAKES THE TEN-TAILS IN", ["7218101", "7218102", "7218103", "7218104"], "The beast has no hands and no thoughts. It is worse for the land and easier to read. There is nobody inside it for Naruto to talk to."], ["THE HOKAGE ARE RAISED", ["7218102", "7218103", "7218105"], "There is no Fourth to carry the other half of the fox, and no Second to mark a way out. Naruto has to be in two places, and the living have to be enough."], ["MADARA IS CALLED BACK", ["7218105", "7218106", "7218107", "7218108", "7218109", "7218110"], "The day ends with Obito. It is very quiet, and people begin to look for each other. Black Zetsu has to do alone what took a thousand years to arrange."], ["NARUTO AND SASUKE BOTH FALL", ["7218106", "7218108", "7218109"], "Neither of them meets the old man at the water. What they have is what they brought: no new eye, and no black orbs."], ["GUY OPENS THE LAST GATE", ["7218107"], "Madara walks to the tree without a mark on him. Guy will be there for the peace, and loud."], ["THE DREAM IS CAST", ["7218110"], "The world stays awake and watches. It will have opinions afterward."]] },
+    "NS-ARC-19": { question: ["KAGUYA COMES THROUGH MADARA", "SASUKE WANTS A REVOLUTION"], facts: [["KAGUYA COMES THROUGH MADARA", ["7219101", "7219102", "7219103", "7219104", "7219105"], "Black Zetsu has lost its mother and its patience. If Madara lives, he has to be looked in the face by everybody he has hurt."], ["OBITO IS ON THEIR SIDE", ["7219102", "7219103", "7219104"], "Nobody can open a way between her worlds. Sasuke has to be found another way, or find his own way back. Kakashi has no eyes to borrow."], ["NARUTO AND SASUKE BOTH FALL", ["7219104", "7219105"], "They have no marks on their palms, so she cannot be sealed like this. She can be tired out, tricked, shut out, or talked to."], ["THE DREAM IS CAST", ["7219106", "7219109"], "There is nobody to wake. Everybody saw it. What follows is politics."], ["SASUKE WANTS A REVOLUTION", ["7219106", "7219107", "7219108", "7219109"], "They do not meet at the valley, or they meet there as brothers and walk home with all their fingers. He comes in by the front gate."], ["NARUTO LIVES TO WEAR THE HAT", ["7219110"], "Another face is on the mountain. Ask who it is, and what they would have thought of him."]] },
+    "NS-ARC-20": { question: ["SAKURA AND SASUKE HAVE A DAUGHTER"], facts: [["SAKURA AND SASUKE HAVE A DAUGHTER", ["7220101", "7220102", "7220103", "7220104", "7220105"], "Sarada is not in this world. Do not give her face to somebody else. The children of this one have their own names and their own questions."], ["SASUKE IS AWAY FROM HOME", ["7220101", "7220102", "7220103"], "She knows what her father looks like when he burns the toast. She has questions all the same, and he has to answer them at the table."], ["NARUTO LIVES TO WEAR THE HAT", ["7220101", "7220102", "7220104"], "Another Hokage gets the hawk, and does not go in person."], ["SHIN WANTS TO BE AN UCHIHA", ["7220102", "7220104", "7220105"], "If the clan never fell, it is no legend to steal from. If Orochimaru's work ended early, there is no Shin. If neither, he comes, and he has heard this branch's version of the story."], ["KARIN CAN BE ASKED", ["7220104", "7220105"], "Nobody holds the other half of the photograph. The truth has to come from Sakura, in words."]] },
+    "NS-HIST-1": { question: ["MADARA AND HASHIRAMA SHAKE HANDS"], facts: [["IZUNA DIES", [], "Madara keeps his brother and loses his sight. He has something to go home to, and somebody who tells him that peace is a trick. Every handshake needs a third hand in it."], ["MADARA AND HASHIRAMA SHAKE HANDS", [], "There are two villages, or none, or one with another name on the gate. The other clans copy whichever of them is still standing in ten years."], ["MADARA WALKS AWAY", [], "He stays, and is difficult, and the Uchiha have a voice at the table for as long as he lives. Nobody cuts a valley in half. Nobody writes in the dark on a stone."], ["TOBIRAMA DOES NOT TRUST THE UCHIHA", [], "There is no police force that is also a fence. In fifty years a clan has no reason to plan a coup."]] },
+    "NS-HIST-2": { question: ["OBITO IS LEFT UNDER THE ROCKS", "RIN DIES ON KAKASHI'S HAND"], facts: [["OBITO IS LEFT UNDER THE ROCKS", [], "An old man under a mountain has no heir. Kakashi has no eye and no creed that he did not work out for himself."], ["RIN DIES ON KAKASHI'S HAND", [], "Nobody watches it from the trees and decides that the world is a mistake. The Leaf has a second jinch\u016Briki, and the Mist wants her back."], ["MINATO BECOMES THE FOURTH", [], "Somebody colder wears the hat. The war ends on other terms, and the people who disliked them are all still alive."], ["YAHIKO DIES IN THE RAIN", [], "Akatsuki is three friends and a good idea. Nobody has a use for a man in a mask."]] },
+    "NS-HIST-3": { question: ["SHISUI DIES", "ITACHI OBEYS"], facts: [["MINATO AND KUSHINA DIE", [], "There is a Hokage with a baby on his arm, and he saw the mask. The Uchiha are not blamed for one man's eye. Danz\u014D has nobody to frighten."], ["NARUTO GREW UP ALONE", [], "Somebody took him in. He is louder, or quieter, and does not flinch when a hand is raised."], ["SHISUI DIES", [], "There are two people in the clan who are tired of it, and not one. Danz\u014D has one eye fewer, and an enemy who can change a mind with a look."], ["ITACHI OBEYS", [], "The clan lives, and everybody knows how close it was. Sasuke grows up in a loud house. The village has to go on living next to people it was ready to kill."]] }
+  },
+  roads: {
+    "9000101": ["WHAT IF: Uchiha Coup Averted / Shisui Lives", ["THE UCHIHA ARE DEAD", "SHISUI DIES", "ITACHI OBEYS", "SASUKE CHASES HIS BROTHER", "SASUKE HUNTS ITACHI", "ITACHI DIES AT SASUKE'S FEET"], ["SASUKE WANTS TO LEAVE", "ITACHI COMES TO THE LEAF", "SHIN WANTS TO BE AN UCHIHA"], []],
+    "9000102": ["WHAT IF: Minato & Kushina Survive Nine-Tails Night", ["MINATO AND KUSHINA DIE", "NARUTO GREW UP ALONE", "HIS PARENTS ARE WAITING IN THE SEAL"], ["THE UCHIHA ARE DEAD", "THE THIRD DIES", "THE CHAIR IS EMPTY", "OROCHIMARU LIVES, WITH DEAD ARMS"], [["7101101", "Mizuki needs another lonely child, because this one has a mother who counts heads at bedtime"]]],
+    "9000103": ["Izuna Lives", ["IZUNA DIES"], ["MADARA AND HASHIRAMA SHAKE HANDS", "MADARA WALKS AWAY", "THE UCHIHA ARE DEAD", "MADARA IS CALLED BACK"], []],
+    "9000104": ["Rin Comes Home", ["RIN DIES ON KAKASHI'S HAND", "THE MASKED MAN IS OBITO", "KAKASHI CARRIES OBITO'S EYE AND HIS WORDS"], ["MINATO AND KUSHINA DIE", "NARUTO GREW UP ALONE", "SEVEN BEASTS ARE TAKEN"], [["7104101", "ask who Kakashi is now, with Rin at the hospital and nobody's death on his hand"]]],
+    "9000105": ["The Village Is Told Who Naruto Is", ["NARUTO GREW UP ALONE"], ["NARUTO WENT AWAY WITH JIRAIYA", "THE UCHIHA ARE DEAD"], [["7101101", "he knows what he carries, so Mizuki has no secret to sell him"], ["7213108", "he has always known whose son he is, and the meeting inside the seal is about something else"]]],
+    "9101101": ["WHAT IF: Scroll of Seals Compromised", [], ["NARUTO HAS THE SHADOW CLONES", "TEAM 7 IS ONE TEAM", "KABUTO HAS AN ARMY OF THE DEAD"], [["7101105", "the mission desk is short of people, and jobs go to whoever is standing there"], ["7102103", "Orochimaru knows something about the Leaf's seals that he should not"], ["7103102", "somebody else in the invasion can also raise the dead, badly"]]],
+    "9101102": ["WHAT IF: Team 7 Disbanded at the Bell Test", ["TEAM 7 IS ONE TEAM"], ["NARUTO HAS THE SHADOW CLONES", "NARUTO GREW UP ALONE", "SASUKE WANTS TO LEAVE", "NARUTO BEGS FOR SASUKE", "SAKURA AND SASUKE HAVE A DAUGHTER"], [["7105103", "Sakura has nobody's promise to ask for"], ["7219104", "three strangers with a history are told that they are Team 7"]]],
+    "9101103": ["Waves Mission Upgraded to B/A-Rank", ["TAZUNA'S LIE HOLDS"], [], [["7101106", "Zabuza looks at two j\u014Dnin and decides to wait for a night with fog"], ["7101109", "grown shinobi stand between the children and the mirrors, and Sasuke's eyes may not open here"], ["7101110", "somebody with orders is there to arrest Haku and not to kill him"], ["7216102", "whoever lived through it is not in Kabuto's coffins"]]],
+    "9101104": ["Mist Renegades Spared / Defected", [], ["ZABUZA EXPECTS TO BE PAID"], [["7102103", "Naruto has an older friend who once told him what it is to be somebody's tool, and he thinks of him in that forest"], ["7210102", "Zabuza's sword is not on a grave. Suigetsu has to ask its owner for it"], ["7216102", "whichever of them lives is not in Kabuto's coffins. If both live, the mist on that front is somebody else's"]]],
+    "9101105": ["Zabuza Takes Gat\u014D's Fortune", ["ZABUZA EXPECTS TO BE PAID"], [], [["7210102", "his sword is still on his back"], ["7216102", "he and Haku are alive, or they died in the Mist for something they chose"], ["7214103", "whoever sits in the Mizukage's chair has met him"]]],
+    "9101106": ["The Bridge Is Never Finished", ["TAZUNA'S LIE HOLDS"], ["TEAM 7 IS ONE TEAM"], [["7102101", "Kakashi does not nominate them, or does it because Naruto will not stop asking"], ["7102110", "Naruto fights Neji as somebody who has failed at something that mattered"]]],
+    "9102101": ["Team 7 Eliminated in Written or Forest Exam", [], ["SASUKE CARRIES THE MARK", "SASUKE RUNS AFTER GAARA", "NARUTO CAN CALL THE TOADS"], [["7102107", "Kiba and Neji draw other opponents, and Hinata's match has nobody shouting from the rail"], ["7102110", "Neji wins, and is not contradicted"], ["7102112", "Gaara faces somebody he has no interest in, which is worse for them"], ["7103101", "they are awake, on duty, and already in the streets when it starts"]]],
+    "9102102": ["WHAT IF: Orochimaru Exposed in the Forest of Death", ["THE SNAKE IS NOT RECOGNIZED"], ["SASUKE CARRIES THE MARK", "THE PLOT IS SECRET", "THE THIRD DIES", "GAARA CANNOT BE HURT", "OROCHIMARU LIVES, WITH DEAD ARMS"], []],
+    "9102103": ["WHAT IF: Sasuke Kept Free of the Cursed Seal", ["SASUKE CARRIES THE MARK"], ["SASUKE WANTS TO LEAVE", "SASUKE IS WITH OROCHIMARU"], [["7103105", "nothing in his neck stops him after the second Chidori. He knows his limit, or finds it"], ["7212104", "there is no snake in him for Itachi to cut out"]]],
+    "9102104": ["Hayate Survives", ["THE PLOT IS SECRET"], ["THE SAND FIGHTS BESIDE THE SOUND", "HIRUZEN IS ALONE WITH OROCHIMARU", "THE THIRD DIES", "THE CHAIR IS EMPTY", "TSUNADE IS THE FIFTH"], []],
+    "9102105": ["Neji Reads His Father's Letter Before the Finals", ["NEJI BELIEVES IN FATE"], ["NEJI STANDS IN FRONT OF THEM"], [["7105106", "he fights for people and not against his fate, and knows whom he wants to come home to"], ["7217106", "he has wanted to live for years by now, and takes the step with his eyes open or finds another way"]]],
+    "9102106": ["Kabuto Is Unmasked at the Tower", [], ["THE PLOT IS SECRET", "OROCHIMARU LIVES AND HAS KABUTO", "KABUTO HAS AN ARMY OF THE DEAD", "MADARA IS CALLED BACK"], [["7102109", "nobody comes to Sasuke's ward with a scalpel"], ["7102112", "there is no feather sleep over the arena, or somebody clumsier casts it"], ["7104104", "Orochimaru has to come to Tsunade himself, with no medic on his arm"]]],
+    "9102107": ["Rock Lee Beats Gaara", ["GAARA CANNOT BE HURT"], ["THE SAND FIGHTS BESIDE THE SOUND", "NARUTO REACHES GAARA", "GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL"], [["7105109", "Lee needs no operation and no potion to come running, and Gaara comes to see him and not to repay a debt"]]],
+    "9103101": ["WHAT IF: Third Hokage Survives Shiki F\u016Bjin", ["THE THIRD DIES", "THE CHAIR IS EMPTY", "ITACHI COMES TO THE LEAF"], ["TSUNADE IS THE FIFTH", "OROCHIMARU LIVES, WITH DEAD ARMS", "OROCHIMARU NEEDS A BODY NOW", "DANZ\u014C CAN PLACE HIS OWN MAN", "SASUKE CHASES HIS BROTHER", "THE HOKAGE ARE RAISED"], [["7104103", "Jiraiya still takes Naruto on the road, because he wants to and because the boy is hunted, and there is no hurry in it"], ["7212106", "one of the four who gave the order is alive to be asked about it"], ["7217107", "the Third is not among the dead who can be asked, or he has only just joined them"]]],
+    "9103102": ["Four Violet Flames Barrier Breached Early", ["HIRUZEN IS ALONE WITH OROCHIMARU"], ["THE THIRD DIES", "THE CHAIR IS EMPTY", "OROCHIMARU LIVES, WITH DEAD ARMS", "OROCHIMARU NEEDS A BODY NOW"], [["7105102", "they come with one fewer, or somebody new in his place, and the barrel has no lid"], ["7103108", "the rain falls on other names"]]],
+    "9103103": ["Shukaku Rampage Uncontained", ["NARUTO REACHES GAARA"], ["THE SAND IS A FRIEND", "GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL", "TEAM 7 IS ONE TEAM", "THE THIRD DIES"], [["7104101", "Kisame and Itachi are looking at two tracks, a fox and a badger"], ["7105109", "nobody comes from the desert to stand beside Lee"]]],
+    "9103104": ["Sasuke Slays or Captures Gaara", ["NARUTO REACHES GAARA", "THE SAND IS A FRIEND", "GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL", "GAARA LEADS THE ALLIANCE"], ["SASUKE WANTS TO LEAVE", "WAR IS DECLARED", "TSUNADE IS THE FIFTH", "SEVEN BEASTS ARE TAKEN"], [["7105107", "Sakon and Ukon are not interrupted"], ["7105108", "no fan opens in that forest"], ["7216101", "nobody in the ranks has ever heard a Kazekage call them friends"]]],
+    "9103105": ["The Sand Learns That Its Kazekage Is Dead", ["THE SAND FIGHTS BESIDE THE SOUND"], ["THE THIRD DIES", "HIRUZEN IS ALONE WITH OROCHIMARU"], [["7105107", "the Sand's three come sooner, and as allies who have something to make good"], ["7207104", "the Sand asks for help on the first day, and not politely"], ["7214103", "two of the five chairs already like each other"]]],
+    "9103106": ["Orochimaru Dies on the Roof", ["OROCHIMARU LIVES, WITH DEAD ARMS", "OROCHIMARU NEEDS A BODY NOW", "SASUKE IS WITH OROCHIMARU", "OROCHIMARU LIVES AND HAS KABUTO"], ["SASUKE WANTS TO LEAVE", "TSUNADE IS THE FIFTH", "THE HOKAGE ARE RAISED", "SHIN WANTS TO BE AN UCHIHA", "KARIN CAN BE ASKED"], [["7104106", "Tsunade is not tempted by anybody. She has to come home for a worse reason, which is that she wants to"], ["7210101", "that bed is empty"], ["7215107", "Kabuto had to find out alone how the dead are raised, and it took him longer"]]],
+    "9104101": ["Tsunade Accepts Orochimaru's Resurrection Deal", ["TSUNADE SAYS NO TO THE DEAD", "TSUNADE IS THE FIFTH", "SAKURA IS TSUNADE'S PUPIL", "OROCHIMARU LIVES, WITH DEAD ARMS", "OROCHIMARU NEEDS A BODY NOW"], ["SASUKE WANTS TO LEAVE", "JIRAIYA GOES ALONE", "THE CHAIR IS EMPTY"], [["7105105", "nobody in the Leaf can undo the third pill"], ["7105109", "Lee has had no operation"], ["7213105", "no slugs, no healer, and no Hokage who would stand in the road"]]],
+    "9104102": ["Itachi Captures Naruto at Shukuba Town", ["NARUTO LEARNS THE RASENGAN HERE"], ["TSUNADE IS THE FIFTH", "SASUKE WANTS TO LEAVE", "AKATSUKI HUNTS IN SECRET", "NARUTO AND SASUKE BOTH LIVE"], [["7105103", "the search party is for Naruto, and Sasuke is in it"], ["7207101", "he comes home with a map of the inside of Akatsuki in his head"]]],
+    "9104103": ["Jiraiya Becomes Fifth Hokage", ["TSUNADE IS THE FIFTH", "SAKURA IS TSUNADE'S PUPIL", "NARUTO WENT AWAY WITH JIRAIYA", "JIRAIYA GOES ALONE", "JIRAIYA DIES IN THE RAIN"], ["ALL FIVE COME HOME", "DANZ\u014C WEARS THE HAT"], [["7105105", "he sends j\u014Dnin after them, and they still arrive too late to help with the pill"], ["7211101", "a Hokage cannot climb into a toad and go. He sends somebody he likes, and regrets it"], ["7213103", "the village is met by a Hokage who taught the man in the sky"]]],
+    "9104104": ["Sasuke Withstands Tsukuyomi / Avoids Hospital Breakdown", ["SASUKE CHASES HIS BROTHER", "SASUKE WANTS TO LEAVE"], ["SASUKE IS WITH OROCHIMARU", "SASUKE HUNTS ITACHI", "NARUTO BEGS FOR SASUKE"], [["7105101", "they spar on that roof. Somebody still falls in a water tank"], ["7105102", "four strangers come to an unlocked window and have to use the barrel"]]],
+    "9104105": ["Sasuke Goes With Jiraiya and Naruto", ["SASUKE CHASES HIS BROTHER"], ["SASUKE WANTS TO LEAVE", "NARUTO WENT AWAY WITH JIRAIYA", "SASUKE IS WITH OROCHIMARU"], [["7104107", "there are two boys behind Jiraiya that morning, and one of them has a mark that burns"], ["7105101", "the race has been going on for weeks, and is louder and less deadly"]]],
+    "9104106": ["Naruto Loses the Wager", ["TSUNADE IS THE FIFTH", "SAKURA IS TSUNADE'S PUPIL"], ["THE CHAIR IS EMPTY", "DANZ\u014C CAN PLACE HIS OWN MAN", "ALL FIVE COME HOME", "TSUNADE SAYS NO TO THE DEAD"], [["7104108", "three people are still in those beds"], ["7105103", "a council sends the squad, by vote, half a day late"]]],
+    "9105101": ["WHAT IF: Sasuke Retrieved / Defection Prevented", ["SASUKE IS WITH OROCHIMARU", "SASUKE WANTS A REVOLUTION"], ["SASUKE HUNTS ITACHI", "DANZ\u014C CAN PLACE HIS OWN MAN", "NARUTO WENT AWAY WITH JIRAIYA", "TAKA GOES AFTER KILLER B", "SASUKE HUNTS THE LEAF'S LEADERS", "NARUTO BEGS FOR SASUKE", "SASUKE IS AWAY FROM HOME"], [["7207101", "there are three of them at that bell test"], ["7210104", "Deidara hears that there is an Uchiha on missions with the Leaf"], ["7212106", "when the truth comes, he hears it in the village that did it, among people he knows"]]],
+    "9105102": ["Retrieval Squad Fatal Casualties (Ch\u014Dji/Neji Perish)", ["ALL FIVE COME HOME"], ["TEAM 10 IS WHOLE", "NEJI STANDS IN FRONT OF THEM", "NARUTO BEGS FOR SASUKE", "NEJI BELIEVES IN FATE"], [["7105110", "Naruto comes to the valley knowing what it has cost"], ["7209105", "Ino and Shikamaru know what it is to ride out for the dead, because they did not get to the last time"], ["7216104", "Kabuto can send Ch\u014Dji to his own friends"], ["7217106", "if Neji is dead, somebody else is standing there"]]],
+    "9105103": ["Kimimaro Survives / Slays Gaara & Lee", [], ["THE SAND IS A FRIEND", "GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL", "GAARA LEADS THE ALLIANCE", "OROCHIMARU NEEDS A BODY NOW"], [["7105110", "Sasuke has been overtaken on the road by somebody who would die for Orochimaru and does not think that he deserves the honor"], ["7210101", "there is a guard in that room, and Sasuke has to get past him first"], ["7210102", "J\u016Bgo can be calmed by the person he always wanted"]]],
+    "9105104": ["Naruto Kills Sasuke at Valley of the End", ["NARUTO AND SASUKE BOTH LIVE", "SASUKE IS WITH OROCHIMARU", "SASUKE HUNTS ITACHI", "ITACHI DIES AT SASUKE'S FEET", "TAKA GOES AFTER KILLER B", "SASUKE HUNTS THE LEAF'S LEADERS", "NARUTO BEGS FOR SASUKE", "ITACHI AND SASUKE MEET AGAIN", "SASUKE COMES TO HELP", "NARUTO AND SASUKE BOTH FALL", "SASUKE WANTS A REVOLUTION", "SAKURA AND SASUKE HAVE A DAUGHTER"], ["THE FOX IS NOT A FRIEND", "NARUTO WENT AWAY WITH JIRAIYA", "NARUTO LIVES TO WEAR THE HAT"], [["7210107", "Itachi comes to Naruto himself, and not as a crow"], ["7216107", "the brothers may be on the same list of the dead"]]],
+    "9105105": ["Sasuke Does Not Leave Alone", [], ["SASUKE HUNTS ITACHI", "SASUKE WANTS A REVOLUTION", "SAKURA IS TSUNADE'S PUPIL", "SASORI TELLS SAKURA ABOUT THE BRIDGE", "NARUTO BEGS FOR SASUKE"], [["7105110", "Sasuke has somebody to get across the border, and cannot stay in that valley for as long"], ["7208107", "two people are standing on that ledge"], ["7210101", "he does not walk into that room alone"]]],
+    "9105106": ["Tayuya Is Taken Alive", [], ["SASUKE IS WITH OROCHIMARU", "OROCHIMARU LIVES AND HAS KABUTO"], [["7208106", "the Leaf has a plan of the hideouts, two years out of date and still better than nothing"], ["7210102", "Karin's prison is on that list"]]],
+    "9106101": ["Obito Survives Without Being Crushed", ["OBITO IS LEFT UNDER THE ROCKS", "KAKASHI CARRIES OBITO'S EYE AND HIS WORDS", "THE MASKED MAN IS OBITO", "OBITO TAKES THE TEN-TAILS IN", "OBITO IS ON THEIR SIDE"], ["RIN DIES ON KAKASHI'S HAND", "MINATO AND KUSHINA DIE", "NARUTO GREW UP ALONE", "THE UCHIHA ARE DEAD", "MADARA IS CALLED BACK", "THE MASKED MAN CALLS HIMSELF MADARA"], []],
+    "9106102": ["Kakashi Abandons Rin / Follows Rules", ["KAKASHI TURNS BACK", "KAKASHI CARRIES OBITO'S EYE AND HIS WORDS"], ["OBITO IS LEFT UNDER THE ROCKS", "RIN DIES ON KAKASHI'S HAND", "TEAM 7 IS ONE TEAM", "THE MASKED MAN IS OBITO"], [["7101104", "he fails them, as he has failed everybody, and is right by the book"]]],
+    "9106103": ["Minato Arrives in Time to Cave-In", ["OBITO IS LEFT UNDER THE ROCKS", "KAKASHI CARRIES OBITO'S EYE AND HIS WORDS", "THE MASKED MAN IS OBITO", "RIN DIES ON KAKASHI'S HAND", "OBITO TAKES THE TEN-TAILS IN", "OBITO IS ON THEIR SIDE"], ["MINATO AND KUSHINA DIE", "NARUTO GREW UP ALONE", "THE UCHIHA ARE DEAD", "MADARA IS CALLED BACK"], []],
+    "9106104": ["Kannabi Bridge Mission Fails", ["THE BRIDGE FALLS"], ["MINATO BECOMES THE FOURTH", "NARUTO GREW UP ALONE"], []],
+    "9106105": ["Rin Is Never Taken", ["RIN IS TAKEN", "KAKASHI CARRIES OBITO'S EYE AND HIS WORDS"], ["OBITO IS LEFT UNDER THE ROCKS", "THE MASKED MAN IS OBITO", "RIN DIES ON KAKASHI'S HAND", "MINATO AND KUSHINA DIE"], []],
+    "9106106": ["The Tunnel Under the Rocks", ["THE MASKED MAN IS OBITO"], ["RIN DIES ON KAKASHI'S HAND", "MINATO AND KUSHINA DIE", "NARUTO GREW UP ALONE", "OBITO TAKES THE TEN-TAILS IN"], []],
+    "9207101": ["Gaara Extracted and Deceased Permanently", ["GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL", "GAARA LEADS THE ALLIANCE"], ["THE SAND IS A FRIEND", "THE FOX IS NOT A FRIEND", "WAR IS DECLARED"], [["7208104", "he goes into that crater already half gone"], ["7214103", "a stranger speaks for the Sand, and has no patience with Uchiha"], ["7216106", "the Fourth Kazekage has only two of his children to face, and Kabuto may send him the third"]]],
+    "9207102": ["Deidara and Sasori Captured in Suna", ["AKATSUKI HUNTS IN SECRET", "CHIYO GIVES HER LIFE", "SEVEN BEASTS ARE TAKEN", "DEIDARA IS STILL IN IT"], ["SASORI TELLS SAKURA ABOUT THE BRIDGE", "HIDAN AND KAKUZU HUNT TOGETHER", "NOBODY KNOWS WHO PAIN IS", "JIRAIYA KNOWS WHERE TO LOOK"], [["7210104", "Deidara is in a cell, and nobody meets Sasuke in that forest"], ["7216101", "neither of the two artists is dead, so neither can be called"]]],
+    "9207103": ["Chiyo Survives / Reincarnation Averted", ["CHIYO GIVES HER LIFE"], [], [["7216106", "a very old woman is on the staff of the desert front and does not approve of the staff"], ["7216101", "Chiyo is not among the dead, and knows how Sasori's strings feel from both ends"]]],
+    "9207104": ["Sasori Withholds Tenchi Bridge Intelligence", ["SASORI TELLS SAKURA ABOUT THE BRIDGE"], ["DANZ\u014C CAN PLACE HIS OWN MAN", "NARUTO BEGS FOR SASUKE"], [["7208104", "there is no fourth tail this month, and Sakura has not seen it yet when she most needs to be warned"], ["7210103", "the Leaf has no book of Akatsuki's faces when it goes to look for Itachi"]]],
+    "9207105": ["WHAT IF: Gaara Rescued Without Chiyo's Death", ["CHIYO GIVES HER LIFE"], ["GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL", "SEVEN BEASTS ARE TAKEN", "OBITO TAKES THE TEN-TAILS IN", "AKATSUKI NEEDS MORE BEASTS"], [["7214106", "the masked man counts what he holds aloud, and leaves one out"], ["7217105", "what wakes in the statue wakes hungry"]]],
+    "9207106": ["Sasori Steps Aside", [], ["SASORI TELLS SAKURA ABOUT THE BRIDGE", "CHIYO GIVES HER LIFE", "HIDAN AND KAKUZU HUNT TOGETHER", "NOBODY KNOWS WHO PAIN IS"], [["7210104", "Deidara has no loud new partner, and works alone"], ["7216101", "he is not in Kabuto's coffins, and could tell them how to cut the strings"], ["7208102", "he can keep his own appointment at the bridge"]]],
+    "9207107": ["Kankur\u014D Dies of the Poison", [], ["SAKURA IS TSUNADE'S PUPIL", "THE SAND IS A FRIEND"], [["7214104", "Gaara stands in front of the Raikage with one guard at his side, and not two"], ["7216101", "the surprise division needs another captain, and Kabuto may have him"], ["7216106", "the father meets two of the three"]]],
+    "9208101": ["Sai Executes Sasuke Uchiha for Root", ["SASUKE IS WITH OROCHIMARU", "SASUKE HUNTS ITACHI", "ITACHI DIES AT SASUKE'S FEET", "TAKA GOES AFTER KILLER B", "SASUKE HUNTS THE LEAF'S LEADERS", "NARUTO BEGS FOR SASUKE", "ITACHI AND SASUKE MEET AGAIN", "SASUKE COMES TO HELP", "NARUTO AND SASUKE BOTH FALL", "SASUKE WANTS A REVOLUTION", "SAKURA AND SASUKE HAVE A DAUGHTER"], ["DANZ\u014C WEARS THE HAT", "THE FOX IS NOT A FRIEND", "THE MASKED MAN CALLS HIMSELF MADARA"], [["7216107", "the brothers may be on the same list of the dead"]]],
+    "9208102": ["Orochimaru Slain by Four-Tails Ky\u016Bbi", ["OROCHIMARU LIVES AND HAS KABUTO", "SASUKE IS WITH OROCHIMARU"], ["THE HOKAGE ARE RAISED", "SHIN WANTS TO BE AN UCHIHA", "KABUTO HAS AN ARMY OF THE DEAD"], [["7210101", "that has already happened, and not by Sasuke's hand. He never took the snake into himself"], ["7212104", "nothing rises out of Sasuke, and Itachi has kept back a sword that he does not need"], ["7217107", "whoever wants the dead Hokage must find another door"]]],
+    "9208103": ["Sasuke Retrieved / Forced Back to Konoha", ["SASUKE IS WITH OROCHIMARU", "TAKA GOES AFTER KILLER B"], ["SASUKE HUNTS ITACHI", "THE BROTHERS MEET ALONE", "SASUKE HUNTS THE LEAF'S LEADERS", "DANZ\u014C WEARS THE HAT", "SASUKE WANTS A REVOLUTION", "NARUTO BEGS FOR SASUKE", "THE MASKED MAN TELLS IT FIRST", "KARIN CAN BE ASKED"], [["7210102", "Suigetsu, J\u016Bgo and Karin are still behind their doors"], ["7212106", "he hears it as a prisoner of the people it is about"]]],
+    "9208104": ["Naruto Succumbs to Four-Tails / Kills Team Members", ["THE FOX IS NOT A FRIEND"], ["NARUTO FINDS HIS WIND", "NARUTO LEARNS THE TOADS' WAY", "NARUTO LIVES TO WEAR THE HAT", "SAKURA AND SASUKE HAVE A DAUGHTER", "KISAME GETS HIS REPORT OUT"], [["7209101", "if it was Yamato, nobody has the wood to hold him while he trains"], ["7214107", "if it was Sakura, nobody comes to lie to him, and nobody goes to stop Sasuke"], ["7216104", "Kabuto has another name that he can send to Naruto's friends"]]],
+    "9208105": ["Sai Breaks With Root", ["DANZ\u014C CAN PLACE HIS OWN MAN"], ["DANZ\u014C WEARS THE HAT", "SASUKE HUNTS THE LEAF'S LEADERS"], [["7208106", "he goes down that corridor to warn somebody"], ["7212106", "three old people hear that a drawing exists"], ["7214101", "when Tsunade falls, the daimy\u014D has already seen the file"]]],
+    "9208106": ["Kabuto Is Captured at Tenchi Bridge", ["OROCHIMARU LIVES AND HAS KABUTO", "KABUTO HAS AN ARMY OF THE DEAD", "MADARA IS CALLED BACK"], ["SASUKE IS WITH OROCHIMARU", "WAR IS DECLARED", "KAGUYA COMES THROUGH MADARA"], [["7210101", "it comes to that night months sooner, and both of them are less ready"], ["7215107", "something else comes for the turtle, or nothing does"], ["7216102", "the mist on that bridge is only mist"]]],
+    "9209101": ["WHAT IF: Asuma Survives the Jashin Curse", ["ASUMA MEETS HIDAN FIRST"], ["HIDAN AND KAKUZU HUNT TOGETHER", "TEAM 10 IS WHOLE"], [["7209105", "Team 10 rides out with him, and not for him"], ["7216104", "he is not in a coffin. He is on the field, smoking, and Kabuto has to find somebody else to break them with"]]],
+    "9209102": ["Kakuzu Steals Kakashi's Heart", [], ["KAKASHI GOES WITH THEM", "HIDAN AND KAKUZU HUNT TOGETHER", "THE MASKED MAN IS OBITO", "OBITO IS ON THEIR SIDE", "NARUTO FINDS HIS WIND"], [["7210103", "somebody else leads that squad, by the book"], ["7213104", "nobody is there to buy them the five seconds"], ["7217105", "Obito sees his own eye look at him out of the wrong face, or hears that it is gone"], ["7219109", "the Sixth is somebody else"]]],
+    "9209103": ["Rasenshuriken Fails / Kakuzu Escapes", ["NARUTO FINDS HIS WIND"], ["HIDAN AND KAKUZU HUNT TOGETHER", "AKATSUKI NEEDS MORE BEASTS"], [["7213106", "he has only the old spiral when he comes down from the mountain, and Pain knows his reach"], ["7216104", "Kakuzu is alive, and works for whoever pays best in the war"]]],
+    "9209104": ["Hidan Uncovered and Exhumed Early", ["HIDAN AND KAKUZU HUNT TOGETHER"], ["TEAM 10 IS WHOLE", "ASUMA MEETS HIDAN FIRST"], [["7213103", "he is one more thing in the streets that day"], ["7216104", "there is a man at that front who cannot be sealed by the ordinary means and has been told where Shikamaru stands"]]],
+    "9209105": ["The Fire Temple Holds", [], ["ASUMA MEETS HIDAN FIRST", "HIDAN AND KAKUZU HUNT TOGETHER", "AKATSUKI HUNTS IN SECRET"], [["7209103", "he has heard about the circle and the blood from somebody who saw it"], ["7216104", "if Asuma lives through this, he is not in a coffin"]]],
+    "9209106": ["Team 10 Goes Alone", ["KAKASHI GOES WITH THEM"], ["TEAM 10 IS WHOLE"], [["7209108", "nobody has been softening Kakuzu up when Naruto gets there, if anybody told Naruto at all"], ["7216104", "Kabuto has one or more of them for that front"]]],
+    "9210101": ["Orochimaru Successfully Overtakes Sasuke", ["SASUKE HUNTS ITACHI", "TAKA GOES AFTER KILLER B", "SASUKE HUNTS THE LEAF'S LEADERS", "THE MASKED MAN TELLS IT FIRST", "SASUKE COMES TO HELP", "SASUKE WANTS A REVOLUTION"], ["ITACHI DIES AT SASUKE'S FEET", "SAKURA AND SASUKE HAVE A DAUGHTER", "NARUTO AND SASUKE BOTH FALL", "THE HOKAGE ARE RAISED"], [["7210104", "Deidara meets an Uchiha who is enjoying himself"], ["7212104", "the sword that seals him was made for this"], ["7214104", "if somebody with that face comes to the summit, he is polite"]]],
+    "9210102": ["Deidara Survives / Captures Sasuke", [], ["SASUKE HUNTS ITACHI", "THE BROTHERS MEET ALONE", "THE MASKED MAN TELLS IT FIRST", "ITACHI IS ALONE AND ILL", "TAKA GOES AFTER KILLER B"], [["7210106", "the forest is still there, and so is Manda"], ["7212101", "the brothers meet in a cell, with somebody listening"], ["7216101", "Deidara is alive, and on the other side of the field with fresh clay"]]],
+    "9210103": ["Eight-Man Squad Intercepts Sasuke Early", ["THE BROTHERS MEET ALONE"], ["SASUKE HUNTS ITACHI", "ITACHI DIES AT SASUKE'S FEET", "THE MASKED MAN TELLS IT FIRST", "TAKA GOES AFTER KILLER B"], [["7212105", "he has a week left, or a month, and starts to look for Sasuke himself"]]],
+    "9210104": ["Tsunade Accompanies Jiraiya to Amegakure", ["JIRAIYA GOES ALONE"], ["JIRAIYA DIES IN THE RAIN", "TSUNADE IS THE FIFTH", "DANZ\u014C WEARS THE HAT", "PAIN COMES FOR NARUTO", "NOBODY KNOWS WHO PAIN IS", "NAGATO RULES THE RAIN"], [["7211108", "whichever of them comes out of the water has carried the other"], ["7213105", "if she fell in the Rain, there is nobody to stand between the village and the sky"]]],
+    "9210105": ["Hebi Is Never Formed", [], ["SASUKE HUNTS ITACHI", "TAKA GOES AFTER KILLER B", "KARIN CAN BE ASKED", "THE MASKED MAN TELLS IT FIRST"], [["7210104", "nobody comes to carry him out of the crater"], ["7212105", "he is on the ground alone, and whoever finds him first may keep him"], ["7214108", "Danz\u014D has nobody to hold up in front of him"]]],
+    "9210106": ["Itachi's Gift Comes to Light", ["THE MASKED MAN TELLS IT FIRST"], ["ITACHI IS ALONE AND ILL", "THE BROTHERS MEET ALONE", "ITACHI DIES AT SASUKE'S FEET", "DANZ\u014C WEARS THE HAT"], [["7216107", "the crow has been found, or has been used up on something smaller, and Itachi has to free himself some other way"]]],
+    "9211101": ["WHAT IF: Jiraiya Escapes Amegakure Alive", ["JIRAIYA DIES IN THE RAIN", "NOBODY KNOWS WHO PAIN IS"], ["PAIN COMES FOR NARUTO", "NAGATO GIVES THEM BACK", "DANZ\u014C WEARS THE HAT"], [["7212108", "there is no code. There is a very long briefing with bad drawings in it"], ["7213105", "the village is half empty when it comes, because somebody believed him"], ["7213109", "the teacher can sit in that tree and hear the question himself"]]],
+    "9211102": ["Encrypted Code Destroyed / Secret Lost", ["NARUTO LEARNS THE TOADS' WAY"], ["PAIN COMES FOR NARUTO", "NAGATO GIVES THEM BACK"], [["7212108", "there is nothing to break. He is simply late, and then very late"], ["7213104", "Kakashi works it out alone in the street and has nobody to tell"], ["7213106", "he has no old toad on his shoulders, and no time to sit still"]]],
+    "9211103": ["Konan Convinces Nagato to Spare Jiraiya", ["JIRAIYA DIES IN THE RAIN"], ["PAIN COMES FOR NARUTO", "SEVEN BEASTS ARE TAKEN", "NAGATO RULES THE RAIN", "KONAN GUARDS NAGATO'S BODY", "DANZ\u014C WEARS THE HAT"], [["7212108", "the toad comes with a message that says he is alive, and where, and to stay away"], ["7213103", "whoever comes to the Leaf comes to negotiate, or comes for the prisoner's pupil"]]],
+    "9211104": ["Jiraiya Slays All Six Paths in Amegakure", ["NAGATO RULES THE RAIN", "JIRAIYA DIES IN THE RAIN", "PAIN COMES FOR NARUTO", "NAGATO GIVES THEM BACK", "HINATA FALLS", "DANZ\u014C WEARS THE HAT"], ["KONAN GUARDS NAGATO'S BODY", "SEVEN BEASTS ARE TAKEN", "WAR IS DECLARED", "NARUTO LEARNS THE TOADS' WAY"], [["7213108", "he has not met his father yet, and does not know that there is somebody to meet"], ["7215106", "Nagato is alive in that tower, or the masked man has already been"]]],
+    "9211105": ["Jiraiya Names Naruto to Nagato", ["NOBODY KNOWS WHO PAIN IS"], ["JIRAIYA DIES IN THE RAIN", "PAIN COMES FOR NARUTO"], [["7213103", "he walks in through the gate and asks for one person"], ["7213109", "that conversation has begun already, and Naruto is walking into the middle of it"]]],
+    "9211106": ["The Black Rods Are Understood in Time", [], ["PAIN COMES FOR NARUTO", "NAGATO GIVES THEM BACK", "HINATA FALLS"], [["7213103", "people go for the rods and not for the throats"], ["7213105", "somebody is already climbing toward a tree made of paper when the sky falls"], ["7213109", "Naruto is not the first to find him"]]],
+    "9212101": ["WHAT IF: Itachi Survives & Reveals Truth Directly", ["ITACHI DIES AT SASUKE'S FEET", "THE MASKED MAN TELLS IT FIRST", "ITACHI AND SASUKE MEET AGAIN"], ["TAKA GOES AFTER KILLER B", "SASUKE HUNTS THE LEAF'S LEADERS", "DANZ\u014C WEARS THE HAT", "SASUKE WANTS A REVOLUTION", "SASUKE COMES TO HELP", "SHIN WANTS TO BE AN UCHIHA"], [["7213101", "Sasuke has no quarrel with the Cloud and does not work for anybody"], ["7215101", "Kabuto has one coffin fewer, and it was his best"], ["7216108", "whoever holds Nagato has to be stopped without that sword, or the sword is there in its owner's living hand"]]],
+    "9212102": ["Kirin Slays Itachi Before Susanoo Deploys", ["THE BROTHERS MEET ALONE", "SASUKE HUNTS THE LEAF'S LEADERS", "TAKA GOES AFTER KILLER B"], ["THE MASKED MAN TELLS IT FIRST", "THE HOKAGE ARE RAISED", "SASUKE COMES TO HELP", "ITACHI AND SASUKE MEET AGAIN"], [["7212106", "nobody ever told him why his brother smiled"], ["7216107", "Itachi can be called, and has something that he did not get to say"]]],
+    "9212103": ["Sasuke Rejects Tobi / Protects Konoha", ["TAKA GOES AFTER KILLER B", "SASUKE WANTS A REVOLUTION"], ["SASUKE HUNTS THE LEAF'S LEADERS", "NARUTO BEGS FOR SASUKE", "DANZ\u014C WEARS THE HAT", "SEVEN BEASTS ARE TAKEN"], [["7213103", "he is in the street that day, on the Leaf's side, and nobody has told the guards"], ["7214103", "there is no attack on that table. The masked man has to come through the door himself"], ["7217108", "he does not need four dead men to tell him what his brother loved"]]],
+    "9212104": ["Killer B Captured / Eight-Tails Extracted", ["NARUTO AND KILLER B ARE KEPT IN THE DARK"], ["THE FOX IS NOT A FRIEND", "NARUTO BEGS FOR SASUKE", "GAARA LEADS THE ALLIANCE", "WAR IS DECLARED"], [["7213101", "he does not swim away singing"], ["7215101", "nobody is there to show him the waterfall, or how to laugh at it"], ["7215104", "Samehada has no new favorite"], ["7217102", "Naruto stands in front of the beasts by himself"]]],
+    "9212105": ["The Leaf Carries Sasuke From the Ruins", ["THE MASKED MAN TELLS IT FIRST", "TAKA GOES AFTER KILLER B"], ["SASUKE HUNTS THE LEAF'S LEADERS", "NARUTO BEGS FOR SASUKE", "DANZ\u014C WEARS THE HAT", "SASUKE WANTS A REVOLUTION"], [["7212107", "he has new eyes, in a Leaf hospital, and has not told anybody"], ["7216107", "his brother's body is in a Leaf vault, and Kabuto needs a thief before he can call him"]]],
+    "9212106": ["Sasuke Demands Proof", [], ["SASUKE HUNTS THE LEAF'S LEADERS", "TAKA GOES AFTER KILLER B", "NARUTO BEGS FOR SASUKE", "THE MASKED MAN CALLS HIMSELF MADARA"], [["7213101", "he has not decided about the Cloud, and the masked man has to send somebody clumsier"], ["7214108", "he comes to that bridge with questions, and in the right order"]]],
+    "9213101": ["Kakashi Remains Deceased Permanently", ["NAGATO GIVES THEM BACK"], ["KAKASHI CARRIES OBITO'S EYE AND HIS WORDS", "DANZ\u014C WEARS THE HAT", "OBITO IS ON THEIR SIDE", "THE MASKED MAN IS OBITO"], [["7214109", "nobody is there to step between Sakura and Sasuke"], ["7216102", "Zabuza's front has another captain, or Kabuto sends them Kakashi"], ["7217105", "the one man who would have known that face is not there to see it"], ["7219109", "the Sixth is somebody else"]]],
+    "9213102": ["Nine-Tails Fully Unsealed / Kurama Free", ["HINATA FALLS", "NAGATO GIVES THEM BACK", "HIS PARENTS ARE WAITING IN THE SEAL", "THE FOX IS NOT A FRIEND"], ["NARUTO LIVES TO WEAR THE HAT", "NARUTO AND KILLER B ARE KEPT IN THE DARK", "SEVEN BEASTS ARE TAKEN", "WAR IS DECLARED"], [["7214103", "the Kage meet about the fox, and not about Sasuke"], ["7215102", "there is nothing behind that door, or there is somebody who left it by his own choice"]]],
+    "9213103": ["Naruto Slays Nagato in Vengeance", ["NAGATO GIVES THEM BACK"], ["KONAN GUARDS NAGATO'S BODY", "NARUTO BEGS FOR SASUKE", "NARUTO LIVES TO WEAR THE HAT", "THE FOX IS NOT A FRIEND", "KAKASHI CARRIES OBITO'S EYE AND HIS WORDS"], [["7215101", "what he meets at that waterfall is not lying to him"], ["7215106", "if Konan fell with him, nobody is guarding that body, and the masked man walks in"], ["7217105", "he meets a man who says that the world is a mistake, and has no answer ready"]]],
+    "9213104": ["Hinata Dies of Her Wounds", ["HINATA FALLS"], ["NEJI STANDS IN FRONT OF THEM", "NARUTO LIVES TO WEAR THE HAT", "NEJI BELIEVES IN FATE"], [["7213110", "somebody has to ask Nagato whether she is among those he can still reach"], ["7216104", "Kabuto can send her to her own team"], ["7217106", "there is nobody whom he is guarding on that day. He guards the next person"], ["7219110", "the family in that house is another family"]]],
+    "9213105": ["WHAT IF: Nagato Survives / Konoha Un-Destroyed", ["PAIN COMES FOR NARUTO", "DANZ\u014C WEARS THE HAT", "KONAN GUARDS NAGATO'S BODY", "HINATA FALLS"], ["SEVEN BEASTS ARE TAKEN", "WAR IS DECLARED", "MADARA IS CALLED BACK", "NAGATO GIVES THEM BACK"], [["7214101", "Tsunade reads the Raikage's letter herself, awake and in a bad mood"], ["7215106", "the masked man has to fight the owner of those eyes for them"], ["7216107", "Nagato is not in a coffin"], ["7218105", "nobody can pull Madara back into the flesh without them"]]],
+    "9213106": ["Hinata's Stand Holds", ["HINATA FALLS"], ["HIS PARENTS ARE WAITING IN THE SEAL"], [["7213108", "the seal held, so he has not met his father yet, and that meeting is still to come"], ["7215103", "two people are waiting behind the door, and not one"]]],
+    "9213107": ["Konan Does Not Go Back Alone", ["KONAN GUARDS NAGATO'S BODY"], ["AKATSUKI HUNTS IN SECRET", "THE MASKED MAN CALLS HIMSELF MADARA", "MADARA IS CALLED BACK"], [["7214103", "somebody at that table has seen Akatsuki from the inside"], ["7215106", "she has six hundred billion pieces of paper and one friend. It is the friend that he did not plan for"]]],
+    "9214101": ["Danz\u014D Successfully Unifies the Alliance", ["NARUTO BEGS FOR SASUKE"], ["GAARA LEADS THE ALLIANCE", "NARUTO AND KILLER B ARE KEPT IN THE DARK", "SASUKE HUNTS THE LEAF'S LEADERS", "ITACHI DIES AT SASUKE'S FEET"], [["7214108", "Danz\u014D has an army around him when Sasuke comes, or sends the army first"], ["7216101", "the speech is short and correct, and nobody weeps"], ["7216105", "nobody lets him out, because the order did not come from anybody who loves him"]]],
+    "9214102": ["Fourth Raikage Slain by Sasuke's Chidori", [], ["GAARA LEADS THE ALLIANCE", "WAR IS DECLARED", "NARUTO AND KILLER B ARE KEPT IN THE DARK", "NARUTO BEGS FOR SASUKE"], [["7214106", "the Alliance has four signatures and an empty line"], ["7216105", "nobody runs fast enough to stand in Naruto's way, and nobody has the heart to"], ["7217101", "there are four of them on that rock with Madara, or somebody young in the fifth place"]]],
+    "9214103": ["Karin Slain by Sasuke's Chidori Spear", ["KARIN CAN BE ASKED"], ["SASUKE COMES TO HELP", "SASUKE WANTS A REVOLUTION", "THE HOKAGE ARE RAISED"], [["7217107", "Orochimaru comes back without her, and asks where she is"], ["7217110", "there is nobody to pull Sasuke back from the edge when he is stabbed"], ["7220105", "Sakura has to tell that story alone"]]],
+    "9214104": ["Danz\u014D Drags Sasuke into the Seal", ["SASUKE HUNTS THE LEAF'S LEADERS", "SASUKE COMES TO HELP", "NARUTO AND SASUKE BOTH FALL", "SASUKE WANTS A REVOLUTION", "SAKURA AND SASUKE HAVE A DAUGHTER", "ITACHI AND SASUKE MEET AGAIN"], ["KABUTO HAS AN ARMY OF THE DEAD", "NARUTO LIVES TO WEAR THE HAT", "THE HOKAGE ARE RAISED"], [["7215101", "Kabuto was promised Sasuke, and wants to be paid some other way"], ["7216107", "the younger brother can be on that list as well"], ["7218108", "he stands at the water alone"]]],
+    "9214105": ["WHAT IF: Danz\u014D Deposed Before Five Kage Summit", ["DANZ\u014C WEARS THE HAT"], ["SASUKE HUNTS THE LEAF'S LEADERS", "NARUTO BEGS FOR SASUKE", "SASUKE WANTS A REVOLUTION", "ITACHI DIES AT SASUKE'S FEET"], [["7214103", "there is no secret eye in the room, and the Leaf's voice shakes, and is believed"], ["7214108", "there is a courtroom, and not a bridge"]]],
+    "9214106": ["The Raikage Listens", [], ["NARUTO BEGS FOR SASUKE", "SASUKE HUNTS THE LEAF'S LEADERS", "GAARA LEADS THE ALLIANCE"], [["7214104", "the Raikage holds back for the length of one breath, and it costs him, or saves somebody"], ["7216105", "he already owes the boy a hearing, and gives it to him"]]],
+    "9214107": ["The Mask Comes Off at the Summit", ["THE MASKED MAN CALLS HIMSELF MADARA"], ["THE MASKED MAN IS OBITO", "WAR IS DECLARED", "OBITO TAKES THE TEN-TAILS IN", "OBITO IS ON THEIR SIDE", "SASUKE HUNTS THE LEAF'S LEADERS"], [["7214110", "Kakashi comes to that ravine late, and cannot say why"], ["7215103", "Kushina's story has a name in it that Naruto has heard before"], ["7217105", "the mask has been off for weeks, and what breaks on that day is something else"]]],
+    "9215101": ["Kisame's Scroll Intercepted", ["KISAME GETS HIS REPORT OUT"], ["THE IMPOSTORS GO UNSEEN", "NARUTO AND KILLER B ARE KEPT IN THE DARK"], [["7215107", "nothing comes for the turtle"], ["7216105", "he finishes the work, and comes out when he is ready, and not because of an earthquake"], ["7219109", "nobody has to go and look for Yamato"]]],
+    "9215102": ["Konan Evades Izanagi & Secures the Rinnegan", ["KONAN GUARDS NAGATO'S BODY"], ["MADARA IS CALLED BACK", "OBITO TAKES THE TEN-TAILS IN", "KABUTO HAS AN ARMY OF THE DEAD", "KAGUYA COMES THROUGH MADARA"], [["7216107", "if the body was burned, nobody can call Nagato"], ["7217105", "the six who come with him are only dead people, and see what is in front of them"], ["7218105", "nobody has the eyes to bring Madara back into the flesh"]]],
+    "9215103": ["Yamato Rescued from Kabuto", [], ["THE IMPOSTORS GO UNSEEN", "KISAME GETS HIS REPORT OUT", "NARUTO AND KILLER B ARE KEPT IN THE DARK"], [["7216105", "there is somebody at his side who can hold the fox if he has to"], ["7216110", "their copies are worse, and somebody notices on the first night"], ["7217105", "what the masked man grows is thinner"]]],
+    "9215104": ["Naruto Breaks Quarantine Early", ["NARUTO AND KILLER B ARE KEPT IN THE DARK"], ["THE IMPOSTORS GO UNSEEN", "MADARA IS CALLED BACK"], [["7216103", "he is there for the brothers with the horned masks, and they can feel what is in him"], ["7216104", "that night, people sleep"], ["7217101", "he has used up a day more than anybody had planned for"]]],
+    "9215105": ["Kabuto and the Masked Man Fall Out", ["KABUTO HAS AN ARMY OF THE DEAD"], ["MADARA IS CALLED BACK", "WAR IS DECLARED", "ITACHI AND SASUKE MEET AGAIN", "ONLY THE DEAD CAN BE CALLED"], [["7216102", "nobody climbs out of a coffin on the enemy's side. If somebody does, ask who has paid"], ["7216109", "the old Kage stay in the ground"], ["7217103", "there are three sides to the fight in that cave"]]],
+    "9215106": ["Kisame Is Taken Alive", ["KISAME GETS HIS REPORT OUT"], ["THE MASKED MAN CALLS HIMSELF MADARA", "NARUTO AND KILLER B ARE KEPT IN THE DARK", "KONAN GUARDS NAGATO'S BODY"], [["7215107", "nobody knows about the island"], ["7217105", "somebody has already said that there was another face under that mask"]]],
+    "9216101": ["Kinkaku and Ginkaku Captured Unreleased", [], ["SEVEN BEASTS ARE TAKEN", "OBITO TAKES THE TEN-TAILS IN", "THE DREAM IS CAST"], [["7216104", "the masked man comes to that coast for the two brothers, and goes home with empty hands"], ["7217105", "there is nothing of the Nine-Tails to put into the statue, and it does not wake, or wakes lame"]]],
+    "9216102": ["Nagato's Free Will Restored", [], ["MADARA IS CALLED BACK", "ITACHI AND SASUKE MEET AGAIN", "THE HOKAGE ARE RAISED", "KABUTO HAS AN ARMY OF THE DEAD"], [["7217103", "two dead men walk into that cave, and Sasuke has to keep up"], ["7217105", "somebody on the Alliance's side has the same eyes, and knows what they can do"], ["7217104", "when it ends, there are two farewells"]]],
+    "9216103": ["Asuma Survives Sealing with Soul Unbound", [], [], [["7216110", "somebody dead is guarding a camp at night and does not get tired"], ["7217104", "he goes with all the others when it is released, and this time they know when"]]],
+    "9216104": ["Raikage Confines Naruto", [], ["GAARA LEADS THE ALLIANCE", "ITACHI AND SASUKE MEET AGAIN", "MADARA IS CALLED BACK"], [["7216107", "Itachi has to break his own strings some other way, and Nagato is not met by anybody"], ["7216110", "by the morning nobody in the camps takes a cup from a friend"], ["7217102", "nobody has asked the beasts for their names"]]],
+    "9216105": ["Zabuza and Haku Slip the Leash", [], [], [["7216110", "nobody lies to Haku with a borrowed face. He stops the ones who try, politely"], ["7217104", "they go when the technique does. They have been waiting for it, side by side"]]],
+    "9216106": ["The Impostors Are Caught Before Nightfall", ["THE IMPOSTORS GO UNSEEN"], ["NARUTO AND KILLER B ARE KEPT IN THE DARK"], [["7216105", "there is no good reason to let him out, so he needs a better one than usefulness"], ["7216107", "he is not on that road when the two of them come along it"], ["7217102", "he comes to that fight late, because he had to argue, or fresh, because no clone of his has been up all night"]]],
+    "9217101": ["WHAT IF: Five Kage Seal Reanimated Madara", ["MADARA IS CALLED BACK", "KAGUYA COMES THROUGH MADARA", "THE DREAM IS CAST"], ["NARUTO AND SASUKE BOTH FALL", "GUY OPENS THE LAST GATE", "OBITO TAKES THE TEN-TAILS IN"], [["7217105", "nobody comes to stand beside him"], ["7218104", "when the beasts are pulled out of Obito, there is nobody waiting to pick them up"]]],
+    "9217102": ["Neji Hy\u016Bga Survives the Ten-Tails' Skewers", ["NEJI STANDS IN FRONT OF THEM"], ["NEJI BELIEVES IN FATE"], [["7217109", "Obito tells Naruto that he is only getting weaker, and Neji answers for him"], ["7219109", "it is not his funeral. He is in the front row of everybody else's, with his arm in a sling"], ["7220101", "the class at the Academy may have a cousin in it whom nobody can stare down"]]],
+    "9217103": ["Obito Redeemed in the Kamui Dimension", ["OBITO TAKES THE TEN-TAILS IN"], ["KAGUYA COMES THROUGH MADARA", "MADARA IS CALLED BACK", "NARUTO AND SASUKE BOTH FALL"], [["7218104", "nobody has to pull the beasts out of him"], ["7218105", "Black Zetsu needs his body all the same"], ["7219103", "he has more in him by then than one last choice"]]],
+    "9217104": ["Sasuke Remains an Enemy of the Leaf", ["SASUKE COMES TO HELP"], ["NARUTO AND SASUKE BOTH FALL", "SASUKE WANTS A REVOLUTION", "THE HOKAGE ARE RAISED", "SAKURA AND SASUKE HAVE A DAUGHTER"], [["7217109", "the barrier goes up around two problems"], ["7218108", "only one of them comes to that water, or two come and do not speak"], ["7219107", "it happens in the middle of a battlefield, with everybody watching"]]],
+    "9217105": ["WHAT IF: Neji Survives the Fourth Shinobi World War", ["NEJI STANDS IN FRONT OF THEM"], ["NEJI BELIEVES IN FATE"], [["7217109", "Naruto says that having everyone beside him makes him happy, and somebody behind him clears his throat"], ["7219110", "there is an uncle at that table who does not smile and is adored"]]],
+    "9217106": ["Kabuto Wins in the Cave", ["ITACHI AND SASUKE MEET AGAIN"], ["SASUKE COMES TO HELP", "THE HOKAGE ARE RAISED", "KAGUYA COMES THROUGH MADARA", "NARUTO AND SASUKE BOTH FALL"], [["7217105", "Madara is only as free as Kabuto lets him be, and those two do not agree about anything"], ["7218107", "Kabuto is not there to bring anybody back. He is the reason that they need it"]]],
+    "9217107": ["The Four Hokage Are Never Called", ["THE HOKAGE ARE RAISED"], ["SASUKE COMES TO HELP", "NARUTO AND SASUKE BOTH FALL", "THE DREAM IS CAST"], [["7217109", "that barrier is made by four living people who have practiced for ten minutes"], ["7218102", "nobody takes Naruto out of the way of it at the last instant"], ["7218105", "nobody is there whom Madara respects"]]],
+    "9218101": ["Madara's Living Rebirth Prevented", ["KAGUYA COMES THROUGH MADARA", "THE DREAM IS CAST", "GUY OPENS THE LAST GATE"], ["NARUTO AND SASUKE BOTH FALL", "OBITO IS ON THEIR SIDE"], [["7218106", "nobody pulls the fox out of him"], ["7218108", "no one has died, so nobody meets the old man, and nobody knows that he exists"], ["7219106", "Sasuke has no new eye, and has the same idea"]]],
+    "9218102": ["Might Guy Avoids Fatal Gate Exhaustion", ["GUY OPENS THE LAST GATE"], [], [["7219110", "he is not in a chair at that ceremony. He is on the roof of the Academy, challenging somebody to run up it"], ["7218109", "he is still in the fight for another ten minutes, and somebody has to hold him down"]]],
+    "9218103": ["Kurama Never Extracted from Naruto", [], ["NARUTO AND SASUKE BOTH FALL", "THE DREAM IS CAST", "KAGUYA COMES THROUGH MADARA"], [["7218106", "he is on his feet, and Sakura has both hands free for Sasuke"], ["7218108", "he has nothing from the old man, and Sasuke may go to that water alone"], ["7219102", "whatever comes next, he meets it without any new power, and with a friend"]]],
+    "9218104": ["Infinite Tsukuyomi Disrupted at Inception", ["THE DREAM IS CAST"], ["KAGUYA COMES THROUGH MADARA", "SASUKE WANTS A REVOLUTION"], [["7219101", "if she comes, she comes in front of forty thousand witnesses, and there is no sleeping world to hide them from"], ["7219106", "he has no hostages, and has to make his case in words"], ["7219109", "the villages know exactly who saved them"]]],
+    "9218105": ["The God Tree Is Cut Before It Blooms", ["THE DREAM IS CAST"], ["NARUTO AND SASUKE BOTH FALL", "KAGUYA COMES THROUGH MADARA", "OBITO IS ON THEIR SIDE"], [["7218105", "he comes back to a field with nothing standing in it"], ["7219101", "there is no fruit in her, and she comes half awake, or does not come"]]],
+    "9218106": ["Madara Learns That the Tablet Lies", ["KAGUYA COMES THROUGH MADARA"], ["THE DREAM IS CAST", "SASUKE WANTS A REVOLUTION", "NARUTO AND SASUKE BOTH FALL"], [["7218110", "his hand is up, and he does not finish the sign"], ["7219101", "she has to come through somebody else, who has not agreed to it either"], ["7219106", "Sasuke has seen what a man looks like who was sure"]]],
+    "9219101": ["Obito Uchiha Survives the Ash Bone", ["OBITO IS ON THEIR SIDE"], [], [["7219104", "he is there himself, and nobody needs to be lent anything"], ["7219109", "the Sixth Hokage's first signature is on a prisoner's papers"]]],
+    "9219102": ["Madara Liberated from Black Zetsu", ["KAGUYA COMES THROUGH MADARA"], ["SASUKE WANTS A REVOLUTION", "OBITO IS ON THEIR SIDE"], [["7219103", "nobody is in that desert to be saved from her"], ["7219105", "what they seal is small, black and screaming"], ["7219109", "the world has to be woken by the man who put it to sleep, and he does it"]]],
+    "9219103": ["Sasuke's Revolution Negotiated Without Bloodshed", ["SASUKE WANTS A REVOLUTION", "SASUKE IS AWAY FROM HOME"], ["NARUTO LIVES TO WEAR THE HAT", "SAKURA AND SASUKE HAVE A DAUGHTER"], [["7219110", "he is in the room when it is said, in a clean shirt, and hates it"], ["7220103", "they meet at breakfast"]]],
+    "9219104": ["Both Dominant Arms Preserved", [], [], [["7219109", "nobody has to grow him an arm"], ["7220102", "both of Sasuke's sleeves are full, and Sarada has one less thing to ask about"]]],
+    "9219105": ["The Last Two to Know", ["SASUKE WANTS TO LEAVE", "SASUKE WANTS A REVOLUTION", "SAKURA AND SASUKE HAVE A DAUGHTER", "SASUKE IS AWAY FROM HOME"], ["SASUKE IS WITH OROCHIMARU", "NARUTO BEGS FOR SASUKE", "NARUTO AND SASUKE BOTH FALL"], [["7105110", "if it comes to that valley, each of them is fighting his best friend and knows it, and neither can land the last blow"], ["7214107", "Sakura does not come to lie to him. She comes to tell him to go and get the idiot"], ["7219108", "they stop because one of them has started to laugh"]]],
+    "9219106": ["Kaguya Is Answered", [], ["NARUTO AND SASUKE BOTH FALL", "SASUKE WANTS A REVOLUTION"], [["7219103", "she looks at the man who stepped in front of the bone, and asks him why"], ["7219105", "she sees it coming, and has a choice about how she goes"]]],
+    "9219107": ["The Dreamers Do Not Want to Wake", [], ["NARUTO LIVES TO WEAR THE HAT"], [["7219110", "the crowd is smaller than it should be, and some of them are smiling at nothing"], ["7220101", "one family in Sarada's class visits its grandfather every week. He is asleep. He is very happy"]]],
+    "9220101": ["Shin Uchiha Executes Sakura in the Hideout", [], ["KARIN CAN BE ASKED", "SASUKE IS AWAY FROM HOME"], [["7220105", "she is told the truth about her mother at the wrong moment, by the wrong person"]]],
+    "9220102": ["Sarada Awakens Two Tomoe & Rejects the Village", [], ["NARUTO LIVES TO WEAR THE HAT"], [["7220105", "she does not come home for it, and no one says the word Hokage"]]],
+    "9220103": ["Sarada Is Told the Truth at Home", [], ["KARIN CAN BE ASKED"], [["7220102", "they are not at the tower alone and unannounced, and he comes upon a prepared party"], ["7220103", "he answers the first three questions on the list, and then asks for a glass of water"], ["7220104", "she knows whose daughter she is, and a test cannot tell her otherwise"]]],
+    "9220104": ["The Boy Shin Walks Away", ["SHIN WANTS TO BE AN UCHIHA"], [], [["7220104", "the elder's own hands do not all obey him"], ["7220105", "one of them has been at the orphanage for a week when the others come, and shows them where the cups are"]]],
+    "9300101": ["Hokage for a Week", [], ["THE PLOT IS SECRET"], [["7102101", "one of his stamped decrees about the exam is still valid"]]],
+    "9300102": ["The Fourth Great Shinobi Cook-Off", [], ["WAR IS DECLARED", "KABUTO HAS AN ARMY OF THE DEAD", "SEVEN BEASTS ARE TAKEN"], [["7216101", "there is a speech, and it is about breakfast"], ["7217105", "the mask comes off because of the steam"]]],
+    "9300103": ["One School", ["THE SAND FIGHTS BESIDE THE SOUND", "THE SNAKE IS NOT RECOGNIZED", "TAKA GOES AFTER KILLER B"], ["WAR IS DECLARED", "GAARA CANNOT BE HURT", "THE SAND IS A FRIEND", "TEAM 7 IS ONE TEAM", "ZABUZA EXPECTS TO BE PAID"], []],
+    "9300104": ["The Wrong Sensei", [], ["KAKASHI CARRIES OBITO'S EYE AND HIS WORDS", "TEAM 7 IS ONE TEAM", "SASUKE CARRIES THE MARK", "ASUMA MEETS HIDAN FIRST"], [["7102108", "Lee has a teacher who would have stopped it one gate earlier"], ["7209104", "another squad is standing there, and has other last words to carry"]]],
+    "9300105": ["Zabuza-sensei", ["ZABUZA EXPECTS TO BE PAID"], [], [["7102103", "Haku is a proctor's assistant that day, and does not like what he hears in the trees"], ["7103101", "thirty-one first-years are taken to the shelters by the calmest man in the village"], ["7210102", "that sword hangs in a staff room, and Suigetsu has to make an appointment"], ["7216102", "neither of them is in a coffin. Zabuza's old class is on that front"]]],
+    "9300106": ["The Ramen Shop Kid", ["NARUTO GREW UP ALONE"], ["SASUKE WANTS TO LEAVE", "NARUTO WENT AWAY WITH JIRAIYA", "NEJI BELIEVES IN FATE"], [["7101101", "he is home by dark, or a man with a ladle comes to look for him"], ["7102109", "Gaara is told, across a counter, that he may sit down"], ["7213103", "the shop is gone, and he knows by name everybody who stood in line there"]]],
+    "9300107": ["The Fox Talks Back", ["THE FOX IS NOT A FRIEND"], ["HIS PARENTS ARE WAITING IN THE SEAL", "HINATA FALLS", "NARUTO AND KILLER B ARE KEPT IN THE DARK"], [["7101109", "the red chakra comes with a comment"], ["7102103", "the snake's seal shuts up a voice that he is used to, and it is the loneliest week of his life"], ["7208104", "they argue about it, aloud, in front of Orochimaru, and stop at three"], ["7217102", "he has had one of the names for years, and has been sworn to secrecy"]]],
+    "9300108": ["Yashamaru Disobeys", ["THE SAND FIGHTS BESIDE THE SOUND", "GAARA CANNOT BE HURT", "NARUTO REACHES GAARA"], ["THE PLOT IS SECRET", "AKATSUKI HUNTS IN SECRET", "CHIYO GIVES HER LIFE", "ONLY THE DEAD CAN BE CALLED"], [["7102108", "Lee meets somebody who stops when he is asked to"], ["7103106", "there is no giant in that forest"], ["7207110", "four people carry him home, and one of them raised him"], ["7216106", "the father has more to answer for, and more people to answer to"]]],
+    "9300109": ["Akatsuki, Honest Work", ["YAHIKO DIES IN THE RAIN", "AKATSUKI HUNTS IN SECRET", "NAGATO RULES THE RAIN", "JIRAIYA DIES IN THE RAIN", "PAIN COMES FOR NARUTO", "SEVEN BEASTS ARE TAKEN", "WAR IS DECLARED", "HIDAN AND KAKUZU HUNT TOGETHER"], ["MADARA IS CALLED BACK", "THE MASKED MAN CALLS HIMSELF MADARA", "ITACHI COMES TO THE LEAF", "GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL"], []],
+    "9300110": ["The Fourth Hokage Is a Snake", ["HIRUZEN IS ALONE WITH OROCHIMARU", "THE SNAKE IS NOT RECOGNIZED", "OROCHIMARU LIVES, WITH DEAD ARMS", "TSUNADE IS THE FIFTH", "OROCHIMARU NEEDS A BODY NOW"], ["THE SAND FIGHTS BESIDE THE SOUND", "SASUKE WANTS TO LEAVE", "DANZ\u014C CAN PLACE HIS OWN MAN", "THE UCHIHA ARE DEAD", "THE HOKAGE ARE RAISED", "ITACHI COMES TO THE LEAF"], [["7102103", "he signs the entry forms himself, and has read one of them twice"], ["7104101", "Itachi has another reason to come home, and it is not to threaten anybody"], ["7105102", "Sasuke does not have to leave the village to be offered what he wants"]]]
+  }
+};
+
+// src/shared/roads.ts
+var ARCS = new Map(Object.entries(roads_default.arcs).map(([arc, a]) => [arc, { question: a.question, facts: a.facts.map(([name, codes, instead]) => ({ name, codes, instead })) }]));
+var factsOf = (arc) => ARCS.get(arc)?.facts ?? [];
+var questionOf = (arc) => ARCS.get(arc)?.question ?? [];
+var ROADS = new Map(Object.entries(roads_default.roads).map(([code, [name, gone, doubt, bends]]) => [code, { name: name.replace(/^WHAT IF: /, ""), gone, doubt, bends: new Map(bends) }]));
+var UNDER = new Map;
+for (const { facts } of ARCS.values())
+  for (const f of facts)
+    for (const c of f.codes)
+      UNDER.set(c, [...UNDER.get(c) ?? [], f.name]);
+var MADE = `
+7101101|NARUTO HAS THE SHADOW CLONES
+7101104|TEAM 7 IS ONE TEAM
+7102103|SASUKE CARRIES THE MARK
+7102109|NARUTO CAN CALL THE TOADS
+7103101|SASUKE RUNS AFTER GAARA
+7103102|HIRUZEN IS ALONE WITH OROCHIMARU
+7103105|NARUTO REACHES GAARA
+7103107|THE THIRD DIES;THE CHAIR IS EMPTY;OROCHIMARU LIVES, WITH DEAD ARMS
+7103108|THE SAND IS A FRIEND;GAARA IS KAZEKAGE AND HOLDS THE ONE-TAIL
+7104101|ITACHI COMES TO THE LEAF;SASUKE CHASES HIS BROTHER
+7104102|SASUKE WANTS TO LEAVE
+7104103|NARUTO LEARNS THE RASENGAN HERE
+7104106|TSUNADE SAYS NO TO THE DEAD
+7104107|OROCHIMARU NEEDS A BODY NOW
+7104108|TSUNADE IS THE FIFTH;SAKURA IS TSUNADE'S PUPIL
+7105110|SASUKE IS WITH OROCHIMARU;NARUTO WENT AWAY WITH JIRAIYA
+7207108|SASORI TELLS SAKURA ABOUT THE BRIDGE
+7207109|DEIDARA IS STILL IN IT
+7209101|NARUTO FINDS HIS WIND
+7209102|HIDAN AND KAKUZU HUNT TOGETHER
+7209103|ASUMA MEETS HIDAN FIRST
+7209105|KAKASHI GOES WITH THEM
+7210102|SASUKE HUNTS ITACHI
+7210108|JIRAIYA GOES ALONE
+7211108|JIRAIYA DIES IN THE RAIN
+7212101|THE BROTHERS MEET ALONE
+7212105|ITACHI DIES AT SASUKE'S FEET
+7212106|THE MASKED MAN TELLS IT FIRST;THE MASKED MAN CALLS HIMSELF MADARA
+7212107|TAKA GOES AFTER KILLER B;SASUKE HUNTS THE LEAF'S LEADERS
+7213102|NARUTO LEARNS THE TOADS' WAY
+7213103|PAIN COMES FOR NARUTO
+7213107|HINATA FALLS
+7213110|DANZ\u014C WEARS THE HAT;KONAN GUARDS NAGATO'S BODY
+7214102|NARUTO BEGS FOR SASUKE
+7214106|WAR IS DECLARED;GAARA LEADS THE ALLIANCE
+7215101|NARUTO AND KILLER B ARE KEPT IN THE DARK;KABUTO HAS AN ARMY OF THE DEAD
+7215105|KISAME GETS HIS REPORT OUT
+7217101|MADARA IS CALLED BACK
+7217103|ITACHI AND SASUKE MEET AGAIN
+7217107|THE HOKAGE ARE RAISED
+7217108|SASUKE COMES TO HELP
+7217110|OBITO TAKES THE TEN-TAILS IN
+7218105|NARUTO AND SASUKE BOTH FALL
+7218106|OBITO IS ON THEIR SIDE
+7218110|THE DREAM IS CAST
+7219101|KAGUYA COMES THROUGH MADARA
+7219106|SASUKE WANTS A REVOLUTION
+7219110|NARUTO LIVES TO WEAR THE HAT
+`;
+var MAKES = new Map(MADE.trim().split(`
+`).map((l) => {
+  const [code, facts] = l.split("|");
+  return [code, facts.split(";")];
+}));
+
 // src/shared/world-info.ts
 var EVENTS = `
 7101101|0|leaf|Mizuki tricks Naruto into stealing the Scroll of Seals and tells him he holds the Nine-Tails. Naruto beats him with Shadow Clones. Iruka is hurt, and passes Naruto.|An Academy teacher named Mizuki is locked up for a theft from the Hokage's residence. Another teacher was hurt.|A theft in the night, and an Academy in uproar.
@@ -4783,28 +5170,28 @@ var SEATS = [
 ];
 
 // src/shared/world.ts
-var ARCS = events_default.arcs;
+var ARCS2 = events_default.arcs;
 var ROWS = events_default.events.map(([code, title, arc, from7, to7, needs]) => ({ code, title, arc, from7, to7, needs, ...INFO.get(code) }));
 var ROW = new Map(ROWS.map((r) => [r.code, r]));
 var BRANCHES = new Map(events_default.branches.map(([code, name, at, gone]) => [code, { name, hits: [...new Set([at, ...gone])] }]));
 var ASIDE = ["NS-ARC-06", "NS-FILM-RTN"];
-var MAIN = ARCS.map((a) => a[0]).filter((t) => !ASIDE.includes(t));
+var MAIN = ARCS2.map((a) => a[0]).filter((t) => !ASIDE.includes(t));
 var FILM_AFTER = "NS-ARC-14";
-var arcName = (token) => ARCS.find((a) => a[0] === token)?.[1] ?? "";
+var arcName = (token) => ARCS2.find((a) => a[0] === token)?.[1] ?? "";
 function chaptersOf(text) {
   const found = [...text.replace(/\([^()]*\)/g, "").matchAll(/(\d{1,3})(?:\+(\d{1,2}))?/g)].slice(0, 2).map((m) => Number(m[1]) + Number(m[2] ?? 0));
   return found.length ? [Math.min(...found), Math.max(...found)] : null;
 }
 function placeOf(token, chapter) {
   const at = chaptersOf(chapter);
-  const arc = ARCS.find((a) => token.includes(a[0]));
+  const arc = ARCS2.find((a) => token.includes(a[0]));
   if (arc) {
     const inside = at && at[1] >= arc[2] && at[0] <= arc[3];
     return { arc: arc[0], lo: inside ? at[0] : arc[2], hi: inside ? at[1] : arc[2] };
   }
   if (!/SANDBOX/i.test(token) || !at)
     return null;
-  const by = ARCS.filter((a) => MAIN.includes(a[0]) && a[2] <= at[0]).at(-1);
+  const by = ARCS2.filter((a) => MAIN.includes(a[0]) && a[2] <= at[0]).at(-1);
   return by ? { arc: by[0], lo: at[0], hi: at[1] } : null;
 }
 var rank = (arc) => MAIN.indexOf(arc === "NS-FILM-RTN" ? FILM_AFTER : arc);
@@ -4817,6 +5204,7 @@ function past(e, p) {
     return rank(e.arc) <= rank(p.arc);
   return rank(e.arc) < rank(p.arc) || e.arc === p.arc && e.to7 < p.lo;
 }
+var ORDER = new Map(ROWS.map((r, i) => [r.code, (r.arc === "NS-ARC-06" ? -1 : r.arc === "NS-FILM-RTN" ? rank(r.arc) + 0.5 : rank(r.arc)) * 1000 + i / 1000]));
 var dayIn = (text) => {
   const m = text.match(/\d+/);
   return m ? Number(m[0]) : null;
@@ -4828,39 +5216,71 @@ var latest = (days) => {
 function worldOf(s) {
   const h = s.header, today = h?.day ?? null;
   const place = h ? placeOf(h.token, h.chapter) : null;
-  const branches = Object.keys(s.branches).map((c) => c.slice(1)).filter((c) => BRANCHES.has(c)).map((code) => ({ code, name: BRANCHES.get(code).name }));
-  const none = { place, events: [], idle: 0, due: [], dueArcs: [], ahead: [], branches };
+  const branches = Object.keys(s.branches).map((c) => c.slice(1)).filter((c) => BRANCHES.has(c) || ROADS.has(c)).map((code) => ({ code, name: BRANCHES.get(code)?.name ?? ROADS.get(code).name }));
+  const running = s.ownArcs.find((a) => a.open) ?? null;
+  const none = { place, events: [], idle: 0, due: [], dueArcs: [], ahead: [], branches, own: running };
   if (!h)
     return none;
-  const bent = new Set(branches.flatMap((b) => BRANCHES.get(b.code).hits));
+  const bent = new Set(branches.flatMap((b) => BRANCHES.get(b.code)?.hits ?? []));
+  const losses = new Map, bends = new Map;
+  const lose = (l) => losses.set(l.fact, [...losses.get(l.fact) ?? [], l]);
+  for (const { code, name } of branches) {
+    const road = ROADS.get(code);
+    if (!road)
+      continue;
+    const from = BRANCHES.get(code)?.hits[0], was = s.branches[`#${code}`], then = from || code.startsWith("9000") ? null : placeOf(was.token, was.chapter);
+    const after = from ? ORDER.get(from) : then ? Math.max(-Infinity, ...ROWS.filter((e) => past(e, then)).map((e) => ORDER.get(e.code))) : -Infinity;
+    for (const fact of road.gone)
+      lose({ fact, sure: true, why: `${name} #${code}`, after });
+    for (const fact of road.doubt)
+      lose({ fact, sure: false, why: `${name} #${code}`, after });
+    for (const [c, how] of road.bends)
+      if (ORDER.get(c) > after)
+        bends.set(c, bends.has(c) ? `${bends.get(c)}; ${how}` : how);
+  }
+  const swapped = s.ownArcs.map((a) => ({ arc: ARCS2.find((x) => a.token.includes(x[0]))?.[0] ?? "", upTo: chaptersOf(a.chapter)?.[1] ?? 0, open: a.open }));
   const ledger = new Map(s.records.filter((r) => r.kind === "mission").map((r) => [r.id.slice(1), r]));
   const line = new Set(h.quests.flatMap((q) => q.match(/#7\d{6}/)?.[0].slice(1) ?? []));
   const marks = s.marks.map((m) => ({ ...m, place: placeOf(m.token, m.chapter) }));
-  const off = new Set;
-  const events = ROWS.map((e) => {
-    const r = ledger.get(e.code) ?? null, on = line.has(e.code), said = r?.state ?? "";
-    const st = /^(?:SUPERSEDED|DIVERGED|INVALIDATED|CHANGED|PREVENTED)\b/i.test(said) ? "changed" : /^BLOCKED\b/i.test(said) ? "blocked" : r && !r.open ? "done" : on || /^(?:OPEN|ADVANCED|ACTIVE)\b/i.test(said) ? "now" : bent.has(e.code) ? "changed" : !place ? "later" : past(e, place) ? "done" : e.arc === place.arc && e.from7 > 0 && e.from7 <= place.hi && e.to7 >= place.lo ? "now" : "later";
-    const shaky = e.needs.some((c) => off.has(c));
-    if (shaky || st === "changed" || st === "blocked")
+  const off = new Set, status = new Map;
+  for (const e of [...ROWS].sort((a, b) => ORDER.get(a.code) - ORDER.get(b.code))) {
+    const r = ledger.get(e.code) ?? null, on = line.has(e.code), said = r?.state ?? "", lived = !!s.quests[`#${e.code}`];
+    const hits = (UNDER.get(e.code) ?? []).flatMap((f) => {
+      const all = (losses.get(f) ?? []).filter((l) => l.after < ORDER.get(e.code));
+      return all.length ? [all.find((l) => l.sure) ?? all[0]] : [];
+    });
+    const lost = hits.find((l) => l.sure) ?? null, bend = bends.get(e.code) ?? "", swap = lived ? undefined : swapped.find((x) => x.arc === e.arc);
+    const st = /^(?:SUPERSEDED|DIVERGED|INVALIDATED|CHANGED|PREVENTED)\b/i.test(said) ? "changed" : /^BLOCKED\b/i.test(said) ? "blocked" : r && !r.open ? "done" : on || /^(?:OPEN|ADVANCED|ACTIVE)\b/i.test(said) ? "now" : bent.has(e.code) ? "changed" : swap && e.from7 > swap.upTo ? "fallen" : lost && !bend && !lived ? "fallen" : !place ? "later" : past(e, place) || swap?.open && e.arc === place.arc ? "done" : e.arc === place.arc && e.from7 > 0 && e.from7 <= place.hi && e.to7 >= place.lo ? "now" : "later";
+    const shaky = e.needs.some((c) => off.has(c)), gone = st === "changed" || st === "blocked" || st === "fallen";
+    if (shaky || gone)
       off.add(e.code);
+    if (gone && !(st === "changed" && !r) || shaky && st !== "done")
+      for (const fact of MAKES.get(e.code) ?? [])
+        lose({ fact, sure: false, why: `#${e.code} ${e.title} went another way`, after: ORDER.get(e.code) });
     const moved = marks.findIndex((m) => m.place && past(e, m.place));
-    return {
+    status.set(e.code, {
       code: e.code,
       title: e.title,
       arc: e.arc,
       status: st,
       shaky,
-      withYou: on || !!s.quests[`#${e.code}`],
+      lost: st === "fallen" && !(swap && e.from7 > swap.upTo) ? lost : null,
+      doubts: (st === "now" || st === "later") && !r ? hits.filter((l) => !l.sure) : [],
+      bend: gone ? "" : bend,
+      withYou: on || lived,
       onLine: on,
       gist: e.gist,
       record: r,
       day: st !== "done" ? null : r && !r.open ? dayIn(r.day) : moved > 0 ? marks[moved].day : null,
       before: st === "done" && moved === 0
-    };
-  });
+    });
+  }
+  const events = ROWS.map((e) => status.get(e.code));
   const byCode = new Map(events.map((e) => [e.code, e]));
   if (!place)
     return { ...none, events: events.filter((e) => e.record || e.withYou) };
+  if (running)
+    return { ...none, events };
   const own = ASIDE.includes(place.arc) ? ROWS.filter((e) => e.arc === place.arc) : ROWS.filter((e) => MAIN.includes(e.arc) && rank(e.arc) >= rank(place.arc));
   const movedOn = latest([marks.at(-1)?.day, ...s.records.filter((r) => /^#7/.test(r.id)).map((r) => dayIn(r.day))]);
   const idle = today === null || movedOn === null ? 0 : Math.max(0, today - movedOn);
@@ -4890,7 +5310,7 @@ function worldOf(s) {
       ahead.push({ event: ev, days: waits.has(e.code) ? null : Math.max(0, start[i] - idle), at: start[i], newArc: e.arc !== place.arc });
   });
   const whole = [...new Set(due.map((e) => e.arc))].filter((arc) => list.filter((e) => e.arc === arc).every((e) => due.includes(byCode.get(e.code))) && due.filter((e) => e.arc === arc).length > 3);
-  return { place, events, idle, due, dueArcs: whole, ahead, branches };
+  return { ...none, events, idle, due, dueArcs: whole, ahead };
 }
 var numberOf = (arc) => Number(/ARC-(\d+)/.exec(arc)?.[1] ?? /\d+/.exec(FILM_AFTER)[0]);
 function clockOf(s, w = worldOf(s)) {
@@ -4939,6 +5359,7 @@ function agesAtStart(s) {
   return out;
 }
 var asWritten = (e) => e.status === "done" && !e.shaky && !/^(?:FAILED|ABANDONED)\b/i.test(e.record?.state ?? "");
+var newsHolds = (e) => asWritten(e) && !e.bend;
 function seatsOf(s, w, truly) {
   if (!w.place || w.place.arc === "NS-ARC-06")
     return [];
@@ -4957,6 +5378,8 @@ function seatsOf(s, w, truly) {
 var cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 var stage = (q, code) => q.slice(q.indexOf(code) + code.length).replace(/^[\s|:\u2014-]+/, "").split(/[|(]/)[0].trim();
 function glimpses(w, spoilers) {
+  if (w.own)
+    return [{ days: null, hint: "This arc is your own. Nobody has written what comes next.", title: "" }];
   if (!w.place)
     return [];
   const out = [];
@@ -4969,22 +5392,27 @@ function glimpses(w, spoilers) {
     if (at === last)
       continue;
     last = at;
-    out.push({ days, hint: ROW.get(event.code).hint, title: spoilers ? event.title : "" });
+    out.push({ days, hint: event.bend ? "Something you changed will make this one go differently." : ROW.get(event.code).hint, title: spoilers ? event.title : "" });
   }
   return out.length < MAX_AHEAD ? [...out, { days: null, hint: "Nothing more is written. The rest is up to you.", title: "" }] : out;
+}
+function changedOf(s, w) {
+  const own = s.header ? ownBranch(s.header.phase) : "";
+  return [...w.branches.map((b) => ({ day: s.branches[`#${b.code}`].day, name: b.name })), ...own ? [{ day: null, name: cap(own) }] : []];
 }
 function knownOf(s, w = worldOf(s), spoilers = false) {
   const h = s.header;
   const hidden = s.log.reduce((n, l) => n + l.seen.filter((x) => !x).length, 0);
+  const road = { changed: changedOf(s, w), arc: w.own?.title ?? "", ...ripplesKnown(s, spoilers) };
   if (!h)
-    return { ahead: [], events: [], seats: [], hidden };
+    return { ahead: [], events: [], seats: [], road, hidden };
   const stays = staysOf(s), ages = agesAtStart(s), today = h.day, heard = [], old = [];
   for (const e of w.events) {
     if (e.withYou) {
       const seen = s.quests[`#${e.code}`], mine = s.known.find((r) => r.id === `#${e.code}`);
       const state = e.onLine ? stage(h.quests.find((q) => q.includes(e.code)), e.code) : mine && !mine.open ? mine.state : "";
       heard.push({ kind: e.onLine ? "now" : "lived", day: e.onLine ? seen?.first ?? null : (mine && !mine.open ? dayIn(mine.day) : null) ?? seen?.last ?? null, title: s.questTitles[`#${e.code}`] ?? e.title, text: e.onLine ? ROW.get(e.code).hint : mine?.cause ? cap(mine.cause) : "", tag: cap(state.toLowerCase()), code: `#${e.code}`, ...e.onLine && mine?.cause ? { latest: cap(mine.cause) } : {} });
-    } else if (asWritten(e)) {
+    } else if (newsHolds(e)) {
       const day = reaches(e, stays), info = ROW.get(e.code);
       if (day === null || !e.before && e.day !== null && today !== null && day > today)
         continue;
@@ -5002,23 +5430,65 @@ function knownOf(s, w = worldOf(s), spoilers = false) {
   }
   const order = (x) => x.kind === "now" ? Infinity : x.day ?? -1;
   const events = [...old.slice(-MAX_OLD_NEWS), ...heard].map((x, i) => ({ x, i })).sort((a, b) => order(b.x) - order(a.x) || b.i - a.i).map(({ x }) => x).slice(0, MAX_HEARD);
-  return { ahead: glimpses(w, spoilers), events, seats: seatsOf(s, w, false).map((x) => ({ village: villageName(x.village), who: x.who })), hidden };
+  return { ahead: glimpses(w, spoilers), events, seats: seatsOf(s, w, false).map((x) => ({ village: villageName(x.village), who: x.who })), road, hidden };
 }
 function playerState(s) {
   const log = s.log.map((l) => ({ ...l, text: splitLedger(l.text).filter((_, i) => l.seen[i] !== false).join(" \xB7 "), seen: [] })).filter((l) => l.text);
-  return { ...s, records: s.known, log, cardSave: null, branches: {}, marks: [], people: [] };
+  const header = s.header && { ...s.header, phase: quiet(s.header.phase), raw: s.header.raw.replace(/^[ \t]*Campaign Phase\b.*$/im, quiet) };
+  return { ...s, header, records: s.known, log, cardSave: null, branches: {}, ripples: [], ownArcs: [], marks: [], people: [] };
 }
 var MAX_LIST = 6;
-var tell = (e) => `#${e.code} ${e.title}${e.gist ? `: ${e.gist}` : ""}`;
+var tell = (e) => `#${e.code} ${e.title}${e.gist ? `: ${e.gist}` : ""}${e.bend ? ` BUT IN THIS STORY: ${e.bend}` : ""}`;
 var names2 = (list) => list.map((e) => `#${e.code} ${e.title}`).join("; ");
 var days = (n) => n === 1 ? "1 day" : n >= 60 ? `${n >= 730 ? `${Math.round(n / 365)} years` : `${Math.round(n / 30)} months`}` : `${n} days`;
+function renderFacts(s, w) {
+  if (!w.place)
+    return [];
+  const out = [], next = w.ahead[0], arcs = [...w.own ? [] : [w.place.arc], ...next?.newArc ? [next.event.arc] : []];
+  const at = (arc) => w.events.filter((e) => e.arc === arc), codes = (list) => list.map((e) => `#${e.code} ${e.title}`).join("; ");
+  const gone = [], bent = [], doubt = new Map;
+  for (const arc of arcs) {
+    for (const f of factsOf(arc)) {
+      const fell = at(arc).filter((e) => e.lost?.fact === f.name), open = at(arc).filter((e) => e.doubts.some((d) => d.fact === f.name));
+      if (fell.length)
+        gone.push(`- ${f.name} (${fell[0].lost.why}). So not as the books have them: ${codes(fell)}. What is true here: ${f.instead}`);
+      const why = open[0]?.doubts.find((d) => d.fact === f.name).why;
+      if (why)
+        doubt.set(why, [...doubt.get(why) ?? [], `${f.name} (${open.map((e) => `#${e.code}`).join(", ")} ${open.length > 1 ? "stand" : "stands"} on it)`]);
+    }
+    for (const e of at(arc))
+      if (e.bend && e.status === "later" && e !== next?.event)
+        bent.push(`- #${e.code} ${e.title}: ${e.bend}`);
+    const asks = questionOf(arc).filter((q) => at(arc).some((e) => e.lost?.fact === q));
+    if (asks.length)
+      gone.push(`- What ${arcName(arc)} is about rested on ${asks.join(" and ")}. If nobody can ask it any more, don't force it: the arc needs a question of its own, made of what play has left lying about.`);
+  }
+  if (gone.length)
+    out.push("NO LONGER TRUE IN THIS STORY:", ...gone);
+  if (bent.length)
+    out.push("STILL COMES, BUT DIFFERENTLY:", ...bent);
+  if (doubt.size)
+    out.push("IS IT STILL TRUE? Decide from what play has shown:", ...[...doubt].slice(0, MAX_LIST).map(([why, facts]) => `- since ${why}: ${facts.join("; ")}`));
+  if (gone.length || bent.length || doubt.size)
+    out.push("When the turn of one of these comes, write the verdict on the ledger (#code: OPEN \u2192 BLOCKED or DIVERGED, with the cause). Those people still want something: let them go after it another way, and don't send the same trouble back under another name.");
+  const heavy = snowball(s), left = w.own ? [] : factsOf(w.place.arc).filter((f) => at(w.place.arc).some((e) => f.codes.includes(e.code) && (e.status === "now" || e.status === "later")));
+  if (heavy.length)
+    out.push(`SNOWBALL: ${heavy.map((r) => `${r.id} (${r.text || r.size})`).join(", ")} ${heavy.length > 1 ? "have all come true in this arc. Together they bring" : "has come true. It brings"} down something that the arc stands on.${left.length ? ` Take the one it bears on, and say on the ledger what falls with it: ${left.map((f) => f.name).join("; ")}.` : ""}`);
+  return out;
+}
 function renderWorld(s, w = worldOf(s)) {
   const h = s.header;
   if (!h)
     return "";
   const me = shortName(h.name) || "the player's character", today = h.day, out = [];
   const arc = w.place?.arc ?? "", here = w.events.filter((e) => e.arc === arc);
-  if (w.place) {
+  if (w.own) {
+    const after = w.place && MAIN[rank(arc) + 1];
+    out.push(`AN ARC OF ITS OWN: "${w.own.title}"${w.own.day === null ? "" : `, since Day ${w.own.day}`}${arc ? `, in place of what was left of ${arcName(arc)} (${arc})` : ""}. The original events don't come back, and none of them is due. Run it by its own question, movers and clock.${after ? ` Once the question has its answer, take AU Arc off the header and weigh ${arcName(after)} (${after}) by what is still true.` : ""}`);
+    const mine = here.filter((e) => e.status === "now" && (e.onLine || e.record));
+    if (mine.length)
+      out.push("STILL UNDER WAY FROM BEFORE:", ...mine.map((e) => `- ${tell(e)}`));
+  } else if (w.place) {
     const done = here.filter((e) => e.status === "done"), now = here.filter((e) => e.status === "now" && !w.due.includes(e)), later = here.filter((e) => e.status === "later" && !w.due.includes(e));
     out.push(`STORY SO FAR: ${arcName(arc)} (${arc})${done.length ? `. Over: ${done.map((e) => e.title).join("; ")}` : ""}.`);
     if (now.length)
@@ -5039,12 +5509,13 @@ function renderWorld(s, w = worldOf(s)) {
     if (list.length)
       out.push(`${label}: ${list.map((e) => `#${e.code} ${e.title}${e.record?.cause ? ` (${e.record.cause})` : ""}`).join("; ")}`);
   }
-  if (here.some((e) => e.shaky && e.status !== "done"))
+  out.push(...renderFacts(s, w));
+  if (!w.own && here.some((e) => e.shaky && e.status !== "done" && e.status !== "fallen"))
     out.push("What follows from those in this arc may not happen as written above: work out afresh who does what and why, and don't bend events back to the original.");
   if (w.branches.length)
     out.push(`BRANCHES TAKEN: ${w.branches.map((b) => `${b.name} #${b.code}`).join("; ")}`);
   const truths = seatsOf(s, w, true).filter((x) => x.truth).map((x) => `In ${villageName(x.village)}, people take the leader to be: ${x.who}. In truth ${x.truth}.`);
-  const under = [...w.place ? UNDERCURRENTS[arc] ?? [] : [], ...truths];
+  const under = [...w.place && !w.own ? UNDERCURRENTS[arc] ?? [] : [], ...truths];
   if (under.length)
     out.push(`BEHIND THE SCENES, unless play has changed it: ${under.join(" ")}`);
   const age = (r) => {
@@ -5061,7 +5532,7 @@ function renderWorld(s, w = worldOf(s)) {
     out.push(`${me} HASN'T LEARNED: ${missing.join(", ")}.`);
   const stays = staysOf(s), talk = [], coming = [];
   for (const e of w.events) {
-    if (e.withYou || e.before || e.day === null || today === null || !asWritten(e))
+    if (e.withYou || e.before || e.day === null || today === null || !newsHolds(e))
       continue;
     const day = reaches(e, stays);
     if (day !== null && day <= today && day > today - 14)
@@ -6698,6 +7169,8 @@ function emptyState() {
     marks: [],
     quests: {},
     branches: {},
+    ripples: [],
+    ownArcs: [],
     questTitles: {},
     briefs: {},
     combat: null,
@@ -6710,7 +7183,7 @@ function emptyState() {
     warnings: []
   };
 }
-function put(s, list, r, day) {
+function put2(s, list, r, day) {
   const at = list.findIndex((x) => x.key === r.key);
   const was = list[at], old = was && r.kind === "contract" ? { met: was.met, owed: was.owed } : was?.fact ? { fact: was.fact } : {};
   const next = { ...old, ...r, day, turn: s.turn };
@@ -6733,16 +7206,28 @@ function briefed(s, r) {
 }
 function record(s, change, day, scene) {
   const r = briefed(s, change);
-  put(s, s.records, r, day);
+  put2(s, s.records, r, day);
   const mine = scene ? witnessed(r, scene) : r;
   if (mine)
-    put(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
+    put2(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
   return !!mine;
 }
-var branch = (s, text, day) => {
+var branch = (s, text) => {
   for (const [code] of text.matchAll(/#9\d{6}/g))
-    s.branches[code] ??= { day };
+    s.branches[code] ??= { day: s.header?.day ?? null, token: s.header?.token ?? "", chapter: s.header?.chapter ?? "" };
 };
+function ownArc(s, h) {
+  const title = auTitle(h.phase);
+  for (const a of s.ownArcs)
+    a.open = false;
+  if (!title)
+    return;
+  const same = s.ownArcs.find((a) => a.token === h.token && a.title.toLowerCase() === title.toLowerCase());
+  if (same)
+    same.open = true;
+  else
+    s.ownArcs.push({ title, token: h.token, chapter: h.chapter, day: h.day, open: true });
+}
 function findJutsu(s, name) {
   const key = jutsuKey(name);
   const canon = lookup(name)?.key;
@@ -6862,7 +7347,9 @@ function takeHeader(s, h, restored) {
   const mark = s.marks.at(-1);
   if (h.token && (mark?.token !== h.token || mark.chapter !== h.chapter))
     s.marks.push({ token: h.token, chapter: h.chapter, day: h.day, turn: s.turn });
-  branch(s, `${h.phase} ${h.quests.join(" ")}`, h.day);
+  branch(s, `${h.phase} ${h.quests.join(" ")}`);
+  ownArc(s, h);
+  headRipples(s, h.phase, restored);
   for (const q of h.quests) {
     const code = q.match(/#[78]\d{6}/)?.[0];
     if (code?.startsWith("#7"))
@@ -6957,7 +7444,17 @@ function takeMessage(s, m) {
       apply(s, op);
     for (const r of saveRecords(save))
       record(s, r, header?.day == null ? "" : `Day ${header.day}`, scene);
-    branch(s, save, header?.day ?? null);
+    for (const l of footerLines(save)) {
+      const [code = "", token = "", chapter = ""] = l.match(/^ROAD (#9\d{6}[^\r\n]*)$/)?.[1].split("|").map((x) => x.trim()) ?? [];
+      if (code)
+        s.branches[code] = { day: s.branches[code]?.day ?? null, token, chapter };
+      const [arc = "", at = "", day = "", ...title] = l.match(/^OWNARC (.+)$/)?.[1].split("|").map((x) => x.trim()) ?? [], name = title.join(" ");
+      if (name && !s.ownArcs.some((a) => a.token === arc && a.title === name))
+        s.ownArcs.unshift({ title: name, token: arc, chapter: at, day: /^\d+$/.test(day) ? Number(day) : null, open: false });
+      if (/^RIPPLE /.test(l))
+        readRipple(s, l);
+    }
+    branch(s, save);
     for (const l of footerLines(save)) {
       const m = l.match(/^MISSION (#8\d{6}) (.+)$/), told = m && briefOf(m[2]);
       if (told)
@@ -6972,12 +7469,15 @@ function takeMessage(s, m) {
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
-    branch(s, l.text, s.header?.day ?? null);
+    branch(s, l.text);
     for (const op of ledgerOps(l.text)) {
       const design = op.op === "jutsu" && op.patch.from === "Forge" ? s.forged[jutsuKey(op.name)] : undefined;
       apply(s, design && op.op === "jutsu" ? { ...op, patch: { ...op.patch, ...forgeTerms(design) } } : op);
     }
     s.log.push({ ...l, turn: s.turn, seen: splitLedger(l.text).map((item) => {
+      const moved = rippleChange(item);
+      if (moved)
+        return ledgerRipple(s, moved, scene);
       const r = parseRecord(item);
       return r ? record(s, r, l.day, scene) : !scene || plainSeen(item, scene);
     }) });
@@ -7569,6 +8069,7 @@ function renderTracker(v) {
         out.push(`${KIND[kind]}: ${rows.map((r) => recordLine(r, state.questTitles, state.briefs)).join("; ")}`);
     }
   }
+  out.push(...renderRipples(state));
   const sheets = sheetLines(state);
   if (sheets.length)
     out.push("SHEETS IN THIS FIGHT (published databook stats, for your checks; an enemy's stay hidden as the card says. Stats this campaign has already given someone come first):", ...sheets.map((l) => `- ${l}`));
@@ -7628,6 +8129,10 @@ function missionLines(s) {
   const over = new Set(s.records.filter((r) => r.kind === "mission" && !r.open).map((r) => r.id));
   return Object.entries(s.briefs).filter(([code, b]) => b.full && !over.has(code)).map(([code, b]) => `MISSION ${code} ${briefText(b, safe)}`);
 }
+var roadLines = (s) => [
+  ...Object.entries(s.branches).map(([code, b]) => `ROAD ${code} | ${safe(b.token)} | ${safe(b.chapter)}`),
+  ...s.ownArcs.map((a) => `OWNARC ${safe(a.token)} | ${safe(a.chapter)} | ${a.day ?? "-"} | ${safe(a.title)}`)
+];
 function standingCost(j, h) {
   const c = costOf(j, h);
   return j.printed === null || c.mismatch ? c.standing : j.printed;
@@ -7760,7 +8265,7 @@ ${earlier}`;
 ${s.header.raw}
 ${middle}
 ${ledger}<shinobi>
-${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s)].join(`
+${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s), ...roadLines(s), ...rippleLines(s, safe)].join(`
 `)}
 </shinobi>
 ===END_SAVE===`;

@@ -5,6 +5,7 @@ import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoT
 import { castOf, type Cast } from "./cast";
 import { meet, readMet } from "./people";
 import { parseCombat, parseRecord, saveRecords, splitLedger, briefOf } from "./records";
+import { auTitle, headRipples, ledgerRipple, readRipple, rippleChange } from "./ripples";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
 import { foesOf, moveOf, sidesOf, watch, type Foe } from "./foes";
 import { tipsOf, type Tip } from "./tips";
@@ -27,7 +28,7 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, briefs: {}, combat: null, foes: [], people: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, ripples: [], ownArcs: [], questTitles: {}, briefs: {}, combat: null, foes: [], people: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -60,7 +61,15 @@ function record(s: TrackerState, change: LedgerRecord, day: string, scene: Scene
   if (mine) put(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
   return !!mine;
 }
-const branch = (s: TrackerState, text: string, day: number | null) => { for (const [code] of text.matchAll(/#9\d{6}/g)) s.branches[code] ??= { day }; };
+const branch = (s: TrackerState, text: string) => { for (const [code] of text.matchAll(/#9\d{6}/g)) s.branches[code] ??= { day: s.header?.day ?? null, token: s.header?.token ?? "", chapter: s.header?.chapter ?? "" }; };
+function ownArc(s: TrackerState, h: Header): void {
+  const title = auTitle(h.phase);
+  for (const a of s.ownArcs) a.open = false;
+  if (!title) return;
+  const same = s.ownArcs.find((a) => a.token === h.token && a.title.toLowerCase() === title.toLowerCase());
+  if (same) same.open = true;
+  else s.ownArcs.push({ title, token: h.token, chapter: h.chapter, day: h.day, open: true });
+}
 
 export function findJutsu(s: TrackerState, name: string): Jutsu | undefined {
   const key = jutsuKey(name);
@@ -158,7 +167,9 @@ function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   }
   const mark = s.marks.at(-1);
   if (h.token && (mark?.token !== h.token || mark.chapter !== h.chapter)) s.marks.push({ token: h.token, chapter: h.chapter, day: h.day, turn: s.turn });
-  branch(s, `${h.phase} ${h.quests.join(" ")}`, h.day);
+  branch(s, `${h.phase} ${h.quests.join(" ")}`);
+  ownArc(s, h);
+  headRipples(s, h.phase, restored);
   for (const q of h.quests) {
     const code = q.match(/#[78]\d{6}/)?.[0];
     if (code?.startsWith("#7")) s.quests[code] = { first: s.quests[code]?.first ?? h.day, last: h.day };
@@ -240,7 +251,15 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
   if (save) {
     for (const op of saveJutsuOps(save)) apply(s, op);
     for (const r of saveRecords(save)) record(s, r, header?.day == null ? "" : `Day ${header.day}`, scene);
-    branch(s, save, header?.day ?? null);
+    // Where a branch was taken, which only this extension's own saves tell.
+    for (const l of footerLines(save)) {
+      const [code = "", token = "", chapter = ""] = l.match(/^ROAD (#9\d{6}[^\r\n]*)$/)?.[1]!.split("|").map((x) => x.trim()) ?? [];
+      if (code) s.branches[code] = { day: s.branches[code]?.day ?? null, token, chapter };
+      const [arc = "", at = "", day = "", ...title] = l.match(/^OWNARC (.+)$/)?.[1]!.split("|").map((x) => x.trim()) ?? [], name = title.join(" ");
+      if (name && !s.ownArcs.some((a) => a.token === arc && a.title === name)) s.ownArcs.unshift({ title: name, token: arc, chapter: at, day: /^\d+$/.test(day) ? Number(day) : null, open: false });
+      if (/^RIPPLE /.test(l)) readRipple(s, l);
+    }
+    branch(s, save);
     for (const l of footerLines(save)) {
       const m = l.match(/^MISSION (#8\d{6}) (.+)$/), told = m && briefOf(m[2]!);
       if (told) s.briefs[m[1]!] = { task: "", ...told, full: true };
@@ -250,12 +269,14 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
-    branch(s, l.text, s.header?.day ?? null);
+    branch(s, l.text);
     for (const op of ledgerOps(l.text)) {
       const design = op.op === "jutsu" && op.patch.from === "Forge" ? s.forged[jutsuKey(op.name)] : undefined;
       apply(s, design && op.op === "jutsu" ? { ...op, patch: { ...op.patch, ...forgeTerms(design) } } : op);
     }
     s.log.push({ ...l, turn: s.turn, seen: splitLedger(l.text).map((item) => {
+      const moved = rippleChange(item);
+      if (moved) return ledgerRipple(s, moved, scene);
       const r = parseRecord(item);
       return r ? record(s, r, l.day, scene) : !scene || plainSeen(item, scene);
     }) });

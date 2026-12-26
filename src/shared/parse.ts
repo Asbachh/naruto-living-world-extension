@@ -92,7 +92,7 @@ function line(body: string, label: string): string {
   return m ? m[1]!.trim() : "";
 }
 /** Text after "Label:" up to the next " — Other Label:". */
-function part(text: string, label: string, next: string[] = []): string {
+export function part(text: string, label: string, next: string[] = []): string {
   const at = text.search(new RegExp(`(?:^|[—\\-|][ \\t]*)${label}[ \\t]*:`, "i"));
   if (at < 0) return "";
   const rest = text.slice(at).replace(new RegExp(`^[—\\-|\\s]*${label}[ \\t]*:[ \\t]*`, "i"), "");
@@ -278,7 +278,7 @@ export function ledgerOps(text: string): Op[] {
 
 /** The other lines of a save's two ledgers, in the card's words. */
 const SAVE_LINES = [
-  "Divergences", "Prevented", "Deaths and survivals", "Knowledge", "Relationships", "Promises", "Possessions of note", "Faction operations", "Organizational resources", "NPC obligations",
+  "Divergences", "Ripples", "AU Arc", "Prevented", "Deaths and survivals", "Knowledge", "Relationships", "Promises", "Possessions of note", "Faction operations", "Organizational resources", "NPC obligations",
   "Active quests", "Personal objectives", "Condition and gear", "Location states", "History in this branch", "Background quests", "Blocked chains", "Secrets", "Recurring commitments",
   "Squads and circles", "Offscreen clock", "Last moment", "NPC state", "Undertakings", "Relationship overlay", "Consequence anchors", "Processed IDs",
 ].join("|");

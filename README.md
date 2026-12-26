@@ -1,6 +1,6 @@
 # Naruto Living World
 
-A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0.5.3). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map, and keeps the wider story moving behind the scenes. It does nothing in chats that don't use the card.
+A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 to V0.5.5). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map, and keeps the wider story moving behind the scenes. It does nothing in chats that don't use the card.
 
 **[Features](#features)** · **[Install](#install)** · **[In detail](#in-detail)** · **[How it works](#how-it-works)**
 
@@ -33,7 +33,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0
 <tr>
 <td width="33%" valign="top"><img src="docs/close.webp" alt="Konohagakure up close: tiled roofs, lanterns and people on the streets around Market Square II"><br><b><a href="#up-close-and-inside">Up close</a></b><br>Zoom in and the maps are drawn again, sharp, down to roof tiles, lanterns and people on the street.</td>
 <td width="33%" valign="top"><img src="docs/inside.webp" alt="The ground floor of the Hokage Tower from above, with a pin at the Mission Desk"><br><b><a href="#up-close-and-inside">Step inside</a></b><br>Floor plans of 40 buildings, with a pin in the room you're in.</td>
-<td width="33%" valign="top"></td>
+<td width="33%" valign="top"><b><a href="#what-you-changed">What you changed</a></b><br>Change the original story and it stays changed: the AI is told which later events that undoes or bends, and which consequences are due today.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/squad.webp" alt="Cards for Kakashi, Sakura and Naruto. Sakura's banner is open, with coloured lines showing who feels what about whom"><br><b><a href="#squad-and-nearby">Squad and nearby</a></b><br>A card for everyone with you. Tap one to see who feels what about whom, what they know, and where they were last seen.</td>
@@ -45,6 +45,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0
 Also in the window:
 - **[World events](#world-events):** what has happened in the wider story, as far as your character knows. The AI gets the whole truth, and you don't see it.
 - **[Coming up](#world-events):** spoiler-free hints at the next few turns of the story, and roughly how far off they are.
+- **[What you changed](#what-you-changed):** how your story differs from the original, what is on its way because of it and what came of the rest.
 - **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
 - **[Missions](#missions):** what each one is about, who asked, where, by when and for how much, and how it is going.
 - **Records:** the promises, bonds, people and operations on the card's ledger that your character could know about, with search.
@@ -140,6 +141,25 @@ Ledger entries your character couldn't know about are left out everywhere in the
 It covers all 183 events in the two Arcs books, the *Road to Ninja* film and *Naruto Gaiden* included. The books give an order but no dates, so the days between events are estimates. The note tells the AI that they are, that what you've played always wins, and that your own quest waits for you. Historical campaigns, and sandboxes whose header names no chapter, get only the parts that come from the ledger.
 
 To read the note anyway, open the prompt breakdown of a reply in Lumiverse. To turn it off, use **Tell the AI what goes on out of sight** under **Saves**.
+
+### What you changed
+Save someone the original story buried, and later events that needed their death can't happen as written. The extension works that out for every arc and tells the AI, so the story doesn't drift back.
+
+**The AI gets,** in the same hidden notes:
+- **What is no longer true.** Every arc stands on a few facts, 108 in all, such as "Tsunade is the Fifth". When one of the card's 139 branches takes a fact away, the events that need it are taken off the list of what comes next, with what is true instead.
+- **What still comes, but differently,** right beside the event's own summary.
+- **What nobody can be sure of.** If the ledger says that an event went another way and no branch covers it, the facts that event was to make true are marked for the AI to decide. The extension doesn't guess.
+- **Ripples** (card V0.5.5): the consequences on the header's Campaign Phase line, each with a size and a Day. The extension counts the days and says which are due now, which must wait, which were put off, and which fell off the header while still open. When three waves or one flood come true in an arc, it says that something the arc stands on gives way.
+- **Your own arcs** (card V0.5.5): while an `AU Arc` is on the header, the arc it replaced isn't pushed any more, and it stays undone after the story moves on.
+
+An event you have played yourself is never called off afterwards, and what the ledger says always wins.
+
+**You see,** under **World**:
+- the changes you made, and the day of each
+- that something small, large or huge is on its way, and roughly when. Tick **Show their names (spoilers)** to see what. The card also prints ripples on its header in the chat.
+- what came of it, if your character could have noticed
+
+News and the People tab follow: someone who no longer died isn't mourned.
 
 ### Missions
 <img src="docs/missions.webp" width="480" alt="A mission with its description, client, route, deadline with four days left, pay, squad and latest news">
@@ -277,6 +297,8 @@ Anything goes that could exist in the Naruto world. A checklist under the form f
 After changing the jutsu lorebook: `bun run catalog "<path to 04_Jutsu_V3.3.json>"`, then build.
 
 After changing the arc lorebooks: `bun run events "<path to 05_Arcs_Part1_V3.3.json>" "<path to 06_Arcs_Shippuden_V3.3.json>"`, then build. It takes codes, titles, chapters and what each event needs. What each event comes to, how people talk about it, the hint before it and how many days it takes are written by hand in `src/shared/world-info.ts`; a test names any event that has no line there.
+
+After changing the arc books or the card's what-ifs, from V0.5.5 on: `bun run roads "<path to the card>" "<path to 05_Arcs_Part1_V3.4.json>" "<path to 06_Arcs_Shippuden_V3.4.json>"`, then build. It takes the facts each arc stands on and what each branch does to them, and stops if a name or code is unknown. Which event makes a fact true is written by hand in `src/shared/roads.ts`.
 
 The maps are painted by scripts (Bun and Python with Pillow):
 1. `python scripts/build-map.py "<map folder>"` rebuilds the outlines, only needed if the source maps change.

@@ -509,6 +509,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-evs{margin:0;padding:0;list-style:none}.nlw-ev{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);gap:22px;padding:0 0 12px;overflow-wrap:anywhere}
 .nlw-ev::before{content:"";position:absolute;left:86px;top:6px;bottom:-6px;width:1px;background:var(--rule)}.nlw-ev:last-child::before{display:none}
 .nlw-ev::after{content:"";position:absolute;left:82px;top:5px;width:7px;height:7px;border:1px solid #8a6414;border-radius:50%;background:var(--paper)}
+.nlw-road{margin:10px 0 6px;font-weight:700}
 .nlw-ev.k-soon::after{border-style:dashed}.nlw-ev.k-soon p{margin:0}.nlw-ev.k-now::after{border-color:var(--red);background:var(--red);box-shadow:0 0 0 3px #9e231c33}.nlw-ev.k-lived::after{background:#8a6414}
 .nlw-ev__d{color:var(--red);font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:lining-nums}.nlw-ev b{margin-right:6px}.nlw-ev p{margin:2px 0 0}.nlw-ev.k-talk p{font-style:italic}
 
@@ -1643,6 +1644,8 @@ var ELEMENTS = [
 ];
 var SAVE_LINES = [
   "Divergences",
+  "Ripples",
+  "AU Arc",
   "Prevented",
   "Deaths and survivals",
   "Knowledge",
@@ -9560,6 +9563,18 @@ function comingUp(msg, ui) {
   const item = (x, i) => `<li class="nlw-ev k-soon"><span class="nlw-ev__d">${x.days === null ? i ? "Then" : "Next" : x.days < 1 ? "Soon" : wait(x.days)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}<p>${esc(x.hint)}</p></div></li>`;
   return fold(ui, "ahead", "Coming up", `<p class="nlw-dim nlw-small nlw-hint">Hints at the original story's pace. What you do can change it.</p><ol class="nlw-evs">${ahead.map(item).join("")}</ol>${check(msg.settings, "spoilers", "Show their names (spoilers)")}`);
 }
+var WEIGHT = { stir: ["Small", "Something small"], wave: ["Large", "Something large"], flood: ["Huge", "Something huge"], "": ["", "Something"] };
+function whatChanged(msg, ui) {
+  const { changed, arc, coming, came, unseen } = msg.known.road, name = shortName(msg.view.state.header.name) || "your character";
+  if (!changed.length && !arc && !coming.length && !came.length && !unseen)
+    return "";
+  const item = (kind, when, title, tag, text = "") => `<li class="nlw-ev k-${kind}"><span class="nlw-ev__d">${when}</span><div>${title ? `<b>${esc(title)}</b>` : ""}${tag ? `<span class="nlw-tag">${tag}</span>` : ""}${text ? `<p>${esc(text)}</p>` : ""}</div></li>`;
+  const soon = (x) => item("soon", x.days === null ? "Some day" : x.days < 1 ? "Any time" : wait(x.days), "", WEIGHT[x.size][0], x.text ? sentence(x.text) : `${WEIGHT[x.size][1]} is coming of what you changed.`);
+  const then = (x) => item("lived", x.day === null ? "Before" : `Day ${x.day}`, x.text ? sentence(x.text) : "", x.end === "grown" ? "Grew" : x.end === "faded" ? "Went quiet" : "Happened", x.cause ? sentence(x.cause) : "");
+  const list = (title, rows) => rows.length ? `<p class="nlw-small nlw-road">${title}</p><ol class="nlw-evs">${rows.join("")}</ol>` : "";
+  return fold(ui, "road", "What you changed", `${arc ? `<p class="nlw-hint">The story has an arc of its own now: <b>${esc(arc)}</b></p>` : ""}${list("Different from the original story", changed.map((c) => item("now", c.day === null ? "Now" : `Day ${c.day}`, c.name, "")))}${list("On its way", coming.map(soon))}${list("What came of it", came.map(then))}
+    ${unseen ? `<p class="nlw-dim nlw-small nlw-hint">${unseen === 1 ? "One more thing has" : `${unseen} more things have`} come of it where ${esc(name)} couldn't see.</p>` : ""}${coming.length || unseen ? check(msg.settings, "spoilers", "Show their names (spoilers)") : ""}`, coming.length ? `${coming.length} on the way` : "");
+}
 function heard(msg, ui) {
   const { events, seats } = msg.known, name = shortName(msg.view.state.header.name) || "your character";
   const when = (x) => x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`;
@@ -9598,7 +9613,7 @@ function world(msg, ui) {
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${comingUp(msg, ui)}${heard(msg, ui)}${records(msg, ui)}
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${whatChanged(msg, ui)}${comingUp(msg, ui)}${heard(msg, ui)}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;

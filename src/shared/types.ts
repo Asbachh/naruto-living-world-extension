@@ -218,6 +218,43 @@ export interface Mark {
   turn: number;
 }
 
+export type RippleSize = "stir" | "wave" | "flood";
+/** It changed a fact, it became the next ripple, or somebody dealt with it. */
+export type RippleEnd = "landed" | "grown" | "faded";
+/** Something a change to the story has set moving: who does what, and the Day it arrives. */
+export interface Ripple {
+  /** "RP-03". The card never gives a number twice. */
+  id: string;
+  size: RippleSize | "";
+  text: string;
+  due: number | null;
+  /** Null while it is open. */
+  end: RippleEnd | null;
+  /** The one it grew into. */
+  into: string;
+  cause: string;
+  /** Day and reply of its latest change on the ledger, and the arc it ended in. */
+  day: number | null;
+  turn: number;
+  arc: string;
+  /** The last reply whose header carried it. */
+  listed: number;
+  /** How often its Day was moved once it had come. */
+  late: number;
+  /** It has ended, and the player's character could know of it. */
+  seen: boolean;
+}
+
+/** An arc that play made because the books' own had lost its point. */
+export interface OwnArc {
+  title: string;
+  /** The arc it stands in for, and the last chapter that still happened. */
+  token: string;
+  chapter: string;
+  day: number | null;
+  open: boolean;
+}
+
 /** One place on the ◆ line, or a journey between two. */
 export interface Stop {
   path: string[];
@@ -250,8 +287,10 @@ export interface TrackerState {
   marks: Mark[];
   /** Story quests that have been on the Quests line, by code, with the first and last day they were there. */
   quests: Record<string, { first: number | null; last: number | null }>;
-  /** Branches (#9 codes) the campaign has taken, and when. */
-  branches: Record<string, { day: number | null }>;
+  /** Branches (#9 codes) the campaign has taken, when, and where the story was. */
+  branches: Record<string, { day: number | null; token: string; chapter: string }>;
+  ripples: Ripple[];
+  ownArcs: OwnArc[];
   /** Titles seen on the Quests line, by code. */
   questTitles: Record<string, string>;
   /** Briefings of generated missions, by code. They outlast the ledger line that gave them. */

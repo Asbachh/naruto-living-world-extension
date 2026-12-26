@@ -20,6 +20,7 @@ import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
 import type { BackendToFrontend } from "../shared/protocol";
 import { shortName } from "../shared/cast";
+import type { RippleView } from "../shared/ripples";
 import type { Glimpse, Heard } from "../shared/world";
 import { CAP } from "../shared/rules";
 import { RANKS, STAGES, STATS, STYLE_RANKS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings, type TrackerState } from "../shared/types";
@@ -366,6 +367,19 @@ function comingUp(msg: StateMsg, ui: Ui): string {
   return fold(ui, "ahead", "Coming up", `<p class="nlw-dim nlw-small nlw-hint">Hints at the original story's pace. What you do can change it.</p><ol class="nlw-evs">${ahead.map(item).join("")}</ol>${check(msg.settings, "spoilers", "Show their names (spoilers)")}`);
 }
 
+const WEIGHT: Record<string, [string, string]> = { stir: ["Small", "Something small"], wave: ["Large", "Something large"], flood: ["Huge", "Something huge"], "": ["", "Something"] };
+/** The changes the player has made, what is on its way because of them, and what has come of the rest. */
+function whatChanged(msg: StateMsg, ui: Ui): string {
+  const { changed, arc, coming, came, unseen } = msg.known.road, name = shortName(msg.view.state.header!.name) || "your character";
+  if (!changed.length && !arc && !coming.length && !came.length && !unseen) return "";
+  const item = (kind: string, when: string, title: string, tag: string, text = "") => `<li class="nlw-ev k-${kind}"><span class="nlw-ev__d">${when}</span><div>${title ? `<b>${esc(title)}</b>` : ""}${tag ? `<span class="nlw-tag">${tag}</span>` : ""}${text ? `<p>${esc(text)}</p>` : ""}</div></li>`;
+  const soon = (x: RippleView) => item("soon", x.days === null ? "Some day" : x.days < 1 ? "Any time" : wait(x.days), "", WEIGHT[x.size]![0], x.text ? sentence(x.text) : `${WEIGHT[x.size]![1]} is coming of what you changed.`);
+  const then = (x: RippleView) => item("lived", x.day === null ? "Before" : `Day ${x.day}`, x.text ? sentence(x.text) : "", x.end === "grown" ? "Grew" : x.end === "faded" ? "Went quiet" : "Happened", x.cause ? sentence(x.cause) : "");
+  const list = (title: string, rows: string[]) => (rows.length ? `<p class="nlw-small nlw-road">${title}</p><ol class="nlw-evs">${rows.join("")}</ol>` : "");
+  return fold(ui, "road", "What you changed", `${arc ? `<p class="nlw-hint">The story has an arc of its own now: <b>${esc(arc)}</b></p>` : ""}${list("Different from the original story", changed.map((c) => item("now", c.day === null ? "Now" : `Day ${c.day}`, c.name, "")))}${list("On its way", coming.map(soon))}${list("What came of it", came.map(then))}
+    ${unseen ? `<p class="nlw-dim nlw-small nlw-hint">${unseen === 1 ? "One more thing has" : `${unseen} more things have`} come of it where ${esc(name)} couldn't see.</p>` : ""}${coming.length || unseen ? check(msg.settings, "spoilers", "Show their names (spoilers)") : ""}`, coming.length ? `${coming.length} on the way` : "");
+}
+
 function heard(msg: StateMsg, ui: Ui): string {
   const { events, seats } = msg.known, name = shortName(msg.view.state.header!.name) || "your character";
   const when = (x: Heard) => (x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`);
@@ -406,7 +420,7 @@ function world(msg: StateMsg, ui: Ui): string {
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${comingUp(msg, ui)}${heard(msg, ui)}${records(msg, ui)}
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${whatChanged(msg, ui)}${comingUp(msg, ui)}${heard(msg, ui)}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;

@@ -4,6 +4,7 @@ import { sheetLines } from "./foes";
 import { roomsNote } from "./interiors";
 import { stripFooters } from "./parse";
 import { briefText } from "./records";
+import { renderRipples } from "./ripples";
 import type { Brief, LedgerRecord } from "./types";
 
 const TITLE = "[SHINOBI TRACKER — kept by an extension from this chat]";
@@ -52,6 +53,7 @@ export function renderTracker(v: TrackerView): string {
       if (rows.length) out.push(`${KIND[kind]}: ${rows.map((r) => recordLine(r, state.questTitles, state.briefs)).join("; ")}`);
     }
   }
+  out.push(...renderRipples(state));
   const sheets = sheetLines(state);
   if (sheets.length) out.push("SHEETS IN THIS FIGHT (published databook stats, for your checks; an enemy's stay hidden as the card says. Stats this campaign has already given someone come first):", ...sheets.map((l) => `- ${l}`));
   const rooms = h && !h.transit ? roomsNote(h.place, state.journey) : "";
