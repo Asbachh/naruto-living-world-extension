@@ -54,7 +54,7 @@ export const PLACES: Record<Layer, Place[]> = {
       ["Tanzaku Quarters", 622, 772, "Tanzaku Town|Tanzaku Gai", true], ["Otafuku Gai", 748, 696, "Otafuku"], ["Valley of the End", 681, 592, "Shūmatsu no Tani"], ["Great Naruto Bridge", 910, 784],
       ["Tenchi Bridge", 487, 592, "Heaven and Earth Bridge"], ["Hōzuki Castle", 498, 575, "Blood Prison"], ["Cemetery of the Mountains", 704, 362, "Mountains' Graveyard|Mountain Graveyard|Sangaku no Hakaba", true], ["Takumi Village", 584, 900, "Takumi no Sato|Artisans Village"],
       ["Ceramic Village", 503, 850], ["Bamboo Village", 920, 658, "Take no Mura"], ["Nadeshiko Village", 1193, 826, "Nadeshiko no Sato"], ["Rōran", 206, 1028, "Garden of Ryūmyaku"], ["Degarashi Port", 793, 1221], ["Todoroki Great Shrine", 1335, 1258, "Todoroki Shrine"],
-      ["Modoroki Shrine", 1144, 1006], ["Nagi Island", 1180, 950], ["Ouza Island", 1335, 1110], ["Jiro Island", 822, 1482], ["Fire Capital", 845, 815, "Keishi", true], ["Kisaragi Village", 700, 800, "Kisaragi no Sato", true],
+      ["Modoroki Shrine", 1144, 1006], ["Nagi Island", 1180, 950], ["Ouza Island", 1335, 1110], ["Jiro Island", 822, 1482], ["Fire Capital", 845, 815, "Keishi", true], ["Kisaragi Village", 700, 800, "Kisaragi no Sato", true], ["Fire Temple", 772, 742, "Hi no Tera", true],
     ]),
   ],
   konoha: [
@@ -63,12 +63,12 @@ export const PLACES: Record<Layer, Place[]> = {
       ["Ichiraku Ramen", 696, 694, "Ramen Ichiraku|Ichiraku"], ["East Gate", 1246, 703], ["South Gate", 750, 1180], ["West Gate", 244, 703],
     ]),
     ...list("land", [
-      ["Hyūga Compound", 961, 337, "Hyuuga|Hyuga"], ["Uchiha Compound", 1183, 800, "Naka Shrine|Uchiha", true], ["Inuzuka Compound", 1111, 543, "Inuzuka"], ["Akimichi Compound", 1095, 836, "Akimichi"], ["Nara Compound", 1022, 985, "Nara Clan|Nara District|Nara"],
+      ["Hyūga Compound", 961, 337, "Hyuuga|Hyuga"], ["Uchiha Compound", 1183, 800, "Uchiha", true], ["Inuzuka Compound", 1111, 543, "Inuzuka"], ["Akimichi Compound", 1095, 836, "Akimichi"], ["Nara Compound", 1022, 985, "Nara Clan|Nara District|Nara"],
       ["Yamanaka Compound", 895, 1090, "Yamanaka Clan|Yamanaka District|Yamanaka"], ["Aburame Compound", 379, 930, "Aburame"],
     ]),
     ...list("site", [
       ["Hokage Monument", 725, 150, "Hokage Rock|Hokage Faces|Stone Faces"], ["Konoha Hot Springs", 528, 265, "Hot Springs|Onsen|Bathhouse"], ["Chūnin Exam Stadium", 542, 413, "Chūnin Exam Finals Stadium|Circular Arena|Battle Arena"], ["Market Square II", 743, 716, "Market District|Commercial District|Marketplace|Market|Central Crossroads"],
-      ["Yamanaka Flowers", 903, 1065, "Yamanaka Flower Shop"], ["Konoha Library", 479, 369, "Museum|Library"], ["Konoha Archive Library", 790, 172, "Archive Library"], ["Kaguraoka Zoo", 414, 336], ["Fire Plaza", 725, 268, "Market Square I"], ["Research Facility", 785, 342], ["Jōnin Standby Station", 612, 290, "Jōnin Station", true], ["Dango Shop", 637, 941], ["Konoha Cemetery", 490, 1060, "Cemetery|Memorial Cemetery"], ["Intelligence Division", 721, 330, "Interrogation Division|Chobu"],
+      ["Yamanaka Flowers", 903, 1065, "Yamanaka Flower Shop"], ["Yakiniku Q", 668, 590, "", true], ["Shushu-ya", 802, 612, "", true], ["Konoha Aviary", 838, 262, "Aviary", true], ["Konoha Orphanage", 330, 800, "Orphanage", true], ["Naka Shrine", 1204, 745, "Naka Jinja|Naka no Jinja", true], ["Konoha Library", 479, 369, "Museum|Library"], ["Konoha Archive Library", 790, 172, "Archive Library"], ["Kaguraoka Zoo", 414, 336], ["Fire Plaza", 725, 268, "Market Square I"], ["Research Facility", 785, 342], ["Jōnin Standby Station", 612, 290, "Jōnin Station", true], ["Dango Shop", 637, 941], ["Konoha Cemetery", 490, 1060, "Cemetery|Memorial Cemetery"], ["Intelligence Division", 721, 330, "Interrogation Division|Chobu"],
       ["Police Headquarters", 720, 378, "Security HQ|Police HQ|Military Police|Police Force"], ["Higurashi Weaponry", 757, 660, "Weapon Shop"], ["Konoha Travel Supplies", 742, 1130], ["Naka River", 1040, 690], ["Southwest Lake Park", 600, 850, "Lake Park"], ["Eastern River Park", 1158, 573],
       ["Training Ground 3", 1325, 335, "Bell Test Field|Memorial Stone|Three Logs", true], ["Training Ground 7", 1330, 455, "", true], ["Forest of Death", 1300, 110, "Training Ground 44|44th Training", true], ["Nara Clan Forest", 1225, 1085, "Nara Forest", true],
     ]),
@@ -91,7 +91,7 @@ export const PLACES: Record<Layer, Place[]> = {
   ],
 };
 
-const plain = (s: string) => ` ${s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+export const plain = (s: string) => ` ${s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
 const INDEX = Object.fromEntries((Object.keys(PLACES) as Layer[]).map((l) => [l, PLACES[l].flatMap((p) => [p.name, ...p.also].map((n) => ({ key: plain(n), p }))).sort((a, b) => b.key.length - a.key.length)])) as Record<Layer, Array<{ key: string; p: Place }>>;
 
 /** The longest known name inside one step of a ◆ line, so "Nara Clan Forest" isn't lost to a shorter match elsewhere. */

@@ -10,10 +10,15 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from detail import Detail, Pen, runs
+
 WORK = Path(sys.argv[1])
 W, H, S = 1409, 1336, 3  # drawn at three times the size
 OUT = (2114, 2004)
 random.seed(11)
+keep = Detail(WORK, "konoha")
+keep.edge = (W, H, 56, 56, .5, (18, 22, 8))
+pen = lambda im: Pen(ImageDraw.Draw(im), S, keep)
 source = (Path(__file__).resolve().parents[2] / "src/frontend/map-data.ts").read_text(encoding="utf-8")
 
 
@@ -110,16 +115,19 @@ UCHIHA = [(1146, 722), (1228, 722), (1220, 800), (1196, 868), (1152, 868), (1148
 shadow = Image.new("L", BIG, 0)
 sd = ImageDraw.Draw(shadow)
 top = Image.new("RGBA", BIG, (0, 0, 0, 0))
-d = ImageDraw.Draw(top)
+d = pen(top)
 
 
 def tree(x, y, s):
     c = random.choice([(66, 104, 44), (80, 118, 50), (58, 92, 42), (94, 128, 56)])
     r = s / 2
+    keep.put("tree", x, y, s, colours=[c])
+    d.quiet = True
     sd.ellipse([(x - r * .5) * S, (y - r * .4) * S, (x + r * 1.5) * S, (y + r * 1.2) * S], fill=120)
     d.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=tint(c, .62) + (255,))
     d.ellipse([(x - r * .92) * S, (y - r * .95) * S, (x + r * .6) * S, (y + r * .55) * S], fill=c + (255,))
     d.ellipse([(x - r * .62) * S, (y - r * .7) * S, (x + r * .08) * S, (y - r * .05) * S], fill=tint(c, 1.27) + (255,))
+    d.quiet = False
 
 
 def rect(x, y, w, h, a):
@@ -129,6 +137,8 @@ def rect(x, y, w, h, a):
 
 def house(x, y, w, h, a, c):
     p = rect(x, y, w, h, a)
+    keep.put("house", x, y, w, h, a % math.tau, colours=[c])
+    d.quiet = True
     sd.polygon(up([(u + 2.4, v + 2.8) for u, v in p]), fill=165)
     m1, m2 = ((p[0][0] + p[3][0]) / 2, (p[0][1] + p[3][1]) / 2), ((p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2)
     lit = (p[0][1] + p[1][1]) <= (p[2][1] + p[3][1])
@@ -136,12 +146,16 @@ def house(x, y, w, h, a, c):
     d.polygon(up([m1, m2, p[2], p[3]]), fill=tint(c, .72 if lit else 1.16) + (255,))
     d.line(up([m1, m2]), fill=tint(c, 1.4) + (255,), width=S)
     d.line(up(p + p[:1]), fill=INK + (255,), width=round(.8 * S))
+    d.quiet = False
 
 
 def round_tower(x, y, r, c):
+    keep.put("tower", x, y, r, colours=[c])
+    d.quiet = True
     sd.ellipse([(x - r + 3) * S, (y - r + 4) * S, (x + r + 4) * S, (y + r + 5) * S], fill=170)
     for k, t in ((1, .7), (.82, 1), (.5, 1.2), (.2, .75)):
         d.ellipse([(x - r * k) * S, (y - r * k) * S, (x + r * k) * S, (y + r * k) * S], fill=tint(c, t) + (255,), outline=INK + (255,), width=round(.8 * S))
+    d.quiet = False
 
 
 def free(p):
@@ -294,7 +308,7 @@ im.paste(rock, (0, 0), mask(lambda k: k.polygon(up(CLIFF), fill=255)))
 # the cliff stands in for the wall along the north
 im.paste(over, (0, 0), ImageChops.multiply(over.getchannel("A"), ImageChops.invert(mask(lambda k: (k.polygon(up(CLIFF), fill=255), k.rectangle([470 * S, 0, 880 * S, 262 * S], fill=255))))))
 top = Image.new("RGBA", BIG, (0, 0, 0, 0))
-d = ImageDraw.Draw(top)
+d = pen(top)
 d.line(up(CLIFF), fill=INK + (255,), width=2 * S, joint="curve")
 stone, dark, light = (206, 172, 120), (112, 80, 48), (234, 206, 156)
 for k, hair in enumerate(("long", "spiky", "helmet", "wild")):  # First to Fourth
@@ -318,7 +332,7 @@ for k, hair in enumerate(("long", "spiky", "helmet", "wild")):  # First to Fourt
     if hair == "long": l([(0, -21), (0, -34)], 1.4); l([(-21, -8), (-21, 32)], 1.4); l([(21, -8), (21, 32)], 1.4)
 im.paste(top, (0, 0), top)
 top, shadow = Image.new("RGBA", BIG, (0, 0, 0, 0)), Image.new("L", BIG, 0)
-d, sd = ImageDraw.Draw(top), ImageDraw.Draw(shadow)
+d, sd = pen(top), ImageDraw.Draw(shadow)
 for _ in range(210):  # trees on the plateau
     x, y = random.uniform(345, 1200), random.uniform(4, 150)
     if within(CLIFF, x, y + 16) and not (555 < x < 880 and y > 82):
@@ -343,3 +357,13 @@ im = im.resize(OUT, Image.LANCZOS)
 im.save(WORK / "konoha.png")
 im.save(WORK / "konoha.webp", quality=62, method=5)
 print((WORK / "konoha.webp").stat().st_size // 1024, "KB")
+wet = water.resize((W, H)).load()
+for p, w in STREET:
+    for _, put in keep.along(p, w, lambda x, y: within(WALL, x, y) and not any(within(g, x, y) for g in PARKS + [GRAVES]) and not wet[int(x), int(y)] and math.dist((x, y), (743, 701)) > 30):
+        put()
+walk = lambda pts: "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
+keep.save(lines={
+    **{f"street {w}": "".join(walk(r) for p, v in STREET if v == w for r in runs(p + p[-1:], lambda x, y: within(WALL, x, y) and not any(within(g, x, y) for g in PARKS + [GRAVES]))) for w in sorted({v for _, v in STREET}, reverse=True)},
+    "river": walk(RIVER), "lake": walk(LAKE) + "Z",
+    "wall": "".join(walk(p) for p in runs(WALL + WALL[:1], lambda x, y: not within(CLIFF, x, y) and not (470 < x < 880 and y < 262))),
+})

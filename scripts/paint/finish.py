@@ -10,10 +10,15 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
+from detail import Detail
+
 WORK = Path(sys.argv[1])
 W, H, S = 2100, 1757, 2  # drawn at twice the size, then reduced
 INK = (58, 40, 24)
 random.seed(4)
+keep = Detail(WORK, "world")
+walk = lambda pts: "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
+coast = []
 art = json.loads((WORK / "world.json").read_text())
 im = Image.frombytes("RGB", (W, H), (WORK / "world.rgb").read_bytes()).resize((W * S, H * S), Image.BICUBIC)
 
@@ -45,11 +50,13 @@ for p in art["shapes"]:  # where land runs off the source map's frame there is n
         run = run or [a]
         if any(a[k] == b[k] and (a[k] <= 36 or a[k] >= far - 36) for k, far in ((0, W), (1, H))):
             d.line(up(run), fill=INK + (235,), width=round(1.7 * S), joint="curve")
+            coast.append(walk(run))
             run = []
         else:
             run.append(b)
     if run:
         d.line(up(run), fill=INK + (235,), width=round(1.7 * S), joint="curve")
+        coast.append(walk(run))
 im.paste(top, (0, 0), top)
 
 # soft shadows under the marks
@@ -75,6 +82,7 @@ for kind, x, y, s, snow in sorted(art["marks"], key=lambda m: m[2]):
         a, b = (tip[0] - s * .2, y - h * .55 + r(.05)), (tip[0] + s * .22, y - h * .5 + r(.05))
         base = (206, 188, 158) if snow < .5 else (226, 228, 226)
         ridge = (tip[0] + s * .05, y - h * .45)
+        keep.put("peak", *tip, *a, *left, *foot, *ridge, *right, *b, colours=[base], small=[snow > .12 or s > 38])
         d.polygon(up([tip, a, left, foot, ridge]), fill=base + (255,))
         d.polygon(up([tip, ridge, foot, right, b]), fill=tint(base, .62) + (255,))
         for k in (.3, .55, .78):  # hatching on the dark side
@@ -87,18 +95,22 @@ for kind, x, y, s, snow in sorted(art["marks"], key=lambda m: m[2]):
     elif kind == "tree":
         c = random.choice([(74, 108, 48), (86, 120, 54), (66, 98, 46), (98, 128, 58)])
         q = s / 2
+        keep.put("tree", x, y - q, s, colours=[c])
         d.ellipse([(x - q) * S, (y - s) * S, (x + q) * S, y * S], fill=tint(c, .62) + (255,))
         d.ellipse([(x - q * .9) * S, (y - s * .97) * S, (x + q * .62) * S, (y - s * .22) * S], fill=c + (255,))
         d.ellipse([(x - q * .6) * S, (y - s * .88) * S, (x + q * .1) * S, (y - s * .5) * S], fill=tint(c, 1.28) + (255,))
     elif kind == "pine":
         c = (62, 88, 62) if snow < .5 else (104, 126, 116)
+        keep.put("pine", x, y, s, colours=[c])
         for k, w in ((0, .42), (.3, .33), (.58, .22)):
             d.polygon(up([(x, y - s * (k + .5)), (x + s * w, y - s * k), (x - s * w, y - s * k)]), fill=tint(c, .8 + k * .6) + (255,))
     elif kind == "dune":
+        keep.put("dune", x, y, s)
         pts = [(x + s * (t / 12 - .5), y - math.sin(t / 12 * math.pi) * s * .17 + (t / 12) * s * .07) for t in range(13)]
         d.line(up(pts), fill=(172, 130, 72, 190), width=round(1.5 * S), joint="curve")
         d.line(up([(a + 1, b - 1.6) for a, b in pts[2:9]]), fill=(252, 234, 190, 210), width=S, joint="curve")
     else:
+        keep.put("reed", x, y, s)
         for k in (-.35, 0, .35):
             d.line(up([(x + k * s, y), (x + k * s * 1.7, y - s * (1 - abs(k)))]), fill=(64, 88, 48, 230), width=S)
         d.line(up([(x - s * .7, y + 1.5), (x + s * .7, y + 1.5)]), fill=(120, 170, 168, 220), width=S)
@@ -138,3 +150,26 @@ im = im.resize((W, H), Image.LANCZOS)
 im.save(WORK / "world.png")
 im.save(WORK / "world.webp", quality=74, method=6)
 print((WORK / "world.webp").stat().st_size // 1024, "KB")
+# grass, stones and waves too small for the painting; they show up close
+dice, look = random.Random(9), Image.frombytes("RGB", (W, H), (WORK / "world.rgb").read_bytes()).load()
+land = Image.new("L", (W, H), 0)
+d = ImageDraw.Draw(land)
+for p in art["shapes"]:
+    d.polygon([tuple(v) for v in p], fill=255)
+near = land.filter(ImageFilter.MaxFilter(13)).load()
+land = land.filter(ImageFilter.MinFilter(9)).load()
+for y in range(40, 1718, 21):
+    for x in range(40, 2062, 21):
+        u, v = x + dice.uniform(-9, 9), y + dice.uniform(-9, 9)
+        r, g, b = look[int(u), int(v)]
+        if land[int(u), int(v)]:
+            keep.put("tuft", u, v, small=[0 if g > r else 2 if min(r, g, b) > 196 else 1])
+        elif not near[int(u), int(v)] and dice.random() < .5:
+            keep.put("wave", u, v, small=[dice.randrange(256)])
+# a river widens on its way to the sea, so it is kept in lengths of one width each
+lengths = {}
+for r in art["rivers"]:
+    n = len(r)
+    for i in range(0, n - 1, 8):
+        lengths.setdefault(round(1.4 + 2.6 * (i + 4) / n, 1), []).append(walk(r[i:i + 9]))
+keep.save(lines={"coast": "".join(coast), **{f"river {w}": "".join(p) for w, p in lengths.items()}})
