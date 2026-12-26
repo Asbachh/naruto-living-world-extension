@@ -2,6 +2,7 @@ import type { Header, Jutsu, LedgerRecord, TrackerState } from "./types";
 import { STYLE_RANKS } from "./types";
 import { findJutsu } from "./engine";
 import { fieldKind, jutsuEntry, jutsuKey, parseHeader, pastHeader, sheetOf, STAGE_TEXT, stripFooters, tidy, type JutsuOp } from "./parse";
+import { metLine } from "./people";
 import { briefText, contractEntries } from "./records";
 import { costOf } from "./rules";
 
@@ -146,5 +147,5 @@ export function buildSave(s: TrackerState): string | null {
   } else {
     middle = `OPERATIONAL STATE:\n- Sheet beyond the header: ${sheetText(s, [])}\n- Last moment: ${s.header.scene || "see Current Scene"}`;
   }
-  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s), ...missionLines(s)].join("\n")}\n</shinobi>\n===END_SAVE===`;
+  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s)].join("\n")}\n</shinobi>\n===END_SAVE===`;
 }
