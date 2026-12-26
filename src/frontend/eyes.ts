@@ -1,3 +1,5 @@
+import type { Sketch } from "../shared/sketch";
+import { sheetSvg } from "./sketch";
 import type { EyeKind } from "../shared/powers";
 import { ink, linear, path, radial, ring, turn } from "./draw";
 import { type EyeLook, tidyEye } from "../shared/looks";
@@ -62,6 +64,8 @@ interface Parts {
   /** Colour for lines on a dark iris. */
   ink?: string;
   lit: boolean;
+  /** The player's own drawing on the iris. */
+  art?: Sketch;
 }
 const FILL: Record<number, number[]> = { 0: [], 1: [13.6], 2: [19, 11], 3: [21, 14.5, 8.5], 4: [21, 16.5, 12, 7.5] };
 
@@ -139,6 +143,9 @@ function resolve(look: Look, wearer: string): Parts {
   if (l.pupil) Object.assign(p, { pupil: l.pupil, dot: p.pupil === "round" ? p.dot : 6 });
   // Black lines on a nearly black iris would vanish.
   if (l.ink || (l.iris && dark(l.iris))) p.ink = l.ink ?? "#d9d0ea";
+  if (l.art) p.art = l.art;
+  // A sheet of its own colour clears the iris for the drawing.
+  if (l.art?.bg || l.art?.img) Object.assign(p, { hue: toned(l.art.bg ?? p.hue.mid), full: false, motif: "", rings: [], tomoe: 0, pupil: "", ink: undefined, lit: true });
   return p;
 }
 /** A small round picture of one eye, for choosing from a list. */
@@ -157,7 +164,16 @@ function iris(p: Parts, id: string): string {
   const busy = !!p.motif || p.tomoe > 0 || p.rings.length > 0;
   const lines = `${p.motif ?? ""}${p.rings.map((r) => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="1.200"/>`).join("")}${tomoeOn(p.tomoe, !!p.full, !!p.motif || (p.rings.length > 1 && !p.full))}${pupilOf(p.pupil, p.dot ?? 8, busy, p.hue, !!p.motif)}`;
   const drawn = p.ink ? lines.replaceAll(INK, p.ink) : lines;
-  return p.full ? drawn : `<circle r="25" fill="url(#${id})"/>${drawn}<circle r="25" fill="none" stroke="${INK}" stroke-width="2.400"/>`;
+  // The sheet is 60 wide round the pupil; the rim cuts it off, unless the rings run over the whole eye.
+  const own = p.art ? `<g clip-path="url(#${id}-i)"><g transform="translate(-30 -30)">${sheetSvg({ ...p.art, bg: undefined }, `${id}-k`, 0, 0, 60, 60)}</g></g>` : "";
+  const cut = own ? `<clipPath id="${id}-i"><circle r="${p.full ? 60 : 25}"/></clipPath>` : "";
+  return p.full ? `${drawn}${cut}${own}` : `${cut}<circle r="25" fill="url(#${id})"/>${drawn}${own}<circle r="25" fill="none" stroke="${INK}" stroke-width="2.400"/>`;
+}
+/** One iris alone on a square sheet, for drawing on. `bare` leaves out what the player has drawn. */
+export function irisSheet(look: Look, wearer: string, id: string, bare: boolean): string {
+  const p = resolve(look, wearer);
+  if (bare) delete p.art;
+  return `<svg viewBox="-30 -30 60 60" class="nlw-iris" aria-hidden="true"><defs>${radial("nlw-red", `cx=".5" cy=".68" r=".62"`, "0 #ff4a35", ".45 #d3141a", "1 #5f0508")}${radial(id, `cx=".5" cy=".68" r=".62"`, `0 ${p.hue.light}`, `.45 ${p.hue.mid}`, `1 ${p.hue.deep}`)}</defs>${p.full ? `<circle r="30" fill="url(#${id})"/>` : ""}${iris(p, id)}</svg>`;
 }
 
 const OPEN = "M-47-3C-36-13-18-17.500 2-16.500 20-14.500 34 1 45 15 34 20 18 23 2 21-18 19-36 10-47-3z";

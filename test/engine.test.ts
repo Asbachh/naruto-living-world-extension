@@ -359,7 +359,7 @@ describe("eyes, beasts and forms", () => {
   const with_ = (blood: string, vitals = "", o = {}) => parseHeader(header({ ...o, ck: `92/120${vitals && ` · ${vitals}`}` }).replace("| Wind · Fire", `| Wind · Fire${blood && ` | ${blood}`}`))!;
   const eye = (blood: string) => powersOf(with_(blood)).eyes.map((e) => [e.kind, e.tomoe, e.side, e.transplant].join());
   test("an ordinary shinobi shows none", () => {
-    expect(powersOf(with_(""))).toEqual({ eyes: [], sight: null, beast: null, gates: 0, sage: null, seal: null });
+    expect(powersOf(with_(""))).toEqual({ eyes: [], sight: null, beast: null, gates: 0, sage: null, seal: null, modes: [] });
     expect(renderPowers(with_(""), "")).toBe("");
     expect(auraOf(with_(""))).toBe("");
     const orphan = parseHeader(header().replace("Konoha orphan", "orphan of the Nine-Tails attack, Uchiha clan"))!;
@@ -391,10 +391,11 @@ describe("eyes, beasts and forms", () => {
     for (const no of ["Sage Mode: exhausted", "not in Sage Mode", "Sage Mode training"]) expect(sage(no)).toBeNull();
     expect(powersOf(with_("Snake Sage", "Sage 70/100")).sage).toMatchObject({ kind: "snake", max: 100 });
   });
-  test("a design changes the picture and nothing else", () => {
+  test("a design changes the picture and its note, and nothing else", () => {
     const h = with_("Sharingan 3 tomoe (left eye, transplanted)", "Tailed Beast 90000/90000");
     const plain = renderPowers(h, ""), made = renderPowers(h, "", { "eyes:sharingan": { both: { iris: "#2a6ae0", pupil: "cross" } }, "beast:9": { hide: "#8a3fd0" } });
-    const words = (html: string) => html.replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]+>/g, " ");
+    const words = (html: string) => html.replace(/<svg[^]*?<\/svg>|<p class="nlw-seen">[^]*?<\/p>/g, "").replace(/<[^>]+>/g, " ");
+    expect(made).toContain("A violet beast.");
     expect(made).toContain("#2a6ae0");
     expect(plain).not.toContain("#2a6ae0");
     expect(words(made)).toBe(words(plain));
@@ -405,7 +406,7 @@ describe("eyes, beasts and forms", () => {
   });
   test("every part a player can pick draws something of its own", () => {
     const h = with_("Mangekyō Sharingan", "Sight 8/10 · Tailed Beast 30000/30000 · Cursed Seal: Lv 1");
-    const art = (key: string, look: PowerLook) => renderPowers(h, "", { [key]: look });
+    const art = (key: string, look: PowerLook) => renderPowers(h, "", { [key]: look }).replace(/<p class="nlw-seen">[^]*?<\/p>/g, "");
     const all = [...MIXABLE.map((m) => art("eyes:mangekyo", { both: { mix: [m] } })), ...PATTERNS.map((pattern) => art("eyes:mangekyo", { both: { pattern } })), ...PUPILS.map((pupil) => art("eyes:mangekyo", { both: { mix: ["rinnegan"], pupil, tomoe: 4 } })),
       ...SHAPES.map((shape) => art("beast:3", { shape })), ...TAIL_KINDS.map((tails) => art("beast:3", { tails })), ...MARKS.map((mark) => art("seal:any", { mark }))];
     for (const html of all) expect(html).not.toMatch(/undefined|NaN|\[object/);

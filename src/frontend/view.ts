@@ -6,8 +6,10 @@ import { crest, nationStyle } from "./crest";
 import { bars } from "./fight";
 import { renderContracts } from "./summons";
 import { lookKey, type LookEdit } from "./lookform";
-import { renderPowers } from "./powers";
+import { craftKey, renderMade, type CraftEdit } from "./maker";
+import { renderPowers, renderTech } from "./powers";
 import { btn, esc } from "./html";
+import type { Bearer } from "../shared/crafts";
 import { splitLedger } from "../shared/records";
 import { renderMap, type MapUi } from "./map";
 import { castText, sealsMissing } from "../shared/clash";
@@ -29,7 +31,7 @@ export const SORTS = ["Rank", "Name", "Cost", "Casts left"] as const;
 
 export interface Ui {
   tab: Tab;
-  shelf: "learned" | "stored";
+  shelf: "learned" | "stored" | "made";
   filter: string;
   sort: (typeof SORTS)[number];
   /** Only jutsu that can be cast right now. */
@@ -43,10 +45,12 @@ export interface Ui {
   who?: string | null;
   /** The edit just accepted, for the Undo on its notice. */
   undo: string | null;
-  /** Open form: "vitals", "stats", "import", "jutsu:new", "jutsu:<key>" or "look:<power>". */
+  /** Open form: "vitals", "stats", "import", "jutsu:new", "jutsu:<key>", "craft:new", "craft:<id>" or "look:<power>". */
   editing: string | null;
   /** The design in an open "look:" form. */
   look: LookEdit | null;
+  /** The power being made in an open "craft:" form. */
+  craft: CraftEdit | null;
   /** The enemy technique picked in the clash helper. Null follows the combat panel. */
   clash: Clash | null;
   notice: string;
@@ -159,7 +163,16 @@ function vitalsForm(h: Header): string {
   return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
 
-export const powerCards = (msg: StateMsg, ui: Ui, editedOnly = false) => renderPowers(msg.view.state.header!, FIGURE, msg.looks, lookKey(ui.editing) ? ui.look : null, editedOnly);
+const lookNow = (ui: Ui) => (lookKey(ui.editing) ? ui.look : null);
+export const powerCards = (msg: StateMsg, ui: Ui, editedOnly = false) => renderPowers(msg.view.state.header!, FIGURE, msg.looks, lookNow(ui), editedOnly, msg.crafts);
+/** What the checks on the player's own powers go by. */
+export const bearerOf = (msg: StateMsg): Bearer => ({ header: msg.view.state.header, jutsu: msg.view.jutsu, records: msg.view.state.records, crafts: msg.crafts });
+const madeShelf = (msg: StateMsg, ui: Ui, crafts = msg.crafts) => renderMade({ crafts, bearer: bearerOf(msg), looks: msg.looks, look: lookNow(ui), open: ui.open }, craftKey(ui.editing) ? ui.craft : null);
+/** The page's cards with the one whose look is being edited among them. */
+export function editedCards(msg: StateMsg, ui: Ui): string {
+  if (ui.tab !== "jutsu") return powerCards(msg, ui, true);
+  return ui.shelf === "made" ? madeShelf(msg, ui) : msg.view.jutsu.filter((j) => ui.look?.key === `jutsu:${j.key}`).map((j) => jutsuPicture(j, msg, ui)).join("");
+}
 
 function status(msg: StateMsg, ui: Ui): string {
   const { state, conditions } = msg.view;
@@ -255,7 +268,9 @@ function jutsuForm(j: JutsuView | null, shelf: Ui["shelf"]): string {
 
 export const foundOptions = (results: CatalogEntry[]) => results.map((r) => `<option value="${esc(r.name)}">${esc([r.rank && `${r.rank}-rank`, r.nature].filter(Boolean).join(" · "))}</option>`).join("");
 
-function jutsuCard(j: JutsuView, ui: Ui, h: Header | null): string {
+const jutsuPicture = (j: JutsuView, msg: StateMsg, ui: Ui) => renderTech({ key: `jutsu:${j.key}`, name: j.name, nature: j.nature, kind: j.kind }, msg.view.state.header, msg.looks, lookNow(ui));
+function jutsuCard(j: JutsuView, ui: Ui, msg: StateMsg): string {
+  const h = msg.view.state.header;
   if (ui.editing === `jutsu:${j.key}`) return `<li class="nlw-scroll-j open"><div class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b></span></div><div class="nlw-scroll-j__paper">${jutsuForm(j, ui.shelf)}</div></li>`;
   const c = j.cost;
   const eff = c.efficiency ?? 0;
@@ -268,13 +283,13 @@ function jutsuCard(j: JutsuView, ui: Ui, h: Header | null): string {
   const state = !j.learned ? "" : c.blocks.length ? `<div class="nlw-state nlw-bad">Can't cast: ${esc(c.blocks.join("; "))}</div>` : c.risks.length ? `<div class="nlw-state nlw-warn">Risk: ${esc(c.risks.join("; "))}</div>` : "";
   const brief = !j.learned ? (j.study ? `${j.study.done}/${j.study.need} sessions` : j.stage === "Stored" ? "Not studied yet" : "") : c.standing === null ? "No cost known" : `${c.now ?? c.standing} chakra`;
   const verdict = !j.learned ? "" : blocked ? `<span class="nlw-bad">Can't cast</span>` : c.casts === null ? `<span class="nlw-good">Ready</span>` : `<span class="${c.risks.length ? "nlw-warn" : "nlw-good"}">${c.casts} cast${c.casts === 1 ? "" : "s"}</span>`;
-  const id = `jutsu:${j.key}`;
-  return `<li class="nlw-scroll-j" data-search-text="${esc(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc(id)}"${ui.open[id] ? " open" : ""}>
+  const id = `jutsu:${j.key}`, drawing = lookNow(ui)?.key === id, pictured = drawing || !!msg.looks[id];
+  return `<li class="nlw-scroll-j" data-search-text="${esc(`${j.name} ${j.nature} ${j.kind} ${j.stage}`.toLowerCase())}"><details data-fold="${esc(id)}"${drawing || ui.open[id] ? " open" : ""}>
     <summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b><small>${esc([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
-    <div class="nlw-scroll-j__paper"><div>${j.learned || j.base !== null ? cost : ""}${study}${state}
+    <div class="nlw-scroll-j__paper"><div>${pictured ? jutsuPicture(j, msg, ui) : ""}${j.learned || j.base !== null ? cost : ""}${study}${state}
     ${j.learned && sealsMissing(j, h) ? `<div class="nlw-state nlw-warn">Hand Seal Mode is on, but no seals are recorded for this one. Add them with Edit, or "none" if it needs none.</div>` : ""}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
-    <div class="nlw-acts">${j.learned ? (blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main")) : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
+    <div class="nlw-acts">${j.learned ? (blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main")) : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${pictured ? "" : btn("edit", "Picture", { target: `look:${id}` })}${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
 }
 
 function jutsu(msg: StateMsg, ui: Ui): string {
@@ -290,10 +305,13 @@ function jutsu(msg: StateMsg, ui: Ui): string {
   const many = mine.length > 5;
   const list = mine.filter((j) => !many || !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[many ? ui.sort : "Rank"]);
   const tools = !many ? "" : `<div class="nlw-tools"><input type="search" data-filter aria-label="Find a jutsu" placeholder="Find a jutsu" value="${esc(ui.filter)}"></div>${ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : ""}`;
-  const seg = (id: Ui["shelf"], label: string) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${all.filter((j) => j.learned === (id === "learned")).length}</button>`;
-  return `<div class="nlw-tools"><div class="nlw-segs">${seg("learned", "Learned")}${seg("stored", "Stored")}</div>${ui.editing === "jutsu:new" ? "" : btn("edit", "Add", { target: "jutsu:new" }, "nlw-btn--main")}</div>
+  const seg = (id: Ui["shelf"], label: string) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${id === "made" ? msg.crafts.length : all.filter((j) => j.learned === (id === "learned")).length}</button>`;
+  const made = ui.shelf === "made", add = made ? "craft:new" : "jutsu:new";
+  const top = `<div class="nlw-tools"><div class="nlw-segs nlw-segs--3e">${seg("learned", "Learned")}${seg("stored", "Stored")}${seg("made", "Your own")}</div>${ui.editing === add ? "" : btn("edit", made ? "Make" : "Add", { target: add }, "nlw-btn--main")}</div>`;
+  if (made) return `${top}${madeShelf(msg, ui)}`;
+  return `${top}
     ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
-    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui, msg.view.state.header)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
+    ${list.length ? `<ul class="nlw-cards">${list.map((j) => jutsuCard(j, ui, msg)).join("")}</ul>` : mine.length ? empty("Nothing can be cast right now.") : empty(ui.shelf === "learned" ? "No learned jutsu yet. Techniques on the header's Signature appear here." : "Nothing stored. Scrolls, techniques seen in play and jutsu being studied go here.")}`;
 }
 
 /* ---------- world ---------- */
@@ -400,7 +418,7 @@ function saveCard(s: SaveMeta, chatId: string, ui: Ui, newest: boolean): string 
 }
 
 function settings(s: Settings, ui: Ui): string {
-  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "autosave", "Save each new in-world day")}`;
+  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject)}${check(s, "autosave", "Save each new in-world day")}`;
 }
 
 function saves(msg: StateMsg, ui: Ui): string {

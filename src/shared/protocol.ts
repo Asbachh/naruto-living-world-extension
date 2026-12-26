@@ -1,4 +1,5 @@
 import type { CatalogEntry } from "./catalog";
+import type { Craft } from "./crafts";
 import type { TrackerView } from "./engine";
 import type { Looks, PowerLook } from "./looks";
 import type { Known } from "./world";
@@ -12,6 +13,8 @@ export type FrontendToBackend =
   | { type: "nlw:undo"; chatId: string; id: string }
   /** How a power of the character on screen is drawn. Null goes back to automatic. */
   | { type: "nlw:look"; chatId: string; key: string; look: PowerLook | null; turn?: number }
+  /** A power the player made. Without an id it is new; null deletes it. */
+  | { type: "nlw:craft"; chatId: string; id?: string; craft: Omit<Craft, "id"> | null; turn?: number }
   | { type: "nlw:save"; chatId: string; label: string; turn?: number }
   | { type: "nlw:save.import"; chatId: string; text: string }
   | { type: "nlw:save.open"; id: string; use: "resume" | "copy" }
@@ -27,6 +30,8 @@ export type BackendToFrontend =
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];
       /** Designs saved for the character in `view`. */
       looks: Looks;
+      /** Powers the player made for them. */
+      crafts: Craft[];
     }
   | { type: "nlw:changed"; chatId: string }
   | { type: "nlw:save.text"; id: string; use: "resume" | "copy"; text: string }

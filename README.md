@@ -10,7 +10,12 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0
 <tr>
 <td width="33%" valign="top"><img src="docs/power.webp" alt="The Nine-Tails with how much of its chakra is left"><br><b>Powers, painted</b><br>Every power in your header has a picture: all ten tailed beasts, each jinchūriki stage, the Eight Gates, Sage Mode and cursed seals.</td>
 <td width="33%" valign="top"><img src="docs/eyes.webp" alt="A Mangekyō Sharingan with seven of ten Sight left"><br><b>Dōjutsu</b><br>From Sharingan to Rinnegan, Byakugan and Tenseigan, hybrids too, with the Sight you have left.</td>
-<td width="33%" valign="top"><img src="docs/look.webp" alt="The design form: 14 eyes, pupils and colours under a live picture"><br><b><a href="#change-look">Change look</a></b><br>Design your own eyes, tailed beast or cursed seal with a live picture.</td>
+<td width="33%" valign="top"><img src="docs/look.webp" alt="The design form: 14 eyes, pupils and colours under a live picture"><br><b><a href="#change-look">Change look</a></b><br>Design your eyes, beasts, modes, gates, seals and jutsu with a live picture.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/draw.webp" alt="The drawing sheet: a hand-drawn iris, the tools beside it and a note of how it looks"><br><b><a href="#draw-it-yourself">Draw it yourself</a></b><br>Brush, shapes, stamps and symmetry on any power or jutsu, over the predefined picture or a blank sheet.</td>
+<td width="33%" valign="top"><img src="docs/make.webp" alt="Glass Release, a bloodline that blends Fire and Lightning, with a checklist of what is still missing"><br><b><a href="#make-your-own">Make your own</a></b><br>Your own jutsu, kekkei genkai, dōjutsu, sage mode, chakra mode or tailed beast, checked against the card's rules.</td>
+<td width="33%" valign="top"><img src="docs/mode.webp" alt="The Lightning Release Chakra Mode round the body, with the player's own note under it"><br><b>How it looks</b><br>A short note saved with every design. The AI gets it, so the story describes your powers the way you see them.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/combat.webp" alt="The combat panel with three fighters, their body and chakra bars, and the stakes"><br><b>Combat panel</b><br>Everyone in the fight with their body, chakra and status, plus the field, exits and stakes.</td>
@@ -39,7 +44,7 @@ Also in the window:
 - **[Buttons that write for you](#buttons-that-write-for-you):** they put a line in the message box and never send it.
 - **Conditions at a glance:** small seals under the HP bar on every tab.
 
-Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. The one thing it's asked to add is a mission's description, on a ledger line.
+Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. The one thing it's asked to add is a mission's description, on a ledger line. The looks and powers you make yourself are yours.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -57,7 +62,7 @@ You need Lumiverse 0.6.0 or newer and the card.
 | Permission | Used to |
 |---|---|
 | `chats`, `chat_mutation` | Read the chat. Messages are never edited |
-| `interceptor` | Remind the AI of costs and open records, ask it for missing mission descriptions, and tell it what goes on out of sight. Under **Saves** you can turn off all of it, or only the second part |
+| `interceptor` | Remind the AI of costs and open records, ask it for missing mission descriptions, and tell it how your powers look, what you made yourself and what goes on out of sight. Under **Saves** you can turn off all of it, or only the last parts |
 | `ui_panels` | Show the window |
 
 To update, click **Update** in the extension's details and approve any new permissions.
@@ -166,19 +171,43 @@ Pick the technique coming at you, and your jutsu are sorted by how they'd do aga
 It uses the card's own clash rule: rank, the nature wheel, extra chakra, unstable or hurried casts, and rain on Fire. A dashed button appears when pouring in extra chakra would change the result and you can afford it. Jutsu you can't cast, and ones that don't meet a technique head-on, are listed below. The enemy's own casting check stays hidden, so it shows the likely result.
 
 ### Change look
-**Change look** lets you design the picture of any power except the gates. It opens a form with a live picture:
+**Change look** lets you design the picture of any power. It opens a form with a live picture:
 - **Eyes and Sage Mode:** tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours. Choices that would clutter the eye are locked and say why.
 - **Tailed beasts:** body, tails, hide and eye colour.
 - **Cursed seals:** mark and colours.
+- **The beast's cloak and the Eight Gates:** the colours of the chakra, skin and steam. The body figure glows with them too.
+- **Chakra modes:** Lightning Release Chakra Mode, Susanoo, Butterfly Mode and the like appear under **Power** while they are active. Pick what surrounds the body and its colours.
+- **Jutsu:** open a scroll and press **Picture**. There are 14 pictures, from a ball to a dragon. The first one shown follows the jutsu's name and nature.
 
-A design belongs to the character's name, so it stays when you resume a save in a new chat. It never changes the story or the rules.
+**How it looks** is a short note saved with the design. Leave it empty and it is worked out from what you picked and drew; or write it in your own words.
+
+A design belongs to the character's name, so it stays when you resume a save in a new chat. The AI is told how each power you have looks, and that only its look is yours to set: what it does and costs stays with the card. Turn this off under **Saves**.
+
+### Draw it yourself
+**Draw** opens a large sheet. Draw over the predefined picture, on a blank sheet of any colour, or on a picture of your own. Eyes have two sheets: the iris, which then sits in the eye like any other, and the whole picture.
+
+- **Tools:** brush, filled shape, line, circle, 14 stamps and a rubber, in any colour, with size, strength and glow.
+- **Symmetry:** repeat each stroke up to 12 times round the middle, or mirror it. That is how most eye patterns are made.
+- **Undo:** the last 200 strokes, with the button or Ctrl+Z.
+
+The note under the sheet says what the AI will read, and changes as you draw. Pictures you add are made smaller and stay in your own Lumiverse account.
+
+### Make your own
+**Jutsu**, **Your own**, **Make** is where you make a jutsu, kekkei genkai, dōjutsu, sage mode, chakra mode or tailed beast. Start from an example or an empty form. Each has your own words for what it does, needs, costs and is weak to, and a picture like any other power.
+
+Anything goes that could exist in the Naruto world. A checklist under the form follows as you type:
+- **To change:** it breaks a rule that holds for everyone, such as raising the dead, unlimited chakra, no weakness, or a cost that doesn't fit the rank.
+- **Not yet:** it fits, but your character isn't there. A B-rank original needs its style at Skilled, a blend needs both natures at Adept, and a sage mode needs a clan that trusts you.
+- **Fits:** ready to use.
+
+**Take it to the Forge** puts a jutsu in the message box as the card's own `FORGE` command, so it is researched like any other. **Bring it into the story** does the same for the rest, as a note out of character. The AI is told about everything that fits, what your character still lacks for it, and that it may do no more than you wrote.
 
 ### Buttons that write for you
 **Treat**, **Do it**, **Use**, **Call**, **Talk to** and **Find** write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
-- **Nothing about you is invented.** Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none.
+- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none.
 - **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events are sent only while you have spoilers on.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.

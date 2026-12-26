@@ -1,13 +1,20 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { clashFrom, clashOf, type Clash } from "./frontend/clash";
 import { STYLES } from "./frontend/styles";
-import { lookKey, sameAsBoth, setEye, setField } from "./frontend/lookform";
+import { artOn, lookKey, sameAsBoth, setArt, setEye, setField } from "./frontend/lookform";
+import { addSeal, craftForm, craftKey, EXAMPLES, fitDraft, renderFit, setCraft, toggleNature } from "./frontend/maker";
+import { craftPowers, irisUnder } from "./frontend/powers";
+import { tallOf } from "./frontend/sketch";
+import { openStudio } from "./frontend/studio";
 import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, viewOf, type MapInfo, type MapUi } from "./frontend/map";
-import { foundOptions, powerCards, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
+import { bearerOf, editedCards, foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { CatalogEntry } from "./shared/catalog";
 import { natureOf } from "./shared/clash";
+import { craftLook, craftSay, type CraftKind } from "./shared/crafts";
+import { autoWords } from "./shared/describe";
 import { cleanLook, type Side } from "./shared/looks";
 import type { Layer } from "./shared/places";
+import { powersOf } from "./shared/powers";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { STATS, type Region, type Settings } from "./shared/types";
 
@@ -51,7 +58,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -95,14 +102,73 @@ export function setup(ctx: SpindleFrontendContext) {
 
   /** Redraw only the card being edited. `form` too, unless a colour picker is open in it. */
   function redraw(form = true): void {
-    const old = shell.querySelector(".nlw-pow.editing");
-    if (!old || !last?.view.state.header) return;
-    const box = document.createElement("div");
-    box.innerHTML = powerCards(last, ui, true);
-    const card = box.firstElementChild!;
-    if (form) old.replaceWith(card);
-    else old.querySelector(".nlw-art")!.replaceWith(card.querySelector(".nlw-art")!);
+    const old = shell.querySelector(".nlw-pow.editing"), card = old && editedCard(ui);
+    if (!old || !card) return;
+    if (form) return old.replaceWith(card);
+    old.querySelector(".nlw-art")!.replaceWith(card.querySelector(".nlw-art")!);
+    old.querySelector<HTMLTextAreaElement>("[data-look=words]")!.placeholder = card.querySelector<HTMLTextAreaElement>("[data-look=words]")!.placeholder;
   }
+  /** A long form just closed; stay with the card it belonged to. */
+  function keepSight(target: string): void {
+    const view = shell.querySelector<HTMLElement>(".nlw-scroll"), card = [...shell.querySelectorAll<HTMLElement>("[data-act=edit]")].find((b) => b.dataset.target === target)?.closest<HTMLElement>(".nlw-pow,li");
+    if (!view || !card) return;
+    const a = view.getBoundingClientRect(), b = card.getBoundingClientRect();
+    if (b.top < a.top || b.top > a.bottom - 80) view.scrollTop += b.top - a.top - 8;
+  }
+  function editedCard(as: Ui): Element | null {
+    if (!last?.view.state.header) return null;
+    const box = document.createElement("div");
+    box.innerHTML = editedCards(last, as);
+    return box.querySelector(".nlw-pow.editing");
+  }
+
+  /* ---------- drawing ---------- */
+
+  let studio: ((keep: boolean) => void) | null = null;
+  /** Opens the drawing sheet in a window of its own, or over this one where the host has none. */
+  function drawOn(sheet: string): void {
+    const e = ui.look, h = last?.view.state.header;
+    if (!e || !h || studio) return;
+    const iris = sheet === "iris", own = ui.tab === "jutsu" ? last!.crafts.find((c) => craftLook(c) === e.key) : undefined;
+    const under = iris ? irisUnder(own ? craftPowers(own) : powersOf(h), h.name, e) : editedCard({ ...ui, look: { ...e, draft: { ...e.draft, art: undefined } } })?.querySelector(".nlw-art")?.outerHTML ?? "";
+    let modal: ReturnType<typeof ctx.ui.showModal> | null = null;
+    try {
+      const { w, h: tall } = viewport();
+      modal = ctx.ui.showModal({ title: iris ? "Draw the iris" : "Draw the picture", width: Math.min(1040, w - 24), maxHeight: Math.min(900, tall - 24), persistent: true });
+    } catch { /* two windows are open already, or this host has none */ }
+    const place = modal?.root ?? document.createElement("div");
+    if (modal) place.append(style.cloneNode(true));
+    else { place.className = "nlw-over"; root.append(place); }
+    const close = () => {
+      studio = null;
+      if (modal) modal.dismiss(); else place.remove();
+      shell.querySelector<HTMLElement>(`[data-act="look.draw"][data-sheet="${sheet}"]`)?.focus({ preventScroll: true });
+    };
+    studio = openStudio(place, {
+      under, ...(iris ? { top: 0, tall: 1000 } : tallOf(under)), iris, sketch: artOn(e, sheet),
+      note: (k) => { const d = structuredClone(e); setArt(d, sheet, k); return e.draft.words ?? autoWords(e.key, cleanLook(e.key, d.draft) ?? {}); },
+      pick: ctx.uploads ? async () => (await ctx.uploads.pickFile({ accept: ["image/png", "image/jpeg", "image/webp"], multiple: false, maxSizeBytes: 15_000_000 }))[0]?.bytes ?? null : undefined,
+      done: (k) => { if (ui.look === e) { setArt(e, sheet, k); redraw(); } close(); },
+      cancel: close,
+    });
+    // Closing the window with its own button keeps what was drawn; Cancel is there to drop it.
+    modal?.onDismiss(() => studio?.(true));
+  }
+
+  /* ---------- making ---------- */
+
+  /** Change what is being made, then give the same control the focus back in the new form. */
+  function remake(change: () => void, focus: string): void {
+    change();
+    shell.querySelector(".nlw-make")!.outerHTML = craftForm(ui.craft!, bearerOf(last!));
+    shell.querySelector<HTMLElement>(`.nlw-make ${focus}`)?.focus({ preventScroll: true });
+  }
+  function craftInput(el: HTMLInputElement): void {
+    const e = ui.craft!, field = el.dataset.craft!;
+    if (setCraft(e, field, el.value)) return remake(() => {}, `[data-craft="${field}"]`);
+    shell.querySelector(".nlw-make [data-fit]")!.innerHTML = renderFit(fitDraft(e.draft, bearerOf(last!)));
+  }
+
   /* ---------- clash helper ---------- */
 
   /** What the jutsu book last found, and whether the enemy's technique is still being typed. */
@@ -131,6 +197,8 @@ export function setup(ctx: SpindleFrontendContext) {
   }
   function lookInput(el: HTMLInputElement): void {
     const e = ui.look!, field = el.dataset.look!;
+    // The words change nothing in the picture, and the box must keep its caret.
+    if (field === "words") return setField(e, field, el.value);
     if (el.type !== "color") return relook(() => setField(e, field, el.value, under()), `[data-look="${field}"]`);
     setField(e, field, el.value, under());
     const back = el.closest("div")!.querySelector<HTMLElement>(`button[data-value=""]`);
@@ -222,6 +290,7 @@ export function setup(ctx: SpindleFrontendContext) {
       shown = "";
       viewTurn = undefined;
       pending = false;
+      studio?.(false);
       Object.assign(ui, { editing: null, notice: "", confirming: null, part: null, filter: "", clash: null, map: { ...AT_HOME } });
       message = chatId ? "Loading…" : "Open a chat to see your shinobi.";
       paint();
@@ -266,12 +335,12 @@ export function setup(ctx: SpindleFrontendContext) {
   }
 
   /** Put a card command in the message box; the player sends it. */
-  async function say(text: string): Promise<void> {
+  async function say(text: string, brief = `"${text}" is`): Promise<void> {
     if (ctx.composer?.getState().mounted) {
       if (ctx.composer.getState().text.trim()) return fail("The message box already has text. Clear it, then try again.");
       ctx.composer.setText(text);
       ctx.composer.focus();
-      ui.notice = `"${text}" is in the message box. Change it if you like, then send it.`;
+      ui.notice = `${brief} in the message box. Change it if you like, then send it.`;
     } else ui.notice = `Send "${text}" in the chat.`;
     if (!disposed) paint();
   }
@@ -305,12 +374,13 @@ export function setup(ctx: SpindleFrontendContext) {
           // The scene moved: let the map follow it again.
           if (whereabouts(msg) !== whereabouts(last)) ui.map = { ...AT_HOME };
           if (last && last.turn !== msg.turn) ui.clash = null; // a new exchange, a new technique
-          const known = new Set(last?.edits.map((x) => x.id));
+          const known = new Set(last?.edits.map((x) => x.id)), had = new Set(last?.crafts.map((x) => x.id));
           const text = JSON.stringify(msg);
           const same = text === shown && !pending;
           shown = text;
           last = msg;
           if (same) return; // nothing to redraw
+          const was = pending ? ui.editing : null;
           if (pending) {
             pending = false;
             ui.editing = null;
@@ -320,6 +390,7 @@ export function setup(ctx: SpindleFrontendContext) {
           }
           // Don't wipe a half-filled form; it repaints when the form closes.
           if (!ui.editing || !shell.querySelector(".nlw-form")) paint();
+          if (was) keepSight(was === "craft:new" ? `craft:${msg.crafts.find((c) => !had.has(c.id))?.id}` : was);
           break;
         case "nlw:changed": if (msg.chatId === chatId) refresh(); break;
         case "nlw:save.text": void useSave(msg.text, msg.use); break;
@@ -380,6 +451,7 @@ export function setup(ctx: SpindleFrontendContext) {
     const act = b.dataset.act!;
     if (act === "expand" || act === "collapse") return collapse(act === "collapse");
     if (act !== "save.delete") ui.confirming = null;
+    if (ui.craft && act !== "craft.delete") ui.craft.sure = false;
     ui.notice = "";
     ui.undo = null;
     switch (act) {
@@ -410,7 +482,11 @@ export function setup(ctx: SpindleFrontendContext) {
       case "edit": {
         ui.editing = b.dataset.target === "vitals" && ui.editing === "vitals" ? null : b.dataset.target!; // the pencil closes its form too
         if (ui.editing === "vitals") ui.tab = "status"; // its button sits in the HUD, on every tab
-        const key = lookKey(ui.editing);
+        const key = lookKey(ui.editing), making = craftKey(ui.editing);
+        if (making) {
+          const { id = null, ...draft } = last?.crafts.find((c) => c.id === making) ?? { kind: "jutsu" as CraftKind };
+          ui.craft = { id, draft: structuredClone(draft) };
+        }
         ui.look = key ? { key, draft: structuredClone(last?.looks[key] ?? {}), side: "both", more: false } : null;
         paint();
         if (key) return shell.querySelector<HTMLElement>(".nlw-look button,.nlw-look select")?.focus({ preventScroll: true });
@@ -421,6 +497,21 @@ export function setup(ctx: SpindleFrontendContext) {
       case "look.set": return relook(() => setField(ui.look!, b.dataset.field!, b.dataset.value!, under()), b.dataset.value || b.dataset.field === "pupil" ? `[data-field="${b.dataset.field}"][data-value="${b.dataset.value}"]` : `[data-look="${b.dataset.field}"]`);
       case "look.same": return relook(() => sameAsBoth(ui.look!), `[data-side="${ui.look!.side}"]`);
       case "look.reset": return relook(() => { ui.look!.draft = {}; }, '[data-act="look.reset"]');
+      case "look.draw": return drawOn(b.dataset.sheet!);
+      case "look.wipe": return relook(() => setArt(ui.look!, b.dataset.sheet!, null), `[data-act="look.draw"][data-sheet="${b.dataset.sheet}"]`);
+      case "craft.kind": return remake(() => { const { name, does, weak } = ui.craft!.draft; ui.craft!.draft = { kind: b.dataset.value as CraftKind, name, does, weak }; }, `[data-value="${b.dataset.value}"]`);
+      case "craft.example": return remake(() => { ui.craft!.draft = structuredClone(EXAMPLES[Number(b.dataset.value)]!); }, `[data-act="craft.example"][data-value="${b.dataset.value}"]`);
+      case "craft.nature": return remake(() => toggleNature(ui.craft!, b.dataset.value!), `[data-act="craft.nature"][data-value="${b.dataset.value}"]`);
+      case "craft.seal": return remake(() => addSeal(ui.craft!, b.dataset.value!), `[data-act="craft.seal"][data-value="${b.dataset.value}"]`);
+      case "craft.unseal": return remake(() => addSeal(ui.craft!, null), `[data-act="craft.unseal"]`);
+      case "craft.delete":
+        if (!ui.craft!.sure) return remake(() => { ui.craft!.sure = true; }, `[data-act="craft.delete"]`);
+        pending = true;
+        return send({ type: "nlw:craft", chatId: chatId!, id: b.dataset.id!, craft: null, turn: viewTurn });
+      case "craft.say": {
+        const c = last!.crafts.find((x) => x.id === b.dataset.id);
+        return c && void say(craftSay(c, last!.view.state.header?.name ?? ""), `${c.name} is`);
+      }
       case "clash": {
         const field = b.dataset.field as "rank" | "nature", value = b.dataset.value!;
         const was = clashOf(last!.view, ui.clash).nature;
@@ -490,6 +581,11 @@ export function setup(ctx: SpindleFrontendContext) {
       const { key, draft } = ui.look!;
       pending = true;
       send({ type: "nlw:look", chatId, key, look: cleanLook(key, draft), turn: viewTurn });
+    } else if (form.dataset.form === "craft") {
+      const { id, draft } = ui.craft!;
+      if (!/\p{L}{2}/u.test(draft.name ?? "")) return fail("Give it a name first.");
+      pending = true;
+      send({ type: "nlw:craft", chatId, ...(id ? { id } : {}), craft: { natures: [], ...draft, name: draft.name! }, turn: viewTurn });
     } else {
       const lines = linesFor(form);
       if (lines.length) edit(lines);
@@ -505,6 +601,7 @@ export function setup(ctx: SpindleFrontendContext) {
       ui.map.query = el.value;
       shell.querySelector(".nlw-atlas__found")!.innerHTML = searchResults(el.value);
     } else if (ui.look && el.matches("[data-look]")) lookInput(el);
+    else if (ui.craft && el.matches("[data-craft]")) craftInput(el);
     else if (el.matches("[data-search]")) {
       if (el.matches("[data-clash-name]")) {
         ui.clash = { ...clashOf(last!.view, ui.clash), name: el.value, by: "" };
@@ -590,6 +687,7 @@ export function setup(ctx: SpindleFrontendContext) {
 
   return () => {
     disposed = true;
+    studio?.(false);
     clearTimeout(searchTimer);
     clearTimeout(asking);
     for (const off of offs) off();
