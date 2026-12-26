@@ -5751,6 +5751,32 @@ function buildView(state, sheets = false) {
   return { state, conditions, effective, recovery: recoveryOf(h), jutsu, incoming: incomingOf(state), foes, tips: tipsOf(state, jutsu, effective, foes), band: h && bandOf(h), contracts: contractsOf(state), summons: knowsSummoning(state), cast: castOf(state), checks: [...checks, ...state.warnings.slice(-6)] };
 }
 
+// src/shared/portraits.ts
+var FOLDER = "portraits";
+var PICTURE2 = /\.(png|jpe?g|webp|avif)$/i;
+var isPicture = (path) => path.startsWith(`${FOLDER}/`) && PICTURE2.test(path) && !path.split("/").includes("..");
+var mimeOf = (path) => `image/${PICTURE2.exec(path)[1].toLowerCase().replace("jpg", "jpeg")}`;
+async function picturesIn(list) {
+  const found = new Set, seen = new Set;
+  const look = async (dir, depth) => {
+    if (seen.has(dir))
+      return;
+    seen.add(dir);
+    const inside = [];
+    const names = (await list(dir).catch(() => [])).map((p) => p.replaceAll("\\", "/").replace(/^(?:\.?\/)+|\/+$/g, "")), whole = names.some((p) => p.startsWith(`${FOLDER}/`));
+    for (const p of names) {
+      const path = whole ? p : `${dir}/${p}`;
+      if (isPicture(path))
+        found.add(path);
+      else if (depth < 2 && path.startsWith(`${dir}/`) && !/\.\w{1,8}$/.test(path))
+        inside.push(path);
+    }
+    await Promise.all(inside.map((d) => look(d, depth + 1)));
+  };
+  await look(FOLDER, 0);
+  return [...found].sort();
+}
+
 // src/shared/prompt.ts
 var TITLE = "[SHINOBI TRACKER \u2014 kept by an extension from this chat]";
 var KIND = {
@@ -6017,6 +6043,7 @@ var MAX_KEY = 130;
 var MAX_LOOKS_SIZE = 4000000;
 var CRAFTS2 = "crafts.json";
 var MAX_CRAFTS = 60;
+var MAX_PORTRAIT = 12000000;
 var clamp = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d;
 function sanitize(raw) {
   const s = { ...DEFAULT_SETTINGS, ...raw ?? {} };
@@ -6182,6 +6209,12 @@ async function handle(msg, userId) {
       return sendState(msg.chatId, msg.turn, userId);
     case "nlw:search":
       return reply({ type: "nlw:found", query: msg.query, results: search(String(msg.query)) }, userId);
+    case "nlw:portraits":
+      return reply({ type: "nlw:portraits", files: await picturesIn((dir) => spindle.storage.list(dir)) }, userId);
+    case "nlw:portrait": {
+      const path = String(msg.path), bytes = isPicture(path) ? await spindle.storage.readBinary(path).catch(() => null) : null;
+      return reply({ type: "nlw:portrait", path, data: bytes?.length && bytes.length <= MAX_PORTRAIT ? `data:${mimeOf(path)};base64,${Buffer.from(bytes).toString("base64")}` : null }, userId);
+    }
     case "nlw:settings":
       await exclusive(userId, async () => write("settings.json", sanitize({ ...await loadSettings(userId), ...msg.patch }), userId));
       return msg.chatId ? sendState(msg.chatId, undefined, userId) : undefined;
