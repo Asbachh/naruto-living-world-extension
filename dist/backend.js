@@ -2508,6 +2508,7 @@ var AURAS = ["flame", "bolts", "mist", "wings", "giant", "petals", "marks"];
 var MAX_WORDS = 500;
 var KINDS = ["eyes", "beast", "cloak", "sage", "seal", "gates", "mode", "jutsu", "blood"];
 var kindOf = (key) => KINDS.find((k) => key.startsWith(`${k}:`) && key.length > k.length + 1) ?? null;
+var covered = (l) => !!(l.art?.bg || l.art?.img);
 var one = (list, v) => list.find((x) => x === v);
 var whole2 = (v, lo, hi) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined;
 function kept(o) {
@@ -2573,11 +2574,11 @@ var tinted = (hue, thing) => !hue ? thing : /^an? /.test(thing) ? withA(`${hue} 
 var upper = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
 function eyeWords(l) {
   const bits = [], iris = l.art?.bg ?? l.iris, tint = iris ? colourName(iris) : "";
-  if (l.mix && !l.art?.bg)
+  if (l.mix && !covered(l))
     bits.push(l.mix.length > 1 ? `a blend of ${joined(l.mix.map((m) => MIX[m]))}${tint ? ` in ${tint}` : ""}` : `${withA(`${tint ? `${tint} ` : ""}${MIX[l.mix[0]]}`)}`);
   else if (tint)
     bits.push(`${withA(tint)} iris`);
-  if (!l.art?.bg) {
+  if (!covered(l)) {
     if (l.pattern && l.pattern !== "none")
       bits.push(`${withA(`${l.ink ? colourName(l.ink) : "black"} ${PATTERN[l.pattern]}`)}${l.points ? ` with ${l.points} arms` : ""}`);
     if (l.pattern === "none")

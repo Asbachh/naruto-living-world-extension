@@ -1,5 +1,5 @@
 import { autoWords } from "../shared/describe";
-import { type Aura, AURAS, type EyeLook, type EyesLook, type Field, type Form, FORMS, kindOf, locksOf, MARKS, MAX_WORDS, PATTERNS, type PowerLook, SHAPES, SIDES, type Side, TAIL_KINDS, tidyEye, tomoeFor } from "../shared/looks";
+import { type Aura, AURAS, covered, type EyeLook, type EyesLook, type Field, type Form, FORMS, kindOf, locksOf, MARKS, MAX_WORDS, noRoom, PATTERNS, type PowerLook, SHAPES, SIDES, type Side, TAIL_KINDS, tidyEye, tomoeFor } from "../shared/looks";
 import type { Sketch } from "../shared/sketch";
 import { thumb } from "./eyes";
 import { btn, esc } from "./html";
@@ -47,17 +47,17 @@ const PUPILS: Array<[string, string, string]> = [["", "Automatic", ""], ["round"
 const SWATCHES: Array<[string, string]> = [["Red", "#d3141a"], ["Orange", "#e8761c"], ["Gold", "#eba61f"], ["Green", "#2f9a4c"], ["Teal", "#1f9c95"], ["Blue", "#2769d0"], ["Violet", "#7a3fc0"], ["Pink", "#d44a8a"], ["White", "#c3c9d8"], ["Black", "#2c2733"]];
 
 const upper = (s: string) => s[0]!.toUpperCase() + s.slice(1);
-/** A list to choose from. A locked one says why instead. */
-const pick = (field: string, label: string, list: ReadonlyArray<readonly [string, string]>, now: unknown, lock?: string) =>
-  `<label${lock ? ` class="locked"` : ""}>${label}<select data-look="${field}"${lock ? " disabled" : ""}><option value="">${lock ?? "Automatic"}</option>${lock ? "" : list.map(([v, t]) => `<option value="${v}"${String(now ?? "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+/** A list to choose from. A locked one says why instead, and so does a choice that doesn't fit. */
+const pick = (field: string, label: string, list: ReadonlyArray<readonly [string, string]>, now: unknown, lock?: string, bar: (value: string) => string = () => "") =>
+  `<label${lock ? ` class="locked"` : ""}>${label}<select data-look="${field}"${lock ? " disabled" : ""}><option value="">${lock ?? "Automatic"}</option>${lock ? "" : list.map(([v, t]) => { const why = bar(v); return `<option value="${v}"${String(now ?? "") === v ? " selected" : ""}${why ? " disabled" : ""}>${t}${why ? ` (${why})` : ""}</option>`; }).join("")}</select></label>`;
 const named = (list: readonly string[], names: Record<string, string> = {}) => list.map((v) => [v, names[v] ?? upper(v)] as const);
 const counts = (list: readonly number[]) => list.map((n) => [String(n), n ? String(n) : "None"] as const);
 const auto = (field: string, label: string, set: boolean) => `<button type="button" class="nlw-btn nlw-btn--sq" data-act="look.set" data-field="${field}" data-value="" aria-label="${label}: back to automatic"${set ? "" : " hidden"}>↺</button>`;
-const colour = (field: string, label: string, now: string | undefined, shown: string) =>
-  `<div class="nlw-hue"><label><input type="color" data-look="${field}" value="${now ?? shown}">${label}</label>${auto(field, label, !!now)}</div>`;
+const colour = (field: string, label: string, now: string | undefined, shown: string, lock?: string) =>
+  `<div class="nlw-hue${lock ? " locked" : ""}"><label><input type="color" data-look="${field}" value="${now ?? shown}"${lock ? " disabled" : ""}><span>${label}${lock ? `<small>${lock}</small>` : ""}</span></label>${auto(field, label, !!now && !lock)}</div>`;
 /** The main colour: ten to tap, or any other from the picker. */
-const colours = (field: string, label: string, now: string | undefined, shown: string) =>
-  `<div class="nlw-dyes" role="group" aria-label="${label}"><span>${label}</span>${SWATCHES.map(([name, hex]) => `<button type="button" data-act="look.set" data-field="${field}" data-value="${hex}" style="background:${hex}" aria-label="${name}" title="${name}" aria-pressed="${now === hex}"></button>`).join("")}<input type="color" data-look="${field}" value="${now ?? shown}" aria-label="${label}: any colour" title="Any colour">${auto(field, label, !!now)}</div>`;
+const colours = (field: string, label: string, now: string | undefined, shown: string, off = "") =>
+  `<div class="nlw-dyes" role="group" aria-label="${label}"><span>${label}</span>${SWATCHES.map(([name, hex]) => `<button type="button" data-act="look.set" data-field="${field}" data-value="${hex}" style="background:${hex}" aria-label="${name}" title="${name}" aria-pressed="${now === hex}"${off}></button>`).join("")}<input type="color" data-look="${field}" value="${now ?? shown}" aria-label="${label}: any colour" title="Any colour"${off}>${auto(field, label, !!now && !off)}</div>`;
 
 /** The design in the open fields: this eye's own, or the one it shares. */
 export const sideLook = (look: EyesLook, side: Side): EyeLook => look[side] ?? (side === "brow" ? {} : look.both) ?? {};
@@ -70,17 +70,20 @@ function chosenEye(l: EyeLook): number {
 function eyeFields(e: LookEdit, s: Sheet): string {
   const look = e.draft as EyesLook, side = e.side, base = s.base ?? [];
   const l = tidyEye(base, sideLook(look, side)), locks = locksOf(base, l), on = chosenEye(l), shut = side === "brow" && !l.mix;
+  // A drawing on its own sheet is all there is to see, so nothing under it can be picked.
+  const hid = covered(l), off = hid ? " disabled" : "", under = hid ? "Under your drawing" : undefined, bar = (field: string) => (value: string) => noRoom(base, l, field, value);
+  const unfit = PUPILS.map(([v]) => (hid || locks.pupil ? off || " disabled" : bar("pupil")(v) ? " disabled" : "")), why = hid ? "" : locks.pupil ?? PUPILS.map(([v]) => bar("pupil")(v)).find(Boolean) ?? "";
   const tabs = SIDES.map((x) => `<button type="button" class="nlw-seg" data-act="look.side" data-side="${x}" aria-pressed="${x === side}">${SIDE[x]}${look[x] ? " •" : ""}</button>`).join("");
   const first = side === "brow" ? "No third eye" : "Automatic";
-  const list = `<button type="button" data-act="look.eye" data-eye="" aria-pressed="${!l.mix}" aria-label="${first}" title="${first}"><i>${side === "brow" ? "None" : "Auto"}</i></button>${EYES.map(([name, eye], i) => `<button type="button" data-act="look.eye" data-eye="${i}" aria-pressed="${i === on}" aria-label="${name}" title="${name}">${thumb(eye, s.wearer ?? "", `nlw-th${i}`)}</button>`).join("")}`;
+  const list = `<button type="button" data-act="look.eye" data-eye="" aria-pressed="${!l.mix}" aria-label="${first}" title="${first}"${off}><i>${side === "brow" ? "None" : "Auto"}</i></button>${EYES.map(([name, eye], i) => `<button type="button" data-act="look.eye" data-eye="${i}" aria-pressed="${i === on}" aria-label="${name}" title="${name}"${off}>${thumb(eye, s.wearer ?? "", `nlw-th${i}`)}</button>`).join("")}`;
   const own = side !== "both" && look[side] && side !== "brow" ? `<div class="nlw-acts">${btn("look.same", "Use the design for both")}</div>` : "";
   return `<div class="nlw-segs nlw-segs--4" role="group" aria-label="Eye to change">${tabs}</div>
-    <div class="nlw-eyelist" role="group" aria-label="Eye">${list}</div><p class="nlw-eyename">${l.mix ? EYES[on]?.[0] ?? "Your own blend" : first}</p>${shut ? "" : `
-    <div class="nlw-pupils" role="group" aria-label="Pupil"><span>Pupil</span>${PUPILS.map(([v, name, icon]) => `<button type="button" class="nlw-seg" data-act="look.set" data-field="pupil" data-value="${v}" aria-pressed="${(l.pupil ?? "") === v}" aria-label="${name}" title="${name}">${icon ? `<svg viewBox="-10 -10 20 20" aria-hidden="true">${icon}</svg>` : "Auto"}</button>`).join("")}</div>
-    ${colours("iris", "Colour", l.iris, s.shades.iris!)}
+    <div class="nlw-eyelist" role="group" aria-label="Eye">${list}</div><p class="nlw-eyename">${hid ? "Your own drawing" : l.mix ? EYES[on]?.[0] ?? "Your own blend" : first}</p>${hid ? `<p class="nlw-dim nlw-small">It covers the whole iris, so the parts under it are locked. Remove it, or draw on the predefined eye instead, to use them.</p>` : ""}${shut && !hid ? "" : `
+    <div class="nlw-pupils" role="group" aria-label="Pupil"><span>Pupil</span>${PUPILS.map(([v, name, icon], i) => `<button type="button" class="nlw-seg" data-act="look.set" data-field="pupil" data-value="${v}" aria-pressed="${(l.pupil ?? "") === v}" aria-label="${name}" title="${name}"${unfit[i]}>${icon ? `<svg viewBox="-10 -10 20 20" aria-hidden="true">${icon}</svg>` : "Auto"}</button>`).join("")}</div>${why ? `<p class="nlw-why">${why}.</p>` : ""}
+    ${colours("iris", "Colour", l.iris, s.shades.iris!, l.art?.bg ? off : "")}
     <details class="nlw-more" data-more${e.more ? " open" : ""}><summary>Fine details</summary>
-      <div class="nlw-fields">${pick("pattern", "Pattern", named(PATTERNS), l.pattern, locks.pattern)}${pick("points", "Pattern arms", counts([2, 3, 4, 5, 6, 7, 8]), l.points, locks.points)}${pick("tomoe", "Tomoe", counts(tomoeFor(base)), l.tomoe, locks.tomoe)}${pick("rings", "Rings", counts([0, 1, 2, 3, 4]), l.rings, locks.rings)}</div>
-      <div class="nlw-hues">${colour("ink", "Lines", l.ink, s.shades.ink!)}${colour("white", "White of the eye", l.white, s.shades.white!)}${colour("skin", "Eyelids", l.skin, s.shades.skin!)}</div></details>`}${own}`;
+      <div class="nlw-fields">${pick("pattern", "Pattern", named(PATTERNS), l.pattern, under ?? locks.pattern, bar("pattern"))}${pick("points", "Pattern arms", counts([2, 3, 4, 5, 6, 7, 8]), l.points, under ?? locks.points, bar("points"))}${pick("tomoe", "Tomoe", counts(tomoeFor(base)), l.tomoe, under ?? locks.tomoe, bar("tomoe"))}${pick("rings", "Rings", counts([0, 1, 2, 3, 4]), l.rings, under ?? locks.rings, bar("rings"))}</div>
+      <div class="nlw-hues">${colour("ink", "Lines", l.ink, s.shades.ink!, under)}${colour("white", "White of the eye", l.white, s.shades.white!, hid ? undefined : locks.white)}${colour("skin", "Eyelids", l.skin, s.shades.skin!)}</div></details>`}${own}`;
 }
 
 /** What each predefined picture shows, as a small sign to tap. */

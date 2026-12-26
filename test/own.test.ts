@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { CRAFTS, cleanCraft, craftLook, craftSay, fitOf, renderOwn, type Bearer, type Craft } from "../src/shared/crafts";
 import { autoWords } from "../src/shared/describe";
 import { fold } from "../src/shared/engine";
-import { AURAS, cleanLook, FORMS, kindOf, type PowerLook } from "../src/shared/looks";
+import { AURAS, cleanLook, type EyeLook, FORMS, kindOf, locksOf, noRoom, PATTERNS, type PowerLook, PUPILS, tidyEye, tomoeFor } from "../src/shared/looks";
+import { EYES, type LookEdit, lookForm, setField } from "../src/frontend/lookform";
 import { parseHeader } from "../src/shared/parse";
 import { cleanSketch, MAX_STROKES, sketchWords, STAMPS, thin, type Stroke } from "../src/shared/sketch";
 import { craftForm, EXAMPLES, fitDraft, setCraft, toggleNature, addSeal, type CraftEdit } from "../src/frontend/maker";
@@ -102,6 +103,76 @@ describe("designs", () => {
     const eyes = parseHeader(header().replace("| Wind · Fire", "| Wind · Fire | Sharingan 2 tomoe"))!, draft = { both: { art: { s: [stamp({ c: "#ff00ff" })] } } };
     expect(renderPowers(eyes, "", { "eyes:sharingan": draft })).toContain("#ff00ff");
     expect(irisUnder(powersOf(eyes), "", { key: "eyes:sharingan", draft, side: "both", more: false })).not.toContain("#ff00ff");
+  });
+});
+
+describe("eyes stay tidy", () => {
+  const VALUES = { pattern: PATTERNS, points: [2, 3, 4, 5, 6, 7, 8], tomoe: [0, 1, 2, 3, 6], rings: [0, 1, 2, 3, 4], pupil: PUPILS } as const;
+  const shaped = (base: readonly string[], l: EyeLook) => (l.pupil ? ["slit", "bar", "cross"].includes(l.pupil) : base.some((b) => ["toad", "snake", "sixpaths"].includes(b)));
+  test("a choice on offer always holds, and nothing on offer clutters the iris", () => {
+    let seed = 3, picks = 0;
+    const roll = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const eyes: Array<[readonly string[], EyeLook]> = [...EYES.map(([, e]) => [e.mix!, e] as [readonly string[], EyeLook]), [["own"], {}], [["tomoe"], {}], [["sharingan"], {}], [["eternal"], {}]];
+    for (let i = 0; i < 6000; i++) {
+      const [base, first] = eyes[i % eyes.length]!;
+      let l = structuredClone(first);
+      for (let k = 0; k < 6; k++) {
+        const f = (Object.keys(VALUES) as Array<keyof typeof VALUES>)[roll(5)]!, all: readonly (string | number)[] = f === "tomoe" ? tomoeFor(base) : VALUES[f], v = all[roll(all.length)]!;
+        if (locksOf(base, l)[f] || noRoom(base, l, f, String(v))) continue;
+        l = tidyEye(base, { ...l, [f]: v }); picks++;
+        expect([base.join(), f, l[f]]).toEqual([base.join(), f, v as never]);
+        const drawn = !!l.pattern && l.pattern !== "none";
+        if (drawn && shaped(base, l)) expect(["crescents", "trident"]).not.toContain(l.pattern);
+        if (drawn && shaped(base, l) && l.pattern === "petals") expect(l.points ?? 3).toBeLessThanOrEqual(4);
+        if (base[0] !== "rinnegan" && (l.rings ?? 0) > 1) expect(l.tomoe ?? (/sharingan|tomoe/.test(base.join()) ? 3 : 0)).toBe(0);
+      }
+    }
+    expect(picks).toBeGreaterThan(10_000);
+  });
+  test("whatever is stored comes out without the parts that clash", () => {
+    const tidy = (base: string[], l: EyeLook) => tidyEye(base, l);
+    expect(tidy(["mangekyo"], { pattern: "crescents", points: 8, pupil: "slit" })).toEqual({ pattern: "crescents", points: 4 });
+    expect(tidy(["mangekyo"], { pattern: "petals", points: 6, pupil: "slit" })).toEqual({ pattern: "petals", points: 4, pupil: "slit" });
+    expect(tidy(["toad"], { pattern: "trident", points: 3 })).toEqual({});
+    expect(tidy(["toad"], { pattern: "trident", pupil: "round" })).toEqual({ pattern: "trident", pupil: "round" });
+    expect(tidy(["byakugan"], { pupil: "cross", iris: "#2769d0" })).toEqual({ iris: "#2769d0" });
+    expect(tidy(["mangekyo"], { pupil: "slit" })).toEqual({});
+    expect(tidy(["sharingan"], { rings: 4 })).toEqual({});
+    expect(tidy(["sharingan"], { rings: 4, tomoe: 0 })).toEqual({ rings: 4, tomoe: 0 });
+    expect(tidy(["rinnegan"], { rings: 4, tomoe: 3, pupil: "slit", white: "#ffffff" })).toEqual({ rings: 4, tomoe: 3, pupil: "slit" });
+  });
+  const h = parseHeader(header().replace("| Wind · Fire", "| Wind · Fire | Sharingan 3 tomoe"))!;
+  const form = (draft: PowerLook, side: LookEdit["side"] = "both") => renderPowers(h, "", {}, { key: "eyes:sharingan", draft, side, more: true });
+  test("the form says why a choice is closed", () => {
+    expect(form({})).toContain('<option value="2" disabled>2 (tomoe are in the way)</option>');
+    expect(form({ both: { mix: ["byakugan"] } })).toMatch(/data-value="slit"[^>]* disabled>[^]*Part of the Byakugan\.<\/p>/);
+    expect(form({ both: { mix: ["mangekyo"], pattern: "crescents" } })).toContain("This pattern leaves no room for a slit, bar or cross.");
+    expect(form({ both: { mix: ["rinnegan"] } })).toContain("White of the eye<small>Covered by the rings</small>");
+  });
+  test("a drawing that covers the iris closes what lies under it, and keeps it for later", () => {
+    const under: EyeLook = { mix: ["mangekyo"], pattern: "star", points: 5, skin: "#b8470f" }, art = { bg: "#112233", s: [stamp()] };
+    const html = form({ both: { ...under, art } });
+    expect(html.match(/<button[^>]*data-act="look.eye"[^>]*>/g)!.every((b) => b.includes(" disabled"))).toBe(true);
+    expect(html.match(/Under your drawing/g)).toHaveLength(5);
+    expect(html).toMatch(/<input type="color" data-look="skin"[^>]*value="#b8470f">/);
+    const e: LookEdit = { key: "eyes:sharingan", draft: { both: { ...under, art } }, side: "both", more: true };
+    setField(e, "skin", "#4d2766", ["mangekyo"]);
+    expect(e.draft.both).toEqual({ ...under, art, skin: "#4d2766" });
+    expect(autoWords("eyes:x", { both: { ...under, art } })).not.toMatch(/star|Mangekyō/);
+    expect(form({ both: { ...under, art: { s: [stamp()] } } })).not.toContain("Under your drawing");
+  });
+  test("lines in the colour of the iris are drawn so they can be seen", () => {
+    const blind = renderPowers(h, "", { "eyes:sharingan": { both: { ink: "#d0181a" } } }), clear = renderPowers(h, "", { "eyes:sharingan": { both: { ink: "#ffffff" } } });
+    expect(blind).not.toContain("#d0181a");
+    expect(clear).toContain('fill="#ffffff"');
+    expect(form({ both: { ink: "#d0181a" } })).toContain(" data-lost");
+    expect(form({ both: { ink: "#ffffff" } })).not.toContain(" data-lost");
+  });
+  test("a drawing alone opens a third eye", () => {
+    const draft = { brow: { art: { s: [stamp({ c: "#ff00ff" })] } } };
+    expect(renderPowers(h, "", { "eyes:sharingan": draft })).toMatch(/id="nlw-brow"[^]*#ff00ff/);
+    expect(autoWords("eyes:sharingan", draft)).toMatch(/^A third eye on the brow: /);
+    expect(lookForm({ key: "eyes:sharingan", draft, side: "brow", more: false }, { shades: {} })).not.toContain("undefined\"");
   });
 });
 

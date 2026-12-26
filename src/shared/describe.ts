@@ -1,4 +1,4 @@
-import { type EyeLook, type EyesLook, type Form, type Aura, kindOf, type LookKind, type PowerLook, SIDES, type TailKind } from "./looks";
+import { covered, type EyeLook, type EyesLook, type Form, type Aura, kindOf, type LookKind, type PowerLook, SIDES, type TailKind } from "./looks";
 import { colourName, joined, sketchWords, withA } from "./sketch";
 
 /** Puts a design into words: the note a player reads under the picture, and the one the AI gets. */
@@ -16,9 +16,9 @@ const upper = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 /** `drawn` is what the eye shows; a plain change of colour or pupil is told on its own. */
 function eyeWords(l: EyeLook): string {
   const bits: string[] = [], iris = l.art?.bg ?? l.iris, tint = iris ? colourName(iris) : "";
-  if (l.mix && !l.art?.bg) bits.push(l.mix.length > 1 ? `a blend of ${joined(l.mix.map((m) => MIX[m]!))}${tint ? ` in ${tint}` : ""}` : `${withA(`${tint ? `${tint} ` : ""}${MIX[l.mix[0]!]!}`)}`);
+  if (l.mix && !covered(l)) bits.push(l.mix.length > 1 ? `a blend of ${joined(l.mix.map((m) => MIX[m]!))}${tint ? ` in ${tint}` : ""}` : `${withA(`${tint ? `${tint} ` : ""}${MIX[l.mix[0]!]!}`)}`);
   else if (tint) bits.push(`${withA(tint)} iris`);
-  if (!l.art?.bg) {
+  if (!covered(l)) {
     if (l.pattern && l.pattern !== "none") bits.push(`${withA(`${l.ink ? colourName(l.ink) : "black"} ${PATTERN[l.pattern]!}`)}${l.points ? ` with ${l.points} arms` : ""}`);
     if (l.pattern === "none") bits.push("no pattern");
     if (l.tomoe) bits.push(`${l.tomoe} tomoe`);

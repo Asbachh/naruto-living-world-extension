@@ -59,27 +59,53 @@ export interface StoredLook { who: string; key: string; look: PowerLook }
 
 const SAGES: readonly string[] = ["toad", "snake", "sixpaths"];
 const WHOLE: Array<[string, string]> = [["rinnesharingan", "Rinne Sharingan"], ["byakugan", "Byakugan"], ["tenseigan", "Tenseigan"], ["ketsuryugan", "Ketsuryūgan"]];
-export type Field = "pattern" | "points" | "tomoe" | "rings";
+export type Field = "pattern" | "points" | "tomoe" | "rings" | "pupil" | "white";
 const drawn = (l: EyeLook) => !!l.pattern && l.pattern !== "none";
+/** The most arms each pattern has room for: alone, and round a slit, bar or cross. */
+const ARMS: Record<string, readonly [number, number]> = { pinwheel: [8, 8], star: [8, 8], petals: [6, 4], crescents: [4, 0], spiral: [8, 8], diamonds: [8, 8], trident: [6, 0], blades: [8, 8] };
+const isShaped = (pupil: unknown) => pupil === "slit" || pupil === "bar" || pupil === "cross";
+/** A slit, bar or cross in the middle: the player's pick, or the one a sage's eye brings. */
+const shaped = (base: readonly string[], l: EyeLook) => (l.pupil ? isShaped(l.pupil) : base.some((b) => SAGES.includes(b)));
+/** A Rinnegan's rings run over the whole eye, so tomoe sit between them. */
+const overAll = (base: readonly string[]) => base[0] === "rinnegan";
+const hasTomoe = (base: readonly string[], l: EyeLook) => (l.tomoe === undefined ? base.includes("sharingan") || base.includes("tomoe") : l.tomoe > 0);
+/** A drawing on a sheet of its own hides every part of the iris under it. */
+export const covered = (l: EyeLook) => !!(l.art?.bg || l.art?.img);
+/** Lines in nearly the colour of the iris can't be seen. */
+export function alike(a: string, b: string): boolean {
+  const at = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return Math.hypot(...[0, 1, 2].map((i) => at(a, i) - at(b, i))) < 72;
+}
 
 /**
  * The fields that would clutter this eye, each with the reason it is locked.
  * An iris has room for one of these: a pattern, tomoe or rings of its own.
  */
 export function locksOf(base: readonly string[], l: EyeLook): Partial<Record<Field, string>> {
-  const whole = WHOLE.find(([k]) => base.includes(k));
-  if (whole) return Object.fromEntries((["pattern", "points", "tomoe", "rings"] as const).map((f) => [f, `Part of the ${whole[1]}`]));
-  const out: Partial<Record<Field, string>> = {};
+  const whole = WHOLE.find(([k]) => base.includes(k)), out: Partial<Record<Field, string>> = overAll(base) ? { white: "Covered by the rings" } : {};
+  if (whole) return { ...out, ...Object.fromEntries((["pattern", "points", "tomoe", "rings", "pupil"] as const).map((f) => [f, `Part of the ${whole[1]}`])) };
   if (base.includes("rinnegan")) out.pattern = "Rinnegan has rings";
   else if (l.tomoe) out.pattern = "Tomoe are in use";
   if (!drawn(l) || out.pattern) out.points = "Pick a pattern first";
   if (drawn(l) && !out.pattern) out.tomoe = out.rings = "Pattern is in use";
-  else if (l.pattern !== "none" && ["mangekyo", "eternal", "own"].some((k) => base.includes(k))) out.tomoe = out.rings = "Eye has a pattern";
+  else if (l.pattern !== "none" && ["mangekyo", "eternal", "own"].some((k) => base.includes(k))) { out.tomoe = out.rings = "Eye has a pattern"; out.pupil = "The eye's own pattern fills the middle. Pick another one, or None, under Fine details"; }
   else if ((l.tomoe ?? 0) > 3) out.rings = "Six tomoe need them";
   return out;
 }
-/** Tomoe counts that sit well: a ring of three, or two rings on a Rinnegan. */
-export const tomoeFor = (base: readonly string[]) => (base.includes("rinnegan") ? [0, 3, 6] : [0, 1, 2, 3]);
+/** Why one choice of an open field doesn't fit the rest of this eye. Empty when it does. */
+export function noRoom(base: readonly string[], l: EyeLook, field: string, value: string): string {
+  const n = Number(value), own = drawn(l) ? ARMS[l.pattern!]! : null;
+  switch (field) {
+    case "pattern": return ARMS[value]?.[1] === 0 && shaped(base, l) ? "no room round this pupil" : "";
+    case "points": return own && n > own[shaped(base, l) ? 1 : 0] ? "too crowded" : "";
+    case "pupil": return own && isShaped(value) && (l.points ?? 3) > own[1] ? (own[1] ? `With a slit, bar or cross this pattern takes up to ${own[1]} arms` : "This pattern leaves no room for a slit, bar or cross") : "";
+    case "rings": return n > 1 && !overAll(base) && hasTomoe(base, l) ? "tomoe are in the way" : "";
+    case "tomoe": return n > 0 && n <= 3 && !overAll(base) && (l.rings ?? 0) > 1 ? "rings are in the way" : "";
+  }
+  return "";
+}
+/** Tomoe counts that sit well: a ring of three, or two rings on a Rinnegan. In red, its rings leave three no room. */
+export const tomoeFor = (base: readonly string[]) => (overAll(base) ? [0, 3, 6] : base.includes("rinnegan") ? [0, 6] : [0, 1, 2, 3]);
 /** One dōjutsu, or Sharingan with Rinnegan, and at most one sage's pupil. */
 export function tidyMix(mix: readonly Mixable[]): Mixable[] {
   const eye = mix.find((m) => !SAGES.includes(m)), sage = mix.find((m) => SAGES.includes(m));
@@ -94,6 +120,13 @@ export function tidyEye(base: readonly string[], look: EyeLook): EyeLook {
   if (drawn(l) && !base.includes("rinnegan")) delete l.tomoe;
   const locks = locksOf(base, l);
   for (const f of Object.keys(locks) as Field[]) delete l[f];
+  if (drawn(l)) {
+    // A pattern outlasts a pupil picked for it, but not the one that makes it a sage's eye.
+    if (l.pupil && noRoom(base, { ...l, points: 2 }, "pupil", l.pupil)) delete l.pupil;
+    if (noRoom(base, l, "pattern", l.pattern!)) { delete l.pattern; delete l.points; }
+    else if (l.points) while (noRoom(base, l, "points", String(l.points))) l.points--;
+  }
+  if (l.rings && noRoom(base, l, "rings", String(l.rings))) delete l.rings;
   if (l.tomoe !== undefined) l.tomoe = tomoeFor(base).filter((n) => n <= l.tomoe!).at(-1)!;
   return l;
 }
