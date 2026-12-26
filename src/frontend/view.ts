@@ -17,7 +17,7 @@ import type { BackendToFrontend } from "../shared/protocol";
 import { shortName } from "../shared/cast";
 import type { Glimpse, Heard } from "../shared/world";
 import { CAP } from "../shared/rules";
-import { RANKS, STAGES, STATS, STYLE_RANKS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings } from "../shared/types";
+import { RANKS, STAGES, STATS, STYLE_RANKS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings, type TrackerState } from "../shared/types";
 
 export type StateMsg = Extract<BackendToFrontend, { type: "nlw:state" }>;
 export const TABS = ["status", "sheet", "jutsu", "map", "world", "saves"] as const;
@@ -310,6 +310,24 @@ export function quest(q: string): string {
   return `<li class="nlw-rec"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(state)}</span>` : ""}<div class="nlw-small nlw-dim">${esc(code[0])}</div></li>`;
 }
 
+const sentence = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** "Day 75", with how long that leaves. */
+function dueText(due: string, today: number | null): string {
+  const day = due.match(/\bDay (\d+)/i);
+  if (!day || today === null) return due;
+  const left = Number(day[1]) - today, n = Math.abs(left);
+  return `${due} (${left === 0 ? "today" : `${n} ${n === 1 ? "day" : "days"} ${left > 0 ? "left" : "late"}`})`;
+}
+/** A generated mission: what it's about, for whom, by when, and how it's going. `status` is the header's, for one the ledger hasn't touched. */
+export function mission(s: TrackerState, id: string, asked: boolean, r?: LedgerRecord, status = ""): string {
+  const named = s.questTitles[id] ?? "", rank = named.match(/\(([DCBAS]-rank)(?: mission)?\)/i), b = s.briefs[id], open = r?.open ?? true;
+  const title = (rank ? named.replace(rank[0], "") : named).replace(/\s+/g, " ").trim() || id, state = r?.state ?? status;
+  return `<li class="nlw-rec nlw-job"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(sentence(state.toLowerCase()))}</span>` : ""}
+    ${b?.task ? `<p>${esc(b.task)}</p>` : open ? `<p class="nlw-dim">No description yet.${asked ? " The AI is asked for one in its next reply." : ""}</p>` : ""}
+    ${b ? row("Client", b.client ?? "") + row("Where", b.place ?? "") + row("Due", open ? dueText(b.due ?? "", s.header?.day ?? null) : "") + row("Pay", b.pay ?? "") + row("Squad", b.squad ?? "") : ""}${row(open ? "Latest" : "Outcome", sentence(r?.cause ?? ""))}
+    <div class="nlw-small nlw-dim">${esc([rank ? `${rank[1]![0]!.toUpperCase()}-rank` : "", title === id ? "" : id, r?.day ?? ""].filter(Boolean).join(" · "))}</div></li>`;
+}
+
 const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 
 /** Everything that has reached the character: quests they're in, what they learned and what people say. */
@@ -327,7 +345,7 @@ function comingUp(msg: StateMsg, ui: Ui): string {
 function heard(msg: StateMsg, ui: Ui): string {
   const { events, seats } = msg.known, name = shortName(msg.view.state.header!.name) || "your character";
   const when = (x: Heard) => (x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`);
-  const item = (x: Heard) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}</div></li>`;
+  const item = (x: Heard) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}${x.latest ? `<p class="nlw-small">Latest: ${esc(x.latest)}</p>` : ""}</div></li>`;
   const first = events.slice(0, 8), more = events.slice(8);
   return fold(ui, "events", "World events", events.length
     ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}`
@@ -340,6 +358,7 @@ function records(msg: StateMsg, ui: Ui): string {
   // Story quests and what the character has learned are under World events.
   const story = new Set(msg.known.events.map((x) => x.code)), told = (r: LedgerRecord) => r.kind === "knowledge" && r.who === s.header!.name;
   const line = (r: LedgerRecord) => {
+    if (r.id.startsWith("#8")) return mission(s, r.id, msg.settings.inject, r);
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
     return `<li class="nlw-rec"><b>${esc(title)}</b>${r.day ? `<span class="nlw-dim">${esc(r.day)}</span>` : ""}<div>${esc(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc(r.cause)}</div>` : ""}</li>`;
   };
@@ -349,7 +368,7 @@ function records(msg: StateMsg, ui: Ui): string {
     if (kind === "contract") return fold(ui, "rec:contract", title, renderContracts(msg), open.length ? String(open.length) : "");
     // Quests on the header that no ledger line has touched yet.
     const fresh = kind === "mission" ? s.header!.quests.filter((q) => ![...story].some((c) => c && q.includes(c)) && !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
-    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map(quest).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
+    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map((q) => { const id = q.match(/#8\d{6}/)?.[0]; return id ? mission(s, id, msg.settings.inject, undefined, q.slice(q.indexOf(id) + id.length).replace(/^[\s|]+/, "")) : quest(q); }).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
   }).join("");
   const done = newest.filter((r) => !r.open);
   return groups + (done.length ? `<details class="nlw-checks nlw-done"><summary>${done.length} closed</summary><ul>${done.map(line).join("")}</ul></details>` : "");

@@ -133,6 +133,18 @@ export interface LedgerRecord {
   owed?: string;
 }
 
+/** What the character was told about a generated (#8) mission. */
+export interface Brief {
+  task: string;
+  client?: string;
+  place?: string;
+  due?: string;
+  pay?: string;
+  squad?: string;
+  /** Written out with labels, so there is nothing left to ask the AI for. */
+  full: boolean;
+}
+
 export interface Combatant {
   name: string;
   hp: { now: number; max: number } | null;
@@ -211,6 +223,8 @@ export interface TrackerState {
   branches: Record<string, { day: number | null }>;
   /** Titles seen on the Quests line, by code. */
   questTitles: Record<string, string>;
+  /** Briefings of generated missions, by code. They outlast the ledger line that gave them. */
+  briefs: Record<string, Brief>;
   /** The newest reply's combat panel, while a fight runs. */
   combat: CombatPanel | null;
   /** Where the ◆ line has been, oldest first. */

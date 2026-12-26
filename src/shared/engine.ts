@@ -3,7 +3,7 @@ import { natureOf, type Nature } from "./clash";
 import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Rest } from "./conditions";
 import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { castOf, type Cast } from "./cast";
-import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
+import { parseCombat, parseRecord, saveRecords, splitLedger, briefOf } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
 import { plainSeen, sceneOf, witnessed, type Scene } from "./witness";
 import { contractsOf, knowsSummoning, type Contract } from "./summons";
@@ -24,7 +24,7 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, combat: null, journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, briefs: {}, combat: null, journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -36,8 +36,22 @@ function put(s: TrackerState, list: LedgerRecord[], r: LedgerRecord, day: string
   if (at >= 0) list.splice(at, 1);
   list.push(next);
 }
+/** A mission's briefing is kept apart from its record, since the next update would replace it. */
+function briefed(s: TrackerState, r: LedgerRecord): LedgerRecord {
+  if (r.kind !== "mission" || !r.id.startsWith("#8") || !r.open || !r.cause) return r;
+  const had = s.briefs[r.id], told = briefOf(r.cause);
+  if (told) {
+    s.briefs[r.id] = { task: "", ...had, ...told, full: true };
+    return { ...r, cause: s.records.find((x) => x.key === r.key)?.cause ?? "" };
+  }
+  // The card's own short form: ACCEPTED (client, objective).
+  if (had || !/^(?:ACCEPTED|OFFERED|ASSIGNED|OPEN)\b/i.test(r.state)) return r;
+  s.briefs[r.id] = { task: r.cause.charAt(0).toUpperCase() + r.cause.slice(1), full: false };
+  return { ...r, cause: "" };
+}
 /** Keep a change, and the player's own version of it if they could know. */
-function record(s: TrackerState, r: LedgerRecord, day: string, scene: Scene | null): boolean {
+function record(s: TrackerState, change: LedgerRecord, day: string, scene: Scene | null): boolean {
+  const r = briefed(s, change);
   put(s, s.records, r, day);
   const mine = scene ? witnessed(r, scene) : r;
   if (mine) put(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
@@ -220,6 +234,10 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
     for (const op of saveJutsuOps(save)) apply(s, op);
     for (const r of saveRecords(save)) record(s, r, header?.day == null ? "" : `Day ${header.day}`, scene);
     branch(s, save, header?.day ?? null);
+    for (const l of footerLines(save)) {
+      const m = l.match(/^MISSION (#8\d{6}) (.+)$/), told = m && briefOf(m[2]!);
+      if (told) s.briefs[m[1]!] = { task: "", ...told, full: true };
+    }
     for (const l of footerLines(save)) for (const op of parseLine(l) ?? []) apply(s, op);
     s.cardSave = { text: save, turn: s.turn };
   }

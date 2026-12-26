@@ -2996,6 +2996,37 @@ function parseRecord(item) {
     return make("bloodline", bare(m[1]), "", m[2]);
   return null;
 }
+var LABEL = /(?:^|[;|,.]\s*)(task|objective|client|where|destination|route|due|deadline|pay|payout|reward|squad|team)\s*:\s*/gi;
+var PART = {
+  task: "task",
+  objective: "task",
+  client: "client",
+  where: "place",
+  destination: "place",
+  route: "place",
+  due: "due",
+  deadline: "due",
+  pay: "pay",
+  payout: "pay",
+  reward: "pay",
+  squad: "squad",
+  team: "squad"
+};
+var UNSAID = /^(?:[-\u2013\u2014.\u2026?\s]*|none|unknown|n\/a|not (?:yet )?(?:said|stated|given|known|set|agreed)|unstated|nobody has said)\.?$/i;
+var cut = (s, max) => s.length > max ? `${s.slice(0, max - 1).trimEnd()}\u2026` : s;
+function briefOf(text) {
+  const at = [...text.matchAll(LABEL)];
+  if (!at.some((m) => PART[m[1].toLowerCase()] === "task") && at.length < 2)
+    return null;
+  const out = {};
+  at.forEach((m, i) => {
+    const part = PART[m[1].toLowerCase()], said = clean2(text.slice(m.index + m[0].length, at[i + 1]?.index)).replace(/[;|,\s]+$/, "");
+    if (!UNSAID.test(said))
+      out[part] ??= cut(part === "task" ? said.charAt(0).toUpperCase() + said.slice(1) : said.replace(/\.$/, ""), part === "task" ? 320 : 120);
+  });
+  return Object.keys(out).length ? out : null;
+}
+var briefText = (b, safe = (s) => s) => [["Task", b.task], ["Client", b.client], ["Where", b.place], ["Due", b.due], ["Pay", b.pay], ["Squad", b.squad]].filter(([, v]) => v).map(([k, v]) => `${k}: ${safe(v)}`).join("; ");
 function contractOf(entry) {
   const m = entry.match(/(?<=[\s:|\u2014,(])(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?/i);
   if (!m)
@@ -3057,6 +3088,11 @@ function saveRecords(save) {
     const f = x.split("|").map(clean2);
     if (/^K-\d+$/i.test(f[0]) && f[1])
       add({ ...make("knowledge", f[0].toUpperCase(), "", f[1]), cause: f[2] ?? "" });
+  }
+  for (const x of field("Active quests and missions")) {
+    const m = x.match(/^(?!last\b)[^#]*(#8\d{6})[^:|]*[:|][ \t]*([^,|]+)[,|]?[ \t]*(.*)$/i);
+    if (m)
+      add({ ...make("mission", m[1], "", clean2(m[2])), cause: clean2(m[3]) });
   }
   for (const x of field("Background quests"))
     quest(x, "OPEN");
@@ -3396,6 +3432,7 @@ function emptyState() {
     quests: {},
     branches: {},
     questTitles: {},
+    briefs: {},
     combat: null,
     journey: [],
     forged: {},
@@ -3412,7 +3449,21 @@ function put(s, list, r, day) {
     list.splice(at, 1);
   list.push(next);
 }
-function record(s, r, day, scene) {
+function briefed(s, r) {
+  if (r.kind !== "mission" || !r.id.startsWith("#8") || !r.open || !r.cause)
+    return r;
+  const had = s.briefs[r.id], told = briefOf(r.cause);
+  if (told) {
+    s.briefs[r.id] = { task: "", ...had, ...told, full: true };
+    return { ...r, cause: s.records.find((x) => x.key === r.key)?.cause ?? "" };
+  }
+  if (had || !/^(?:ACCEPTED|OFFERED|ASSIGNED|OPEN)\b/i.test(r.state))
+    return r;
+  s.briefs[r.id] = { task: r.cause.charAt(0).toUpperCase() + r.cause.slice(1), full: false };
+  return { ...r, cause: "" };
+}
+function record(s, change, day, scene) {
+  const r = briefed(s, change);
   put(s, s.records, r, day);
   const mine = scene ? witnessed(r, scene) : r;
   if (mine)
@@ -3633,6 +3684,11 @@ function takeMessage(s, m) {
     for (const r of saveRecords(save))
       record(s, r, header?.day == null ? "" : `Day ${header.day}`, scene);
     branch(s, save, header?.day ?? null);
+    for (const l of footerLines(save)) {
+      const m = l.match(/^MISSION (#8\d{6}) (.+)$/), told = m && briefOf(m[2]);
+      if (told)
+        s.briefs[m[1]] = { task: "", ...told, full: true };
+    }
     for (const l of footerLines(save))
       for (const op of parseLine(l) ?? [])
         apply(s, op);
@@ -3795,9 +3851,10 @@ var KIND = {
   bloodline: "Bloodline"
 };
 var MAX_RECORDS = 40;
-function recordLine(r, titles) {
+function recordLine(r, titles, briefs) {
   const name = r.kind === "bond" ? `R ${r.id}\u2192${r.who}` : [r.id, r.kind === "mission" ? titles[r.id] : r.who].filter(Boolean).join(" ");
-  return `${name}: ${r.state}${r.cause ? ` (${r.cause})` : ""}`;
+  const brief = r.kind === "mission" && briefs[r.id];
+  return `${name}: ${r.state}${r.cause ? ` (${r.cause})` : ""}${brief ? ` [${brief.full ? briefText(brief) : brief.task}]` : ""}`;
 }
 function jutsuLine(j) {
   const c = j.cost;
@@ -3834,8 +3891,13 @@ function renderTracker(v) {
     for (const kind of Object.keys(KIND)) {
       const rows = open.filter((r) => r.kind === kind);
       if (rows.length)
-        out.push(`${KIND[kind]}: ${rows.map((r) => recordLine(r, state.questTitles)).join("; ")}`);
+        out.push(`${KIND[kind]}: ${rows.map((r) => recordLine(r, state.questTitles, state.briefs)).join("; ")}`);
     }
+  }
+  const bare = h ? [...new Set(h.quests.flatMap((q) => q.match(/#8\d{6}/) ?? []))].filter((c) => !state.briefs[c]?.full) : [];
+  if (bare.length) {
+    const now = (c) => state.records.find((r) => r.id === c)?.state || "ACCEPTED";
+    out.push(`MISSION DETAILS MISSING: the player's page has no proper description of ${bare.map((c) => [c, state.questTitles[c]].filter(Boolean).join(" ")).join("; ")}. Put this on your next reply's [LEDGER Day N] line, printing one for it if need be:`, ...bare.map((c) => `${c}: ${now(c)} (Task: what to do and why, in one or two plain sentences; Client: who asked; Where: destination and route; Due: Day N; Pay: amount; Squad: who goes)`), "Use only what the player's character has been told. Leave out any part that nobody has said yet, and give no sign of the mission's hidden facts.");
   }
   if (h && state.headerTurn < state.turn)
     out.push("The last reply printed no header. Unless it was out of character, restore this one, updated:", h.raw);
@@ -3880,6 +3942,10 @@ var stateLines = (s) => s.jutsu.map(jutsuLine2);
 function seenLine(s) {
   const all = Object.entries(s.quests).map(([code, d]) => d.first === null || d.last === null ? code : `${code} ${d.first}-${d.last}`);
   return all.length ? [`SEEN ${all.join(", ")}`] : [];
+}
+function missionLines(s) {
+  const over = new Set(s.records.filter((r) => r.kind === "mission" && !r.open).map((r) => r.id));
+  return Object.entries(s.briefs).filter(([code, b]) => b.full && !over.has(code)).map(([code, b]) => `MISSION ${code} ${briefText(b, safe)}`);
 }
 function standingCost(j, h) {
   const c = costOf(j, h);
@@ -4013,7 +4079,7 @@ ${earlier}`;
 ${s.header.raw}
 ${middle}
 ${ledger}<shinobi>
-${[...stateLines(s), ...seenLine(s)].join(`
+${[...stateLines(s), ...seenLine(s), ...missionLines(s)].join(`
 `)}
 </shinobi>
 ===END_SAVE===`;
@@ -4780,7 +4846,7 @@ function knownOf(s, w = worldOf(s), spoilers = false) {
     if (e.withYou) {
       const seen = s.quests[`#${e.code}`], mine = s.known.find((r) => r.id === `#${e.code}`);
       const state = e.onLine ? stage(h.quests.find((q) => q.includes(e.code)), e.code) : mine && !mine.open ? mine.state : "";
-      heard.push({ kind: e.onLine ? "now" : "lived", day: e.onLine ? seen?.first ?? null : (mine && !mine.open ? dayIn(mine.day) : null) ?? seen?.last ?? null, title: s.questTitles[`#${e.code}`] ?? e.title, text: mine?.cause ? cap(mine.cause) : "", tag: cap(state.toLowerCase()), code: `#${e.code}` });
+      heard.push({ kind: e.onLine ? "now" : "lived", day: e.onLine ? seen?.first ?? null : (mine && !mine.open ? dayIn(mine.day) : null) ?? seen?.last ?? null, title: s.questTitles[`#${e.code}`] ?? e.title, text: e.onLine ? ROW.get(e.code).hint : mine?.cause ? cap(mine.cause) : "", tag: cap(state.toLowerCase()), code: `#${e.code}`, ...e.onLine && mine?.cause ? { latest: cap(mine.cause) } : {} });
     } else if (asWritten(e)) {
       const day = reaches(e, stays), info = ROW.get(e.code);
       if (day === null || !e.before && e.day !== null && today !== null && day > today)
