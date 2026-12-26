@@ -175,6 +175,25 @@ export interface FoeLog {
   used: Array<{ name: string; rank: Rank | null; nature: Nature | null }>;
 }
 
+/** Someone the character has met, or only heard of. */
+export interface Acquaintance {
+  name: string;
+  /** Replies they were there for, and how many of those as no enemy, and in the squad. */
+  times: number;
+  calm: number;
+  squad: number;
+  /** Days of the first and the latest meeting. */
+  first: number | null;
+  last: number | null;
+  /** The reply, the place and the point of the story of the latest one. */
+  turn: number;
+  place: string;
+  token: string;
+  chapter: string;
+  /** Techniques the story has linked to them, and whether the character was there to see. */
+  arts: Record<string, "saw" | "heard">;
+}
+
 /** One check the card shows in brackets, e.g. [d20 13 + Tai 2.5 × 2 = 18 vs 15 — success]. */
 export interface Roll {
   sum: string;
@@ -241,6 +260,8 @@ export interface TrackerState {
   combat: CombatPanel | null;
   /** Everyone the character has watched fight. */
   foes: FoeLog[];
+  /** Everyone the character has met or the story has named. The databook is made from it. */
+  people: Acquaintance[];
   /** Where the ◆ line has been, oldest first. */
   journey: Stop[];
   /** Design cards the Forge printed, by technique. The header and the ledger have no room for them. */

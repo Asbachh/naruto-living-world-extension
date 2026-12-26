@@ -3655,10 +3655,12 @@ var PEOPLE = Object.entries(BOOK).flatMap(([v, list]) => list.split(", ").map((x
   return { name, short: short ?? name.split(" ")[0], village: v === "none" ? null : v };
 }));
 var plain3 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
-var inBook = (name) => {
-  const n = plain3(name);
-  return PEOPLE.find((p) => plain3(p.name) === n) ?? PEOPLE.find((p) => plain3(p.short) === n) ?? null;
-};
+var LISTED = new Map;
+for (const of of ["name", "short"])
+  for (const p of PEOPLE)
+    if (!LISTED.has(plain3(p[of])))
+      LISTED.set(plain3(p[of]), p);
+var inBook = (name) => LISTED.get(plain3(name)) ?? null;
 function shortName(name) {
   const known = inBook(name);
   if (known)
@@ -3666,6 +3668,25 @@ function shortName(name) {
   return !isLabel(name) && !beastNamed(name) && /^\p{Lu}[\p{L}'\u2019-]* \p{Lu}[\p{L}'\u2019-]*$/u.test(name) ? name.split(" ")[0] : name;
 }
 var homeOf = (name) => inBook(name)?.village ?? null;
+var TONES = [
+  ["hostile", /\b(?:hat(?:e|es|ed|red)|hostil\w*|enem(?:y|ies)|loath\w*|despis\w*|resent\w*|furious|veng\w*|betray\w*|murderous|contempt\w*)\b/i],
+  ["wary", /\b(?:wary|warily|suspicio\w*|suspects?|distrust\w*|mistrust\w*|doubt\w*|guarded|uneasy|afraid|fear\w*|rival\w*|jealous\w*|annoyed|irritated|disappointed|tense|strained)\b/i],
+  ["love", /\b(?:lov(?:e|es|ed|ing)|in love|ador(?:e|es|ed|ing)|crush|romantic\w*|devoted|betrothed|married|dating)\b/i],
+  ["warm", /\b(?:trust\w*|friend\w*|fond\w*|respect\w*|loyal\w*|grateful|admir\w*|cares?|caring|protective|close|proud|warm\w*|all(?:y|ies)|comrade\w*|likes?|affection\w*|bonded|family)\b/i]
+];
+function toneOf(state) {
+  const no = /\b(?:not?|never|no longer|hardly|barely|without|lost|losing|less|\w+n['\u2019]t)\s+(?:(?:a|an|the|his|her|their|any|quite|really|fully|yet|all|of)\s+)*$/i;
+  const hits = TONES.flatMap(([tone, re]) => {
+    const m = re.exec(state);
+    return m ? [{ tone, off: no.test(state.slice(0, m.index)) }] : [];
+  });
+  const felt = new Set(hits.map((h) => !h.off ? h.tone : h.tone === "warm" || h.tone === "love" ? "wary" : "plain"));
+  if (felt.has("love"))
+    felt.delete("warm");
+  if (felt.has("hostile"))
+    felt.delete("wary");
+  return felt.size === 1 ? [...felt][0] : "plain";
+}
 function samePerson(a, b) {
   const [x, y] = [plain3(a), plain3(b)];
   if (!x || !y)
@@ -3792,203 +3813,6 @@ function castOf(s) {
   }).sort((a, b) => Number(b.squad) - Number(a.squad) || Number(b.here) - Number(a.here)) };
 }
 
-// src/shared/records.ts
-var clean2 = (s) => s.replace(/\s+/g, " ").trim();
-var bare = (s) => clean2(s.replace(/[[\]]/g, ""));
-var DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
-var STAGE = /\b(dormant|eligible|open|advanced|active|closed|completed|failed|blocked|diverged|superseded|changed|prevented)\b/i;
-function change(text) {
-  const m = clean2(text).match(/^(.*?)(?:[ \t]*\(([^()]*(?:\([^()]*\)[^()]*)*)\))?$/);
-  return { state: clean2(m[1].split("\u2192").at(-1)), cause: clean2(m[2] ?? "") };
-}
-var make = (kind, id, who, text) => {
-  const c = change(text);
-  return c.state || c.cause ? { key: `${kind}:${id}:${who}`.toLowerCase(), kind, id, who, ...c, day: "", turn: 0, open: !DONE.test(c.state) } : null;
-};
-function parseRecord(item) {
-  let m;
-  if (m = item.match(/^(#[78]\d{6})\b[: ]*(.*)$/))
-    return make("mission", m[1], "", m[2]);
-  if (m = item.match(/^((?:Q|OP)-[A-Z][\w-]*?-\d+)\b[: ]*(.*)$/i))
-    return make(/^q/i.test(m[1]) ? "undertaking" : "operation", m[1].toUpperCase(), "", m[2]);
-  if (m = item.match(/^(K-\d+)[ \t]*([^:\u2192]*):[ \t]*(.+)$/i))
-    return make("knowledge", m[1].toUpperCase(), bare(m[2]), m[3]);
-  if (m = item.match(/^R[ \t]+\[?([^\u2192\]]+?)\]?[ \t]*\u2192[ \t]*\[?([^:\]]+?)\]?:[ \t]*(.+)$/))
-    return make("bond", bare(m[1]), bare(m[2]), m[3]);
-  if (m = item.match(/^NPC[ \t]+\[?([^:\]]+)\]?:[ \t]*(.+)$/))
-    return make("person", bare(m[1]), "", m[2]);
-  if (m = item.match(/^Contract:[ \t]*(.+?)[ \t]+((?:Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b.*)$/i))
-    return make("contract", bare(m[1]), "", m[2]);
-  if (m = item.match(/^Bloodline:[ \t]*(\S+)[ \t]+(.+)$/i))
-    return make("bloodline", bare(m[1]), "", m[2]);
-  return null;
-}
-var LABEL = /(?:^|[;|,.]\s*)(task|objective|client|where|destination|route|due|deadline|pay|payout|reward|squad|team)\s*:\s*/gi;
-var PART = {
-  task: "task",
-  objective: "task",
-  client: "client",
-  where: "place",
-  destination: "place",
-  route: "place",
-  due: "due",
-  deadline: "due",
-  pay: "pay",
-  payout: "pay",
-  reward: "pay",
-  squad: "squad",
-  team: "squad"
-};
-var UNSAID = /^(?:[-\u2013\u2014.\u2026?\s]*|none|unknown|n\/a|not (?:yet )?(?:said|stated|given|known|set|agreed)|unstated|nobody has said)\.?$/i;
-var cut = (s, max) => s.length > max ? `${s.slice(0, max - 1).trimEnd()}\u2026` : s;
-function briefOf(text) {
-  const at = [...text.matchAll(LABEL)];
-  if (!at.some((m) => PART[m[1].toLowerCase()] === "task") && at.length < 2)
-    return null;
-  const out = {};
-  at.forEach((m, i) => {
-    const part = PART[m[1].toLowerCase()], said = clean2(text.slice(m.index + m[0].length, at[i + 1]?.index)).replace(/[;|,\s]+$/, "");
-    if (!UNSAID.test(said))
-      out[part] ??= cut(part === "task" ? said.charAt(0).toUpperCase() + said.slice(1) : said.replace(/\.$/, ""), part === "task" ? 320 : 120);
-  });
-  return Object.keys(out).length ? out : null;
-}
-var briefText = (b, safe = (s) => s) => [["Task", b.task], ["Client", b.client], ["Where", b.place], ["Due", b.due], ["Pay", b.pay], ["Squad", b.squad]].filter(([, v]) => v).map(([k, v]) => `${k}: ${safe(v)}`).join("; ");
-function contractOf(entry) {
-  const m = entry.match(/(?<=[\s:|\u2014,(])(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?/i);
-  if (!m)
-    return null;
-  const cut = (s) => {
-    let end = s.length;
-    while (end && /[\s:|\u2014,(]/.test(s[end - 1]))
-      end--;
-    return s.slice(0, end);
-  };
-  const r = make("contract", bare(cut(cut(entry.slice(0, m.index)).replace(/(?<=[\s:|\u2014,(])standing$/i, "")).replace(/^clan:\s*/i, "")), "", m[1]);
-  if (!r?.id)
-    return null;
-  const [met = "", ...owed] = entry.slice(m.index + m[0].length).split(/\s+\u2014\s+|\s*\|\s*/).map(clean2).slice(1);
-  const said = (x) => /^(?:none|no debts?|nothing|nobody|n\/a|-)\b/i.test(x) ? "" : x;
-  return { ...r, met: said(met.replace(/^(?:members )?met:?\s*/i, "")).split(/,\s*|\s+and\s+/).map(bare).filter(Boolean), owed: said(owed.join(" \u2014 ").replace(/^debts?(?: or promises)?:\s*/i, "")) };
-}
-function contractEntries(entries) {
-  let on = false;
-  return entries.map((e, i) => {
-    if (i % 2)
-      return null;
-    if (/\bContracts:/i.test(e))
-      on = true;
-    else if (/^[\s\-\u2022*[]*(?:bloodline|every style|styles?|stats?)\b/i.test(e))
-      on = false;
-    return on ? contractOf(bare(e.replace(/^.*\bContracts:/i, "")).replace(/^[\-\u2022* ]+/, "")) : null;
-  });
-}
-var splitLedger = (text) => tidy(text).split(" \xB7 ").map(clean2).filter(Boolean);
-function saveRecords(save) {
-  const text = tidy(save);
-  const body = text.slice(Math.max(0, text.search(/^\*\*\*/m)));
-  const out = [];
-  const add = (r) => {
-    if (r)
-      out.push(r);
-  };
-  const field = (label) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean2(x.replace(/^[\s\-\u2022*[]+|(?<!\])\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
-  const quest = (x, otherwise, once = false) => {
-    const m = x.match(/(#7\d{6})[^:|]*[:|]?[ \t]*([^,|]*)[,|]?[ \t]*(.*)$/);
-    if (!m || once && out.some((r) => r.id === m[1]))
-      return;
-    add({ ...make("mission", m[1], "", STAGE.test(m[2]) ? m[2].match(STAGE)[1].toUpperCase() : otherwise), cause: clean2(STAGE.test(m[2]) ? m[3] : [m[2], m[3]].filter(Boolean).join(", ")) });
-  };
-  for (const x of field("Relationship overlay"))
-    add(parseRecord(x));
-  for (const x of field("Undertakings")) {
-    const f = x.split("|").map(clean2);
-    if (/^Q-/i.test(f[0]) && f[2])
-      add({ ...make("undertaking", f[0].toUpperCase(), "", f[4] || f[2]), cause: f[2] });
-  }
-  for (const x of field("Faction operations")) {
-    const f = x.split("|").map(clean2);
-    if (/^OP-/i.test(f[0]) && f[2])
-      add({ ...make("operation", f[0].toUpperCase(), "", f[3] || f[2]), cause: f[2] });
-  }
-  for (const x of field("Knowledge items")) {
-    const f = x.split("|").map(clean2);
-    if (/^K-\d+$/i.test(f[0]) && f[1])
-      add({ ...make("knowledge", f[0].toUpperCase(), "", f[1]), cause: f[2] ?? "" });
-  }
-  for (const x of field("Active quests and missions")) {
-    const m = x.match(/^(?!last\b)[^#]*(#8\d{6})[^:|]*[:|][ \t]*([^,|]+)[,|]?[ \t]*(.*)$/i);
-    if (m)
-      add({ ...make("mission", m[1], "", clean2(m[2])), cause: clean2(m[3]) });
-  }
-  for (const x of field("Background quests"))
-    quest(x, "OPEN");
-  for (const x of field("Prevented / changed / blocked quests"))
-    quest(x, "SUPERSEDED");
-  for (const x of field("Blocked chains")) {
-    const [cause = "", gone = ""] = x.split("\u2192");
-    quest(cause, "SUPERSEDED", true);
-    for (const [code] of gone.matchAll(/#7\d{6}/g))
-      add({ ...make("mission", code, "", "BLOCKED"), cause: clean2(cause) });
-  }
-  for (const x of field("Processed IDs"))
-    for (const [code] of x.matchAll(/#7\d{6}/g))
-      if (!out.some((r) => r.id === code))
-        add(make("mission", code, "", "CLOSED"));
-  for (const r of contractEntries(sheetOf(body)?.entries ?? []))
-    add(r);
-  for (const x of field("NPC state")) {
-    const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
-    if (m)
-      add(make("person", bare(m[1]), "", m[2].split("|").map(clean2).filter(Boolean).slice(0, 2).join(", ")));
-  }
-  return out;
-}
-var BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"];
-var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
-function parseCombat(text) {
-  const body = text.match(/###[ \t]*\u2694?\uFE0F?[ \t]*COMBAT[ \t]*###[ \t]*\r?\n([\s\S]*?)(?:\r?\n[ \t]*\*\*\*|$)/)?.[1];
-  if (!body || /\[Name\]:/.test(body))
-    return null;
-  const out = { exchange: null, field: "", exits: "", stakes: "", fighters: [] };
-  for (const l of body.split(/\r?\n/).map(clean2).filter(Boolean)) {
-    if (/^Exchange\b/i.test(l)) {
-      out.exchange = Number(l.match(/\d+/)?.[0] ?? 0) || null;
-      out.field = clean2(l.match(/Field:[ \t]*(.*?)(?=[ \t]*\u00B7[ \t]*Exits:|$)/i)?.[1] ?? "");
-      out.exits = clean2(l.match(/Exits:[ \t]*(.*)$/i)?.[1] ?? "");
-      continue;
-    }
-    if (/^Stakes:/i.test(l)) {
-      out.stakes = clean2(l.replace(/^Stakes:/i, ""));
-      continue;
-    }
-    const m = l.match(/^([^:\u00B7[\]]{1,60}):[ \t]*(.+)$/);
-    if (!m)
-      continue;
-    const f = { name: clean2(m[1]), hp: null, chakra: null, body: "", reserve: "", tags: [], notes: [] };
-    const pool = (re) => {
-      const p = m[2].match(re);
-      return p ? { now: Number(p[1]), max: Number(p[2]) } : null;
-    };
-    f.hp = pool(/\bHP:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
-    f.chakra = pool(/\bChakra:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
-    f.tags = [...m[2].matchAll(/\[(?:injury|status):([^[\]]+)\]/gi)].map((t) => clean2(t[1]));
-    for (const raw of m[2].replace(/\[(?:injury|status):[^[\]]*\]/gi, "").split("\xB7").map(clean2).filter(Boolean)) {
-      const bit = raw.replace(/^(?:body|chakra):?[ \t]+(?=\D)/i, "").toLowerCase();
-      if (/^(?:HP|Chakra):?[ \t]*\d/i.test(raw))
-        continue;
-      if (!f.body && BODY_BANDS.includes(bit))
-        f.body = bit;
-      else if (!f.reserve && (CHAKRA_BANDS.includes(bit) || bit === "unknown"))
-        f.reserve = bit;
-      else
-        f.notes.push(raw);
-    }
-    out.fighters.push(f);
-  }
-  return out.fighters.length || out.exchange ? out : null;
-}
-
 // src/data/foes.json
 var foes_default = [
   ["Zabuza Momochi", { "1": "9 9 5 6 8 8 8 8" }, ["Talks first to rattle you, then vanishes into mist.", "Goes for the weakest target, often with a water clone in front and himself behind."], ["Holding a Water Prison pins him beside it. Make him let go.", "In thick mist he hunts by sound alone, so stay quiet or give him a false noise.", "The sword needs both arms and a wide swing. Get inside it."]],
@@ -3998,7 +3822,7 @@ var foes_default = [
   ["Mizuki", {}, ["Strikes from hiding and goes for the wounded.", "Talks to turn people against each other."], ["No plan once the fight is open and even.", "Little beyond the big shuriken. Numbers overwhelm him."]],
   ["Naruto Uzumaki", { "1": "4 3 2 2 4 4 8 2", "3": "8 7 4 6 7 7 10 3" }, ["Opens with a crowd of clones and hides the real attack among them.", "Uses 'useless' tricks to open a gap."], ["Poor at spotting and breaking genjutsu.", "The finishing moves need contact, so keep your distance.", "Don't try to outlast him."]],
   ["Sasuke Uchiha", { "1": "5 5 3 4 4 6 4 6", "3": "10 7 8 7 7 9 7 8" }, ["Keeps up the pressure and reads you as he goes.", "Sets things up several moves ahead."], ["Chidori runs straight and leaves him open at the end of it.", "1:Big techniques empty him after two or three.", "Taunts and grudges make him reckless."]],
-  ["Sakura Haruno", { "1": "3 2 6 7 1 2 2 8", "3": "6 6 7 8 6 6 5 8" }, ["Watches your pattern, then commits to one hit.", "3:Plays beaten so you'll step into punching range."], ["1:Little to attack with beyond the basics.", "3:The fists need contact. Stay at range or in the air.", "Healing others takes up her chakra and her hands."]],
+  ["Sakura Haruno", { "1": "3 2 6 7 1 2 2 8", "3": "6 6 7 8 6 6 5 8" }, ["Watches your pattern, then commits to one hit.", "3:Plays beaten so you'll step into punching range."], ["1:Little to attack with beyond the basics.", "3:The fists need contact. Stay at range or in the air.", "3:Healing others takes up her chakra and her hands."]],
   ["Kakashi Hatake", { "1": "10 8 8 9 7 8 6 10", "2": "10 9 8 10 7 9 6 10" }, ["Opens with a substitution or a clone, and watches.", "Tests an idea about you, then builds a trap on it."], ["The covered eye is costly: drag the fight out once it's open.", "His reserves are ordinary for a j\u014Dnin.", "Lightning Blade needs a straight run at you."]],
   ["Iruka Umino", { "1": "6 6 5 8 5 5 6 7", "2": "7 7 5 9 5 5 6 8" }, ["Talks first and fights to contain.", "Covers students and the wounded before himself."], ["Solid but ordinary: speed and power both beat him.", "Will take a hit meant for someone else."]],
   ["Ebisu", { "1": "8 7 7 9 2 4 4 9" }, ["Fights by the book.", "Puts himself between a student and the threat."], ["Slow and not strong: press him close up.", "Proud, and thrown by anything undignified."]],
@@ -4513,6 +4337,203 @@ var events_default = {
   ]
 };
 
+// src/shared/records.ts
+var clean2 = (s) => s.replace(/\s+/g, " ").trim();
+var bare = (s) => clean2(s.replace(/[[\]]/g, ""));
+var DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
+var STAGE = /\b(dormant|eligible|open|advanced|active|closed|completed|failed|blocked|diverged|superseded|changed|prevented)\b/i;
+function change(text) {
+  const m = clean2(text).match(/^(.*?)(?:[ \t]*\(([^()]*(?:\([^()]*\)[^()]*)*)\))?$/);
+  return { state: clean2(m[1].split("\u2192").at(-1)), cause: clean2(m[2] ?? "") };
+}
+var make = (kind, id, who, text) => {
+  const c = change(text);
+  return c.state || c.cause ? { key: `${kind}:${id}:${who}`.toLowerCase(), kind, id, who, ...c, day: "", turn: 0, open: !DONE.test(c.state) } : null;
+};
+function parseRecord(item) {
+  let m;
+  if (m = item.match(/^(#[78]\d{6})\b[: ]*(.*)$/))
+    return make("mission", m[1], "", m[2]);
+  if (m = item.match(/^((?:Q|OP)-[A-Z][\w-]*?-\d+)\b[: ]*(.*)$/i))
+    return make(/^q/i.test(m[1]) ? "undertaking" : "operation", m[1].toUpperCase(), "", m[2]);
+  if (m = item.match(/^(K-\d+)[ \t]*([^:\u2192]*):[ \t]*(.+)$/i))
+    return make("knowledge", m[1].toUpperCase(), bare(m[2]), m[3]);
+  if (m = item.match(/^R[ \t]+\[?([^\u2192\]]+?)\]?[ \t]*\u2192[ \t]*\[?([^:\]]+?)\]?:[ \t]*(.+)$/))
+    return make("bond", bare(m[1]), bare(m[2]), m[3]);
+  if (m = item.match(/^NPC[ \t]+\[?([^:\]]+)\]?:[ \t]*(.+)$/))
+    return make("person", bare(m[1]), "", m[2]);
+  if (m = item.match(/^Contract:[ \t]*(.+?)[ \t]+((?:Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b.*)$/i))
+    return make("contract", bare(m[1]), "", m[2]);
+  if (m = item.match(/^Bloodline:[ \t]*(\S+)[ \t]+(.+)$/i))
+    return make("bloodline", bare(m[1]), "", m[2]);
+  return null;
+}
+var LABEL = /(?:^|[;|,.]\s*)(task|objective|client|where|destination|route|due|deadline|pay|payout|reward|squad|team)\s*:\s*/gi;
+var PART = {
+  task: "task",
+  objective: "task",
+  client: "client",
+  where: "place",
+  destination: "place",
+  route: "place",
+  due: "due",
+  deadline: "due",
+  pay: "pay",
+  payout: "pay",
+  reward: "pay",
+  squad: "squad",
+  team: "squad"
+};
+var UNSAID = /^(?:[-\u2013\u2014.\u2026?\s]*|none|unknown|n\/a|not (?:yet )?(?:said|stated|given|known|set|agreed)|unstated|nobody has said)\.?$/i;
+var cut = (s, max) => s.length > max ? `${s.slice(0, max - 1).trimEnd()}\u2026` : s;
+function briefOf(text) {
+  const at = [...text.matchAll(LABEL)];
+  if (!at.some((m) => PART[m[1].toLowerCase()] === "task") && at.length < 2)
+    return null;
+  const out = {};
+  at.forEach((m, i) => {
+    const part = PART[m[1].toLowerCase()], said = clean2(text.slice(m.index + m[0].length, at[i + 1]?.index)).replace(/[;|,\s]+$/, "");
+    if (!UNSAID.test(said))
+      out[part] ??= cut(part === "task" ? said.charAt(0).toUpperCase() + said.slice(1) : said.replace(/\.$/, ""), part === "task" ? 320 : 120);
+  });
+  return Object.keys(out).length ? out : null;
+}
+var briefText = (b, safe = (s) => s) => [["Task", b.task], ["Client", b.client], ["Where", b.place], ["Due", b.due], ["Pay", b.pay], ["Squad", b.squad]].filter(([, v]) => v).map(([k, v]) => `${k}: ${safe(v)}`).join("; ");
+function contractOf(entry) {
+  const m = entry.match(/(?<=[\s:|\u2014,(])(Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b\)?/i);
+  if (!m)
+    return null;
+  const cut = (s) => {
+    let end = s.length;
+    while (end && /[\s:|\u2014,(]/.test(s[end - 1]))
+      end--;
+    return s.slice(0, end);
+  };
+  const r = make("contract", bare(cut(cut(entry.slice(0, m.index)).replace(/(?<=[\s:|\u2014,(])standing$/i, "")).replace(/^clan:\s*/i, "")), "", m[1]);
+  if (!r?.id)
+    return null;
+  const [met = "", ...owed] = entry.slice(m.index + m[0].length).split(/\s+\u2014\s+|\s*\|\s*/).map(clean2).slice(1);
+  const said = (x) => /^(?:none|no debts?|nothing|nobody|n\/a|-)\b/i.test(x) ? "" : x;
+  return { ...r, met: said(met.replace(/^(?:members )?met:?\s*/i, "")).split(/,\s*|\s+and\s+/).map(bare).filter(Boolean), owed: said(owed.join(" \u2014 ").replace(/^debts?(?: or promises)?:\s*/i, "")) };
+}
+function contractEntries(entries) {
+  let on = false;
+  return entries.map((e, i) => {
+    if (i % 2)
+      return null;
+    if (/\bContracts:/i.test(e))
+      on = true;
+    else if (/^[\s\-\u2022*[]*(?:bloodline|every style|styles?|stats?)\b/i.test(e))
+      on = false;
+    return on ? contractOf(bare(e.replace(/^.*\bContracts:/i, "")).replace(/^[\-\u2022* ]+/, "")) : null;
+  });
+}
+var splitLedger = (text) => tidy(text).split(" \xB7 ").map(clean2).filter(Boolean);
+function saveRecords(save) {
+  const text = tidy(save);
+  const body = text.slice(Math.max(0, text.search(/^\*\*\*/m)));
+  const out = [];
+  const add = (r) => {
+    if (r)
+      out.push(r);
+  };
+  const field = (label) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean2(x.replace(/^[\s\-\u2022*[]+|(?<!\])\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
+  const quest = (x, otherwise, once = false) => {
+    const m = x.match(/(#7\d{6})[^:|]*[:|]?[ \t]*([^,|]*)[,|]?[ \t]*(.*)$/);
+    if (!m || once && out.some((r) => r.id === m[1]))
+      return;
+    add({ ...make("mission", m[1], "", STAGE.test(m[2]) ? m[2].match(STAGE)[1].toUpperCase() : otherwise), cause: clean2(STAGE.test(m[2]) ? m[3] : [m[2], m[3]].filter(Boolean).join(", ")) });
+  };
+  for (const x of field("Relationship overlay"))
+    add(parseRecord(x));
+  for (const x of field("Undertakings")) {
+    const f = x.split("|").map(clean2);
+    if (/^Q-/i.test(f[0]) && f[2])
+      add({ ...make("undertaking", f[0].toUpperCase(), "", f[4] || f[2]), cause: f[2] });
+  }
+  for (const x of field("Faction operations")) {
+    const f = x.split("|").map(clean2);
+    if (/^OP-/i.test(f[0]) && f[2])
+      add({ ...make("operation", f[0].toUpperCase(), "", f[3] || f[2]), cause: f[2] });
+  }
+  for (const x of field("Knowledge items")) {
+    const f = x.split("|").map(clean2);
+    if (/^K-\d+$/i.test(f[0]) && f[1])
+      add({ ...make("knowledge", f[0].toUpperCase(), "", f[1]), cause: f[2] ?? "" });
+  }
+  for (const x of field("Active quests and missions")) {
+    const m = x.match(/^(?!last\b)[^#]*(#8\d{6})[^:|]*[:|][ \t]*([^,|]+)[,|]?[ \t]*(.*)$/i);
+    if (m)
+      add({ ...make("mission", m[1], "", clean2(m[2])), cause: clean2(m[3]) });
+  }
+  for (const x of field("Background quests"))
+    quest(x, "OPEN");
+  for (const x of field("Prevented / changed / blocked quests"))
+    quest(x, "SUPERSEDED");
+  for (const x of field("Blocked chains")) {
+    const [cause = "", gone = ""] = x.split("\u2192");
+    quest(cause, "SUPERSEDED", true);
+    for (const [code] of gone.matchAll(/#7\d{6}/g))
+      add({ ...make("mission", code, "", "BLOCKED"), cause: clean2(cause) });
+  }
+  for (const x of field("Processed IDs"))
+    for (const [code] of x.matchAll(/#7\d{6}/g))
+      if (!out.some((r) => r.id === code))
+        add(make("mission", code, "", "CLOSED"));
+  for (const r of contractEntries(sheetOf(body)?.entries ?? []))
+    add(r);
+  for (const x of field("NPC state")) {
+    const m = x.match(/^([^:|]+):[ \t]*(.+)$/);
+    if (m)
+      add(make("person", bare(m[1]), "", m[2].split("|").map(clean2).filter(Boolean).slice(0, 2).join(", ")));
+  }
+  return out;
+}
+var BODY_BANDS = ["down", "failing", "bloodied", "hurt", "scratched", "unhurt"];
+var CHAKRA_BANDS = ["near empty", "strained", "winded", "fresh"];
+function parseCombat(text) {
+  const body = text.match(/###[ \t]*\u2694?\uFE0F?[ \t]*COMBAT[ \t]*###[ \t]*\r?\n([\s\S]*?)(?:\r?\n[ \t]*\*\*\*|$)/)?.[1];
+  if (!body || /\[Name\]:/.test(body))
+    return null;
+  const out = { exchange: null, field: "", exits: "", stakes: "", fighters: [] };
+  for (const l of body.split(/\r?\n/).map(clean2).filter(Boolean)) {
+    if (/^Exchange\b/i.test(l)) {
+      out.exchange = Number(l.match(/\d+/)?.[0] ?? 0) || null;
+      out.field = clean2(l.match(/Field:[ \t]*(.*?)(?=[ \t]*\u00B7[ \t]*Exits:|$)/i)?.[1] ?? "");
+      out.exits = clean2(l.match(/Exits:[ \t]*(.*)$/i)?.[1] ?? "");
+      continue;
+    }
+    if (/^Stakes:/i.test(l)) {
+      out.stakes = clean2(l.replace(/^Stakes:/i, ""));
+      continue;
+    }
+    const m = l.match(/^([^:\u00B7[\]]{1,60}):[ \t]*(.+)$/);
+    if (!m)
+      continue;
+    const f = { name: clean2(m[1]), hp: null, chakra: null, body: "", reserve: "", tags: [], notes: [] };
+    const pool = (re) => {
+      const p = m[2].match(re);
+      return p ? { now: Number(p[1]), max: Number(p[2]) } : null;
+    };
+    f.hp = pool(/\bHP:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
+    f.chakra = pool(/\bChakra:?[ \t]*(\d+)[ \t]*\/[ \t]*(\d+)/i);
+    f.tags = [...m[2].matchAll(/\[(?:injury|status):([^[\]]+)\]/gi)].map((t) => clean2(t[1]));
+    for (const raw of m[2].replace(/\[(?:injury|status):[^[\]]*\]/gi, "").split("\xB7").map(clean2).filter(Boolean)) {
+      const bit = raw.replace(/^(?:body|chakra):?[ \t]+(?=\D)/i, "").toLowerCase();
+      if (/^(?:HP|Chakra):?[ \t]*\d/i.test(raw))
+        continue;
+      if (!f.body && BODY_BANDS.includes(bit))
+        f.body = bit;
+      else if (!f.reserve && (CHAKRA_BANDS.includes(bit) || bit === "unknown"))
+        f.reserve = bit;
+      else
+        f.notes.push(raw);
+    }
+    out.fighters.push(f);
+  }
+  return out.fighters.length || out.exchange ? out : null;
+}
+
 // src/shared/world-info.ts
 var EVENTS = `
 7101101|0|leaf|Mizuki tricks Naruto into stealing the Scroll of Seals and tells him he holds the Nine-Tails. Naruto beats him with Shadow Clones. Iruka is hurt, and passes Naruto.|An Academy teacher named Mizuki is locked up for a theft from the Hokage's residence. Another teacher was hurt.|A theft in the night, and an Academy in uproar.
@@ -4865,6 +4886,24 @@ function worldOf(s) {
   const whole = [...new Set(due.map((e) => e.arc))].filter((arc) => list.filter((e) => e.arc === arc).every((e) => due.includes(byCode.get(e.code))) && due.filter((e) => e.arc === arc).length > 3);
   return { place, events, idle, due, dueArcs: whole, ahead, branches };
 }
+var numberOf = (arc) => Number(/ARC-(\d+)/.exec(arc)?.[1] ?? /\d+/.exec(FILM_AFTER)[0]);
+function clockOf(s, w = worldOf(s)) {
+  const h = s.header;
+  if (!h || /NS-HIST/.test(h.token))
+    return { arc: 0, told: () => false };
+  const arc = w.place ? numberOf(w.place.arc) : /shipp[u\u016B]+den|part (?:ii|two|2)\b/i.test(h.phase) ? 7 : 1;
+  const byCode = new Map(w.events.map((e) => [e.code, e])), home = villageIn(h.place.join(" ")), today = h.day;
+  return { arc, told: (code) => {
+    const e = byCode.get(String(code)), row = ROW.get(String(code));
+    if (!e)
+      return !w.place && !!row && numberOf(row.arc) < arc;
+    return asWritten(e) && (e.withYou || e.before || today === null || e.day === null || today >= e.day + (row.from === home ? HOME : ABROAD));
+  } };
+}
+function behind(from, token, chapter) {
+  const place = placeOf(token, chapter), row = ROW.get(String(from));
+  return !!place && (row ? past(row, place) : place.arc !== "NS-ARC-06" && numberOf(place.arc) >= from);
+}
 var HOME = 1;
 var ABROAD = 4;
 var MAX_OLD_NEWS = 4;
@@ -4961,7 +5000,7 @@ function knownOf(s, w = worldOf(s), spoilers = false) {
 }
 function playerState(s) {
   const log = s.log.map((l) => ({ ...l, text: splitLedger(l.text).filter((_, i) => l.seen[i] !== false).join(" \xB7 "), seen: [] })).filter((l) => l.text);
-  return { ...s, records: s.known, log, cardSave: null, branches: {}, marks: [] };
+  return { ...s, records: s.known, log, cardSave: null, branches: {}, marks: [], people: [] };
 }
 var MAX_LIST = 6;
 var tell = (e) => `#${e.code} ${e.title}${e.gist ? `: ${e.gist}` : ""}`;
@@ -5131,36 +5170,46 @@ var TOTALS = [
   [/\bgenin\b/i, "Genin: 10 to 21"],
   [/\bacademy\b/i, "Academy student: 6 to 11"]
 ];
+function studyOf(s, name, senses, open = false, more = 0) {
+  const keen = senses.sharp || senses.eyes, book = bookOf(s.header), need = { habits: keen ? 1 : 2, weak: keen ? 2 : 3, traits: !s.dice ? 3 : senses.sharp ? 2 : 4 };
+  const log = logOf(s, name), seen = Math.max(log?.seen ?? 0, more), row = rowOf(name), spread = spreadOf(name, s.header);
+  const habits = row && book ? inEra(row.habits, book) : [], weak = row && book ? inEra(row.weak, book) : [];
+  const got = (lines, from) => open ? lines : lines.slice(0, Math.max(0, seen - from + 1));
+  const exact = s.dice && (open || senses.sharp), show = !!spread && (open || seen >= need.traits);
+  const learned = { habits: got(habits, need.habits), weak: got(weak, need.weak) };
+  const wait = (all, had, from) => had.length < all.length ? from + had.length - seen : 0;
+  const waits = [
+    [wait(weak, learned.weak, need.weak), learned.weak.length ? "another weak spot" : "a weak spot"],
+    [show || !spread ? 0 : need.traits - seen, exact ? "their stats" : "where they're strong"],
+    [wait(habits, learned.habits, need.habits), learned.habits.length ? "more of their habits" : "how they fight"]
+  ];
+  const next = waits.filter(([n]) => n > 0).sort((a, b) => a[0] - b[0])[0];
+  return {
+    seen,
+    again: (log?.fights ?? 1) > 1,
+    used: (log?.used ?? []).map((u) => ({ ...u, beatenBy: u.nature && beatenBy(u.nature) })),
+    traits: show ? STATS.map((stat) => ({ stat, at: exact ? spread[stat] : Math.ceil(spread[stat]), word: wordFor(spread[stat]) })) : null,
+    exact,
+    ...learned,
+    next: next ? { wait: next[0], what: next[1] } : null,
+    need: need.traits,
+    senses,
+    spread
+  };
+}
 function foesOf(s, int, open = false) {
   if (!s.combat)
     return [];
-  const senses = sensesOf(s, int), keen = senses.sharp || senses.eyes, book = bookOf(s.header);
-  const need = { habits: keen ? 1 : 2, weak: keen ? 2 : 3, traits: !s.dice ? 3 : senses.sharp ? 2 : 4 };
+  const senses = sensesOf(s, int);
   return sidesOf(s.combat, s.header).foes.map((f) => {
-    const log = logOf(s, f.name), seen = log?.seen ?? 1, row = rowOf(f.name), spread = spreadOf(f.name, s.header);
-    const habits = row && book ? inEra(row.habits, book) : [], weak = row && book ? inEra(row.weak, book) : [];
-    const got = (lines, from) => open ? lines : lines.slice(0, Math.max(0, seen - from + 1));
-    const exact = s.dice && (open || senses.sharp), show = !!spread && (open || seen >= need.traits);
+    const { need, senses: _, spread, ...study } = studyOf(s, f.name, senses, open), seen = Math.max(1, study.seen);
     const move = moveOf(f), seals = move && sealsOf(lookup(move.name)?.seals ?? "");
-    const learned = { habits: got(habits, need.habits), weak: got(weak, need.weak) };
-    const wait = (all, had, from) => had.length < all.length ? from + had.length - seen : 0;
-    const waits = [
-      [wait(weak, learned.weak, need.weak), learned.weak.length ? "another weak spot" : "a weak spot"],
-      [show || !spread ? 0 : need.traits - seen, exact ? "their stats" : "where they're strong"],
-      [wait(habits, learned.habits, need.habits), learned.habits.length ? "more of their habits" : "how they fight"]
-    ];
-    const next = waits.filter(([n]) => n > 0).sort((a, b) => a[0] - b[0])[0];
     return {
+      ...study,
       name: f.name,
       seen,
-      again: (log?.fights ?? 1) > 1,
-      move: move && { ...move, seals: seals ? seals.length : null, pace: seals ? paceOf({ seals: seals.join(", ") || "none", stage: "Usable" }, null, show && exact ? spread.Seals : undefined) : null },
-      used: (log?.used ?? []).map((u) => ({ ...u, beatenBy: u.nature && beatenBy(u.nature) })),
-      traits: show ? STATS.map((stat) => ({ stat, at: exact ? spread[stat] : Math.ceil(spread[stat]), word: wordFor(spread[stat]) })) : null,
-      exact,
-      rough: !spread && s.dice && (open || senses.sharp && seen >= need.traits) ? TOTALS.find(([re]) => re.test([f.name, ...f.notes].join(" ")))?.[1] ?? "" : "",
-      ...learned,
-      next: next ? { wait: next[0], what: next[1] } : null,
+      move: move && { ...move, seals: seals ? seals.length : null, pace: seals ? paceOf({ seals: seals.join(", ") || "none", stage: "Usable" }, null, study.traits && study.exact ? spread.Seals : undefined) : null },
+      rough: !spread && s.dice && (open || senses.sharp && seen >= need) ? TOTALS.find(([re]) => re.test([f.name, ...f.notes].join(" ")))?.[1] ?? "" : "",
       read: !!f.reserve && f.reserve !== "unknown"
     };
   });
@@ -5172,6 +5221,1249 @@ function sheetLines(s) {
     const n = spreadOf(f.name, s.header);
     return n ? [`${f.name}: ${STATS.map((k) => `${k} ${n[k]}`).join(", ")} (${STATS.reduce((t, k) => t + n[k], 0)}/40)`] : [];
   });
+}
+
+// src/shared/people-info.ts
+var PEOPLE_TEXT = `
+# Naruto Uzumaki | leaf | Uzumaki | ^; 7213110 * | ; 20 Seventh Hokage
+r Academy student; 7101101 Genin; 20 Seventh Hokage
+w An orphan who paints the Hokage monument and swears he'll be Hokage one day; 7101103 The loud one on Team 7, who swears he'll be Hokage; 7101110 The loud one on Team 7. A bridge in the Land of Waves carries his name; 7102110 The loudmouth who beat Neji Hy\u016Bga in the exam finals; 7 Back from more than two years on the road with Jiraiya; 7209108 He made a wind technique of his own and brought down Kakuzu with it; 7213110 The hero of Konoha, who stopped Pain; 7217108 The heart of the Allied Shinobi Forces; 20 Hero of the war, and Hokage
+t 7101103 Team 7; 5 ; 7 Team Kakashi; 20
+j 7101101 Shadow Clone Technique^, Transformation Technique^, Sexy Technique^, 7102110 Summoning Technique, 7104107 Rasengan^, 7 Big Ball Rasengan, 7209108 Wind Release: Rasenshuriken^, 7213106 Sage Mode^, 7213106 Sage Art: Super Big Ball Rasengan, 7215102 Nine-Tails Chakra Mode, 7217102 Tailed Beast Mode, 7218108 Six Paths Sage Mode!
+s The Nine-Tails is sealed inside him, and he is the Fourth Hokage's son
+p 10 October | B | Ichiraku ramen | Raw vegetables | Pranks, watering his plants
+# Sasuke Uchiha | leaf | Uchiha | ^; 7209107 * |
+r Academy student; 7101103 Genin; 7105110 Missing-nin; 7214106 Missing-nin, hunted by all five villages; 7217108 Missing-nin, fighting for the Alliance; 20 Konoha's wandering protector
+w Top of his class, and the last Uchiha in Konoha; 7102112 The last Uchiha, whose lightning broke Gaara's sand; 7105110 The last Uchiha, who left Konoha for Orochimaru; 7210101 The last Uchiha. They say he killed Orochimaru; 7212105 The last Uchiha, who killed his own brother; 7214104 He attacked the Five Kage; 7217108 He came back to fight beside Konoha; 20 A hero of the war who is seldom home
+t 7101103 Team 7; 7105110 ; 7210102 Hebi; 7212107 Taka; 7214109
+j 7101109 Sharingan^, Fire Release: Great Fireball Technique^, 7101103 Fire Release: Phoenix Sage Fire Technique, 7102106 Lion Combo, 7102112 Chidori^, 7105110 Chidori Current, 7105110 Chidori Sharp Spear, 7105110 Kusanagi, 7210101 Summoning: Snake, 7212103 Kirin!, 7214104 Amaterasu, 7214104 Susanoo, 7217108 Blaze Release: Kagutsuchi, 7218108 Amenotejikara!, 7218109 Rinnegan
+s 7102104 Orochimaru has put a cursed seal on his neck; 7212106 He knows why Itachi killed the clan, and he blames Konoha; 7218108 His left eye holds the Rinnegan
+p 23 July | AB | Tomatoes, rice balls with bonito | Natt\u014D, sweets | Training, long walks
+# Sakura Haruno | leaf | | ^; 7216110 * |
+r Academy student; 7101103 Genin; 7 Ch\u016Bnin and medical-nin; 20 Head of a clinic and medical-nin
+w The cleverest of her year, and very fond of Sasuke; 7102104 She cut off her own hair to stand up to the Sound; 5 She has asked Tsunade to teach her; 7 The Hokage's apprentice, who breaks rock with her fists; 7207108 She and Granny Chiyo brought down Sasori; 16 One of the Alliance's best medics; 20 Second to nobody as a medic
+t 7101103 Team 7; 5 ; 7 Team Kakashi; 20
+j Transformation Technique^, Clone Technique^, Body Replacement Technique^, 7 Mystical Palm Technique^, 7 Cherry Blossom Impact^, 7 Delicate Illness Extraction Technique, 7218102 Strength of a Hundred Seal, 7218102 Creation Rebirth, 7218102 Summoning: Katsuyu
+s 13 She has been saving chakra in a seal for three years, a little every day
+p 28 March | O | Anko dumplings, pickled plums | Spicy food | Quizzes, learning by heart
+# Kakashi Hatake | leaf | Hatake | *; 6 ^ | Copy Ninja; 6 ; 20 Sixth Hokage
+r J\u014Dnin; 6 Newly made j\u014Dnin; 7214110 J\u014Dnin, named for Hokage; 16 Commander of the Allied Third Division; 20 Former Sixth Hokage
+w He copied a thousand techniques, and no team of genin had ever passed his test; 7101103 He copied a thousand techniques. He leads Team 7, and he is always late; 6 The White Fang's son, who lives by the rules; 7 He leads Team Kakashi, and he is always late; 20 Hokage before Naruto, now travelling
+t 7101103 Team 7; 6 Team Minato; 7 Team Kakashi; 20
+j Sharingan*, Lightning Cutter*, Chidori^, 6 Chidori!, Summoning: Earth Release: Tracking Fang Technique, Water Release: Water Dragon Bullet Technique, Earth Release: Earth-Style Wall, Hiding in Mist Technique, Shadow Clone Technique^, 7 Kamui!, 20 Purple Electricity
+s The Sharingan was a dying friend's gift; 6 ; 7 His Sharingan has a second form, and using it wears him out; 7217105 The masked man is Obito, who gave him the eye
+p 15 September | O | Salt-grilled saury, miso soup with aubergine | Tempura, sweets | Reading Icha Icha
+# Iruka Umino | leaf | Umino | ^ |
+r Ch\u016Bnin, teacher at the Academy; 6 A child in Konoha; 20 Headmaster of the Academy
+w Half the young ninja of Konoha sat in his classroom; 7101101 Half the young ninja of Konoha sat in his classroom. He took a giant shuriken for Naruto
+j Transformation Technique^, Clone Technique^, Body Replacement Technique^
+p 26 May | O | Ichiraku ramen | Mixed rice | Hot springs, the Academy garden
+# Hiruzen Sarutobi | leaf | Sarutobi | * | Third Hokage, the Professor; 6 Third Hokage, the Professor
+r Third Hokage; 6 Third Hokage; 7103107 \u2020 Died sealing Orochimaru's arms; 7217107 \u2020 Called back from the dead to fight for the Alliance; 7219110 \u2020 At rest again
+w They call him the Professor, because he knows every technique in Konoha; 7103107 He died on the roof of the arena, defending the village from his own student
+j Summoning: Enma^, Fire Release: Fire Dragon Flame Bullet^, Earth Release: Earth-Style Wall^, Shuriken Shadow Clone Technique^, Shadow Clone Technique^, Adamantine Prison Wall, 7103107 Dead Demon Consuming Seal
+s He let the world blame Itachi alone for the Uchiha; 7101104
+p 8 February | A | | | Calligraphy, his crystal ball
+# Konohamaru Sarutobi | leaf | Sarutobi | ^ |
+r Academy student; 7 Genin; 20 J\u014Dnin
+w The Third Hokage's grandson, who jumps out at people; 7101102 The Third Hokage's grandson. He calls Naruto "Boss"; 7213105 He took down one of Pain's bodies with a Rasengan; 20 A j\u014Dnin, and Naruto's best pupil
+t 7 Team Ebisu; 20
+j 7101102 Sexy Technique^, 7 Shadow Clone Technique, 7213105 Rasengan^, 16 Fire Release: Ash Pile Burning
+p 30 December | B | | | Challenging Naruto
+# Moegi | leaf | | - |
+r Academy student; 7 Genin; 20
+w One of Konohamaru's friends, with hair like two carrots; 7 On Team Ebisu with Konohamaru
+t 7 Team Ebisu; 20
+# Udon | leaf | | - |
+r Academy student; 7 Genin; 20
+w One of Konohamaru's friends, with a runny nose and a head for sums; 7 On Team Ebisu with Konohamaru
+t 7 Team Ebisu; 20
+# Ebisu | leaf | | ^ |
+r Special j\u014Dnin and private tutor; 6 A student in Konoha
+w He tutors the children of the great, Konohamaru among them; 7102109 He tutors the children of the great, and says he can turn anyone into a Hokage; 7 He leads Konohamaru's team
+t 7 Team Ebisu; 20
+j Water Surface Walking Practice^, Shadow Clone Technique
+p 8 March | A | Fish cake, sweet fried tofu | Garlic | Books on teaching
+# Mizuki | leaf | | ^ |
+r Ch\u016Bnin, teacher at the Academy; 7101101 In prison for treason
+w A friendly face at the Academy; 7101101 He tricked Naruto into stealing the Scroll of Seals
+s He is after the Scroll of Seals; 7101101
+# Shikamaru Nara | leaf | Nara | ^; 7216110 * |
+r Academy student; 7101103 Genin; 7105101 Ch\u016Bnin; 7217108 Ch\u016Bnin, strategist of the Alliance; 20 The Hokage's adviser
+w He sleeps through lessons and calls everything a drag; 7102111 He sleeps through everything, then gives up a fight he had won; 7105101 The only one of his year to be made ch\u016Bnin; 7209107 He buried Hidan alive to avenge Asuma; 20 The cleverest man in Konoha, and still bored by it
+t 7101103 Team 10; 20
+j Shadow Imitation Technique^, 7105108 Shadow Neck Binding Technique^, 7 Shadow Sewing Technique, 7209107 Shadow Gathering Technique, 10 Flying Swallow
+s His mind is far beyond anything his marks at the Academy say; 7102111
+p 22 September | AB | Mackerel, kelp | Boiled eggs | Naps, clouds, sh\u014Dgi
+# Ino Yamanaka | leaf | Yamanaka | ^ |
+r Academy student; 7101103 Genin; 7 Ch\u016Bnin and medical-nin; 20 Runs the family flower shop, sensor of the barrier team
+w She runs the class, and her family sells flowers; 7101103 Her family sells flowers. She and Sakura fight over Sasuke; 7 Her family sells flowers, and she has taken up healing; 20 Her family still sells flowers
+t 7101103 Team 10; 20
+j Mind Body Switch Technique^, 7 Mystical Palm Technique^, 13 Sensing Technique, 16 Mind Clone Switch Technique, 16 Mind Body Transmission Technique
+p 23 September | B | Cherry tomatoes, pudding | Sashimi | Shopping, arranging flowers
+# Ch\u014Dji Akimichi | leaf | Akimichi | ^ |
+r Academy student; 7101103 Genin; 7 Ch\u016Bnin; 20 Head of the Akimichi clan
+w Shikamaru's best friend, seldom without a bag of crisps. Never call him fat; 7105105 He held off one of the Sound Four alone and nearly died of it; 20 Head of his clan. Never call him fat
+t 7101103 Team 10; 20
+j Multi-Size Technique^, Human Bullet Tank^, Partial Multi-Size Technique^, 7 Super Multi-Size Technique^, 7 Spiked Human Bullet Tank, 7105105 Butterfly Bullet Bombing: Natural Wing Manifestation, 7216104 Butterfly Mode
+p 1 May | B | Barbecue, crisps | Anything inedible | Trying new snacks
+# Asuma Sarutobi | leaf | Sarutobi | *; 6 ^ | Guardian Ninja; 6
+r J\u014Dnin; 6 Ch\u016Bnin; 7209104 \u2020 Killed by Akatsuki; 7216104 \u2020 Raised by the enemy and sealed by his own students
+w The Third Hokage's son. He once guarded the daimy\u014D, and he is seldom without a cigarette; 6 The Third Hokage's son, and seldom on speaking terms with him; 7101103 The Third Hokage's son. He leads Team 10, and he is seldom without a cigarette; 7209104 He died with his students beside him
+t 7101103 Team 10; 7209104
+j Flying Swallow^, Fire Release: Ash Pile Burning^, Wind Release: Dust Cloud Technique
+s He and Kurenai are together; 6 ; 9 Kurenai is expecting his child
+p 18 October | O | Soba with grated yam | Asparagus | Sh\u014Dgi, smoking
+# Kurenai Y\u016Bhi | leaf | Y\u016Bhi | ^ |
+r Newly made j\u014Dnin; 6 Genin; 7 J\u014Dnin; 7209104 J\u014Dnin, on leave; 20 Retired
+w The best hand at genjutsu in Konoha, and new to leading a team; 6 She has a gift for genjutsu; 7 The best hand at genjutsu in Konoha; 7209104 She lost Asuma, and his child is on the way; 20 She raised Asuma's daughter, Mirai
+t 7101103 Team 8; 10
+j Demonic Illusion: Tree Binding Death^, Genjutsu Binding
+p 11 June | AB | Takoyaki, squid | Cake | An evening drink
+# Kiba Inuzuka | leaf | Inuzuka | ^ |
+r Academy student; 7101103 Genin; 7 Ch\u016Bnin; 20 Ch\u016Bnin
+w Loud, quick, and never without his dog; 20 He still says he'll be Hokage, or at least he would have been
+t 7101103 Team 8; 20
+j Four Legs Technique^, Beast Human Clone^, Fang Passing Fang^, 7105107 Fang Wolf Fang, 7217110 Human Beast Mixture Transformation \u2014 Three-Headed Wolf
+p 7 July | B | Beef jerky | Anything that isn't chewy | Walks with Akamaru
+# Akamaru | leaf | Inuzuka | - |
+r Ninja hound; 7 Ninja hound, grown as big as a pony
+w The puppy in Kiba's jacket; 7 Kiba rides him now
+t 7101103 Team 8; 20
+j Beast Human Clone^, Dynamic Marking^
+# Shino Aburame | leaf | Aburame | ^ |
+r Academy student; 7101103 Genin; 7 Ch\u016Bnin; 20 Teacher at the Academy
+w He says little and keeps his collar up. Something buzzes; 7 He is still hurt that nobody recognised him; 20 He teaches at the Academy, very earnestly
+t 7101103 Team 8; 20
+j Parasitic Destruction Insect Technique^, Insect Clone Technique^, Insect Jar Technique, 7 Insect Jamming Technique, 15 Secret Technique: Insect Cocoon
+p 23 January | AB | Wild herb salad, winter melon | Tofu, strong smells | Collecting insects
+# Hinata Hy\u016Bga | leaf | Hy\u016Bga | ^ |
+r Academy student; 7101103 Genin; 7 Ch\u016Bnin; 20 Retired from the field
+w Heiress of the Hy\u016Bga, and too shy to finish a sentence; 7102107 Heiress of the Hy\u016Bga, who wouldn't stay down against Neji; 7213107 She stood alone in front of Pain; 20 The Hokage's wife
+t 7101103 Team 8; 20
+j Byakugan^, Gentle Fist^, 7 Protecting Eight Trigrams Sixty-Four Palms, 7213107 Gentle Step Twin Lion Fists, 16 Eight Trigrams Vacuum Palm
+s She has loved Naruto since they were small; 7213107
+p 27 December | A | Red bean soup, cinnamon rolls | Crab, shrimp | Pressing flowers
+# Hanabi Hy\u016Bga | leaf | Hy\u016Bga | - |
+r A child of the Hy\u016Bga main house; 20 Heiress of the Hy\u016Bga
+w Hinata's little sister, trained by their father; 20 Heiress of the Hy\u016Bga, and a doting aunt
+j Byakugan^, Gentle Fist^
+# Hiashi Hy\u016Bga | leaf | Hy\u016Bga | ^ |
+r J\u014Dnin, head of the Hy\u016Bga clan; 6 J\u014Dnin, heir to the Hy\u016Bga; 20 Elder of the Hy\u016Bga
+w Head of the Hy\u016Bga, as stiff as his collar; 7102110 Head of the Hy\u016Bga. He has bowed his head to Neji
+j Byakugan^, Gentle Fist^, Eight Trigrams Palms Revolving Heaven^, Eight Trigrams Sixty-Four Palms^, Eight Trigrams Vacuum Wall Palm
+s His brother Hizashi chose to die in his place; 7102110
+p 8 January | B | Tofu, green tea | Fatty meat | Meditation
+# Hizashi Hy\u016Bga | leaf | Hy\u016Bga | - |
+r \u2020 Died years ago, to settle a quarrel with Kumogakure; 6 J\u014Dnin of the branch house; 16 \u2020 Raised by the enemy
+w Hiashi's twin, of the branch house, and Neji's father; 6 Hiashi's twin, born a moment too late to lead
+j Byakugan^, Gentle Fist^
+# Neji Hy\u016Bga | leaf | Hy\u016Bga | ^; 16 * |
+r Genin; 7 J\u014Dnin; 7217106 \u2020 Fell in the war, shielding Hinata and Naruto
+w Last year's best graduate, and he says fate decides everything; 7102110 A prodigy of the Hy\u016Bga. Naruto knocked some of the fate out of him; 7 The first of his year to make j\u014Dnin
+t Team Guy; 7217106
+j Byakugan^, Gentle Fist^, Eight Trigrams Sixty-Four Palms^, Eight Trigrams Palms Revolving Heaven, 7 Eight Trigrams One Hundred Twenty-Eight Palms, 7 Eight Trigrams Vacuum Palm
+s His forehead bears the seal the main house can kill him with; 7102110 He taught himself the main house's techniques by watching
+p 3 July | O | Herring soba | Pumpkin | Meditation
+# Rock Lee | leaf | | ^ | Handsome Devil
+r Genin; 7 Ch\u016Bnin; 20 J\u014Dnin
+w He can't use ninjutsu, so he trains twice as hard as anybody; 7102108 He opened the Gates against Gaara, and it nearly ended him; 7105109 Tsunade operated on him, and he fights again; 7 He runs on his hands beside Guy. Youth, he says; 20 He trains his son the way Guy trained him
+t Team Guy; 20
+j Leaf Whirlwind^, Leaf Great Whirlwind^, 7102108 Front Lotus^, 7102108 Reverse Lotus^, 7102108 Eight Gates^, 7105109 Drunken Fist
+s He wears weights that would sink a horse, and knows how to open the Gates; 7102108
+p 27 November | A | Very hot curry | | Counting push-ups
+# Tenten | leaf | | ^ |
+r Genin; 7 Ch\u016Bnin; 20 Ch\u016Bnin, with a weapon shop
+w She never misses; 7 She never misses, and she carries an armoury in her scrolls; 20 She keeps a weapon shop, and peace is bad for trade
+t Team Guy; 20
+j Twin Rising Dragons^, 16 Bash\u014Dsen
+p 9 March | B | Steamed buns, sesame dumplings | Pickled plums | Fortune-telling, rare weapons
+# Might Guy | leaf | | *; 6 ^ | Konoha's Sublime Green Beast of Prey
+r J\u014Dnin; 6 Ch\u016Bnin; 7218107 J\u014Dnin, barely alive after the Eighth Gate; 20 Retired, in a wheelchair
+w The best fist fighter in Konoha. He counts his contests with Kakashi; 6 Kakashi's rival, as he'll tell anyone; 7215104 He beat Kisame with his bare hands; 7218107 He opened the Eighth Gate against Madara and lived; 20 He opened the Eighth Gate against Madara and lived
+t Team Guy; 6 ; 20
+j Leaf Whirlwind^, Dynamic Entry^, Leaf Great Whirlwind^, Front Lotus^, Eight Gates^, Summoning: Ningame, 7 Morning Peacock, 7215104 Daytime Tiger, 7218107 Evening Elephant, 7218107 Night Guy
+p 1 January | B | Very hot curry | | Contests with Kakashi, walking on his hands
+# Tsunade | leaf | Senju | *; 6 * | Slug Princess, Legendary Sucker; 6 Slug Princess; 7104108 Fifth Hokage, Slug Princess
+r Sannin, long gone from Konoha; 6 Sannin; 7104108 Fifth Hokage; 7213110 Fifth Hokage, in a coma; 15 Fifth Hokage; 20 Retired Fifth Hokage
+w The greatest healer alive, and the worst gambler; 6 The First Hokage's granddaughter, the best healer in the war; 7104108 The greatest healer alive, and Hokage; 7213110 She spent everything she had to keep the village alive; 15 Hokage again, and ready for war; 20 The greatest healer alive, and still the worst gambler
+j Summoning: Katsuyu^, Mystical Palm Technique*, Heavenly Foot of Pain^, Chakra Enhanced Strength*, Creation Rebirth, 13 Strength of a Hundred Seal, 7217101 Creation Rebirth
+s She freezes at the sight of blood; 6 ; 7104107 The seal on her brow hides her real age and a store of chakra
+p 2 August | B | Chicken, sake | Liver, sashimi | Gambling
+# Jiraiya | leaf | | *; 6 * | Toad Sage; 6 Toad Sage
+r Sannin, always on the road; 6 Sannin; 7212108 \u2020 Killed by Pain in the Hidden Rain
+w A Sannin who writes novels that Kakashi reads in public; 6 A Sannin, and Minato's teacher; 7104108 He turned down the hat of the Hokage; 7212108 He went alone into the Rain and sent back a riddle
+j Summoning: Toad^, Rasengan^, Fire Release: Toad Oil Flame Bullet^, Earth Release: Swamp of the Underworld, Needle Jiz\u014D, Wild Lion's Mane Technique, 7 Big Ball Rasengan, 11 Sage Mode, 11 Sage Art: Frog Call
+s He watches Akatsuki through a net of spies; 6 ; 7212108
+p 11 November | B | Fried chicken, garlic | Kiwi | "Research" for his novels
+# Shizune | leaf | Kat\u014D | -; 7104108 ^ |
+r Tsunade's attendant; 6 A child in Konoha; 7104108 J\u014Dnin, the Hokage's aide; 16 Leads the Alliance's medics
+w She travels with Tsunade and settles her debts; 7104108 The Hokage's right hand, usually carrying a pig
+j Mystical Palm Technique^, Poison Mist, Prepared Needle Shot
+p 18 November | A | Sushi | Pork | Looking after Tonton
+# Tonton | leaf | | - |
+r Tsunade's pig; 6
+w She has a pearl necklace and a very good nose
+# Orochimaru | leaf | | *; 6 * |
+r Sannin and missing-nin, S-rank; 6 Sannin; 7103108 Missing-nin, founder of Otogakure; 7210101 \u2020 Killed by Sasuke; 7217107 Back from the dead; 20 Watched by Konoha
+w A Sannin who fled Konoha when his experiments came to light; 6 A Sannin, and the most gifted of the three; 7103107 He killed the Third Hokage, who had been his teacher; 7105110 He killed the Third Hokage, and now he has Sasuke; 7217107 Sasuke called him back; 20 Konoha keeps an eye on his hideout
+j Summoning: Snake*, Hidden Shadow Snake Hands^, Kusanagi^, 7102104 Cursed Seal of Heaven, 7103102 Summoning: Impure World Reincarnation^, Summoning: Triple Rash\u014Dmon, Five Elements Seal, Living Corpse Reincarnation!, 10 Eight Branches Technique
+s He once belonged to Akatsuki, and the ring he took is still on his hand; 6 ; 4 His arms are dead, and he needs a new body soon; 7 He means to have Sasuke's body; 7210101 A part of him lives on in Kabuto; 7217107
+p 27 October | B | Eggs | Cold food | Inventing techniques
+# Kabuto Yakushi | leaf | | -; 7103108 ^; 7216110 * |
+r Genin, seven times a candidate; 6 An orphan; 7102109 Missing-nin, Orochimaru's right hand; 7216110 The enemy's master of the dead; 7217103 Held by Izanami; 20 Runs the orphanage
+w A kind young man with bad luck in exams; 7103108 A spy, and the Sound's best medic; 7208103 He served Sasori, or so Sasori believed; 7216110 He raised the dead for the masked man's war; 7217103 Itachi beat him, and the dead went back; 20 He runs the orphanage where he grew up
+t 2 Team Kabuto; 3
+j Mystical Palm Technique^, 7102105 Chakra Scalpel, 7103101 Temple of Nirvana Technique, 7 Yin Healing Wound Destruction, 7216110 Summoning: Impure World Reincarnation*, 7217103 Sage Mode
+s He is Orochimaru's spy; 6 ; 7103108 ; 11 He has grafted what was left of Orochimaru onto himself
+p 29 February | AB | Salt-grilled fish | Raw meat | Dissecting, herbs
+# Yoroi Akad\u014D | leaf | | - |
+r Genin; 7102106 Genin, out of the exams; 7103108 Traitor to Konoha
+w Older than most genin, with his face covered; 7103108 He was Orochimaru's all along
+t 2 Team Kabuto; 3
+j 7102106 Chakra Absorption Technique^
+s He works for Orochimaru; 7103108
+# Misumi Tsurugi | leaf | | - |
+r Genin; 7102106 Genin, out of the exams; 7103108 Traitor to Konoha
+w Older than most genin, with his face covered; 7103108 He was Orochimaru's all along
+t 2 Team Kabuto; 3
+j 7102106 Soft Physique Modification^
+s He works for Orochimaru; 7103108
+# Itachi Uchiha | leaf | Uchiha | * |
+r Missing-nin, S-rank; 7212105 \u2020 Killed by Sasuke; 7217103 \u2020 Raised by the enemy, and gone after ending it
+w He killed the whole Uchiha clan in one night and left his brother alive; 4 He killed his clan in one night. He came back for Naruto; 7217103 He killed his clan, and then he broke the spell that raised the dead
+t 4 Akatsuki; 7212105
+j Sharingan*, Fire Release: Great Fireball Technique^, Tsukuyomi, Crow Clone Technique, 7 Demonic Illusion: Mirror Heaven and Earth Change, 7212102 Amaterasu, 7212104 Susanoo, 7217103 Izanami!
+s He killed his clan on Konoha's orders, and spared the brother he loved
+p 9 June | AB | Cabbage, rice balls with kelp | Steak | Tea houses
+# Shisui Uchiha | leaf | Uchiha | ^; 6 - | Shisui of the Body Flicker; 6
+r \u2020 Drowned in the Naka River, years ago; 6 A child of the Uchiha
+w Itachi's best friend. The Police Force never believed it was suicide; 6 A child of the Uchiha, and already quick
+j Body Flicker Technique^, Sharingan^, Fire Release: Great Fireball Technique^, Kotoamatsukami!
+s Danz\u014D took his right eye, and he gave the left one to Itachi; 6
+p 19 October | A | Dumplings | | Watching birds
+# Fugaku Uchiha | leaf | Uchiha | ^ | Wicked Eye Fugaku
+r \u2020 Killed with his clan by his son Itachi; 6 J\u014Dnin of the Police Force
+w Head of the Uchiha and captain of the Military Police; 6 A stern man of the Police Force, soon to lead his clan
+j Sharingan^, Fire Release: Great Fireball Technique^
+s He was planning to seize the village; 6
+p 16 August | AB | | |
+# Mikoto Uchiha | leaf | Uchiha | - |
+r \u2020 Killed with her clan by her son Itachi; 6 J\u014Dnin
+w Fugaku's wife, mother of Itachi and Sasuke
+# Obito Uchiha | leaf | Uchiha | -; 6 -; 7217105 * |
+r \u2020 Died a hero at Kannabi Bridge; 6 Ch\u016Bnin; 7217105 The masked man behind the war; 7219103 Died saving Naruto and Kakashi
+w Kakashi's old teammate. His name is on the memorial stone; 6 Always late, always with an excuse, and he wants to be Hokage; 7217105 Kakashi's old teammate, who started the war from behind a mask; 7219103 He started the war, and died on the right side of it
+t 6 Team Minato
+j 0 Fire Release: Great Fireball Technique^, 7217105 Kamui, 7217105 Wood Release: Cutting Technique, 7217105 Sharingan
+s He never died under that rock. He is the man in the orange mask; 6 ; 7217105
+p 10 February | O | Dango, cheap sweets | Raw fish | Helping old people across the road
+# Rin Nohara | leaf | Nohara | -; 6 - |
+r \u2020 Killed in the last war; 6 Ch\u016Bnin and medical-nin
+w She was Kakashi and Obito's teammate; 6 Team Minato's medic, who looks after both boys
+t 6 Team Minato
+j 0 Mystical Palm Technique^
+s She made Kakashi's Chidori kill her, because the Three-Tails had been sealed inside her; 6
+p 15 November | A | | |
+# Minato Namikaze | leaf | Namikaze | *; 6 * | Fourth Hokage, Yellow Flash; 6 Yellow Flash
+r \u2020 Died sealing the Nine-Tails, as Fourth Hokage; 6 J\u014Dnin; 7217107 \u2020 Called back from the dead to fight for the Alliance; 7219110 \u2020 At rest again
+w He was so fast that enemy armies had orders to flee from him; 6 So fast that enemy armies have orders to flee from him
+t 6 Team Minato
+j 0 Flying Thunder God Technique*, 0 Rasengan^, 0 Summoning: Toad^, 0 Shadow Clone Technique^, Dead Demon Consuming Seal, 7218101 Flying Thunder God: Guiding Thunder, 7218101 Nine-Tails Chakra Mode
+s He is Naruto's father; 6 ; 7215103
+p 25 January | B | Kushina's cooking | | Reading Jiraiya's novels
+# Kushina Uzumaki | leaf | Uzumaki | ^; 6 ^ | Red Hot-Blooded Habanero
+r \u2020 Died the night the Nine-Tails came; 6 Kunoichi of Konoha
+w Older people remember her red hair and her temper; 6 Minato's girl, with red hair and a temper to match
+j 0 Adamantine Sealing Chains
+s She held the Nine-Tails before Naruto, and she is his mother; 6 The Nine-Tails is sealed inside her; 7215103
+p 10 July | B | Salt ramen | Coffee | Pranks, talking
+# Sakumo Hatake | leaf | Hatake | *; 6 * | White Fang; 6 White Fang
+r \u2020 Took his own life after a failed mission; 6 \u2020 Took his own life after a failed mission
+w Once as feared as the Sannin. He saved his comrades instead of a mission and was blamed for it
+j 0 White Light Chakra Sabre
+# Hashirama Senju | leaf | Senju | *; 6 * | First Hokage, God of Shinobi; 6 First Hokage, God of Shinobi
+r \u2020 The First Hokage, long dead; 6 \u2020 The First Hokage, long dead; 7217107 \u2020 Called back from the dead to fight for the Alliance; 7219110 \u2020 At rest again
+w He founded Konoha, and nobody since could make trees grow like that
+j 0 Wood Release*, 0 Wood Release Secret Technique: Nativity of a World of Trees^, 7218104 Sage Mode, 7218104 Wood Release: Wood Human Technique, 7218104 Sage Art Wood Release: True Several Thousand Hands
+p 23 October | B | Mushroom soup | | Gambling, carving, bonsai
+# Tobirama Senju | leaf | Senju | *; 6 * | Second Hokage; 6 Second Hokage
+r \u2020 The Second Hokage, long dead; 6 \u2020 The Second Hokage, long dead; 7217107 \u2020 Called back from the dead to fight for the Alliance; 7219110 \u2020 At rest again
+w He built the Academy, the Anbu and the exams, and he could call water out of the air
+j 0 Water Release: Water Formation Wall^, 0 Shadow Clone Technique^, 0 Flying Thunder God Technique, 7103102 Summoning: Impure World Reincarnation, 7218104 Mutually Multiplying Explosive Tags
+s The technique that raises the dead was his idea; 7103102
+p 19 February | A | | |
+# Mito Uzumaki | leaf | Uzumaki | - |
+r \u2020 The First Hokage's wife, long dead; 6 The First Hokage's widow, very old
+w She came from the Whirlpool with red hair and a gift for seals
+s She was the first to hold the Nine-Tails
+# Dan Kat\u014D | leaf | Kat\u014D | ^; 6 ^ |
+r \u2020 Killed in the Second War; 6 \u2020 Killed in the Second War; 16 \u2020 Raised by the enemy, and gone again
+w Tsunade loved him, and he dreamed of being Hokage
+j 0 Spirit Transformation Technique
+# Nawaki | leaf | Senju | -; 6 - |
+r \u2020 Killed in the Second War, a day after his twelfth birthday; 6 \u2020 Killed in the Second War, a day after his twelfth birthday
+w Tsunade's little brother, who wanted to be Hokage
+# Danz\u014D Shimura | leaf | Shimura | ^; 7214103 * |
+r Elder of Konoha; 6 Elder of Konoha, head of Root; 7214101 Acting Sixth Hokage; 7214109 \u2020 Killed by Sasuke
+w An old rival of the Third Hokage, with his arm in bandages; 6 The Third Hokage's rival, who thinks him soft; 7214101 He took the hat of the Hokage while Tsunade slept; 7214109 He took the hat of the Hokage, and his secrets came out when he died
+j Wind Release: Vacuum Blade, Wind Release: Vacuum Sphere, Summoning: Baku!, Izanagi: Reality Distortion Kinjutsu!, Kotoamatsukami!, Reverse Tetragram Sealing Technique!
+s Root still answers to him; 6 ; 12 It was he who sent Itachi against the Uchiha; 7214109
+p 6 January | AB | Seaweed, red bean paste | | Old swords, calligraphy
+# Sai | leaf | | -; 7208101 ^ |
+r Anbu of Root; 7208101 On Team Kakashi; 16 In the Alliance's surprise attack division; 20 Leads the Anbu
+w He smiles at everything and says dreadful things; 7208108 He smiles at everything, and he is learning when to mean it; 20 He smiles at everything, and Ino has taught him why
+t 7208101 Team Kakashi; 20
+j 7208101 Super Beast Imitating Drawing^, 7208101 Ink Clone, 13 Sealing Technique: Tiger Vision Staring Bullet
+s He belongs to Root, and he isn't there to make friends; 7208106
+p 25 November | A | Tofu | Mitarashi dango | Drawing
+# Yamato | leaf | | -; 7208101 ^ | Tenz\u014D
+r Anbu; 7208101 J\u014Dnin, stands in for Kakashi; 7215107 Taken by the enemy; 20 Watches over Orochimaru's hideout
+w Nobody outside the Anbu knows his face; 7208101 The only living man who can use the First Hokage's Wood Release; 7215107 He was taken while he guarded Naruto
+t 7208101 Team Kakashi; 7215107
+j 7208101 Wood Release^, Wood Release: Four-Pillar House Technique, Wood Clone Technique, Wood Release: Wood Locking Wall, Hokage-Style Elder Jutsu: Tenth Edict on Enlightenment
+s Orochimaru made him, with the First Hokage's cells
+p 10 August | A | Walnuts | Oily food | Books on architecture
+# Anko Mitarashi | leaf | | ^ |
+r Special j\u014Dnin; 15 Missing; 7217103 Special j\u014Dnin; 20 Teacher at the Academy
+w She eats dango by the plate, and genin are scared of her; 7102103 She ran the Forest of Death, and genin are scared of her
+j Hidden Shadow Snake Hands^, Twin Snakes Mutual Death Technique!
+s Orochimaru was her teacher, and she still has his mark
+p 24 October | A | Dango, red bean soup | Spicy food | Tea, sweets
+# Ibiki Morino | leaf | | ^ |
+r Special j\u014Dnin, head of interrogation
+w There isn't much left of his scalp, and he never said a word; 7102102 He ran the written exam, and half the room gave up
+j Summoning: Torture Chamber, Shrimp Tie Technique
+# Hayate Gekk\u014D | leaf | | ^ |
+r Special j\u014Dnin; 7102109 \u2020 Found dead on a roof
+w A swordsman with a dreadful cough; 7102109 Somebody killed him in the month before the finals
+j Dance of the Crescent Moon^, Shadow Clone Technique
+s 7102109 He overheard the Sand and the Sound making plans, and Baki killed him; 7103108
+# Y\u016Bgao Uzuki | leaf | | - |
+r Anbu
+w She trains with a sword and says little; 7102109 She brings flowers to Hayate's grave
+j 16 Hazy Moon Night
+s She and Hayate were lovers; 7102109
+# Genma Shiranui | leaf | | ^ |
+r Special j\u014Dnin, Hokage guard; 6 Genin; 7102110 Special j\u014Dnin, Hokage guard
+w He is never without a needle between his teeth; 7102110 He refereed the finals with a needle between his teeth
+j Four Violet Flames Formation!, 13 Flying Thunder Formation Technique
+# Raid\u014D Namiashi | leaf | | ^ |
+r Special j\u014Dnin, Hokage guard; 6 Genin
+w Scarred across the face, and always beside Genma
+j 13 Flying Thunder Formation Technique
+# Aoba Yamashiro | leaf | | ^ |
+r Special j\u014Dnin; 6 Genin
+w He wears dark glasses, and he can't keep a secret
+j Scattering Thousand Crows Technique, 15 Psycho Mind Transmission
+# Izumo Kamizuki | leaf | | ^ |
+r Ch\u016Bnin at the main gate; 6 A child in Konoha
+w You'll find him at the gate, or hear him argue with Kotetsu
+j Water Release: Starch Syrup Capturing Field^
+# Kotetsu Hagane | leaf | | ^ |
+r Ch\u016Bnin at the main gate; 6 A child in Konoha
+w You'll find him at the gate, or hear him argue with Izumo
+j Summoning: Conch Shell Mace^
+# Shikaku Nara | leaf | Nara | ^; 6 ^; 16 * |
+r J\u014Dnin, head of the Nara clan; 6 J\u014Dnin; 7105101 J\u014Dnin commander of Konoha; 16 Chief strategist of the Alliance; 7217106 \u2020 Died at headquarters, still planning
+w The sharpest mind in Konoha, and scared of his wife; 6 One of the trio they call Ino-Shika-Ch\u014D, and the lazy one
+j Shadow Imitation Technique^, Shadow Neck Binding Technique^
+p 15 July | B | Boiled beef with ginger, sake | Bitter melon | Sh\u014Dgi, his deer
+# Inoichi Yamanaka | leaf | Yamanaka | ^; 6 ^; 16 * |
+r J\u014Dnin, head of the Yamanaka clan; 6 J\u014Dnin; 16 Voice of the Allied headquarters; 7217106 \u2020 Died at headquarters, still sending
+w He reads minds for the interrogators and sells flowers in between; 6 One of the trio they call Ino-Shika-Ch\u014D, and the one who reads minds
+j Mind Body Switch Technique^, Mind Body Disturbance Technique^, 13 Psycho Mind Transmission, 16 Mind Body Transmission Technique
+p 24 January | AB | | | Arranging flowers
+# Ch\u014Dza Akimichi | leaf | Akimichi | ^; 6 ^ |
+r J\u014Dnin, head of the Akimichi clan; 6 J\u014Dnin; 20 Elder of the Akimichi
+w Big, kind, and the last to leave any table; 6 One of the trio they call Ino-Shika-Ch\u014D, and the big one
+j Multi-Size Technique^, Super Multi-Size Technique^, Human Bullet Tank^, Partial Multi-Size Technique^
+p 22 April | B | Sukiyaki, pork belly | | Food markets
+# F\u016B Yamanaka | leaf | Yamanaka | - |
+r Anbu of Root; 7214109 \u2020 Never came back from the Land of Iron
+w He follows Danz\u014D and never says why
+j Mind Body Switch Technique, Mind Puppet Switch Cursed Seal Technique
+# Torune Aburame | leaf | Aburame | - |
+r Anbu of Root; 7214109 \u2020 Never came back from the Land of Iron
+w He follows Danz\u014D, and he never takes his gloves off
+j Venom Insects
+s His body is full of insects too small to see, and his touch kills; 7214107
+# Shin | leaf | | - |
+r \u2020 Died in Root, of an illness; 16 \u2020 Raised by the enemy, and gone again
+w Sai called him brother
+j Super Beast Imitating Drawing
+# Teuchi | leaf | | ^ |
+r Owner of Ichiraku Ramen
+w The best ramen in Konoha, and Naruto's second home; 7213110 Pain flattened his stall, and he had it open again within weeks
+# Ayame | leaf | | ^ |
+r Waitress at Ichiraku Ramen
+w Teuchi's daughter, who has been known to add an extra egg
+# Pakkun | leaf | | - |
+r Ninja hound
+w A small pug with a deep voice. He belongs to Kakashi, and his paws are very soft
+j Summoning: Earth Release: Tracking Fang Technique^
+# Gaara | sand | | ^; 7102108 *; 7 * | Gaara of the Desert; 7 Fifth Kazekage
+r Genin; 7 Fifth Kazekage; 16 Kazekage, commander in chief of the Alliance's fighting force; 20 Fifth Kazekage
+w The Kazekage's youngest, and even the Sand is afraid of him; 7102108 Nobody has ever wounded him, and he crushed Lee's arm and leg; 7103108 He lost to Naruto, and he has said he is sorry; 7 The youngest Kazekage there has been; 7207110 Akatsuki killed him, and Granny Chiyo gave her life to bring him back; 7216101 His speech made one army out of five
+t Team Baki; 7
+j Shield of Sand*, Sand Binding Coffin*, Sand Waterfall Funeral^, Armor of Sand, Third Eye, Sand Clone, 7105109 Quicksand Waterfall Flow, 7105109 Sand Waterfall Imperial Funeral, 7 Air Sand Protective Wall, 16 Desert Layered Imperial Funeral Seal
+s The One-Tail is sealed inside him, and he hasn't slept in years; 7103106 The One-Tail is sealed inside him; 7207110
+p 19 January | AB | Salted tongue | Sweet bean jelly | Cactuses
+# Temari | sand | | ^; 7 * |
+r Genin; 7 J\u014Dnin, envoy to Konoha; 16 In the Allied Fourth Division; 20 Envoy, living in Konoha
+w The Kazekage's daughter, with a fan as tall as she is; 7105108 The Kazekage's daughter. She cut down a forest to save Shikamaru; 7 The Kazekage's sister, and often in Konoha
+t Team Baki; 7
+j Wind Release: Wind Cutter Technique^, Great Sickle Weasel Technique^, Summoning: Quick Beheading Dance, 16 Wind Release: Cast Net
+p 23 August | O | Sweet chestnuts | Squid | Looking at plants
+# Kankur\u014D | sand | | ^; 7 * |
+r Genin; 7 J\u014Dnin; 16 Commander of the Alliance's surprise attack division; 20 J\u014Dnin, the Kazekage's right hand
+w The Kazekage's son. He carries something wrapped in bandages; 7102106 He fights with puppets, and what you see may be one; 7207104 Sasori poisoned him, and Sakura saved him; 7 The Kazekage's brother, and the Sand's best living puppeteer
+t Team Baki; 7
+j Puppet Technique^, Black Secret Technique Machine One Shot, Black Secret Technique Machine Two Shot, Black Secret Technique: Machine Triple Shot, 14 Red Secret Technique: Performance of a Hundred Puppets!
+p 15 May | B | Hamburgers | Spinach | Working on his puppets
+# Baki | sand | | ^; 2 * |
+r J\u014Dnin of the council; 7 Elder of the council
+w Half his face is behind a cloth, and he teaches the Kazekage's children; 7 He taught the Kazekage, and now he advises him
+t Team Baki; 7
+j Blade of Wind
+s 7102109 He killed Hayate; 7103108
+# Rasa | sand | | * | Fourth Kazekage
+r Fourth Kazekage; 6 J\u014Dnin; 7103108 \u2020 Found dead in the desert, murdered by Orochimaru; 7216106 \u2020 Raised by the enemy, and sealed by Gaara
+w He pays the Sand's debts in gold dust; 7103108 He was dead before the exams ended, and Orochimaru wore his face
+j Magnet Release^, Gold Dust Wave^, Gold Dust Imperial Funeral
+# Yashamaru | sand | | - |
+r \u2020 Died years ago; 6 Medical-nin
+w Gaara's uncle, who looked after him
+s The Kazekage ordered him to try to kill Gaara; 6
+# Chiyo | sand | | *; 6 * | Granny Chiyo
+r Retired elder; 6 Elder and puppet master; 7207110 \u2020 Gave her life for Gaara's
+w She once took a castle with ten puppets. Now she fishes and plays dead; 6 Her poisons are the reason Konoha needs Tsunade; 7207110 She gave her life for Gaara's
+j Puppet Technique*, White Secret Technique: The Chikamatsu Collection of Ten Puppets^, One's Own Life Reincarnation!
+s Sasori is her grandson
+p 15 October | B | Rice with tea | Raw sashimi | Fishing, playing dead
+# Ebiz\u014D | sand | | ^; 6 ^ |
+r Retired elder; 6 Elder; 7 Elder
+w Chiyo's brother, who fishes beside her
+# Y\u016Bra | sand | | ^ |
+r J\u014Dnin of the council; 7207105 \u2020 Dead, and a traitor
+w Four years on the council, and everybody trusts him; 7207105 He opened the gate to Akatsuki, and he may not even have known it
+s 7 Sasori has buried a command in his mind; 7207105
+# Third Kazekage | sand | | *; 6 ^ | the Strongest Kazekage
+r \u2020 Vanished before the last war; 6 Vanished; 7207107 \u2020 Killed by Sasori and made into a puppet
+w He invented Iron Sand, and one day he was gone
+j 0 Magnet Release^, 0 Iron Sand World Method^
+s Sasori killed him and made a puppet of his body
+# Sasori | sand | | *; 6 ^ | Sasori of the Red Sand
+r Missing-nin, S-rank; 6 Puppeteer; 7207108 \u2020 Killed by Sakura and Chiyo; 7216101 \u2020 Raised by the enemy, and gone again
+w A puppet master who left the Sand some twenty years ago; 6 A boy genius of the Puppet Brigade; 7207110 He made puppets of people, himself among them
+t 7 Akatsuki; 7207108
+j Puppet Technique*, 7207107 Iron Sand World Method, 7207108 Red Secret Technique: Performance of a Hundred Puppets
+s What you see is a puppet called Hiruko, and he sits inside it; 6 ; 7207107 He has made himself into a puppet, and only his heart is alive; 7207108
+p 8 November | AB | | | Building puppets
+# Shukaku | sand | | ^; 7103106 * | One-Tail
+r Tailed beast; 7207110 Tailed beast, taken by Akatsuki; 7218101 Tailed beast; 20 Tailed beast, free
+w The Sand kept it in a kettle once. They say it was a mad monk
+s It is sealed inside Gaara; 7103106
+j Wind Release: Drilling Air Bullet
+# Zabuza Momochi | mist | Momochi | * | Demon of the Hidden Mist
+r Missing-nin; 7101110 \u2020 Killed on the Great Naruto Bridge; 7216102 \u2020 Raised by the enemy, and gone again
+w He killed a whole class of students and later tried to kill the Mizukage; 7101110 He died on the bridge, and Haku lies next to him
+j Silent Killing*, Hiding in Mist Technique*, Water Prison Technique, Water Clone Technique, Water Release: Water Dragon Bullet Technique, Water Release: Great Waterfall Technique
+p 15 August | A | Mackerel | Anything sweet | Sharpening his sword
+# Haku | mist | Yuki | - |
+r Zabuza's companion; 7101110 \u2020 Died shielding Zabuza; 7216102 \u2020 Raised by the enemy, and gone again
+w A masked boy with needles, dressed as a hunter-nin; 7101110 He died for Zabuza, and they lie side by side
+j Haku's Secret Technique: Crystal Ice Mirrors, Thousand Flying Water Needles of Death
+s He isn't a hunter-nin, and Zabuza isn't dead; 7101107 His clan was hunted down for its ice; 7101110
+p 9 January | O | | |
+# G\u014Dzu | mist | | - | Demon Brothers
+r Missing-nin; 7101110 In prison
+w One of two brothers joined by a poisoned chain. They work for Zabuza
+# Meizu | mist | | - | Demon Brothers
+r Missing-nin; 7101110 In prison
+w One of two brothers joined by a poisoned chain. They work for Zabuza
+# Kisame Hoshigaki | mist | Hoshigaki | * | Monster of the Hidden Mist, the Tailless Tailed Beast
+r Missing-nin, S-rank; 6 Shinobi of the Mist; 7215105 \u2020 Killed himself rather than talk
+w One of the Seven Swordsmen, wanted for plots against his own country; 4 One of the Seven Swordsmen, and Itachi's partner; 7215105 He bit off his own tongue and fed himself to his sharks
+t 4 Akatsuki; 7215105
+j Water Release: Water Shark Bullet Technique^, Water Release: Exploding Water Colliding Wave, 7 Water Release: A Thousand Feeding Sharks, 7 Water Release: Great Shark Bullet Technique
+p 18 March | AB | Shrimp, crab | Shark fin soup | Looking after his sword
+# Mei Terum\u012B | mist | Terum\u012B | *; 6 - | Fifth Mizukage; 6
+r Fifth Mizukage; 20 Retired Fifth Mizukage
+w She is trying to wash the blood off the Mist's name; 20 She made the Mist a place people visit
+j Lava Release: Melting Apparition Technique^, Boil Release: Skilled Mist Technique^, Water Release: Water Dragon Bullet Technique, Hiding in Mist Technique
+p 21 May | AB | Boiled fish | Bitter melon | Looking for a husband
+# Ao | mist | | ^; 14 * |
+r J\u014Dnin, the Mizukage's guard; 16 Sensor at the Allied headquarters; 20 Retired
+w A one-eyed veteran who thinks the young have it easy
+j Sensing Technique
+s The patch hides a Byakugan, taken from a Hy\u016Bga; 7214107
+# Ch\u014Dj\u016Br\u014D | mist | | ^; 14 * |
+r J\u014Dnin, one of the Seven Swordsmen; 20 Sixth Mizukage
+w He carries the last of the Seven Swords the Mist still has, and apologises for it; 20 The Mizukage, and he apologises less now
+j Hiramekarei: Twin Piston Hammer & Blade Unleashed
+# Suigetsu H\u014Dzuki | mist | H\u014Dzuki | - |
+r Missing; 7210102 Missing-nin; 20 Works for Orochimaru
+w People called him the second coming of Zabuza, and then he vanished; 7210102 He turns to water, and he wants all seven swords
+t 7210102 Hebi; 7212107 Taka; 20
+j Hydrification Technique, Great Water Arm Technique, 13 Water Gun: Two Guns
+p 18 February | B | Yogurt | Dried squid | Collecting swords
+# Yagura Karatachi | mist | Karatachi | * | Fourth Mizukage
+r \u2020 The Fourth Mizukage, dead some years; 7217102 \u2020 Raised by the enemy, and gone again
+w His years in office gave the Bloody Mist its name
+j Coral Palm, Water Release: Water Mirror Technique
+s Somebody was pulling his strings, and he held the Three-Tails; 7214107
+# Utakata | mist | | -; 7 ^ |
+r Missing-nin; 12 \u2020 Taken by Akatsuki; 7217102 \u2020 Raised by the enemy, and gone again
+w He blows bubbles and wants to be left alone
+j Soap Bubble Ninjutsu
+s The Six-Tails is sealed inside him
+# Gengetsu H\u014Dzuki | mist | H\u014Dzuki | ^; 6 ^; 7216109 * | Second Mizukage
+r \u2020 The Second Mizukage, long dead; 6 \u2020 The Second Mizukage, long dead; 7216109 \u2020 Raised by the enemy, and sealed by Gaara
+w He and the Second Tsuchikage killed each other
+j 0 Hydrification Technique^, Steaming Danger Tyranny, Water Gun Technique
+# Fourth Raikage | cloud | | *; 6 * | Ay; 6 Ay
+r Leader of Kumogakure; 6 The Raikage's son; 16 Raikage, supreme commander of the Alliance; 20 Retired Fourth Raikage
+w He goes through walls instead of doors; 6 Only the Yellow Flash was ever faster; 7214104 He goes through walls instead of doors, and gave an arm for a hit on Sasuke
+j Lightning Release Chakra Mode*, Liger Bomb^, Lightning Oppression Horizontal^, Lariat^
+p 1 June | A | | | Lifting weights
+# Killer B | cloud | | *; 6 * | 
+r The Raikage's brother; 6 The Raikage's adopted son; 16 The Alliance's secret weapon; 20 The Raikage's brother
+w He raps, badly, and fights with seven swords at once; 7213101 He raps, badly. Akatsuki sent Sasuke for him and got a tentacle; 7217102 He raps, badly, and fights beside Naruto
+j Lariat*, Lightning Release Chakra Mode, 13 Tailed Beast Mode, 13 Tailed Beast Ball
+s He holds the Eight-Tails, and the two are friends; 7213101
+p 15 May | B | | | Rapping
+# Third Raikage | cloud | | *; 6 * | the Unbreakable Shield
+r \u2020 Died holding off ten thousand men; 6 Leader of Kumogakure; 7216109 \u2020 Raised by the enemy, and sealed
+w He held off ten thousand men for three days so his comrades could get away; 6 He is as fast as his lightning, and nothing cuts him
+j 0 Hell Stab: One-Finger Spear Hand*, 0 Lightning Release Chakra Mode*
+# Darui | cloud | | ^; 14 * |
+r J\u014Dnin, the Raikage's right hand; 16 Commander of the Allied First Division; 20 Fifth Raikage
+w He says sorry before he does anything, and calls it all dull; 7216103 He says sorry a lot, and he beat the Gold and Silver Brothers; 20 The Raikage, and he still says sorry
+j Storm Release: Laser Circus^, Black Lightning^, Lightning Release: Black Panther, Water Release: Water Formation Wall
+p 6 January | O | Cabbage rolls | Very spicy food | Naps
+# C | cloud | | ^; 14 - |
+r J\u014Dnin, the Raikage's guard; 16 Sensor at the Allied headquarters
+w The Raikage's sensor and medic, and usually the voice of reason
+j Lightning Illusion Flash of Lightning Pillar, Mystical Palm Technique, Sensing Technique
+# Samui | cloud | | ^ |
+r J\u014Dnin; 16 In the Allied First Division
+w Cool is her favourite word, and she means it; 7213110 She leads the team the Raikage sent to Konoha; 16 The Gold and Silver Brothers sealed her away; 7217103 Cool is her favourite word, and she means it
+t Team Samui
+# Omoi | cloud | | - |
+r Ch\u016Bnin; 16 In the Alliance's surprise attack division
+w He worries about everything that could go wrong, with a lollipop in his mouth
+t Team Samui
+j Cloud-Style Crescent Moon Beheading, Cloud-Style Reverse Beheading
+# Karui | cloud | | - |
+r Ch\u016Bnin; 16 In the Allied First Division; 20 Living in Konoha
+w She learned the sword from Killer B, and she has a short fuse; 20 Ch\u014Dji's wife, and she keeps him and their daughter in line
+t Team Samui; 20
+j Cloud-Style Front Beheading
+# Yugito Nii | cloud | | ^ |
+r J\u014Dnin; 7209102 \u2020 Taken by Akatsuki; 7217102 \u2020 Raised by the enemy, and gone again
+w She was trained harder than anybody in the Cloud, from the age of two
+j Mouse Hairball
+s She holds the Two-Tails; 7209102
+# Motoi | cloud | | - |
+r Keeper of the island turtle
+w He looks after the island where Killer B trained, and they have been friends since they were boys
+# \u014Cnoki | stone | | *; 6 * | Third Tsuchikage, \u014Cnoki of Both Scales; 6 Third Tsuchikage
+r Third Tsuchikage; 6 Third Tsuchikage; 20 Retired Third Tsuchikage
+w He is tiny, he floats, and his back hurts. Nobody has been Kage longer; 6 He floats above the field, and what he points at turns to dust; 7217101 He held up a falling star, bad back and all
+j Dust Release: Detachment of the Primitive World Technique*, Earth Release: Light-Weight Rock Technique^, Earth Release: Added-Weight Rock Technique^, 16 Earth Release: Ultralight-Weight Rock Technique
+p 8 October | O | Chestnuts | | Polishing stones
+# Kurotsuchi | stone | | ^; 14 * |
+r J\u014Dnin, the Tsuchikage's guard; 16 In the Allied Second Division; 20 Fourth Tsuchikage
+w The Tsuchikage's granddaughter, who tells him to retire; 20 The Tsuchikage, and still telling her grandfather to rest
+j Lava Release: Quicklime Congealing Technique^, Water Release: Water Trumpet
+# Akatsuchi | stone | | ^ |
+r J\u014Dnin, the Tsuchikage's guard; 16 In the Allied Second Division
+w A big, cheerful man who carries the Tsuchikage's bags
+j Earth Release: Golem Technique^
+# Kitsuchi | stone | | ^; 16 * |
+r J\u014Dnin; 16 Commander of the Allied Second Division
+w The Tsuchikage's son and Kurotsuchi's father. He moves hills
+j Earth Release: Sandwich Technique^
+# Deidara | stone | | ^; 7207102 * |
+r Missing-nin, S-rank; 7210106 \u2020 Blew himself up to kill Sasuke; 7216101 \u2020 Raised by the enemy, and gone again
+w He stole a forbidden technique from the Stone and hired himself out as a bomber; 7207102 He took the Kazekage from the air, and he calls it art; 7210106 His last work of art left a crater ten kilometres wide
+t 7 Akatsuki; 7210106
+j Explosive Clay*, 7 C1^, 7 C2, 7 C3, 7210105 C4 Karura, 7210106 C0: Ultimate Art!
+p 5 May | AB | Oden | Mixed rice | Working with clay
+# Han | stone | | ^ |
+r Shinobi of the Stone; 12 \u2020 Taken by Akatsuki; 7217102 \u2020 Raised by the enemy, and gone again
+w Red armour from head to toe, always steaming, and he trusts nobody
+j Boil Release: Unrivalled Strength
+s He holds the Five-Tails
+# R\u014Dshi | stone | | ^ |
+r Shinobi of the Stone, long on the road; 9 \u2020 Taken by Akatsuki; 7217102 \u2020 Raised by the enemy, and gone again
+w An old man with a red beard who left to find himself forty years ago
+j Lava Release: Scorching Stream Rock Technique
+s He holds the Four-Tails
+# M\u016B | stone | | ^; 6 ^; 7216109 * | Second Tsuchikage, the Non-Person
+r \u2020 The Second Tsuchikage, long dead; 6 \u2020 The Second Tsuchikage, long dead; 7216109 \u2020 Raised by the enemy
+w Nobody ever saw or sensed him coming. He taught \u014Cnoki
+j 0 Dust Release: Detachment of the Primitive World Technique^, 16 Fission Technique, 0 Hiding with Camouflage Technique^
+# Kakk\u014D | stone | | -; 6 - |
+r \u2020 Killed near Kannabi Bridge in the last war; 6 J\u014Dnin
+w He caught Rin and had questions for her; 6 He leads the Stone's scouts near Kannabi Bridge
+j 0 Earth Release: Rock Lodging Destruction
+# Taiseki | stone | | -; 6 - |
+r \u2020 Killed near Kannabi Bridge in the last war; 6 J\u014Dnin
+w You don't see him, and that is what he's for
+j 0 Hiding with Camouflage Technique
+# Dosu Kinuta | sound | | - |
+r Genin; 7102109 \u2020 Found dead during the month before the finals
+w Bandaged to the eyes, with an odd sort of gauntlet
+t Team Dosu; 3
+j Resonating Echo Speaker
+s 7102109 Gaara killed him; 7103108
+# Zaku Abumi | sound | | - |
+r Genin; 7103107 \u2020 Used up by his own master
+w He brags that he can move the wind with his hands; 7102104 Sasuke broke both his arms
+t Team Dosu; 3
+j Slicing Sound Wave, 7102104 Extreme Decapitating Airwaves
+# Kin Tsuchi | sound | | - |
+r Genin; 7103107 \u2020 Used up by her own master
+w She fights with needles and bells
+t Team Dosu; 3
+j Genjutsu: Bell Sound Clone
+# Jir\u014Db\u014D | sound | | -; 7105110 ^ |
+r One of the Sound Four; 7105105 \u2020 Killed by Ch\u014Dji
+w The big one of Orochimaru's guards, who tells the others to mind their language
+t 3 Sound Four; 6
+j Earth Release Barrier: Earth Prison Dome of Magnificent Nothingness, Earth Release: Earth Mausoleum Dumpling, Arhat Fist, Four Violet Flames Formation
+p 26 June | B | Roast chicken | Raw vegetables | Eating
+# Kid\u014Dmaru | sound | | -; 7105110 ^ |
+r One of the Sound Four; 7105106 \u2020 Killed by Neji
+w Six arms, and he treats every fight as a game
+t 3 Sound Four; 6
+j Spider Sticky Gold, Spider Web Unrolling, Spider War Bow: Terrible Split, Four Violet Flames Formation
+p 16 December | A | Grilled crab | | Games
+# Sakon | sound | | -; 7105110 ^ |
+r One of the Sound Four; 7105109 \u2020 Killed by Kankur\u014D
+w He has a second head, and they don't always agree
+t 3 Sound Four; 6
+j Parasite Demon Demolition Technique, Summoning: Gate of Rash\u014Dmon, Four Violet Flames Formation
+s The second head is his brother Ukon, who can step out of him; 7105107
+p 20 June | AB | | Bitter greens | Picking fights
+# Ukon | sound | | - |
+r One of the Sound Four; 7105109 \u2020 Killed by Kankur\u014D
+w Sakon's brother, who sleeps in his back
+j Parasite Demon Demolition Technique
+p 20 June | AB | | Bitter greens | Picking fights
+# Tayuya | sound | | -; 7105110 ^ |
+r One of the Sound Four; 7105108 \u2020 Killed by Temari
+w She plays the flute like an angel and swears like a sailor
+t 3 Sound Four; 6
+j Demonic Flute: Illusionary Warriors Manipulating Melody, Demonic Flute: Phantom Sound Chains, Four Violet Flames Formation
+p 15 February | A | | | Playing the flute
+# Kimimaro Kaguya | sound | Kaguya | -; 7105110 ^ |
+r Orochimaru's best man; 7105109 \u2020 Died of his illness, one blow from winning; 7216101 \u2020 Raised by the enemy, and gone again
+w The last of a clan that fought with its own bones; 5 The last of a clan that fought with its own bones, and he is dying
+j Dance of the Camellia, Dance of the Larch, Dance of the Clematis: Flower, Dance of the Seedling Fern
+p 15 June | A | Beef tendon | | Pressed flowers
+# Karin | grass | Uzumaki | - |
+r Warden in one of Orochimaru's hideouts; 7210102 Missing-nin; 7214109 Prisoner in Konoha; 17 Missing-nin; 20 Works for Orochimaru
+w She can feel a lie from across the room; 7210102 She can feel chakra for miles, and she says she isn't there for Sasuke
+t 7210102 Hebi; 7212107 Taka; 7214109
+j Mind's Eye of the Kagura, Heal Bite, 7218103 Adamantine Sealing Chains
+s She is an Uzumaki by blood; 7
+p 20 June | AB | | | Perfume
+# J\u016Bgo | none | J\u016Bgo | - |
+r Prisoner in one of Orochimaru's hideouts, by his own wish; 7210102 Follows Sasuke; 20 Lives at Orochimaru's hideout
+w Gentle with birds, and then something comes over him
+t 7210102 Hebi; 7212107 Taka; 20
+j Sage Transformation
+s Orochimaru's cursed seals were made from his blood
+p 1 October | AB | Small fish | Chicken | Talking to birds
+# Hanz\u014D | rain | | *; 6 * | Hanz\u014D of the Salamander
+r Ruler of Amegakure; 6 Ruler of Amegakure; 11 \u2020 Killed by Pain; 7216109 \u2020 Raised by the enemy, and beaten by Mifune
+w He beat three young ninja of Konoha and named them the Sannin; 6 He beat three young ninja of Konoha and named them the Sannin; 11 Pain killed him and everyone who bore his name
+j 0 Summoning: Ibuse Poisoning*, 0 Fire Release: Great Dragon Fire Technique
+s He has been dead for years, and somebody else rules the Rain; 6 ; 11
+# Konan | rain | | -; 7213110 * |
+r Unknown; 7211102 Pain's right hand, S-rank; 7213110 Ruler of Amegakure; 7215106 \u2020 Killed by the masked man
+w 7211102 They call her an angel in the Rain, and she is made of paper; 7213110 She took Nagato and Yahiko home and left Akatsuki
+t 7211102 Akatsuki; 7213110
+j Dance of the Shikigami, Paper Clone Technique, 7215106 Paper Person of God Technique!
+p 20 February | O | Grilled fish | Fried chicken | Folding paper
+# Pain | rain | | -; 7213103 * |
+r Unknown; 7211101 Leader of Akatsuki, ruler of Amegakure; 7213110 All six of his bodies are broken
+w 7211101 They call him a god in the Rain, and nobody has seen his face; 7213103 He came to Konoha in six bodies and left a crater; 7213110 Six dead men, moved by one living man called Nagato
+t 7211101 Akatsuki; 7213110
+j 7211106 Rinnegan^, 7211106 Six Paths of Pain^, 7213103 Shinra Tensei*, 7213103 Bansh\u014D Ten'in, 7213108 Chibaku Tensei^, Rain Tiger at Will Technique
+s The six Pains are dead bodies, and a man called Nagato moves them from somewhere near; 7213110
+# Nagato | rain | Uzumaki | -; 7213110 * |
+r Unknown; 7213110 \u2020 Gave his life to bring Konoha's dead back; 7216108 \u2020 Raised by the enemy, and sealed by Itachi
+w 7213110 A war orphan whom Jiraiya once taught, and the man behind Pain. He gave back the lives he took
+j 7213110 Rinnegan^, 7213110 Outer Path: Samsara of Heavenly Life Technique^, 7213110 Six Paths of Pain^
+s He moves the bodies the world calls Pain; 6 ; 7213110
+p 19 September | A | Grilled fish | | Practising
+# Yahiko | rain | | - |
+r \u2020 Died years ago
+w He wanted to be the god of a peaceful world, and Konan and Nagato followed him
+s His body is the face the world knows as Pain
+j Water Release: Wild Water Wave
+# Hidan | hotwater | | -; 7209102 * |
+r Missing-nin, S-rank; 7209107 Buried alive in the Nara forest
+w 7209102 He prays before he kills, and he can't be killed himself; 7209107 He can't die, and he lies in pieces under the Nara forest
+t 7209102 Akatsuki; 7209107
+j 7209102 Curse Technique: Death Controlling Possessed Blood
+p 2 April | B | Spare ribs | Vegetarian food | Praying to Jashin
+# Kakuzu | waterfall | | -; 7209102 * |
+r Missing-nin, S-rank; 7209108 \u2020 Killed by Kakashi and Naruto; 7216101 \u2020 Raised by the enemy, and gone again
+w 7209102 He hunts for the bounty, and he claims he fought the First Hokage; 7209108 He had five hearts, and they got every one
+t 7209102 Akatsuki; 7209108
+j Earth Grudge Fear, Earth Release: Earth Spear, Fire Release: Intelligent Hard Work, Wind Release: Pressure Damage, Lightning Release: False Darkness
+s He has five hearts, and four of them were other people's; 7209106
+p 15 August | A | Monkfish liver | Chestnut rice | Reading bounty lists
+# F\u016B | waterfall | | - |
+r Kunoichi of the Waterfall; 12 \u2020 Taken by Akatsuki; 7217102 \u2020 Raised by the enemy, and gone again
+w A cheerful girl who wants a hundred friends
+j Scale Powder Technique
+s She holds the Seven-Tails
+# Tobi | none | | -; 7210106 -; 7214106 * | ; 7214106 Madara Uchiha
+r Unknown; 9 A new face in Akatsuki; 7214106 Leader of Akatsuki, at war with the world; 7217105 His mask is off
+w 9 An idiot in an orange mask, and Deidara's partner; 7214106 He calls himself Madara Uchiha, and he has declared war on everybody; 7217105 He was Obito Uchiha all along
+t 9 Akatsuki; 7217105
+j Kamui, 7214106 Sharingan*, 7215106 Izanagi: Reality Distortion Kinjutsu!
+s He is Obito Uchiha, and he leads Akatsuki
+p | | Dango, or so he says | | Annoying Deidara
+# Zetsu | none | | -; 10 - |
+r Unknown; 10 Akatsuki's spy; 16 At war with the Alliance; 20
+w 10 Half of him is white, half black, and he grows out of the ground; 16 There are a hundred thousand of him, and they can look like anyone
+t 10 Akatsuki; 16
+j Mayfly, Spore Technique
+s The black half serves somebody far older than Akatsuki; 7219101
+# Madara Uchiha | none | Uchiha | *; 6 *; 7217101 * | Ghost of the Uchiha
+r \u2020 Died fighting the First Hokage, long ago; 6 \u2020 Died fighting the First Hokage, long ago; 7217101 \u2020 Raised by the enemy; 7218105 Alive again, and at war with the world; 7219101 \u2020 Dead at last
+w He founded Konoha with the First Hokage and then fought him for it; 7217101 He dropped a mountain on an army, and then another
+j 0 Sharingan*, 0 Fire Release: Great Fire Annihilation^, 7217101 Susanoo, 7217101 Tengai Shinsei, 7217101 Wood Release: Deep Forest Bloom, 7218109 Limbo: Border Jail!, 7218110 Infinite Tsukuyomi
+s He lived for decades after that fight and chose his successor himself; 7217105
+p 24 December | O | | | Falconry
+# Tazuna | none | | - |
+r Master builder in the Land of Waves
+w He drinks too much, and he is building a bridge; 7101110 He built the Great Naruto Bridge
+# Inari | none | | - |
+r Tazuna's grandson
+w He doesn't believe in heroes any more; 7101110 He saw a hero after all; 14 A carpenter now, and he came to help rebuild Konoha
+# Tsunami | none | | - |
+r Tazuna's daughter
+w She keeps the house going, whoever turns up to be fed
+# Gat\u014D | none | | - |
+r Head of Gat\u014D Company; 7101110 \u2020 Killed by Zabuza
+w One of the richest men alive, and his ships aren't what made him rich; 7101110 He had the Land of Waves by the throat, until Zabuza got to him
+# Mifune | iron | | *; 6 - |
+r General of the Land of Iron; 16 Commander of the Allied Fifth Division
+w He leads the samurai, and they stay out of ninja business; 7214106 He leads the samurai, and he has taken a side
+j Iai Beheading
+# Chiriku | none | | *; 7209102 * | Guardian Ninja
+r Head of the Fire Temple; 7209102 \u2020 Killed by Akatsuki
+w He guarded the daimy\u014D with Asuma, and then he took up prayer
+j Welcoming Approach: Thousand-Armed Murder
+# Gamabunta | none | | ^; 6 ^ | Chief Toad
+r Chief of the toads; 6 Chief of the toads
+w As big as a hill, with a pipe and a blade, and no patience for children
+j Fire Release: Toad Oil Flame Bullet^, Water Release: Gunshot
+# Katsuyu | none | | ^; 6 ^ |
+r Tsunade's slug
+w She can come apart into a thousand small slugs, and she is always polite; 7213110 She sat on every wounded person in Konoha at once
+j Tongue Tooth Sticky Acid
+# Manda | none | | ^; 6 ^ |
+r Orochimaru's great snake; 6 Orochimaru's great snake; 7210106 \u2020 Used by Sasuke as a shield
+w He wants a hundred sacrifices for coming, and he asks who called
+# Enma | none | | ^; 6 ^ | Monkey King
+r King of the monkeys; 6 King of the monkeys
+w He turns into a staff for the Third Hokage and tells him off while he does it
+j Adamantine Prison Wall
+# Hagoromo \u014Ctsutsuki | none | \u014Ctsutsuki | *; 6 * | Sage of Six Paths
+r \u2020 A legend; 6 \u2020 A legend
+w They say he gave the world chakra and made the moon
+j 0 Rinnegan
+# Kaguya \u014Ctsutsuki | none | \u014Ctsutsuki | -; 7219101 * | Rabbit Goddess
+r 7219101 The first to hold chakra, woken from a seal a thousand years old; 7219105 Sealed again
+w 7219101 The Sage's mother, and she wants all chakra back
+j 7219101 All-Killing Ash Bones, 7219101 Amenominaka, 7219101 Eighty Gods Vacuum Attack
+# Sarada Uchiha | leaf | Uchiha | -; 20 ^ |
+r 20 Academy student
+w 20 Sasuke and Sakura's daughter, clever and full of questions
+j 7220103 Sharingan, 7220104 Cherry Blossom Impact
+# Ch\u014Dch\u014D Akimichi | leaf | Akimichi | -; 20 ^ |
+r 20 Academy student
+w 20 Ch\u014Dji and Karui's daughter, never without a snack
+j 20 Partial Multi-Size Technique^
+# Boruto Uzumaki | leaf | Uzumaki | -; 20 ^ |
+r 20 Academy student
+w 20 The Hokage's son, who wants his father home more often
+j 20 Shadow Clone Technique
+# Mitsuki | leaf | | -; 20 - |
+r 20
+w 20 A pale boy who has just moved to Konoha
+# Shin Uchiha | none | | - |
+r 20 At large
+w 20 He wears a Sharingan on his brow and more on his arm
+j 20 Telekinesis
+`;
+var FAMILY_TEXT = `
+Minato Namikaze + Kushina Uzumaki > Naruto Uzumaki @7215103
+Fugaku Uchiha + Mikoto Uchiha > Itachi Uchiha, Sasuke Uchiha
+Hiruzen Sarutobi > Asuma Sarutobi
+Sakumo Hatake > Kakashi Hatake
+Hiashi Hy\u016Bga > Hinata Hy\u016Bga, Hanabi Hy\u016Bga
+Hizashi Hy\u016Bga > Neji Hy\u016Bga
+Shikaku Nara > Shikamaru Nara
+Inoichi Yamanaka > Ino Yamanaka
+Ch\u014Dza Akimichi > Ch\u014Dji Akimichi
+Rasa > Temari, Kankur\u014D, Gaara
+Third Raikage > Fourth Raikage
+\u014Cnoki > Kitsuchi
+Kitsuchi > Kurotsuchi
+Teuchi > Ayame
+Tazuna > Tsunami
+Tsunami > Inari
+Kaguya \u014Ctsutsuki > Hagoromo \u014Ctsutsuki @7219101
+Naruto Uzumaki + Hinata Hy\u016Bga > Boruto Uzumaki @20
+Sasuke Uchiha + Sakura Haruno > Sarada Uchiha @20
+Ch\u014Dji Akimichi + Karui > Ch\u014Dch\u014D Akimichi @20
+`;
+var TIES_TEXT = `
+Hashirama Senju > Tobirama Senju: brother / brother
+Hashirama Senju > Mito Uzumaki: husband / wife
+Hashirama Senju > Tsunade: grandfather / granddaughter
+Nawaki > Tsunade: brother / sister
+Hiashi Hy\u016Bga > Hizashi Hy\u016Bga: twin brother / twin brother
+Hiruzen Sarutobi > Konohamaru Sarutobi: grandfather / grandson
+Hiruzen Sarutobi > Tsunade: teacher / student
+Hiruzen Sarutobi > Jiraiya: teacher / student
+Hiruzen Sarutobi > Orochimaru: teacher / student
+Jiraiya > Minato Namikaze: teacher / student
+Jiraiya > Naruto Uzumaki: teacher / student @7102109
+Tsunade > Sakura Haruno: teacher / student @7
+Tsunade > Shizune: teacher / student
+Dan Kat\u014D > Shizune: uncle / niece
+Minato Namikaze > Kakashi Hatake: teacher / student
+Kakashi Hatake > Naruto Uzumaki: teacher / student @7101103
+Kakashi Hatake > Sasuke Uchiha: teacher / student @7101103
+Kakashi Hatake > Sakura Haruno: teacher / student @7101103
+Iruka Umino > Naruto Uzumaki: teacher / student
+Might Guy > Rock Lee: teacher / student
+Asuma Sarutobi > Shikamaru Nara: teacher / student @7101103
+Orochimaru > Sasuke Uchiha: teacher / student @7105110
+Zabuza Momochi > Haku: master / companion @7101107
+Chiyo > Ebiz\u014D: sister / brother
+Chiyo > Sasori: grandmother / grandson @7207103
+Yashamaru > Gaara: uncle / nephew
+Fourth Raikage > Killer B: adoptive brother / adoptive brother
+Killer B > Omoi: teacher / student
+Killer B > Karui: teacher / student
+M\u016B > \u014Cnoki: teacher / student
+G\u014Dzu > Meizu: brother / brother
+Sakon > Ukon: twin brother / twin brother @7105107
+Kiba Inuzuka > Akamaru: master / hound
+Kakashi Hatake > Pakkun: master / hound
+Jiraiya > Nagato: teacher / student @7213110
+Jiraiya > Konan: teacher / student @7213110
+Jiraiya > Yahiko: teacher / student @7213110
+Shikamaru Nara > Temari: husband / wife @20
+Sai > Ino Yamanaka: husband / wife @20
+Shin > Sai: brother in all but blood / brother in all but blood
+Asuma Sarutobi > Kurenai Y\u016Bhi: partner / partner @7209104
+`;
+
+// src/shared/people.ts
+var ANY = 0;
+var WAR = 6;
+function partOf(text) {
+  const [, from, dead, rest = ""] = /^(?:(\d{1,2}|\d{7})(?:\s+|$))?(\u2020\s*)?(.*)$/s.exec(text.trim());
+  return { from: from ? Number(from) : 1, dead: !!dead, text: rest };
+}
+var parts = (text = "") => text.split(";").map(partOf);
+var ALSO = {
+  "Lightning Cutter": ["Lightning Blade", "Raikiri"],
+  "Shadow Imitation Technique": ["Shadow Possession"],
+  "Sand Binding Coffin": ["Sand Coffin"],
+  "Sand Waterfall Funeral": ["Sand Burial"],
+  "Sexy Technique": ["Sexy Jutsu"],
+  "Four Legs Technique": ["All Fours"],
+  "Leaf Whirlwind": ["Leaf Hurricane"],
+  "Haku's Secret Technique: Crystal Ice Mirrors": ["Demonic Ice Mirrors", "Ice Mirrors", "Demonic Mirroring Ice Crystals"],
+  "Eight Trigrams Palms Revolving Heaven": ["Revolving Heaven", "Rotation", "Kaiten"],
+  "Summoning: Impure World Reincarnation": ["Edo Tensei", "Reanimation Jutsu"],
+  "Flying Thunder God Technique": ["Hiraishin"],
+  "Dead Demon Consuming Seal": ["Reaper Death Seal", "Shiki Fujin"],
+  "Curse Technique: Death Controlling Possessed Blood": ["Death Possession Blood"],
+  "Protecting Eight Trigrams Sixty-Four Palms": ["Protection of the Eight Trigrams"],
+  "Fire Release: Great Fireball Technique": ["Fireball Jutsu"],
+  "Summoning Technique": ["Summoning Jutsu"],
+  "Strength of a Hundred Seal": ["Hundred Seal", "Byakugo"],
+  "Creation Rebirth": ["Mitotic Regeneration"],
+  "Multi-Size Technique": ["Expansion Jutsu"],
+  "Extreme Decapitating Airwaves": ["Decapitating Airwaves"]
+};
+function wordsFor2(name) {
+  const own = name.replace(/^\w+ Release: /, ""), alone = !jutsuKey(own).includes(" ");
+  return [...alone ? [own, .../ Technique$/.test(own) ? [own.replace(/Technique$/, "Jutsu")] : []] : [], ...ALSO[name] ?? []];
+}
+var LETTER = /\p{L}/u;
+function says2(text, word) {
+  for (let i = text.indexOf(word);i >= 0; i = text.indexOf(word, i + 1))
+    if (!LETTER.test(text[i - 1] ?? "") && !LETTER.test(text[i + word.length] ?? ""))
+      return true;
+  return false;
+}
+var LEVELS = { "*": "all", "^": "village", "!": "secret" };
+function skillOf(text) {
+  const p = partOf(text), mark = LEVELS[p.text.at(-1) ?? ""], name = mark ? p.text.slice(0, -1) : p.text;
+  return { ...p, text: name, level: mark ?? "friends", key: jutsuKey(name.replace(/^\w+ Release: /, "")), words: wordsFor2(name) };
+}
+var ENTRIES = PEOPLE_TEXT.trim().split(/^# /m).filter(Boolean).map((block) => {
+  const [head = "", ...lines] = block.trim().split(`
+`), [name = "", village = "", clan = "", fame, called] = head.split("|").map((x) => x.trim());
+  const line = (k) => lines.find((l) => l.startsWith(`${k} `))?.slice(2) ?? "";
+  return {
+    name,
+    village: village === "none" ? null : village,
+    clan,
+    fame: parts(fame),
+    called: parts(called),
+    r: parts(line("r")),
+    w: parts(line("w")),
+    t: line("t") ? parts(line("t")) : [],
+    s: line("s") ? parts(line("s")) : [],
+    j: line("j") ? line("j").split(", ").map(skillOf) : [],
+    p: line("p") ? line("p").split("|").map((x) => x.trim()) : []
+  };
+});
+var holds = (p, c) => c.arc === 0 ? false : p.from === ANY ? true : c.arc === WAR ? p.from === WAR : p.from === WAR ? false : p.from > 20 ? c.told(p.from) : c.arc >= p.from;
+function now(list, c, alive = false) {
+  let out = null, died = false;
+  const first = list.find((p) => p.dead);
+  for (const p of list) {
+    if (!holds(p, c) || p.dead && (alive || p !== first && !died))
+      continue;
+    died ||= p.dead;
+    out = p;
+  }
+  return out;
+}
+var folded = new Map;
+function plain4(s) {
+  let out = folded.get(s);
+  if (out === undefined) {
+    if (folded.size > 4000)
+      folded.clear();
+    folded.set(s, out = s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[\u2019']s?$/, "").replace(/-(?:sensei|san|kun|chan|sama|senpai)$/, ""));
+  }
+  return out;
+}
+var NO_SHORT = /^(?:C|Pain|First|Second|Third|Fourth|Killer|Might)$/;
+var FULL = new Map(ENTRIES.map((e) => [plain4(e.name), e]));
+var SHORT = new Map;
+for (const e of ENTRIES)
+  for (const n of [shortName(e.name), e.name.split(" ")[0]])
+    if (!NO_SHORT.test(n) && !FULL.has(plain4(n)) && !SHORT.has(plain4(n)))
+      SHORT.set(plain4(n), e);
+for (const e of ENTRIES)
+  for (const p of e.called)
+    for (const n of p.text.split(", "))
+      if (/^\p{Lu}\p{L}+ \p{Lu}\p{L}+$/u.test(n) && !FULL.has(plain4(n)))
+        FULL.set(plain4(n), e);
+var found2 = new Map;
+function entryOf(name) {
+  if (!found2.has(name)) {
+    if (found2.size > 500)
+      found2.clear();
+    found2.set(name, FULL.get(plain4(name)) ?? (theirs(name) ? null : SHORT.get(plain4(name)) ?? ENTRIES.find((e) => e.name !== "C" && samePerson(e.name, name)) ?? null));
+  }
+  return found2.get(name);
+}
+var RUN = /\p{Lu}[\p{L}\u2019'-]*(?: \p{Lu}[\p{L}\u2019'-]*)*/gu;
+var STYLED = /^(?:Lord|Lady|Master|Captain|Granny|Old|Uncle|Aunt|Big|Little|Miss|Mister|Mr|Mrs|Sir|Sensei|Professor|Chief|General|The|And|But|Then|When|While|If|As|Only|Even|Still|Now|So|For|With|Without|Behind|Beside|Before|After|Because|Like|Until|Did|Does|Is|Was|Has|Had|Can|Could|Would|Will|Should|Where|What|Why|How|Who|Hey|Oi|Ah|Oh|No|Yes|Not|Just|Maybe|Perhaps|At|In|On|To|From|By|Of|That|This)$/;
+function namedIn(text, arc) {
+  const out = new Set;
+  for (const m of text.matchAll(RUN)) {
+    const words = m[0].split(" "), opens = !/[\p{L}\p{N},;:\u2014\u2013-]["\u201C\u201D'\u2018\u2019]?\s*$/u.test(text.slice(Math.max(0, m.index - 4), m.index));
+    for (let i = 0;i < words.length; i++) {
+      const pair = words[i + 1] ? FULL.get(plain4(`${words[i]} ${words[i + 1]}`)) : undefined;
+      if (pair) {
+        out.add(pair);
+        i++;
+        continue;
+      }
+      const w = words[i], last = i === words.length - 1;
+      if (/^Pain(?:[\u2019']s)?$/.test(w)) {
+        if (arc >= 11 && arc !== WAR && !(opens && i === 0))
+          out.add(FULL.get("pain"));
+        continue;
+      }
+      const one = w.length > 1 ? FULL.get(plain4(w)) ?? SHORT.get(plain4(w)) : undefined;
+      if (one && (last || /[\u2019']s?$/.test(w)) && (i === 0 || STYLED.test(words[i - 1]) || /[\u2019']s?$/.test(words[i - 1])))
+        out.add(one);
+    }
+  }
+  return [...out];
+}
+var MAX_PEOPLE = 200;
+function around(h, party, fighters) {
+  const named = presentIn(h.scene, party).filter((n) => !isPlayer(n, h.name));
+  return [...named.length ? named : party, ...fighters];
+}
+function meet(s, h, prose) {
+  const me = (n) => isPlayer(n, h.name), arc = Number(/ARC-(\d+)/.exec(h.token)?.[1] ?? 0), party = partyOf(h.party).names;
+  const fighters = (s.combat?.fighters ?? []).map((f) => f.name).filter((n) => !theirs(n)), foes = s.combat ? sidesOf(s.combat, h).foes.map((f) => f.name) : [];
+  const find = (name) => s.people.find((a) => a.name === name) ?? s.people.find((a) => samePerson(a.name, name));
+  const know = (name) => {
+    let a = find(name);
+    if (!a)
+      s.people.push(a = { name, times: 0, calm: 0, squad: 0, first: null, last: null, turn: 0, place: "", token: "", chapter: "", arts: {} });
+    if (name.length > a.name.length && !entryOf(a.name))
+      a.name = name;
+    return a;
+  };
+  const here = new Set;
+  for (const name of around(h, party, fighters)) {
+    if (me(name) || isLabel(name) && !entryOf(name))
+      continue;
+    const a = know(entryOf(name)?.name ?? name);
+    if (here.has(a))
+      continue;
+    here.add(a);
+    if (!a.times)
+      a.first = h.day;
+    a.times++;
+    if (!foes.some((f) => samePerson(f, name)))
+      a.calm++;
+    if (party.some((p) => samePerson(p, name)))
+      a.squad++;
+    Object.assign(a, { last: h.day, turn: s.turn, place: h.place.at(-1) ?? h.transit, token: h.token, chapter: h.chapter });
+  }
+  for (const par of prose.split(/\n+/)) {
+    const people = namedIn(par, arc);
+    if (!people.length)
+      continue;
+    const words = ` ${jutsuKey(par)} `;
+    for (const e of people) {
+      if (me(e.name))
+        continue;
+      const a = know(e.name);
+      for (const k of e.j)
+        if (a.arts[k.text] !== "saw" && (k.words.some((x) => says2(par, x)) || k.key.includes(" ") && words.includes(` ${k.key} `)))
+          a.arts[k.text] = here.has(a) ? "saw" : "heard";
+    }
+  }
+  if (s.people.length > MAX_PEOPLE)
+    s.people = [...s.people].sort((a, b) => b.times - a.times || b.turn - a.turn).slice(0, MAX_PEOPLE);
+}
+var MAX_SAVED = 40;
+function metLine(s) {
+  const list = s.people.filter((a) => a.times).sort((a, b) => b.times - a.times).slice(0, MAX_SAVED).map((a) => {
+    const arts = Object.entries(a.arts).slice(0, 8).map(([n, how]) => how === "heard" ? `~${n}` : n).join(", ");
+    return `${a.name} ${a.first ?? "?"}-${a.last ?? "?"} x${a.times}/${a.calm}/${a.squad}${arts ? `: ${arts}` : ""}`;
+  });
+  return list.length ? [`MET ${list.join("; ")}`] : [];
+}
+function readMet(s, line) {
+  for (const item of line.replace(/^MET /, "").split("; ")) {
+    const m = /^(.{1,80}?) (\d+|\?)-(\d+|\?) x(\d+)\/(\d+)\/(\d+)(?:: (.*))?$/.exec(item);
+    if (!m || s.people.some((a) => a.name === m[1] && a.times > Number(m[4])))
+      continue;
+    const day = (x) => x === "?" ? null : Number(x), h = s.header;
+    s.people = [...s.people.filter((a) => a.name !== m[1]), {
+      name: m[1],
+      first: day(m[2]),
+      last: day(m[3]),
+      times: Number(m[4]),
+      calm: Number(m[5]),
+      squad: Number(m[6]),
+      turn: s.turn,
+      place: "",
+      token: h?.token ?? "",
+      chapter: h?.chapter ?? "",
+      arts: Object.fromEntries((m[7] ?? "").split(", ").filter(Boolean).map((n) => n[0] === "~" ? [n.slice(1), "heard"] : [n, "saw"]))
+    }];
+  }
+}
+var EXTRA = {
+  "Big Ball Rasengan": ["A", "", "Ninjutsu"],
+  "Tailed Beast Mode": [null, "", "Tailed beast"],
+  Sharingan: [null, "", "D\u014Djutsu"],
+  Byakugan: [null, "", "D\u014Djutsu"],
+  Rinnegan: [null, "", "D\u014Djutsu"],
+  Kusanagi: [null, "", "Kenjutsu"],
+  "Eight Gates": [null, "", "Taijutsu"],
+  "Bash\u014Dsen": [null, "", "Tool"],
+  "Chakra Enhanced Strength": [null, "", "Taijutsu"],
+  "White Light Chakra Sabre": [null, "", "Kenjutsu"],
+  "Super Beast Imitating Drawing": ["B", "", "Ninjutsu"],
+  "Shrimp Tie Technique": [null, "", "Ninjutsu"],
+  "Mind Body Disturbance Technique": [null, "", "Ninjutsu"],
+  "Venom Insects": [null, "", "Ninjutsu"],
+  "Soap Bubble Ninjutsu": [null, "", "Ninjutsu"],
+  "Resonating Echo Speaker": [null, "", "Ninjutsu"],
+  "Paper Person of God Technique": [null, "", "Ninjutsu"],
+  "Tongue Tooth Sticky Acid": [null, "", "Ninjutsu"],
+  Telekinesis: [null, "", "D\u014Djutsu"]
+};
+function describe(name, how, given) {
+  const e = lookup(name), [rank, nature, kind] = e ? [e.rank, e.nature, e.kind] : EXTRA[name] ?? [given?.rank ?? null, given?.nature ? `${given.nature} Release` : /^(\w+ Release)\b/.exec(name)?.[1] ?? "", /^Summoning:/.test(name) ? "Summoning" : "Ninjutsu"];
+  const n = natureOf(nature);
+  return { name, rank, nature, kind: kind.split(",")[0].replace(/ \(.*/, ""), beatenBy: n && beatenBy(n), how };
+}
+var TIES = [];
+{
+  const WOMEN = new Set(["Kushina Uzumaki", "Mikoto Uchiha", "Hinata Hy\u016Bga", "Sakura Haruno", "Karui", "Hanabi Hy\u016Bga", "Temari", "Ino Yamanaka", "Ayame", "Tsunami", "Kurotsuchi", "Kaguya \u014Ctsutsuki", "Sarada Uchiha", "Ch\u014Dch\u014D Akimichi"]);
+  const she = (n) => WOMEN.has(n);
+  const cut = (l) => {
+    const [text = "", at] = l.split(" @");
+    return [text, at ? Number(at) : ANY];
+  };
+  for (const l of FAMILY_TEXT.trim().split(`
+`)) {
+    const [text, from] = cut(l), [up = "", down = ""] = text.split(" > "), parents = up.split(" + "), kids = down.split(", ");
+    if (parents[1])
+      TIES.push({ a: parents[0], b: parents[1], ab: "husband", ba: "wife", from });
+    for (const p of parents)
+      for (const k of kids)
+        TIES.push({ a: p, b: k, ab: she(p) ? "mother" : "father", ba: she(k) ? "daughter" : "son", from });
+    kids.forEach((k, i) => kids.slice(i + 1).forEach((o) => TIES.push({ a: k, b: o, ab: she(k) ? "sister" : "brother", ba: she(o) ? "sister" : "brother", from })));
+  }
+  for (const l of TIES_TEXT.trim().split(`
+`)) {
+    const [text, from] = cut(l), [pair = "", what = ""] = text.split(": "), [a = "", b = ""] = pair.split(" > "), [ab = "", ba = ""] = what.split(" / ");
+    TIES.push({ a, b, ab, ba, from });
+  }
+}
+var GONE2 = /\b(?:dead|died|killed|slain|deceased|executed)\b/i;
+var NOT_GONE = /\b(?:not|never|nearly|almost|believed|presumed|thought|left for)\s+(?:be\s+)?(?:dead|died|killed|slain|deceased|executed)\b/i;
+var SMALL = [[2, 4, "Likes"], [4, 8, "Pastime"], [0, 12, "Birthday"], [3, 16, "Dislikes"], [1, 24, "Blood type"]];
+var COMRADES = 6;
+var NOBODY = { name: "", village: null, clan: "", fame: [], called: [], r: [], w: [], t: [], j: [], s: [], p: [] };
+function databookOf(s, known, { sheets = false, spoilers = false } = {}, w = worldOf(s)) {
+  const h = s.header;
+  if (!h)
+    return { pages: [], village: null };
+  const clock = clockOf(s, w), home = bandOf(h)?.village ?? villageIn(h.identity), me = (n) => isPlayer(n, h.name), senses = sensesOf(s, effectiveStats(h).Int);
+  const open = [...s.known].reverse().filter((r) => r.open), party = partyOf(h.party).names, fighters = (s.combat?.fighters ?? []).map((f) => f.name);
+  const here = around(h, party, fighters);
+  const ledger = [...new Set(open.flatMap((r) => r.kind === "person" ? [r.id] : r.kind === "bond" ? [r.id, r.who] : []))].filter((n) => !me(n) && /^\p{Lu}/u.test(n) && !isLabel(n) && !theirs(n));
+  const met = new Map;
+  const list = [];
+  const put = (e, name) => {
+    if (!me(name) && !list.some((x) => e ? x.e === e : samePerson(x.name, name)))
+      list.push({ e, name });
+  };
+  for (const a of s.people) {
+    let e = entryOf(a.name);
+    if (e && a.times && a.name !== e.name && e.r[0]?.dead && now(e.r, clock)?.dead)
+      e = null;
+    met.set(e?.name ?? a.name, a);
+    if (e || a.times)
+      put(e, e?.name ?? a.name);
+  }
+  for (const n of ledger) {
+    const e = entryOf(n);
+    put(e, e?.name ?? n);
+  }
+  for (const e of ENTRIES) {
+    const f = now(e.fame, clock)?.text;
+    if (f === "*" || f === "^" && home && home === e.village)
+      put(e, e.name);
+  }
+  const teamOf = (e) => now(e.t, clock)?.text ?? "";
+  const teams = new Map;
+  for (const e of ENTRIES) {
+    const t = teamOf(e);
+    if (t)
+      teams.set(t, [...teams.get(t) ?? [], e]);
+  }
+  const talk = known.events.map((x) => ({ x, who: namedIn(`${x.title} ${x.text}`, clock.arc) }));
+  const pages = list.flatMap(({ e, name }) => {
+    const a = met.get(name) ?? null, is = (n) => samePerson(n, name) || !!e && entryOf(n) === e, row = e ?? NOBODY;
+    const bonds = open.filter((r) => r.kind === "bond"), last = open.find((r) => r.kind === "person" && is(r.id)) ?? null, isHere = here.some(is);
+    const toYou = bonds.find((r) => is(r.id) && me(r.who)) ?? null, fromYou = bonds.find((r) => me(r.id) && is(r.who)) ?? null;
+    const tier = isHere ? "here" : a?.times || toYou || fromYou ? "met" : "name";
+    const grave = row.r.find((p) => p.dead), risen = row.r.filter((p) => p.dead && p !== grave), then = a?.times && grave && behind(grave.from, a.token, a.chapter);
+    const alive = !!then && !risen.some((p) => holds(p, clock)) && grave.from !== 1;
+    const rank = now(row.r, clock, alive), say = now(row.w, clock)?.text ?? "";
+    if (tier === "name" && !rank?.text && !say)
+      return [];
+    const lost = !!last && GONE2.test(last.state) && !NOT_GONE.test(last.state), squad = party.some(is), warm = /^(?:warm|love)$/.test(toneOf(toYou?.state ?? ""));
+    const comrade = squad || (a?.squad ?? 0) >= COMRADES || warm && (a?.calm ?? 0) >= COMRADES, arts = a?.arts ?? {};
+    const jutsu = [];
+    let more = false;
+    for (const k of row.j) {
+      const how = arts[k.text] ?? (!holds(k, clock) ? null : k.level === "all" || k.level === "village" && !!home && home === row.village || comrade && k.level !== "secret" ? "known" : sheets ? "hidden" : "");
+      if (how)
+        jutsu.push(describe(k.text, how));
+      else if (how === "")
+        more = true;
+    }
+    const study = studyOf(s, name, senses, sheets && !!e, comrade ? Math.floor((a?.calm ?? 0) / 4) : 0);
+    for (const u of study.used) {
+      const there = jutsu.find((j) => j.name === u.name || jutsuKey(j.name) === jutsuKey(u.name));
+      if (there)
+        there.how = "saw";
+      else
+        jutsu.push(describe(u.name, "saw", u));
+    }
+    const order = "SABCDE", sure = (j) => j.how === "hidden" ? 1 : 0;
+    jutsu.sort((x, y) => sure(x) - sure(y) || order.indexOf(x.rank ?? "E") - order.indexOf(y.rank ?? "E"));
+    const calm = (a?.calm ?? 0) * (warm ? 2 : 1), bits = SMALL.filter(([i]) => row.p[i]);
+    const team = e && !rank?.dead ? teamOf(e) : "";
+    const ties = [
+      ...team ? (teams.get(team) ?? []).filter((o) => o !== e).map((o) => ({ name: o.name, what: team })) : [],
+      ...(clock.arc ? TIES : []).flatMap((t) => t.a !== name && t.b !== name || !(t.from === ANY || holds({ from: t.from, dead: false, text: "" }, clock)) ? [] : [t.a === name ? { name: t.b, what: t.ba } : { name: t.a, what: t.ab }])
+    ].filter((t) => list.some((o) => o.name === t.name));
+    const about = last ? someone(last.state, true) : null;
+    return [{
+      name,
+      listed: !!e,
+      tier,
+      squad,
+      village: row.village ?? homeOf(name) ?? (about ? villageOf([about]) : null),
+      band: homeOf(name) ?? (about ? villageOf([about]) : null),
+      called: now(row.called, clock)?.text ?? "",
+      clan: row.clan,
+      team,
+      rank: lost && !rank?.dead ? "Dead" : rank?.text ?? "",
+      dead: lost || !!rank?.dead && !isHere,
+      say: alive && now(row.w, clock)?.from === grave?.from ? "" : say,
+      secret: sheets ? now(row.s, clock)?.text ?? "" : "",
+      met: a?.times ? { first: a.first, last: a.last, times: a.times, place: a.place } : null,
+      toYou,
+      fromYou,
+      others: bonds.filter((r) => is(r.id) && !me(r.who) || is(r.who) && !me(r.id)).slice(0, 4),
+      last,
+      jutsu,
+      more: more && tier !== "name",
+      traits: study.traits,
+      exact: study.exact,
+      habits: study.habits,
+      weak: study.weak,
+      ties: [...new Set(ties.map((t) => t.name))].map((n) => ({ name: n, what: [...new Set(ties.filter((t) => t.name === n).map((t) => t.what))].join(", ") })),
+      heard: talk.filter(({ x, who }) => e ? who.includes(e) : `${x.title} ${x.text}`.includes(name)).slice(0, 6).map(({ x }) => ({ day: x.day, text: x.text || x.title })),
+      small: bits.filter(([, n]) => sheets || calm >= n).map(([i, , label]) => [label, row.p[i]]),
+      shy: tier !== "name" && !sheets && bits.some(([, n]) => calm < n),
+      later: spoilers && e && clock.arc && clock.arc !== WAR ? laterOf(row, clock) : []
+    }];
+  });
+  return { pages, village: home };
+}
+function laterOf(e, c) {
+  const ahead = (p) => p.from !== ANY && p.from !== WAR && !holds(p, c) && p.text;
+  const arc = (from) => arcName(`NS-ARC-${String(from > 20 ? Math.floor(from / 1000) % 100 : from).padStart(2, "0")}`), num = (from) => from > 20 ? Math.floor(from / 1000) % 100 : from;
+  const all = [...e.r.filter(ahead).map((p) => ({ at: num(p.from), from: p.from, text: p.text, learns: false })), ...e.j.filter(ahead).map((p) => ({ at: num(p.from), from: p.from, text: p.text, learns: true }))];
+  const rows = [];
+  for (const x of all.filter((x) => x.at >= c.arc).sort((a, b) => a.at - b.at)) {
+    const at = arc(x.from), row = rows.find((r) => r.arc === at) ?? rows[rows.push({ arc: at, text: "", learns: [] }) - 1];
+    if (x.learns)
+      row.learns.push(x.text);
+    else
+      row.text += `${row.text && ". "}${x.text}`;
+  }
+  return rows.map((r) => ({ arc: r.arc, text: [r.text, r.learns.length ? `Learns ${r.learns.join(", ").replace(/, ([^,]*)$/, " and $1")}` : ""].filter(Boolean).join(". ") }));
 }
 
 // src/shared/tips.ts
@@ -5404,6 +6696,7 @@ function emptyState() {
     briefs: {},
     combat: null,
     foes: [],
+    people: [],
     journey: [],
     forged: {},
     cardSave: null,
@@ -5640,8 +6933,11 @@ function takeMessage(s, m) {
   const before = s.header, restored = m.isUser && !!save;
   if (header)
     takeHeader(s, header, restored);
-  if (!m.isUser)
+  if (!m.isUser) {
     watch(s);
+    if (header)
+      meet(s, header, pastHeader(m.text).replace(/^[ \t]*\[LEDGER [^\r\n]*$/gm, ""));
+  }
   if (save) {
     for (const l of footerLines(save))
       if (/^SEEN\b/.test(l))
@@ -5664,6 +6960,9 @@ function takeMessage(s, m) {
     for (const l of footerLines(save))
       for (const op of parseLine(l) ?? [])
         apply(s, op);
+    for (const l of footerLines(save))
+      if (/^MET /.test(l))
+        readMet(s, l);
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
@@ -6021,7 +7320,7 @@ ${earlier}`;
 ${s.header.raw}
 ${middle}
 ${ledger}<shinobi>
-${[...stateLines(s), ...seenLine(s), ...missionLines(s)].join(`
+${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s)].join(`
 `)}
 </shinobi>
 ===END_SAVE===`;
@@ -6181,7 +7480,8 @@ async function sendState(chatId, wanted, userId) {
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold3(source, edits, turn).state, who = state.header?.name ?? "";
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known: knownOf(state, undefined, settings.spoilers), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
+  const world = worldOf(state), known = knownOf(state, world, settings.spoilers);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, book: databookOf(state, known, settings, world), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
 }
 function cleanLines(lines) {
   const list = Array.isArray(lines) ? lines : [];

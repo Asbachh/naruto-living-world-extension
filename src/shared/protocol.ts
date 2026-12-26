@@ -2,6 +2,7 @@ import type { CatalogEntry } from "./catalog";
 import type { Craft } from "./crafts";
 import type { TrackerView } from "./engine";
 import type { Looks, PowerLook } from "./looks";
+import type { Databook } from "./people";
 import type { Known } from "./world";
 import type { ManualEdit, SaveMeta, Settings } from "./types";
 
@@ -30,6 +31,8 @@ export type BackendToFrontend =
       /** Built from what the player's character knows. What it leaves out never reaches the window. */
       view: TrackerView;
       known: Known;
+      /** A page for everyone they have met or could have heard of. */
+      book: Databook;
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];
       /** Designs saved for the character in `view`. */
       looks: Looks;

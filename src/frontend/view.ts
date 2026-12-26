@@ -1,4 +1,5 @@
 import { capacityOf, type CondKind, type Condition } from "../shared/conditions";
+import { renderBook } from "./book";
 import { bodyPanel, FIGURE } from "./body";
 import type { Clash } from "./clash";
 import { renderCast } from "./cast";
@@ -24,7 +25,7 @@ import { CAP } from "../shared/rules";
 import { RANKS, STAGES, STATS, STYLE_RANKS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings, type TrackerState } from "../shared/types";
 
 export type StateMsg = Extract<BackendToFrontend, { type: "nlw:state" }>;
-export const TABS = ["status", "sheet", "jutsu", "map", "world", "saves"] as const;
+export const TABS = ["status", "sheet", "jutsu", "people", "map", "world", "saves"] as const;
 export type Tab = (typeof TABS)[number];
 
 export const SIZES = ["small", "medium", "large"] as const;
@@ -45,6 +46,9 @@ export interface Ui {
   part: Region | null;
   /** The person whose banner is open. Undefined until one is picked, null once it is closed. */
   who?: string | null;
+  /** The databook page that is open, by name, and the village the list is narrowed to. */
+  person: string | null;
+  village: string;
   /** The edit just accepted, for the Undo on its notice. */
   undo: string | null;
   /** Open form: "vitals", "stats", "import", "jutsu:new", "jutsu:<key>", "craft:new", "craft:<id>" or "look:<power>". */
@@ -446,11 +450,12 @@ export function render(msg: StateMsg, ui: Ui): string {
   const inner = ui.tab === "saves" ? saves(msg, ui)
     : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.")
     : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui)
+    : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}</div>`)
     : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 
-const TAB_MARK: Record<Tab, [string, string]> = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
+const TAB_MARK: Record<Tab, [string, string]> = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], people: ["人", "People"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
 /** The filled seals: grave conditions, and one for Raw wounds. */
 export const urgentCount = (msg: StateMsg) => msg.view.conditions.filter((c) => c.grave).length + Number(!!msg.view.state.header?.wounds.some((w) => w.tag === "Raw"));
 export const renderTabs = (tab: Tab, urgent = 0) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
