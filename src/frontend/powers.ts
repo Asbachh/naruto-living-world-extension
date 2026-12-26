@@ -35,7 +35,7 @@ function card(cls: string, art: string, title: string, tag: string, body: string
   const editing = !!own && own.o.edit?.key === own.key, look = own ? lookFor(own.o, own.key) : {};
   const drawn = overlay(art, look.art, `nlw-o-${cls}`), words = own && !editing && Object.keys(look).length ? wordsFor(own.key, look) : "";
   const foot = !own || editing ? "" : `${words ? `<p class="nlw-seen"><b>How it looks</b> ${esc(words)}</p>` : ""}<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
-  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}"${editing ? ` data-base="${(own.sheet.base ?? []).join(" ")}"` : ""}>${drawn}${title ? `<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>` : ""}${editing ? lookForm(own.o.edit!, own.sheet) : body}${foot}</section>`;
+  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}"${editing ? ` data-base="${(own.sheet.base ?? []).join(" ")}"${own.sheet.shades.lost ? " data-lost" : ""}` : ""}>${drawn}${title ? `<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>` : ""}${editing ? lookForm(own.o.edit!, own.sheet) : body}${foot}</section>`;
 }
 const text = (...lines: string[]) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
 
@@ -53,7 +53,7 @@ function rareRule(e: Eye): string {
 const PLAIN: Look = { kind: "plain", tomoe: 0 };
 /** The player's design over one eye: its own, or the shared one, which leaves an ordinary eye alone. */
 const styled = (base: Look, d: EyesLook, side: "right" | "left"): Look => ({ ...base, look: { ...base.look, ...(d[side] ?? (base.kind === "plain" ? {} : d.both)) } });
-const browOf = (e: Eye | undefined, d: EyesLook): Look | undefined => (e || d.brow?.mix ? { ...(e ?? { kind: "rinnesharingan", tomoe: 0 }), look: d.brow } : undefined);
+const browOf = (e: Eye | undefined, d: EyesLook): Look | undefined => (e || d.brow?.mix || d.brow?.art ? { ...(e ?? { kind: "rinnesharingan", tomoe: 0 }), look: d.brow } : undefined);
 /** What the form shows for the eye whose fields are open. */
 function eyeSheet(o: Opts, right: Look, left: Look, brow: Look | undefined, wearer: string): Sheet {
   const side = o.edit?.side;

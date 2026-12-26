@@ -1,7 +1,7 @@
 import type { SpindleFrontendContext } from "lumiverse-spindle-types";
 import { clashFrom, clashOf, type Clash } from "./frontend/clash";
 import { STYLES } from "./frontend/styles";
-import { artOn, lookKey, sameAsBoth, setArt, setEye, setField } from "./frontend/lookform";
+import { artOn, hasEyes, lookKey, sameAsBoth, setArt, setEye, setField } from "./frontend/lookform";
 import { addSeal, craftForm, craftKey, EXAMPLES, fitDraft, renderFit, setCraft, toggleNature } from "./frontend/maker";
 import { craftPowers, irisUnder } from "./frontend/powers";
 import { tallOf } from "./frontend/sketch";
@@ -194,6 +194,12 @@ export function setup(ctx: SpindleFrontendContext) {
     change();
     redraw();
     shell.querySelector<HTMLElement>(`.nlw-look ${focus}`)?.focus({ preventScroll: true });
+  }
+  /** Lines in the colour of the iris would vanish, so the choice is taken back with the reason. */
+  function keepLines(field: string): void {
+    if (!hasEyes(ui.look!.key) || !/^(?:ink|iris)$/.test(field) || !editedCard(ui)?.hasAttribute("data-lost")) return;
+    relook(() => setField(ui.look!, "ink", "", under()), `[data-look="${field}"]`);
+    fail("Lines in nearly the same colour as the iris wouldn't show, so they are back to automatic.");
   }
   function lookInput(el: HTMLInputElement): void {
     const e = ui.look!, field = el.dataset.look!;
@@ -494,7 +500,8 @@ export function setup(ctx: SpindleFrontendContext) {
       }
       case "look.side": return relook(() => { ui.look!.side = b.dataset.side as Side; }, `[data-side="${b.dataset.side}"]`);
       case "look.eye": return relook(() => setEye(ui.look!, b.dataset.eye ? Number(b.dataset.eye) : null), `[data-eye="${b.dataset.eye}"]`);
-      case "look.set": return relook(() => setField(ui.look!, b.dataset.field!, b.dataset.value!, under()), b.dataset.value || b.dataset.field === "pupil" ? `[data-field="${b.dataset.field}"][data-value="${b.dataset.value}"]` : `[data-look="${b.dataset.field}"]`);
+      case "look.set": relook(() => setField(ui.look!, b.dataset.field!, b.dataset.value!, under()), b.dataset.value || b.dataset.field === "pupil" ? `[data-field="${b.dataset.field}"][data-value="${b.dataset.value}"]` : `[data-look="${b.dataset.field}"]`);
+        return keepLines(b.dataset.field!);
       case "look.same": return relook(() => sameAsBoth(ui.look!), `[data-side="${ui.look!.side}"]`);
       case "look.reset": return relook(() => { ui.look!.draft = {}; }, '[data-act="look.reset"]');
       case "look.draw": return drawOn(b.dataset.sheet!);
@@ -623,6 +630,7 @@ export function setup(ctx: SpindleFrontendContext) {
       paint();
       return shell.querySelector<HTMLElement>(el.matches("[data-sort]") ? "[data-sort]" : "[data-ready]")?.focus();
     }
+    if (ui.look && el.type === "color" && el.dataset.look) return keepLines(el.dataset.look);
     if (el.dataset.clash) return setClash({ [el.dataset.clash]: el.checked }, `[data-clash="${el.dataset.clash}"]`);
     if (key) send({ type: "nlw:settings", chatId, patch: { [key]: el.type === "checkbox" ? el.checked : Number(el.value) } });
   };

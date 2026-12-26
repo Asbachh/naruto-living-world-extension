@@ -290,6 +290,7 @@ var STYLES = `
 .nlw .nlw-look .nlw-eyename{margin:-4px 0 0;font-weight:700}
 .nlw-pupils{display:grid;grid-template-columns:52px repeat(5,1fr);align-items:center}.nlw-pupils>span,.nlw-dyes>span{color:var(--ink-2);font-size:12px;font-weight:700}.nlw-pupils button{display:grid;place-items:center;border:1px solid #784a18;margin-left:-1px}.nlw-pupils svg{width:20px;height:20px;fill:currentColor}
 .nlw-dyes{display:grid;grid-template-columns:52px repeat(10,minmax(0,1fr)) 34px 30px;gap:4px;align-items:center}.nlw-dyes button[data-value^="#"]{aspect-ratio:1;max-width:26px;width:100%;padding:0;border:1.5px solid #5a3a14;border-radius:50%;cursor:pointer}.nlw-dyes [aria-pressed=true]{outline:2.5px solid var(--red);outline-offset:1px}.nlw .nlw-dyes input[type=color]{height:28px;min-height:0;padding:2px;cursor:pointer}
+.nlw .nlw-look .nlw-why{margin:-4px 0 0;padding-left:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7zm2 0h4V5a2 2 0 0 0-4 0z' fill='%2364441d'/%3E%3C/svg%3E") no-repeat 0 1px/13px;color:#64441d;font-size:12px}.nlw .nlw-look button:disabled,.nlw .nlw-look input:disabled{opacity:.38;filter:saturate(.35);cursor:not-allowed}.nlw-hue small{display:block;color:#64441d;font-size:11px}
 .nlw-more{border-top:1px solid var(--rule);padding-top:7px}.nlw-more summary{color:var(--ink-2);font-size:12.5px;font-weight:700;cursor:pointer}.nlw-more>div{margin-top:8px}
 .nlw .locked select{border-style:dashed;background:#e9dcbb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7zm2 0h4V5a2 2 0 0 0-4 0z' fill='%2364441d'/%3E%3C/svg%3E") no-repeat right 7px center/13px;color:#64441d;opacity:1;appearance:none;padding-right:24px;text-overflow:ellipsis}
 .nlw-hues{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.nlw-hue{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px}.nlw-hue label{display:flex;align-items:center;gap:7px}.nlw .nlw-hue input[type=color]{flex:none;width:36px;height:28px;min-height:0;padding:2px;cursor:pointer}
@@ -750,11 +751,20 @@ var kindOf = (key) => KINDS.find((k) => key.startsWith(`${k}:`) && key.length > 
 var SAGES = ["toad", "snake", "sixpaths"];
 var WHOLE = [["rinnesharingan", "Rinne Sharingan"], ["byakugan", "Byakugan"], ["tenseigan", "Tenseigan"], ["ketsuryugan", "Ketsuryūgan"]];
 var drawn = (l) => !!l.pattern && l.pattern !== "none";
+var ARMS = { pinwheel: [8, 8], star: [8, 8], petals: [6, 4], crescents: [4, 0], spiral: [8, 8], diamonds: [8, 8], trident: [6, 0], blades: [8, 8] };
+var isShaped = (pupil) => pupil === "slit" || pupil === "bar" || pupil === "cross";
+var shaped = (base, l) => l.pupil ? isShaped(l.pupil) : base.some((b) => SAGES.includes(b));
+var overAll = (base) => base[0] === "rinnegan";
+var hasTomoe = (base, l) => l.tomoe === undefined ? base.includes("sharingan") || base.includes("tomoe") : l.tomoe > 0;
+var covered = (l) => !!(l.art?.bg || l.art?.img);
+function alike(a, b) {
+  const at = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return Math.hypot(...[0, 1, 2].map((i) => at(a, i) - at(b, i))) < 72;
+}
 function locksOf(base, l) {
-  const whole = WHOLE.find(([k]) => base.includes(k));
+  const whole = WHOLE.find(([k]) => base.includes(k)), out = overAll(base) ? { white: "Covered by the rings" } : {};
   if (whole)
-    return Object.fromEntries(["pattern", "points", "tomoe", "rings"].map((f) => [f, `Part of the ${whole[1]}`]));
-  const out = {};
+    return { ...out, ...Object.fromEntries(["pattern", "points", "tomoe", "rings", "pupil"].map((f) => [f, `Part of the ${whole[1]}`])) };
   if (base.includes("rinnegan"))
     out.pattern = "Rinnegan has rings";
   else if (l.tomoe)
@@ -763,13 +773,30 @@ function locksOf(base, l) {
     out.points = "Pick a pattern first";
   if (drawn(l) && !out.pattern)
     out.tomoe = out.rings = "Pattern is in use";
-  else if (l.pattern !== "none" && ["mangekyo", "eternal", "own"].some((k) => base.includes(k)))
+  else if (l.pattern !== "none" && ["mangekyo", "eternal", "own"].some((k) => base.includes(k))) {
     out.tomoe = out.rings = "Eye has a pattern";
-  else if ((l.tomoe ?? 0) > 3)
+    out.pupil = "The eye's own pattern fills the middle. Pick another one, or None, under Fine details";
+  } else if ((l.tomoe ?? 0) > 3)
     out.rings = "Six tomoe need them";
   return out;
 }
-var tomoeFor = (base) => base.includes("rinnegan") ? [0, 3, 6] : [0, 1, 2, 3];
+function noRoom(base, l, field, value) {
+  const n = Number(value), own = drawn(l) ? ARMS[l.pattern] : null;
+  switch (field) {
+    case "pattern":
+      return ARMS[value]?.[1] === 0 && shaped(base, l) ? "no room round this pupil" : "";
+    case "points":
+      return own && n > own[shaped(base, l) ? 1 : 0] ? "too crowded" : "";
+    case "pupil":
+      return own && isShaped(value) && (l.points ?? 3) > own[1] ? own[1] ? `With a slit, bar or cross this pattern takes up to ${own[1]} arms` : "This pattern leaves no room for a slit, bar or cross" : "";
+    case "rings":
+      return n > 1 && !overAll(base) && hasTomoe(base, l) ? "tomoe are in the way" : "";
+    case "tomoe":
+      return n > 0 && n <= 3 && !overAll(base) && (l.rings ?? 0) > 1 ? "rings are in the way" : "";
+  }
+  return "";
+}
+var tomoeFor = (base) => overAll(base) ? [0, 3, 6] : base.includes("rinnegan") ? [0, 6] : [0, 1, 2, 3];
 function tidyMix(mix) {
   const eye = mix.find((m) => !SAGES.includes(m)), sage = mix.find((m) => SAGES.includes(m));
   const pair = eye === "sharingan" || eye === "rinnegan" ? ["sharingan", "rinnegan"] : [eye];
@@ -784,6 +811,18 @@ function tidyEye(base, look) {
   const locks = locksOf(base, l);
   for (const f of Object.keys(locks))
     delete l[f];
+  if (drawn(l)) {
+    if (l.pupil && noRoom(base, { ...l, points: 2 }, "pupil", l.pupil))
+      delete l.pupil;
+    if (noRoom(base, l, "pattern", l.pattern)) {
+      delete l.pattern;
+      delete l.points;
+    } else if (l.points)
+      while (noRoom(base, l, "points", String(l.points)))
+        l.points--;
+  }
+  if (l.rings && noRoom(base, l, "rings", String(l.rings)))
+    delete l.rings;
   if (l.tomoe !== undefined)
     l.tomoe = tomoeFor(base).filter((n) => n <= l.tomoe).at(-1);
   return l;
@@ -849,11 +888,11 @@ var tinted = (hue, thing) => !hue ? thing : /^an? /.test(thing) ? withA(`${hue} 
 var upper = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
 function eyeWords(l) {
   const bits = [], iris = l.art?.bg ?? l.iris, tint = iris ? colourName(iris) : "";
-  if (l.mix && !l.art?.bg)
+  if (l.mix && !covered(l))
     bits.push(l.mix.length > 1 ? `a blend of ${joined(l.mix.map((m) => MIX[m]))}${tint ? ` in ${tint}` : ""}` : `${withA(`${tint ? `${tint} ` : ""}${MIX[l.mix[0]]}`)}`);
   else if (tint)
     bits.push(`${withA(tint)} iris`);
-  if (!l.art?.bg) {
+  if (!covered(l)) {
     if (l.pattern && l.pattern !== "none")
       bits.push(`${withA(`${l.ink ? colourName(l.ink) : "black"} ${PATTERN[l.pattern]}`)}${l.points ? ` with ${l.points} arms` : ""}`);
     if (l.pattern === "none")
@@ -1083,7 +1122,7 @@ function hueOf(text, name) {
   const all = Object.values(HUES);
   return spoken(text) ?? (hint ? HUES[hint] : all[Math.floor(dice(seedOf(name))() * all.length)]);
 }
-var ARMS = [
+var ARMS2 = [
   [/pinwheel|windmill|shuriken|wheel|fan/i, (k) => path("M-9-23C2-22 9-13 6 0L-6 0C-6-6-3-10-2-14-3-18-5-21-9-23z", k), "pinwheel"],
   [/\bstar|\bhoshi|point|spike|thorn|sun\b/i, (k) => path("M0-24.500L5.600-7 0 0-5.600-7z", k), "star"],
   [/petal|flower|lotus|blossom|rose|lily/i, (k, gap) => path("M0-24C8.500-17 8.500-7 0-1-8.500-7-8.500-17 0-24z", k) + path("M0-19.500C4-15 4-10 0-6.500-4-10-4-15 0-19.500z", gap), "petals"],
@@ -1096,13 +1135,13 @@ var ARMS = [
 var COUNT = [[/\b(?:two|2|double|twin)\b/i, 2], [/\b(?:three|3|triple|tri)\b/i, 3], [/\b(?:four|4|quad)\b|\bcross\b/i, 4], [/\b(?:five|5)\b/i, 5], [/\b(?:six|6)\b/i, 6], [/\b(?:seven|7)\b/i, 7], [/\b(?:eight|8)\b/i, 8]];
 var spin = (n, inner, flip = 1, from = 0) => ring(n, `<g transform="scale(${(Math.min(1, 4 / n) * flip).toFixed(2)} 1)">${inner}</g>`, from);
 function chosen(name, n, k, gap) {
-  const arm = ARMS.find((a) => a[2] === name)?.[1];
+  const arm = ARMS2.find((a) => a[2] === name)?.[1];
   return arm ? spin(n, arm(k, gap)) : "";
 }
 function pattern(name, about, k, gap, eternal = false) {
   const r = dice(seedOf(name));
   const [a, b, c, d, e, f] = [r(), r(), r(), r(), r(), r()];
-  const arm = ARMS.find(([re]) => re.test(about))?.[1] ?? ARMS[Math.floor(a * ARMS.length)][1];
+  const arm = ARMS2.find(([re]) => re.test(about))?.[1] ?? ARMS2[Math.floor(a * ARMS2.length)][1];
   const n = COUNT.find(([re]) => re.test(about.replace(/\b\w+[ -]tomoe\b|\b(?:stage|level)\s*\w+/gi, "")))?.[1] ?? [3, 3, 4, 4, 5, 6][Math.floor(b * 6)];
   const flip = f > 0.5 ? -1 : 1;
   const band = ["", `<circle r="14" fill="none" stroke="${k}" stroke-width="1.500"/>`, `<circle r="18.500" fill="none" stroke="${k}" stroke-width="2.200"/>`, `<circle r="11" fill="none" stroke="${k}" stroke-width="3"/>`][Math.floor(c * 4)];
@@ -1257,10 +1296,11 @@ function pupilOf(kind, dot, busy, hue, clear) {
     return `<circle r="${dot}" fill="${INK}"/>`;
   const slit = "M0-20C4.600-8 4.600 8 0 20-4.600 8-4.600-8 0-20z", bar = "M-15-4Q0-5.500 15-4Q17 0 15 4Q0 5.500-15 4Q-17 0-15-4z";
   const d = kind === "slit" ? slit : kind === "bar" ? bar : slit + bar;
-  return `${clear ? `<circle r="12.500" fill="${hue.mid}" stroke="${INK}" stroke-width="1.200"/>` : ""}<g transform="scale(${clear ? 0.5 : busy ? 0.62 : 1})">${busy ? path(d, halo, ` stroke="${halo}" stroke-width="5" stroke-linejoin="round"`) : ""}${path(d, INK)}</g>`;
+  return `${clear ? `<circle r="12.500" fill="${hue.mid}" stroke="${INK}" stroke-width="1.200"/>` : ""}<g transform="scale(${clear ? 0.5 : busy ? 0.45 : 1})">${busy ? path(d, halo, ` stroke="${halo}" stroke-width="5" stroke-linejoin="round"`) : ""}${path(d, INK)}</g>`;
 }
+var SHAPED2 = new Set(["slit", "bar", "cross"]);
 var dark = (hex) => [0.3, 0.59, 0.11].reduce((sum, w, i) => sum + w * parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16), 0) < 62;
-var baseOf = (look) => look.look?.mix ?? (look.kind === "mix" ? look.mix ?? [] : [look.kind]);
+var baseOf = (look) => look.look?.mix ?? (look.kind === "mix" ? look.mix ?? [] : look.kind === "own" && look.tomoe ? ["tomoe"] : [look.kind]);
 function resolve(look, wearer) {
   const l = tidyEye(baseOf(look), look.look ?? {});
   const p = { ...l.mix?.length ? blend(l.mix, look, wearer) : partsOf(look.kind, look, wearer) };
@@ -1278,12 +1318,14 @@ function resolve(look, wearer) {
   if (l.tomoe !== undefined)
     p.tomoe = l.tomoe;
   if (l.pupil)
-    Object.assign(p, { pupil: l.pupil, dot: p.pupil === "round" ? p.dot : 6 });
-  if (l.ink || l.iris && dark(l.iris))
-    p.ink = l.ink ?? "#d9d0ea";
+    Object.assign(p, { pupil: l.pupil, dot: p.pupil === "round" ? p.dot : p.rings.length > 1 ? 3 : 6 });
+  if (l.ink && !alike(l.ink, p.hue.mid))
+    p.ink = l.ink;
+  else if (l.iris && dark(l.iris))
+    p.ink = "#d9d0ea";
   if (l.art)
     p.art = l.art;
-  if (l.art?.bg || l.art?.img)
+  if (covered(l))
     Object.assign(p, { hue: toned(l.art.bg ?? p.hue.mid), full: false, motif: "", rings: [], tomoe: 0, pupil: "", ink: undefined, lit: true });
   return p;
 }
@@ -1294,11 +1336,12 @@ function thumb(look, wearer, id) {
 }
 function shadesOf(look, wearer) {
   const p = resolve(look, wearer);
-  return { iris: p.hue.mid, ink: p.ink ?? INK, white: look.look?.white ?? "#d8cfc8", skin: look.look?.skin ?? "#6b4d22" };
+  return { iris: p.hue.mid, lost: look.look?.ink && !covered(look.look) && alike(look.look.ink, p.hue.mid) ? "1" : "", ink: p.ink ?? INK, white: look.look?.white ?? "#d8cfc8", skin: look.look?.skin ?? "#6b4d22" };
 }
 function iris(p, id) {
   const busy = !!p.motif || p.tomoe > 0 || p.rings.length > 0;
-  const lines = `${p.motif ?? ""}${p.rings.map((r) => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="1.200"/>`).join("")}${tomoeOn(p.tomoe, !!p.full, !!p.motif || p.rings.length > 1 && !p.full)}${pupilOf(p.pupil, p.dot ?? 8, busy, p.hue, !!p.motif)}`;
+  const rings = SHAPED2.has(p.pupil) ? p.rings.filter((r) => r > 10.9) : p.rings;
+  const lines = `${p.motif ?? ""}${rings.map((r) => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="1.200"/>`).join("")}${tomoeOn(p.tomoe, !!p.full, !!p.motif || p.rings.length > 1 && !p.full)}${pupilOf(p.pupil, p.dot ?? 8, busy, p.hue, !!p.motif)}`;
   const drawn = p.ink ? lines.replaceAll(INK, p.ink) : lines;
   const own = p.art ? `<g clip-path="url(#${id}-i)"><g transform="translate(-30 -30)">${sheetSvg({ ...p.art, bg: undefined }, `${id}-k`, 0, 0, 60, 60)}</g></g>` : "";
   const cut = own ? `<clipPath id="${id}-i"><circle r="${p.full ? 60 : 25}"/></clipPath>` : "";
@@ -1373,12 +1416,15 @@ var TAIL2 = { fur: "Fur", sand: "Sand", flame: "Flame", shrimp: "Shrimp", spike:
 var PUPILS2 = [["", "Automatic", ""], ["round", "Round", `<circle r="4"/>`], ["slit", "Slit", `<path d="M0-8C3-3 3 3 0 8-3 3-3-3 0-8z"/>`], ["bar", "Toad bar", `<rect x="-8" y="-2.500" width="16" height="5" rx="1.500"/>`], ["cross", "Cross", `<path d="M0-8C3-3 3 3 0 8-3 3-3-3 0-8z"/><rect x="-8" y="-2.500" width="16" height="5" rx="1.500"/>`]];
 var SWATCHES = [["Red", "#d3141a"], ["Orange", "#e8761c"], ["Gold", "#eba61f"], ["Green", "#2f9a4c"], ["Teal", "#1f9c95"], ["Blue", "#2769d0"], ["Violet", "#7a3fc0"], ["Pink", "#d44a8a"], ["White", "#c3c9d8"], ["Black", "#2c2733"]];
 var upper2 = (s) => s[0].toUpperCase() + s.slice(1);
-var pick = (field, label, list, now, lock) => `<label${lock ? ` class="locked"` : ""}>${label}<select data-look="${field}"${lock ? " disabled" : ""}><option value="">${lock ?? "Automatic"}</option>${lock ? "" : list.map(([v, t]) => `<option value="${v}"${String(now ?? "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+var pick = (field, label, list, now, lock, bar = () => "") => `<label${lock ? ` class="locked"` : ""}>${label}<select data-look="${field}"${lock ? " disabled" : ""}><option value="">${lock ?? "Automatic"}</option>${lock ? "" : list.map(([v, t]) => {
+  const why = bar(v);
+  return `<option value="${v}"${String(now ?? "") === v ? " selected" : ""}${why ? " disabled" : ""}>${t}${why ? ` (${why})` : ""}</option>`;
+}).join("")}</select></label>`;
 var named = (list, names = {}) => list.map((v) => [v, names[v] ?? upper2(v)]);
 var counts = (list) => list.map((n) => [String(n), n ? String(n) : "None"]);
 var auto = (field, label, set) => `<button type="button" class="nlw-btn nlw-btn--sq" data-act="look.set" data-field="${field}" data-value="" aria-label="${label}: back to automatic"${set ? "" : " hidden"}>↺</button>`;
-var colour = (field, label, now, shown) => `<div class="nlw-hue"><label><input type="color" data-look="${field}" value="${now ?? shown}">${label}</label>${auto(field, label, !!now)}</div>`;
-var colours = (field, label, now, shown) => `<div class="nlw-dyes" role="group" aria-label="${label}"><span>${label}</span>${SWATCHES.map(([name, hex]) => `<button type="button" data-act="look.set" data-field="${field}" data-value="${hex}" style="background:${hex}" aria-label="${name}" title="${name}" aria-pressed="${now === hex}"></button>`).join("")}<input type="color" data-look="${field}" value="${now ?? shown}" aria-label="${label}: any colour" title="Any colour">${auto(field, label, !!now)}</div>`;
+var colour = (field, label, now, shown, lock) => `<div class="nlw-hue${lock ? " locked" : ""}"><label><input type="color" data-look="${field}" value="${now ?? shown}"${lock ? " disabled" : ""}><span>${label}${lock ? `<small>${lock}</small>` : ""}</span></label>${auto(field, label, !!now && !lock)}</div>`;
+var colours = (field, label, now, shown, off = "") => `<div class="nlw-dyes" role="group" aria-label="${label}"><span>${label}</span>${SWATCHES.map(([name, hex]) => `<button type="button" data-act="look.set" data-field="${field}" data-value="${hex}" style="background:${hex}" aria-label="${name}" title="${name}" aria-pressed="${now === hex}"${off}></button>`).join("")}<input type="color" data-look="${field}" value="${now ?? shown}" aria-label="${label}: any colour" title="Any colour"${off}>${auto(field, label, !!now && !off)}</div>`;
 var sideLook = (look, side) => look[side] ?? (side === "brow" ? {} : look.both) ?? {};
 function chosenEye(l) {
   const fits = EYES.map(([, e], i) => [i, Object.entries(e).filter(([k, v]) => JSON.stringify(l[k]) === JSON.stringify(v)).length, Object.keys(e).length]).filter(([i]) => JSON.stringify(EYES[i][1].mix) === JSON.stringify(l.mix));
@@ -1387,17 +1433,19 @@ function chosenEye(l) {
 function eyeFields(e, s) {
   const { draft: look, side } = e, base = s.base ?? [];
   const l = tidyEye(base, sideLook(look, side)), locks = locksOf(base, l), on = chosenEye(l), shut = side === "brow" && !l.mix;
+  const hid = covered(l), off = hid ? " disabled" : "", under = hid ? "Under your drawing" : undefined, bar = (field) => (value) => noRoom(base, l, field, value);
+  const unfit = PUPILS2.map(([v]) => hid || locks.pupil ? off || " disabled" : bar("pupil")(v) ? " disabled" : ""), why = hid ? "" : locks.pupil ?? PUPILS2.map(([v]) => bar("pupil")(v)).find(Boolean) ?? "";
   const tabs = SIDES.map((x) => `<button type="button" class="nlw-seg" data-act="look.side" data-side="${x}" aria-pressed="${x === side}">${SIDE2[x]}${look[x] ? " •" : ""}</button>`).join("");
   const first = side === "brow" ? "No third eye" : "Automatic";
-  const list = `<button type="button" data-act="look.eye" data-eye="" aria-pressed="${!l.mix}" aria-label="${first}" title="${first}"><i>${side === "brow" ? "None" : "Auto"}</i></button>${EYES.map(([name, eye], i) => `<button type="button" data-act="look.eye" data-eye="${i}" aria-pressed="${i === on}" aria-label="${name}" title="${name}">${thumb(eye, s.wearer ?? "", `nlw-th${i}`)}</button>`).join("")}`;
+  const list = `<button type="button" data-act="look.eye" data-eye="" aria-pressed="${!l.mix}" aria-label="${first}" title="${first}"${off}><i>${side === "brow" ? "None" : "Auto"}</i></button>${EYES.map(([name, eye], i) => `<button type="button" data-act="look.eye" data-eye="${i}" aria-pressed="${i === on}" aria-label="${name}" title="${name}"${off}>${thumb(eye, s.wearer ?? "", `nlw-th${i}`)}</button>`).join("")}`;
   const own = side !== "both" && look[side] && side !== "brow" ? `<div class="nlw-acts">${btn("look.same", "Use the design for both")}</div>` : "";
   return `<div class="nlw-segs nlw-segs--4" role="group" aria-label="Eye to change">${tabs}</div>
-    <div class="nlw-eyelist" role="group" aria-label="Eye">${list}</div><p class="nlw-eyename">${l.mix ? EYES[on]?.[0] ?? "Your own blend" : first}</p>${shut ? "" : `
-    <div class="nlw-pupils" role="group" aria-label="Pupil"><span>Pupil</span>${PUPILS2.map(([v, name, icon]) => `<button type="button" class="nlw-seg" data-act="look.set" data-field="pupil" data-value="${v}" aria-pressed="${(l.pupil ?? "") === v}" aria-label="${name}" title="${name}">${icon ? `<svg viewBox="-10 -10 20 20" aria-hidden="true">${icon}</svg>` : "Auto"}</button>`).join("")}</div>
-    ${colours("iris", "Colour", l.iris, s.shades.iris)}
+    <div class="nlw-eyelist" role="group" aria-label="Eye">${list}</div><p class="nlw-eyename">${hid ? "Your own drawing" : l.mix ? EYES[on]?.[0] ?? "Your own blend" : first}</p>${hid ? `<p class="nlw-dim nlw-small">It covers the whole iris, so the parts under it are locked. Remove it, or draw on the predefined eye instead, to use them.</p>` : ""}${shut && !hid ? "" : `
+    <div class="nlw-pupils" role="group" aria-label="Pupil"><span>Pupil</span>${PUPILS2.map(([v, name, icon], i) => `<button type="button" class="nlw-seg" data-act="look.set" data-field="pupil" data-value="${v}" aria-pressed="${(l.pupil ?? "") === v}" aria-label="${name}" title="${name}"${unfit[i]}>${icon ? `<svg viewBox="-10 -10 20 20" aria-hidden="true">${icon}</svg>` : "Auto"}</button>`).join("")}</div>${why ? `<p class="nlw-why">${why}.</p>` : ""}
+    ${colours("iris", "Colour", l.iris, s.shades.iris, l.art?.bg ? off : "")}
     <details class="nlw-more" data-more${e.more ? " open" : ""}><summary>Fine details</summary>
-      <div class="nlw-fields">${pick("pattern", "Pattern", named(PATTERNS), l.pattern, locks.pattern)}${pick("points", "Pattern arms", counts([2, 3, 4, 5, 6, 7, 8]), l.points, locks.points)}${pick("tomoe", "Tomoe", counts(tomoeFor(base)), l.tomoe, locks.tomoe)}${pick("rings", "Rings", counts([0, 1, 2, 3, 4]), l.rings, locks.rings)}</div>
-      <div class="nlw-hues">${colour("ink", "Lines", l.ink, s.shades.ink)}${colour("white", "White of the eye", l.white, s.shades.white)}${colour("skin", "Eyelids", l.skin, s.shades.skin)}</div></details>`}${own}`;
+      <div class="nlw-fields">${pick("pattern", "Pattern", named(PATTERNS), l.pattern, under ?? locks.pattern, bar("pattern"))}${pick("points", "Pattern arms", counts([2, 3, 4, 5, 6, 7, 8]), l.points, under ?? locks.points, bar("points"))}${pick("tomoe", "Tomoe", counts(tomoeFor(base)), l.tomoe, under ?? locks.tomoe, bar("tomoe"))}${pick("rings", "Rings", counts([0, 1, 2, 3, 4]), l.rings, under ?? locks.rings, bar("rings"))}</div>
+      <div class="nlw-hues">${colour("ink", "Lines", l.ink, s.shades.ink, under)}${colour("white", "White of the eye", l.white, s.shades.white, hid ? undefined : locks.white)}${colour("skin", "Eyelids", l.skin, s.shades.skin)}</div></details>`}${own}`;
 }
 var FORM_SIGN = {
   ball: ["Ball", "M12 4a8 8 0 1 0 .1 0zM8 10q4-4 8 0M7 14q5 4 10 0"],
@@ -3673,7 +3721,7 @@ function card(cls, art, title, tag, body, own) {
   const editing = !!own && own.o.edit?.key === own.key, look = own ? lookFor(own.o, own.key) : {};
   const drawn = overlay(art, look.art, `nlw-o-${cls}`), words = own && !editing && Object.keys(look).length ? wordsFor(own.key, look) : "";
   const foot = !own || editing ? "" : `${words ? `<p class="nlw-seen"><b>How it looks</b> ${esc(words)}</p>` : ""}<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
-  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}"${editing ? ` data-base="${(own.sheet.base ?? []).join(" ")}"` : ""}>${drawn}${title ? `<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>` : ""}${editing ? lookForm(own.o.edit, own.sheet) : body}${foot}</section>`;
+  return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}"${editing ? ` data-base="${(own.sheet.base ?? []).join(" ")}"${own.sheet.shades.lost ? " data-lost" : ""}` : ""}>${drawn}${title ? `<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>` : ""}${editing ? lookForm(own.o.edit, own.sheet) : body}${foot}</section>`;
 }
 var text = (...lines) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
 var titleOf = (e) => e.kind === "own" ? e.name : e.kind === "mix" ? e.mix.map((k) => EYE_NAME[k].replace(/ eyes$/, "")).join(" + ") : EYE_NAME[e.kind];
@@ -3692,7 +3740,7 @@ function rareRule(e) {
 }
 var PLAIN2 = { kind: "plain", tomoe: 0 };
 var styled = (base, d, side) => ({ ...base, look: { ...base.look, ...d[side] ?? (base.kind === "plain" ? {} : d.both) } });
-var browOf = (e, d) => e || d.brow?.mix ? { ...e ?? { kind: "rinnesharingan", tomoe: 0 }, look: d.brow } : undefined;
+var browOf = (e, d) => e || d.brow?.mix || d.brow?.art ? { ...e ?? { kind: "rinnesharingan", tomoe: 0 }, look: d.brow } : undefined;
 function eyeSheet(o, right, left, brow, wearer) {
   const side = o.edit?.side;
   const look = side === "brow" ? brow ?? { kind: "rinnesharingan", tomoe: 0 } : side === "left" || right.kind === "plain" && side !== "right" ? left : right;
@@ -8391,6 +8439,12 @@ function setup(ctx) {
     redraw();
     shell.querySelector(`.nlw-look ${focus}`)?.focus({ preventScroll: true });
   }
+  function keepLines(field) {
+    if (!hasEyes(ui.look.key) || !/^(?:ink|iris)$/.test(field) || !editedCard(ui)?.hasAttribute("data-lost"))
+      return;
+    relook(() => setField(ui.look, "ink", "", under()), `[data-look="${field}"]`);
+    fail("Lines in nearly the same colour as the iris wouldn't show, so they are back to automatic.");
+  }
   function lookInput(el) {
     const e = ui.look, field = el.dataset.look;
     if (field === "words")
@@ -8728,7 +8782,8 @@ function setup(ctx) {
       case "look.eye":
         return relook(() => setEye(ui.look, b.dataset.eye ? Number(b.dataset.eye) : null), `[data-eye="${b.dataset.eye}"]`);
       case "look.set":
-        return relook(() => setField(ui.look, b.dataset.field, b.dataset.value, under()), b.dataset.value || b.dataset.field === "pupil" ? `[data-field="${b.dataset.field}"][data-value="${b.dataset.value}"]` : `[data-look="${b.dataset.field}"]`);
+        relook(() => setField(ui.look, b.dataset.field, b.dataset.value, under()), b.dataset.value || b.dataset.field === "pupil" ? `[data-field="${b.dataset.field}"][data-value="${b.dataset.value}"]` : `[data-look="${b.dataset.field}"]`);
+        return keepLines(b.dataset.field);
       case "look.same":
         return relook(() => sameAsBoth(ui.look), `[data-side="${ui.look.side}"]`);
       case "look.reset":
@@ -8906,6 +8961,8 @@ function setup(ctx) {
       paint();
       return shell.querySelector(el.matches("[data-sort]") ? "[data-sort]" : "[data-ready]")?.focus();
     }
+    if (ui.look && el.type === "color" && el.dataset.look)
+      return keepLines(el.dataset.look);
     if (el.dataset.clash)
       return setClash({ [el.dataset.clash]: el.checked }, `[data-clash="${el.dataset.clash}"]`);
     if (key)

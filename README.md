@@ -172,7 +172,7 @@ It uses the card's own clash rule: rank, the nature wheel, extra chakra, unstabl
 
 ### Change look
 **Change look** lets you design the picture of any power. It opens a form with a live picture:
-- **Eyes and Sage Mode:** tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours. Choices that would clutter the eye are locked and say why.
+- **Eyes and Sage Mode:** tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours. Whatever would clutter or spoil the eye is locked and says why: too many arms, rings behind tomoe, a slit in a pattern that has no room for one, another pupil on a Byakugan, or lines in the colour of the iris. Drawing by hand has no locks.
 - **Tailed beasts:** body, tails, hide and eye colour.
 - **Cursed seals:** mark and colours.
 - **The beast's cloak and the Eight Gates:** the colours of the chakra, skin and steam. The body figure glows with them too.

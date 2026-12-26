@@ -2,7 +2,7 @@ import type { Sketch } from "../shared/sketch";
 import { sheetSvg } from "./sketch";
 import type { EyeKind } from "../shared/powers";
 import { ink, linear, path, radial, ring, turn } from "./draw";
-import { type EyeLook, tidyEye } from "../shared/looks";
+import { alike, covered, type EyeLook, tidyEye } from "../shared/looks";
 import { chosen, hueOf, pattern, spoken, toned, type Hue } from "./own";
 
 /**
@@ -124,11 +124,12 @@ function pupilOf(kind: string, dot: number, busy: boolean, hue: Hue, clear: bool
   const slit = "M0-20C4.600-8 4.600 8 0 20-4.600 8-4.600-8 0-20z", bar = "M-15-4Q0-5.500 15-4Q17 0 15 4Q0 5.500-15 4Q-17 0-15-4z";
   const d = kind === "slit" ? slit : kind === "bar" ? bar : slit + bar;
   // Over a pattern the pupil shrinks and gets a bright edge, or it would be lost in the lines.
-  return `${clear ? `<circle r="12.500" fill="${hue.mid}" stroke="${INK}" stroke-width="1.200"/>` : ""}<g transform="scale(${clear ? 0.5 : busy ? 0.62 : 1})">${busy ? path(d, halo, ` stroke="${halo}" stroke-width="5" stroke-linejoin="round"`) : ""}${path(d, INK)}</g>`;
+  return `${clear ? `<circle r="12.500" fill="${hue.mid}" stroke="${INK}" stroke-width="1.200"/>` : ""}<g transform="scale(${clear ? 0.5 : busy ? 0.45 : 1})">${busy ? path(d, halo, ` stroke="${halo}" stroke-width="5" stroke-linejoin="round"`) : ""}${path(d, INK)}</g>`;
 }
+const SHAPED = new Set(["slit", "bar", "cross"]);
 const dark = (hex: string) => [0.3, 0.59, 0.11].reduce((sum, w, i) => sum + w * parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16), 0) < 62;
-/** The eyes a drawing is made of: the player's pick, or the header's. */
-export const baseOf = (look: Look): readonly string[] => look.look?.mix ?? (look.kind === "mix" ? look.mix ?? [] : [look.kind]);
+/** The eyes a drawing is made of: the player's pick, or the header's. An original eye with tomoe has those in place of a pattern. */
+export const baseOf = (look: Look): readonly string[] => look.look?.mix ?? (look.kind === "mix" ? look.mix ?? [] : look.kind === "own" && look.tomoe ? ["tomoe"] : [look.kind]);
 /** The parts to draw, after the player's changes. */
 function resolve(look: Look, wearer: string): Parts {
   const l = tidyEye(baseOf(look), look.look ?? {});
@@ -140,12 +141,13 @@ function resolve(look: Look, wearer: string): Parts {
   if (l.pattern && l.pattern !== "none") Object.assign(p, { rings: [], tomoe: 0 });
   if (l.rings !== undefined) p.rings = p.full && l.rings ? Array.from({ length: l.rings * 2 }, (_, i) => 7 + (i * 55) / (l.rings! * 2 - 1)) : FILL[l.rings]!;
   if (l.tomoe !== undefined) p.tomoe = l.tomoe;
-  if (l.pupil) Object.assign(p, { pupil: l.pupil, dot: p.pupil === "round" ? p.dot : 6 });
+  if (l.pupil) Object.assign(p, { pupil: l.pupil, dot: p.pupil === "round" ? p.dot : p.rings.length > 1 ? 3 : 6 });
   // Black lines on a nearly black iris would vanish.
-  if (l.ink || (l.iris && dark(l.iris))) p.ink = l.ink ?? "#d9d0ea";
+  if (l.ink && !alike(l.ink, p.hue.mid)) p.ink = l.ink;
+  else if (l.iris && dark(l.iris)) p.ink = "#d9d0ea";
   if (l.art) p.art = l.art;
   // A sheet of its own colour clears the iris for the drawing.
-  if (l.art?.bg || l.art?.img) Object.assign(p, { hue: toned(l.art.bg ?? p.hue.mid), full: false, motif: "", rings: [], tomoe: 0, pupil: "", ink: undefined, lit: true });
+  if (covered(l)) Object.assign(p, { hue: toned(l.art!.bg ?? p.hue.mid), full: false, motif: "", rings: [], tomoe: 0, pupil: "", ink: undefined, lit: true });
   return p;
 }
 /** A small round picture of one eye, for choosing from a list. */
@@ -158,11 +160,13 @@ export function thumb(look: EyeLook, wearer: string, id: string): string {
 /** The colours an eye is drawn in now. */
 export function shadesOf(look: Look, wearer: string) {
   const p = resolve(look, wearer);
-  return { iris: p.hue.mid, ink: p.ink ?? INK, white: look.look?.white ?? "#d8cfc8", skin: look.look?.skin ?? "#6b4d22" };
+  return { iris: p.hue.mid, lost: look.look?.ink && !covered(look.look) && alike(look.look.ink, p.hue.mid) ? "1" : "", ink: p.ink ?? INK, white: look.look?.white ?? "#d8cfc8", skin: look.look?.skin ?? "#6b4d22" };
 }
 function iris(p: Parts, id: string): string {
   const busy = !!p.motif || p.tomoe > 0 || p.rings.length > 0;
-  const lines = `${p.motif ?? ""}${p.rings.map((r) => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="1.200"/>`).join("")}${tomoeOn(p.tomoe, !!p.full, !!p.motif || (p.rings.length > 1 && !p.full))}${pupilOf(p.pupil, p.dot ?? 8, busy, p.hue, !!p.motif)}`;
+  // A slit, bar or cross is as long as the innermost rings are wide, so those make room for it.
+  const rings = SHAPED.has(p.pupil) ? p.rings.filter((r) => r > 10.9) : p.rings;
+  const lines = `${p.motif ?? ""}${rings.map((r) => `<circle r="${r}" fill="none" stroke="${INK}" stroke-width="1.200"/>`).join("")}${tomoeOn(p.tomoe, !!p.full, !!p.motif || (p.rings.length > 1 && !p.full))}${pupilOf(p.pupil, p.dot ?? 8, busy, p.hue, !!p.motif)}`;
   const drawn = p.ink ? lines.replaceAll(INK, p.ink) : lines;
   // The sheet is 60 wide round the pupil; the rim cuts it off, unless the rings run over the whole eye.
   const own = p.art ? `<g clip-path="url(#${id}-i)"><g transform="translate(-30 -30)">${sheetSvg({ ...p.art, bg: undefined }, `${id}-k`, 0, 0, 60, 60)}</g></g>` : "";
