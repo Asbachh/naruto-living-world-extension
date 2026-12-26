@@ -248,7 +248,9 @@ function site(p: Place): string {
   if (/Castle/.test(p.name)) return `<path d="M${n(x - 8)} ${n(y - 1)}l1.5 -7h13l1.5 7z" fill="#8d8a84"${inked(.4)}/>` + town([[0, -7, 9, "#4c5a66"], [0, -11, 6, "#4c5a66"]]);
   if (/Cemetery/.test(p.name)) return line(many(4, (i) => `M${n(x - 9 + i * 5)} ${n(y - 1)}q${i < 2 ? -2 : 3} -7 ${i < 2 ? 3 : -2} -10`).join(""), "#efe8d6", 1.5) + line(`M${n(x - 11)} ${n(y - .6)}h23`, "#8a7c64", .5);
   if (/Valley of/.test(p.name)) return [-7, 7].map((u) => `<path d="M${n(x + u - 2.6)} ${n(y - 1)}v-9l1.2 -1.4a1.8 1.8 0 1 1 2.8 0l1.2 1.4v9z" fill="#a39a88"${inked(.4)}/>`).join("") + `<path d="M${n(x - 3)} ${n(y - 11)}h6l1 11h-8z" fill="#a9d6de"${inked(.3)}/>` + line(`M${n(x - 1.6)} ${n(y - 10.6)}l-.6 10M${n(x + 1.2)} ${n(y - 10.6)}l.5 10`, "#f2fbfc", .5);
+  if (/God Tree|HQ$/.test(p.name)) return ""; // drawn with what the story has changed
   if (/Naruto Bridge/.test(p.name)) return deck([897, 780], [921, 787], "#d4d0c2", "#8c867a");
+  if (/Samurai Bridge/.test(p.name)) return deck([p.x - 9, p.y - 1], [p.x + 9, p.y - 1], "#b4aea0", "#5f5a50");
   if (/Bridge/.test(p.name)) return deck([x - 8, y - 1], [x + 8, y - 1], "#c4603e", "#7a3220");
   if (/Island/.test(p.name)) return (/Nagi/.test(p.name) ? deck([1239, 988], [1266, 1000], "#c46842", "#783a26") : "") + line(`M${n(x - 5)} ${n(y - 1)}q.4 -5 2 -7M${n(x + 6)} ${n(y - 1)}q-.4 -4 -1.4 -6`, "#7a5230", .9) + line([[-3, -8], [4.6, -7]].map(([u, v]) => `M${n(x + u!)} ${n(y + v!)}q-2.4 -1.6 -4 .6M${n(x + u!)} ${n(y + v!)}q2.4 -1.6 4 .6M${n(x + u!)} ${n(y + v!)}q-.4 -2.4 -2.6 -2.6`).join(""), "#4f7a38", 1) + town([[0, -2, 4.4, RED]]);
   if (/Rōran/.test(p.name)) return [[-7, 9], [-2.4, 13], [2.4, 11], [7, 8]].map(([u, h]) => `<path d="M${n(x + u! - 1.9)} ${n(y - 1)}v${-h!}q1.9 -3 3.8 0v${h}z" fill="#d9c08a"${inked(.35)}/>`).join("");

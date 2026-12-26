@@ -4,6 +4,18 @@ import { PLACES } from "../shared/places";
 import bridgeUnfinished from "./art/bridge-unfinished.avif";
 import tenchiBroken from "./art/tenchi-broken.avif";
 import valleyBroken from "./art/valley-broken.avif";
+import wavesHeld from "./art/waves-held.avif";
+import hospitalRoof from "./art/hospital-roof.avif";
+import naraPit from "./art/nara-pit.avif";
+import fireTempleRuin from "./art/fire-temple-ruin.avif";
+import ironRuin from "./art/iron-ruin.avif";
+import samuraiBridge from "./art/samurai-bridge.avif";
+import samuraiBridgeBroken from "./art/samurai-bridge-broken.avif";
+import alliedHq from "./art/allied-hq.avif";
+import alliedHqGone from "./art/allied-hq-gone.avif";
+import godTree from "./art/god-tree.avif";
+import godTreeBloom from "./art/god-tree-bloom.avif";
+import asleepView from "./art/asleep.avif";
 import tanzakuRuin from "./art/tanzaku-ruin.avif";
 import kannabi from "./art/kannabi-bridge.avif";
 import craterView from "./art/konoha-crater.avif";
@@ -225,6 +237,9 @@ const SCENES: Record<string, string> = {
   "Raikage's Office": raikage,
   "Kumogakure Training Grounds": kumoTraining,
   "Tenchi Bridge": tenchiBridge,
+  "Samurai Bridge": samuraiBridge,
+  "Allied Shinobi HQ": alliedHq,
+  "God Tree": godTree,
   "Kannabi Bridge": kannabi,
   "Hōzuki Castle": hozukiCastle,
   "Cemetery of the Mountains": cemeteryOfTheMountains,
@@ -280,6 +295,14 @@ const CHANGED: Record<string, Partial<Record<Look, string>>> = {
   "Tenchi Bridge": { ruin: tenchiBroken },
   "Valley of the End": { ruin: valleyBroken },
   "Tanzaku Quarters": { hurt: tanzakuRuin },
+  "Land of Waves": { held: wavesHeld },
+  "Konoha Hospital": { hurt: hospitalRoof },
+  "Nara Clan Forest": { hurt: naraPit },
+  "Fire Temple": { ruin: fireTempleRuin },
+  "Land of Iron": { hurt: ironRuin },
+  "Samurai Bridge": { ruin: samuraiBridgeBroken },
+  "Allied Shinobi HQ": { ruin: alliedHqGone },
+  "God Tree": { asleep: godTreeBloom },
 };
 const LETTER: Record<Face, string> = { first: "1", second: "2", third: "3", fourth: "4", tsunade: "t", jiraiya: "j", kakashi: "k", naruto: "n" };
 const CARVED: Record<string, string> = { 12: monument12, 123: monument123, "1234t": monumentT, "1234tk": monumentTK, "1234tkn": monumentTKN, "1234j": monumentJ, "1234jk": monumentJK, "1234jkn": monumentJKN, "1234k": monumentK, "1234kn": monumentKN };
@@ -288,9 +311,9 @@ const IN_KONOHA = new Set(PLACES.konoha.map((p) => p.name));
 export function viewNow(name: string, a?: Atlas): { art: string; before: boolean } | undefined {
   const usual = VIEW[name], look = a?.places[name]?.look, leaf = a?.places.Konohagakure?.look;
   if (name === "Hokage Monument" && a) return { art: leaf === "ruin" ? craterView : leaf === "rebuilding" ? rebuildingView : CARVED[a.faces.map((f) => LETTER[f]).join("")] ?? monument, before: false };
-  if (!usual) return undefined;
-  const own = look && CHANGED[name]?.[look];
+  const own = look && (CHANGED[name]?.[look] ?? (look === "asleep" ? asleepView : undefined));
   if (own) return { art: own, before: false };
+  if (!usual) return undefined;
   if (look !== "ruin" && look !== "rebuilding") return { art: usual, before: false };
   if (IN_KONOHA.has(name) && leaf === "ruin") return { art: craterView, before: false };
   if (IN_KONOHA.has(name) && leaf === "rebuilding" && look === "rebuilding") return { art: rebuildingView, before: false };

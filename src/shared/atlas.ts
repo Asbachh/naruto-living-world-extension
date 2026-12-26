@@ -16,7 +16,7 @@ import { asWritten, clockOf, worldOf, type Known, type World } from "./world";
  * The page gets this and nothing else, so it holds only what the character can
  * know: news of a far place takes its days to arrive.
  */
-export type Look = "building" | "hurt" | "ruin" | "rebuilding" | "new" | "empty";
+export type Look = "building" | "hurt" | "ruin" | "rebuilding" | "new" | "empty" | "busy" | "alert" | "held" | "asleep";
 export interface PlaceNow {
   /** Not on the map: not there yet, or not any more. */
   hidden?: true;
@@ -38,7 +38,7 @@ export interface PlaceNow {
 }
 export type Face = "first" | "second" | "third" | "fourth" | "tsunade" | "jiraiya" | "kakashi" | "naruto";
 export interface Atlas {
-  /** Empty in the story's own time. */
+  /** An earlier age, or a war that is on. Empty on an ordinary day of the story. */
   age: string;
   about: string;
   places: Record<string, PlaceNow>;
@@ -50,9 +50,13 @@ export interface Atlas {
   closed: Layer[];
   /** What the story has built or broken, in the order it happened. */
   changed: string[];
+  /** The Third's face is cracked. */
+  cracked?: true;
+  /** The moon has put the world to sleep. */
+  dream?: true;
 }
 
-export const TAG: Record<Look, string> = { building: "Under construction", hurt: "Damaged", ruin: "Destroyed", rebuilding: "Being rebuilt", new: "Modern", empty: "Empty" };
+export const TAG: Record<Look, string> = { building: "Under construction", hurt: "Damaged", ruin: "Destroyed", rebuilding: "Being rebuilt", new: "Modern", empty: "Empty", busy: "Busy", alert: "On alert", held: "Occupied", asleep: "Asleep" };
 
 /* ---------- the ages ---------- */
 
@@ -83,9 +87,12 @@ export function ageOf(token: string, raw: string): { age: number; peace: boolean
   return { age: /founding of konoha/i.test(era) ? 2 : /nine-?tails|ky[uū]+bi/i.test(era) && !/before/i.test(era) ? 6 : STORY, peace: false };
 }
 
+/** Between the last battle and the epilogue. */
+const AFTER_WAR = 19.5;
 /** The arc a sandbox is set in, if its Era names one: "Part I, a month after the Land of Waves" comes after that arc, and before the next. */
 function arcOf(raw: string): number {
-  const era = plain(eraIn(raw));
+  const era = plain(eraIn(raw)), war = era.match(/ (before|after|since|following)?(?: the)? fourth (?:great )?(?:shinobi |ninja )?(?:world )?war /);
+  if (war) return !war[1] ? 16 : war[1] === "before" ? 15 : AFTER_WAR;
   for (const [token, name] of BOOK.arcs as Array<[string, string]>) {
     const n = numberOf(token), at = n && n !== 6 ? era.indexOf(plain(name.replace("Prologue — ", ""))) : -1;
     if (at >= 0) return n + (/ after (?:the )?$/.test(era.slice(0, at + 1)) ? 1 : 0);
@@ -98,7 +105,7 @@ const HIDE: PlaceNow = { hidden: true };
 const PAST: Array<[from: number, to: number, places: string, now: PlaceNow]> = [
   [1, 1, "Konohagakure", HIDE],
   [1, 2, "Sunagakure|Kirigakure|Kumogakure|Iwagakure|Amegakure|Kusagakure|Takigakure|Yugakure|Shimogakure|Tanigakure|Tsukigakure|Jōmae Village|Ishigakure|Nadeshiko Village|Hōzuki Castle|Valley of the End", HIDE],
-  [1, 4, "Kannabi Bridge", HIDE], [6, 6, "Kannabi Bridge", HIDE],
+  [1, 4, "Kannabi Bridge", HIDE], [6, 6, "Kannabi Bridge|Allied Shinobi HQ|God Tree", HIDE], [1, 5, "Allied Shinobi HQ|God Tree", HIDE],
   [1, 6, "Great Naruto Bridge|Otogakure", HIDE],
   [1, 6, "Land of Sound", { name: "Land of Rice Fields", text: "A small, quiet farming country of terraced rice fields and bamboo valleys. It has no ninja of its own." }],
   [1, 2, "Land of Fire|Land of Wind|Land of Earth|Land of Lightning|Land of Water", { run: "Its daimyō, who pays the clans to fight.", danger: "Clan wars, and nobody to keep the peace." }],
@@ -132,48 +139,127 @@ const PAST: Array<[from: number, to: number, places: string, now: PlaceNow]> = [
 /* ---------- the story's own time ---------- */
 
 interface Row {
+  /** One name, or several with | between them. */
   place: string;
-  /** An event that has to have come out as the books have it, or an arc's token. Empty: from the start. */
+  /** Any one of these: an event that has to have come out as the books have it, or an arc's token. Empty: from the start. */
   after: string;
   /** Branches it doesn't happen in, and the only ones it does. */
   unless?: string[];
   only?: string[];
-  /** A fact it stands on. Once play has taken that away, or put it in doubt, it isn't so. */
+  /** A fact it stands on, where no event vouches for it. Once play has taken that away, or put it in doubt, it isn't so. */
   fact?: string;
   /** Only something that looks like this now can change so. */
   from?: Look[];
   /** Null: as the World book has it. */
   now: PlaceNow | null;
 }
-const UCHIHA = "THE UCHIHA ARE DEAD", BRIDGE = "Great Naruto Bridge", LEAF = "Konohagakure";
+const UCHIHA = "THE UCHIHA ARE DEAD", WAR = "WAR IS DECLARED", BRIDGE = "Great Naruto Bridge", LEAF = "Konohagakure", TREE = "God Tree";
+const EXAM = "Exam in progress", MARCH = "7215108|NS-ARC-16", PEACE = "7219109|NS-ARC-20";
+const GATO: PlaceNow = { look: "held", tag: "Under Gatō", now: "Gatō, the head of a shipping company, controls its harbour and all its trade. His thugs walk the streets, and the shops are nearly empty.", run: "Gatō, in all but name." };
+const SCARRED: PlaceNow = { look: "hurt", tag: "Scarred", now: "Both statues carry fresh damage." }, MODERN: PlaceNow = { look: "new", now: "Years after the war, high buildings stand behind the Hokage Rock and among the roofs." };
+const BROKEN: PlaceNow = { look: "ruin", tag: "Broken", now: "A perfectly round piece, as big as a house, is missing from its middle.", danger: "The drop, and no way across." };
 /** In story order. The last line that holds is how the place is. */
-const NOW: Row[] = [
-  { place: "Kannabi Bridge", after: "", now: HIDE },
+const NOW: Row[] = ([
   { place: "Uzushiogakure", after: "", now: { look: "ruin", now: "It has lain in ruins for decades. Other villages feared its sealing jutsu, and joined forces to wipe it out." } },
   { place: "Rōran", after: "", now: { look: "ruin", tag: "In ruins", now: "The kingdom fell in a war, years ago." } },
+  { place: "Kannabi Bridge", after: "", now: HIDE },
+  { place: "Kannabi Bridge", after: "", only: ["9106104"], now: { now: "It still stands. In the last war Konoha tried to bring it down, and failed." } },
+  { place: `Allied Shinobi HQ|${TREE}`, after: "", now: HIDE },
   { place: "Uchiha Compound", after: "", fact: UCHIHA, now: { look: "empty", now: "The clan is gone, and nobody walks its streets.", run: "" } },
   { place: "Naka Shrine", after: "", fact: UCHIHA, now: { look: "empty", now: "The clan it belonged to is gone.", run: "" } },
   { place: "Police Headquarters", after: "", fact: UCHIHA, now: { now: "The Uchiha clan ran it, and the clan is gone.", run: "" } },
+
+  // the Land of Waves
   { place: BRIDGE, after: "", now: { name: "Unfinished bridge", look: "building", text: "A long stone bridge that reaches out from the Land of Waves and stops partway over the channel." } },
+  { place: "Land of Waves", after: "7101106", now: GATO }, { place: "Land of Waves", after: "7101105|7101106", only: ["9101103"], now: GATO },
   { place: BRIDGE, after: "7101110", now: null },
+  { place: "Land of Waves", after: "7101110", now: { now: "Gatō is dead, and its people run their own harbour again." } },
   // Zabuza is spared, bought off or outnumbered: the mission went another way, but the builder is alive and nobody stops him. What they call it is up to the story.
   { place: BRIDGE, after: "NS-ARC-02", only: ["9101103", "9101104", "9101105"], unless: ["9101106"], now: { name: "Bridge to the Land of Waves" } },
-  { place: LEAF, after: "7103101", now: { look: "hurt", now: "The Sand and the Sound attacked it in the middle of the Chūnin Exams. Walls and roofs are being mended." } },
-  { place: "Chūnin Exam Stadium", after: "7103101", now: { look: "hurt", now: "The attack began here, during the finals." } },
-  { place: LEAF, after: "NS-ARC-07", from: ["hurt"], now: null },
-  { place: "Chūnin Exam Stadium", after: "NS-ARC-07", from: ["hurt"], now: null },
-  { place: "Tanzaku Quarters", after: "7104104", now: { look: "hurt", tag: "Castle in ruins", now: "The famous castle on the hill was blown apart.", text: "A lively pleasure town of lantern-lit streets, gambling dens, taverns, food stalls and hot spring resorts. Merchants, nobles and off-duty shinobi all mix here." } },
-  { place: "Valley of the End", after: "7105110", now: { look: "hurt", tag: "Scarred", now: "Both statues carry fresh damage." } },
-  { place: "Tenchi Bridge", after: "7208104", now: { look: "ruin", now: "The bridge is gone. Only the two cliffs are left.", danger: "The drop, and no way across." } },
-  { place: "Otogakure", after: "7210101", unless: ["9210101"], now: { look: "empty", tag: "Emptying", now: "Its master is said to be dead, and his people are scattering." } },
-  { place: LEAF, after: "7213105", unless: ["9213105"], now: { look: "ruin", now: "The leader of Akatsuki flattened it in one blow. The survivors live in tents at the edge of the crater.", prices: "", rules: "" } },
-  { place: LEAF, after: "NS-ARC-14", from: ["ruin"], now: { look: "rebuilding", now: "It was flattened in one blow, and is going up again in fresh timber.", prices: "" } },
-  { place: "Valley of the End", after: "7219108", now: { look: "ruin", tag: "Statues destroyed", now: "Both statues have fallen into the river.", text: "A monumental canyon on the northern border of the Land of Fire. It is remembered as a legendary battleground." } },
-  { place: "Otogakure", after: "7219109", now: null },
-  { place: LEAF, after: "7219110", now: { look: "new", now: "Years after the war, high buildings stand behind the Hokage Rock and among the roofs." } },
-  { place: LEAF, after: "NS-ARC-20", now: { look: "new", now: "Years after the war, high buildings stand behind the Hokage Rock and among the roofs." } },
-];
+  { place: "Land of Waves", after: "NS-ARC-02", from: ["held"], unless: ["9101106"], now: null },
+  { place: "Land of Waves", after: "NS-ARC-02", only: ["9101105"], unless: ["9101106"], now: { now: "Gatō is dead. Zabuza Momochi has his ships and his money." } },
+  { place: "Land of Waves", after: "NS-ARC-02", only: ["9101106"], now: { ...GATO, tag: "Harbour closed", now: "Gatō has closed the harbour, and nothing comes in or goes out without his leave." } },
+  { place: "Land of Waves", after: "NS-ARC-07", unless: ["9101106"], now: null },
 
+  // the Chūnin Exams, and what they ended in
+  { place: LEAF, after: "7102101", now: { look: "busy", tag: "Chūnin Exams", now: "Squads from five other villages are here for the Chūnin Exams." } },
+  { place: "Konoha Ninja Academy", after: "7102101", now: { look: "busy", tag: EXAM, now: "The written exam is held here, on the third floor." } },
+  { place: "Konoha Ninja Academy", after: "7102102|NS-ARC-03", now: null },
+  { place: "Forest of Death", after: "7102102", now: { look: "busy", tag: EXAM, now: "The second exam is on. Squads of genin are inside, fighting each other for scrolls." } },
+  { place: "Forest of Death", after: "7102105", now: { look: "busy", tag: EXAM, now: "The squads that got through are fighting one against one in the tower at its centre." } },
+  { place: "Forest of Death", after: "7102108|NS-ARC-03", now: null },
+  { place: "Chūnin Exam Stadium", after: "7102109", now: { look: "busy", tag: "Exam finals", now: "The finals are held here, before lords and guests from many countries." } },
+  { place: `${LEAF}|Chūnin Exam Stadium`, after: "NS-ARC-03", from: ["busy"], now: null },
+  { place: LEAF, after: "7102112|7103101", now: { look: "hurt", tag: "Under attack", now: "The Sand and the Sound are attacking, in the middle of the Chūnin Exams.", danger: "Enemy shinobi in the streets, and giant snakes at the wall." } },
+  { place: "Chūnin Exam Stadium", after: "7103101", now: { look: "hurt", now: "The attack began here, during the finals." } },
+  { place: "Sunagakure", after: "7103101", now: { now: "It has attacked Konoha, side by side with the Sound." } },
+  { place: LEAF, after: "7103107|NS-ARC-04", from: ["hurt"], now: { look: "hurt", now: "The Sand and the Sound attacked it in the middle of the Chūnin Exams. Walls and roofs are being mended." } },
+  { place: LEAF, after: "7103107|NS-ARC-04", only: ["9103103"], now: { look: "hurt", tag: "Badly damaged", now: "The One-Tail broke in over the wall. A quarter of the village lies under sand and rubble." } },
+  { place: "Hokage Tower", after: "7103107|NS-ARC-04", fact: "THE CHAIR IS EMPTY", now: { now: "The Hokage's chair is empty. The elders are looking for a Fifth." } },
+  { place: "Konoha Cemetery", after: "7103108", now: { now: "The Third Hokage's funeral was held here in the rain." } },
+  { place: "Sunagakure", after: "7103108", now: { now: "It has surrendered to Konoha, and the two villages have made peace." } },
+  { place: "Tanzaku Quarters", after: "7104104", now: { look: "hurt", tag: "Castle in ruins", now: "The famous castle on the hill was blown apart.", text: "A lively pleasure town of lantern-lit streets, gambling dens, taverns, food stalls and hot spring resorts. Merchants, nobles and off-duty shinobi all mix here." } },
+  { place: "Hokage Tower", after: "7104108|NS-ARC-07", now: null },
+  { place: "Konoha Hospital", after: "7105101", now: { look: "hurt", tag: "Roof damaged", now: "Two genin fought on its roof, and both water tanks have holes in them." } },
+  { place: "Valley of the End", after: "7105110", now: SCARRED }, { place: "Valley of the End", after: "NS-ARC-07", only: ["9105101", "9105104"], now: SCARRED },
+  { place: `${LEAF}|Chūnin Exam Stadium|Konoha Hospital`, after: "NS-ARC-07", from: ["hurt"], now: null },
+  { place: "Sunagakure|Konoha Cemetery", after: "NS-ARC-07", now: null },
+
+  // Akatsuki
+  { place: "Sunagakure", after: "7207102", unless: ["9207102"], now: { look: "alert", tag: "Attacked", now: "Akatsuki came for the Kazekage. His sand kept the blast off the roofs, but they carried him away." } },
+  { place: "Sunagakure", after: "NS-ARC-07", only: ["9207102"], now: { now: "Akatsuki came for the Kazekage, and two of them were taken prisoner here." } },
+  { place: "Sunagakure", after: "7207110", now: { now: "Akatsuki had carried the Kazekage off. He is home again, alive." } },
+  { place: "Sunagakure", after: "NS-ARC-08", now: null },
+  { place: "Sunagakure", after: "NS-ARC-08", only: ["9207101"], now: { look: "alert", tag: "In mourning", now: "The Fifth Kazekage is dead. Akatsuki killed him for the beast he carried." } },
+  { place: "Tenchi Bridge", after: "7208104", now: { look: "ruin", now: "The bridge is gone. Only the two cliffs are left.", danger: "The drop, and no way across." } },
+  { place: "Fire Temple", after: "7209102", unless: ["9209105"], now: { look: "ruin", tag: "In ruins", now: "Two of Akatsuki smashed the gate and killed the monks.", run: "" } },
+  { place: "Fire Temple", after: "NS-ARC-10", only: ["9209105"], now: { now: "Two of Akatsuki came for its head monk, and the monks drove them off." } },
+  { place: "Konoha Cemetery", after: "7209105", unless: ["9209101"], now: { now: "The newest stone here is Asuma Sarutobi's." } },
+  { place: "Nara Clan Forest", after: "7209107", unless: ["9209104"], now: { look: "hurt", tag: "A deep pit", now: "There is a new pit among the trees, filled with broken rock. The deer keep watch over it." } },
+  { place: "Otogakure", after: "7210101", unless: ["9210101"], now: { look: "empty", tag: "Emptying", now: "Its master is said to be dead, and his people are scattering." } },
+  { place: "Sunagakure", after: "NS-ARC-11", now: null },
+  { place: "Amegakure", after: "7212108", unless: ["9211101", "9211103", "9211104"], now: { now: "Jiraiya of the Sannin was killed here, by the man who leads Akatsuki." } },
+  { place: LEAF, after: "7213103", unless: ["9213105"], now: { look: "hurt", tag: "Under attack", now: "Akatsuki's leader is inside the walls, and whole streets are coming down.", danger: "Akatsuki, inside the walls." } },
+  { place: LEAF, after: "7213105", unless: ["9213105"], now: { look: "ruin", now: "The leader of Akatsuki flattened it in one blow. The survivors live in tents at the edge of the crater.", prices: "", rules: "" } },
+  { place: LEAF, after: "NS-ARC-14", from: ["hurt"], now: { look: "hurt", now: "Akatsuki's attack brought whole streets down, and they are being mended." } },
+  { place: LEAF, after: "NS-ARC-14", from: ["ruin"], now: { look: "rebuilding", now: "It was flattened in one blow, and is going up again in fresh timber.", prices: "" } },
+  { place: "Land of Fire", after: "NS-ARC-14", only: ["9213102"], now: { look: "alert", tag: "Nine-Tails loose", now: "The Nine-Tails has broken free, and nobody knows where it will be tomorrow.", danger: "The Nine-Tails." } },
+
+  // the summit, and the war that came out of it
+  { place: "Land of Iron", after: "7214101", now: { look: "alert", tag: "Five Kage Summit", now: "The five Kage are meeting here. Samurai guard every road and every door." } },
+  { place: "Land of Iron", after: "7214105", now: { look: "hurt", tag: "Summit hall destroyed", now: "The five Kage were attacked at their meeting, and the great hall came down." } },
+  { place: "Samurai Bridge", after: "7214109", now: BROKEN }, { place: "Samurai Bridge", after: "NS-ARC-15", only: ["9214104"], now: BROKEN },
+  { place: "Land of Iron", after: "NS-ARC-15", from: ["alert"], now: null }, { place: "Amegakure", after: "NS-ARC-15", now: null },
+  { place: "Allied Shinobi HQ", after: "7215107|NS-ARC-16", fact: WAR, now: null },
+  { place: "Cemetery of the Mountains", after: MARCH, fact: WAR, now: { look: "held", tag: "Enemy base", now: "Scouts have found the enemy's base here, deep under the ground.", danger: "The masked man's army." } },
+  { place: "Yugakure|Shimogakure", after: MARCH, fact: WAR, now: { look: "empty", tag: "Evacuated", now: "Its people were told to leave. The enemy's army has to come through here.", prices: "", run: "" } },
+  { place: "Land of Frost|Land of Hot Water", after: MARCH, fact: WAR, now: { now: "Its daimyō and its people have been moved south, out of the war's way." } },
+  { place: `${LEAF}|Land of Fire`, after: "NS-ARC-16", from: ["hurt", "alert"], now: null },
+  { place: "Sunagakure|Kirigakure|Kumogakure|Iwagakure", after: MARCH, fact: WAR, now: { now: "Most of its shinobi are away at the front." } },
+  { place: "Allied Shinobi HQ", after: "7217106", now: { look: "ruin", now: "The Ten-Tails fired on it from far away, and one shot wiped it out.", run: "", rules: "" } },
+  { place: TREE, after: "7218103", unless: ["9218105"], now: { look: "alert", tag: "In bud", now: "It rose out of the battlefield in moments. Its roots drink the chakra of everyone they catch.", danger: "The roots." } },
+  { place: TREE, after: "7218103|7218104|NS-ARC-19", only: ["9218105"], now: { look: "ruin", tag: "Cut down", now: "The Alliance brought it down before its flower could open.", danger: "" } },
+  { place: TREE, after: "7218110", unless: ["9218105"], now: { look: "asleep", tag: "In bloom", now: "Its roots have come up all over the world. People hang from them, wrapped up and dreaming.", danger: "The light of the moon." } },
+  { place: "Valley of the End", after: "7219108", now: { look: "ruin", tag: "Statues destroyed", now: "Both statues have fallen into the river.", text: "A monumental canyon on the northern border of the Land of Fire. It is remembered as a legendary battleground." } },
+
+  // peace
+  { place: "Otogakure", after: "7219109", now: null },
+  { place: "Land of Iron|Cemetery of the Mountains|Yugakure|Shimogakure|Land of Frost|Land of Hot Water|Sunagakure|Kirigakure|Kumogakure|Iwagakure", after: PEACE, now: null },
+  { place: TREE, after: PEACE, now: HIDE },
+  { place: "Konoha Cemetery", after: "7219109", now: { now: "Many of those who fell in the war lie here." } },
+  { place: "Allied Shinobi HQ", after: "7219110|NS-ARC-20", now: HIDE },
+  { place: LEAF, after: "7219110|NS-ARC-20", now: MODERN },
+  { place: "Nara Clan Forest", after: "NS-ARC-20", now: null },
+  { place: "Konoha Orphanage", after: "NS-ARC-20", unless: ["9217106"], now: { run: "Kabuto Yakushi and Urushi." } },
+] as Row[]).flatMap((r) => r.place.split("|").map((place) => ({ ...r, place })));
+
+/** The Fourth War's battlefields, placed after the war map in the manga (Chapters 515, 521 and 526): from when, and until when. */
+const FRONTS: Array<[name: string, x: number, y: number, from: string, to: string]> = [
+  ["First Division", 966, 442, MARCH, "7216110|NS-ARC-17"], ["Second Division", 889, 478, MARCH, "7216110|NS-ARC-17"], ["Third Division", 806, 524, MARCH, "7216110|NS-ARC-17"], ["Fourth Division", 926, 512, MARCH, "7216110|NS-ARC-17"], ["Surprise Attack Division", 728, 550, MARCH, "7216110|NS-ARC-17"],
+  ["Five Kage against Madara", 926, 512, "7217101", "7217110|NS-ARC-18"], ["The Ten-Tails", 800, 484, "7217105", "7218103|NS-ARC-19"],
+];
+/** Where people live, besides the hidden villages. */
+const TOWN = /Village|Quarters|Gai$|Capital|Port/;
 
 /** What Pain's blow spared: the rock and what is inside it, and all that lies outside the wall. */
 const SPARED = new Set(["Naka River", "Hokage Monument", "Konoha Archive Library", "Training Ground 3", "Training Ground 7", "Forest of Death", "Nara Clan Forest"]);
@@ -191,6 +277,9 @@ const SAYS: Array<[RegExp, Look | null]> = [
   [/\b(?:rebuilt|restored|repaired|intact|whole|finished|completed?|spared|still stand(?:s|ing))\b/i, null],
   [/\b(?:destroyed|razed|flattened|ruins?|ruined|rubble|wiped out|burn(?:ed|t) down|level?led|collapsed|annihilated|obliterated)\b/i, "ruin"],
   [/\b(?:damaged|scarred|battered|breached|burn(?:ed|t|ing)|shelled)\b/i, "hurt"],
+  [/\b(?:freed|liberated|retaken|reopened)\b/i, null],
+  [/\b(?:occupied|captured|seized|conquered|taken over|annexed)\b/i, "held"],
+  [/\b(?:under (?:attack|siege)|besieged|on alert|lock(?:ed )?down|sealed off)\b/i, "alert"],
   [/\b(?:abandoned|deserted|evacuated|empty)\b/i, "empty"],
 ];
 /** "Konohagakure (ruins)", "Ruins of Konohagakure", "Konohagakure Crater" on a ◆ line. */
@@ -229,13 +318,17 @@ function sayings(s: TrackerState, arcOn: (day: number | null) => number, truly: 
 export function atlasOf(s: TrackerState, w: World = worldOf(s), seats: Known["seats"] = [], truly = false): Atlas {
   const h = s.header, out: Atlas = { age: "", about: "", places: {}, faces: [], fronts: [], closed: [], changed: [] };
   if (!h) return out;
-  const { age, peace } = ageOf(h.token, h.raw), past = age < STORY, told = clockOf(s, w), set = w.place || past ? 0 : arcOf(h.raw), clock = { arc: Math.max(told.arc, set), told: (code: number) => told.told(code) || (set > 0 && !events.has(String(code)) && numberOf(String(code)) < set) }, events = new Map(w.events.map((e) => [e.code, e]));
+  const { age, peace } = ageOf(h.token, h.raw), past = age < STORY, told = clockOf(s, w), set = w.place || past ? 0 : arcOf(h.raw), clock = { arc: Math.max(told.arc, set), told: (code: number) => told.told(code) || (set > 0 && !events.has(String(code)) && numberOf(String(code)) < set && !(set === AFTER_WAR && code === 7219110)) }, events = new Map(w.events.map((e) => [e.code, e]));
   const taken = Object.keys(s.branches).map((c) => c.slice(1)), took = (codes: string[] = []) => codes.some((c) => taken.includes(c));
   const stands = (fact: string) => !taken.some((c) => { const r = ROADS.get(c); return r?.gone.includes(fact) || r?.doubt.includes(fact); });
   const at = (name: string) => (Object.keys(PLACES) as Layer[]).some((l) => within(l, h.place).some((p) => p.name === name));
   /** Word of it has come, or the character is standing in it. */
-  const knows = (code: string, place: string) => { const e = events.get(code); return clock.told(Number(code)) || (!!e && asWritten(e) && (truly || at(place))); };
-  const holds = (r: Row) => !took(r.unless) && (!r.only || took(r.only)) && (!r.fact || stands(r.fact)) && (!r.after || (r.after.startsWith("NS") ? clock.arc >= numberOf(r.after) : knows(r.after, r.place)));
+  const knows = (code: string, place: string) => { const e = events.get(code); return !(caught && code === "7218110") && (clock.told(Number(code)) || (!!e && asWritten(e) && (truly || at(place)))); };
+  /** Someone who is dreaming with everyone else doesn't know it. */
+  const caught = h.statuses.some((x) => /tsukuyomi|dream|cocoon/i.test(`${x.name} ${x.detail}`)) || h.place.some((x) => /tsukuyomi|dream/i.test(x));
+  /** Which of these has come to pass. */
+  const came = (after: string, place: string, fact?: string) => { const sure = !fact || stands(fact); return after ? after.split("|").find((c) => (c.startsWith("NS") ? sure && clock.arc >= numberOf(c) : knows(c, place))) : sure ? "" : undefined; };
+  const holds = (r: Row) => (took(r.unless) || (r.only && !took(r.only)) ? undefined : came(r.after, r.place, r.fact));
   const arcOn = (day: number | null) => { const m = day === null ? undefined : s.marks.filter((x) => x.day !== null && x.day <= day).at(-1); return m ? Number(/ARC-(\d+)/.exec(m.token)?.[1] ?? 0) : clock.arc; };
   const { places } = out, said = sayings(s, arcOn, truly);
 
@@ -254,9 +347,9 @@ export function atlasOf(s: TrackerState, w: World = worldOf(s), seats: Known["se
 
   /* what has been built and broken, one step after another */
   const steps = new Map<string, Array<{ arc: number; from?: Look[]; now: PlaceNow | null; /** It didn't start out so. */ since: boolean }>>();
-  if (!past) for (const r of NOW) if (holds(r)) {
-    const day = events.get(r.after)?.day ?? null;
-    steps.set(r.place, [...(steps.get(r.place) ?? []), { arc: numberOf(r.after), from: r.from, since: !!r.after, now: r.now && { ...r.now, ...(day === null ? {} : { day }) } }]);
+  if (!past) for (const r of NOW) {
+    const why = holds(r), day = events.get(why ?? "")?.day ?? null;
+    if (why !== undefined) steps.set(r.place, [...(steps.get(r.place) ?? []), { arc: numberOf(why), from: r.from, since: !!why, now: r.now && { ...r.now, ...(day === null ? {} : { day }) } }]);
   }
   // Someone who has seen the name on a sign, once the first story is over, has seen a finished bridge.
   if (!past && !said.has(BRIDGE) && clock.arc > 1 && !took(["9101106"]) && [h.place, ...s.journey.map((x) => x.path)].some((p) => p.some((x) => /great naruto bridge/i.test(x)))) said.set(BRIDGE, { look: null, day: null, arc: clock.arc, named: true, filed: false });
@@ -275,12 +368,13 @@ export function atlasOf(s: TrackerState, w: World = worldOf(s), seats: Known["se
     if (now) places[name] = { ...(past ? places[name] : {}), ...now };
     else if (!past || places[name]?.look) delete places[name];
   }
+  if (!past) for (const { name } of within("world", h.place)) if (places[name]?.hidden) delete places[name];
 
   /* what a village's fate means for what is in it */
   const leaf = places[LEAF]?.look, fell = (steps.get(LEAF) ?? []).some((r) => r.now?.look === "ruin");
   for (const v of VILLAGES) {
     const look = places[VILLAGE[v]]?.look;
-    if (out.closed.includes(v) || !look || look === "hurt" || look === "building" || (look === "new" && !fell)) continue;
+    if (out.closed.includes(v) || !look || !/^(?:ruin|rebuilding|empty|new)$/.test(look) || (look === "new" && !fell)) continue;
     for (const p of PLACES[v]) {
       if (v === "konoha" && SPARED.has(p.name)) continue;
       const had = said.has(p.name) || (look === "new" && !LOST.has(p.name)) ? places[p.name] : undefined;
@@ -293,6 +387,20 @@ export function atlasOf(s: TrackerState, w: World = worldOf(s), seats: Known["se
     }
   }
   if (leaf === "new" && fell) places["Yamanaka Flowers"] = { now: "A modern shop stands where the old one was destroyed.", run: "Ino and Sai Yamanaka." };
+
+  /* the Fourth War, and the night it ends in */
+  if (!past && came(MARCH, "Allied Shinobi HQ", WAR) && !came(PEACE, LEAF)) {
+    Object.assign(out, { age: "Fourth Shinobi World War", about: "The five great villages and the samurai fight side by side for the first time.", fronts: FRONTS.filter(([, , , from, to]) => came(from, "Allied Shinobi HQ", WAR) && !came(to, "Allied Shinobi HQ")).map(([name, x, y]) => ({ name, x, y })) });
+  }
+  const dream = !past && !took(["9218105"]) && !!came("7218110", TREE), over = !!came(PEACE, LEAF);
+  if (dream && !over) {
+    Object.assign(out, { dream: true, age: "Infinite Tsukuyomi", about: "The moon has become an eye, and everyone its light has touched is asleep.", fronts: [] });
+    for (const p of PLACES.world) {
+      const was = places[p.name];
+      if ((p.kind === "hidden" || (p.kind === "site" && TOWN.test(p.name))) && !was?.hidden && !/^(?:ruin|empty)$/.test(was?.look ?? "")) places[p.name] = { ...was, look: was?.look === "rebuilding" ? was.look : "asleep", tag: TAG.asleep, now: "Everyone here hangs wrapped in the roots of the God Tree, dreaming.", prices: "", rules: "" };
+    }
+  }
+  if (dream && over && clock.arc < 20 && took(["9219107"])) for (const v of VILLAGES) if (places[VILLAGE[v]]?.look !== "ruin") places[VILLAGE[v]] = { ...places[VILLAGE[v]], look: places[VILLAGE[v]]?.look ?? "asleep", tag: "Slow to wake", now: "Some of its people have lain down again beside the roots, and will not be moved." };
 
   /* who sits in the chair, as far as word goes */
   if (!past) for (const x of seats) if (findPlace("world", x.village)?.name === x.village && places[x.village]?.look !== "ruin") places[x.village] = { run: `${x.who}.`, ...places[x.village] };
@@ -311,7 +419,8 @@ export function atlasOf(s: TrackerState, w: World = worldOf(s), seats: Known["se
   }
   if (out.faces.length) {
     const n = out.faces.length, word = ["one", "two", "three", "four", "five", "six", "seven"][n - 1]!;
-    const more = leaf === "hurt" && !past ? " A crack runs down the Third's." : leaf === "ruin" ? " They look out over a crater." : "";
+    if (leaf === "hurt" && !past && clock.arc < 7 && came("7103107|NS-ARC-04", LEAF, "THE THIRD DIES")) out.cracked = true;
+    const more = out.cracked ? " A crack runs down the Third's." : leaf === "ruin" ? " They look out over a crater." : "";
     places["Hokage Monument"] = { ...places["Hokage Monument"], now: `${word[0]!.toUpperCase()}${word.slice(1)} ${n === 1 ? "face has" : "faces have"} been carved so far.${more}` };
   }
   return out;

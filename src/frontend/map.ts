@@ -263,7 +263,7 @@ function svg(i: MapInfo, ui: MapUi): string {
   const me = at ?? (way ? { x: (way[0].x + way[1].x) / 2, y: (way[0].y + way[1].y) / 2 } : null);
   // Drawn last, so your own place sits on top.
   const order = PLACES[layer].filter((p) => p === at || there(i, p.name)).sort((a, b) => Number(a === at) - Number(b === at));
-  return `<svg class="nlw-atlas__svg l-${layer}${flat && layer !== "konoha" ? " was" : ""}" data-shows="${layer}" role="group" aria-label="Map: ${NAME[layer]}">${base}${line}${going}
+  return `<svg class="nlw-atlas__svg l-${layer}" data-shows="${layer}" role="group" aria-label="Map: ${NAME[layer]}">${base}${line}${going}
     ${order.map((p) => mark(i, p, layer, `${been.has(p) ? "been" : ""}${p === at || way?.includes(p) ? " here" : ""}`)).join("")}
     ${me ? `<g class="me" data-x="${me.x}" data-y="${me.y}" transform="translate(${me.x} ${me.y})"><g class="s"><path d="M0 -2C-9 -14 -12 -18 -12 -25a12 12 0 0 1 24 0c0 7-3 11-12 23z"/><circle cy="-25" r="5"/></g></g>` : ""}</svg>`;
 }
@@ -366,7 +366,7 @@ export function searchResults(query: string, i: MapInfo | null = null): string {
     || `<p>No place by that name is on the maps.</p>`;
 }
 
-/** The age the story is in, if that is the past. */
+/** The age the story is in, if that is the past, or the war that is on. */
 const ageOn = (i: MapInfo) => (i.atlas?.age ? `<div class="nlw-atlas__age"><b>${esc(i.atlas.age)}</b><span>${esc(i.atlas.about)}</span></div>` : "");
 /** What the story has built or broken so far. */
 function changesIn(i: MapInfo): string {

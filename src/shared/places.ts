@@ -55,6 +55,7 @@ export const PLACES: Record<Layer, Place[]> = {
       ["Tenchi Bridge", 487, 592, "Heaven and Earth Bridge"], ["Kannabi Bridge", 446, 603, "Kannabi-kyō", true], ["Hōzuki Castle", 498, 575, "Blood Prison"], ["Cemetery of the Mountains", 704, 362, "Mountains' Graveyard|Mountain Graveyard|Sangaku no Hakaba", true], ["Takumi Village", 584, 900, "Takumi no Sato|Artisans Village"],
       ["Ceramic Village", 503, 850], ["Bamboo Village", 920, 658, "Take no Mura"], ["Nadeshiko Village", 1193, 826, "Nadeshiko no Sato"], ["Rōran", 206, 1028, "Garden of Ryūmyaku"], ["Degarashi Port", 793, 1221], ["Todoroki Great Shrine", 1335, 1258, "Todoroki Shrine"],
       ["Modoroki Shrine", 1144, 1006], ["Nagi Island", 1180, 950], ["Ouza Island", 1335, 1110], ["Jiro Island", 822, 1482], ["Fire Capital", 845, 815, "Keishi", true], ["Kisaragi Village", 700, 800, "Kisaragi no Sato", true], ["Fire Temple", 772, 742, "Hi no Tera", true],
+      ["Samurai Bridge", 690, 446, "Bridge of Grudges", true], ["Allied Shinobi HQ", 1094, 472, "Allied Shinobi Forces Headquarters|Allied Shinobi Forces HQ|Allied Shinobi Headquarters|Allied Headquarters|Allied HQ|Shinobi Alliance Headquarters", true], ["God Tree", 800, 482, "Divine Tree|Shinju", true],
     ]),
   ],
   konoha: [

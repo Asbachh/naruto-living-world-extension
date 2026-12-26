@@ -114,11 +114,18 @@ Conditions also show as small seals under the HP bar on every tab. If something 
 ### A map of your story
 The maps show the world as it stands at this point of your story, and only what really happened in it.
 
-- **The bridge** in the Land of Waves is an *Unfinished bridge* until the first story is over. If the mission goes another way but the builder is left in peace, it becomes the *Bridge to the Land of Waves* until your story gives it a name.
-- **Konohagakure** has breached walls after the Crush, is a crater with a tent camp after Pain's attack, goes up again in fresh timber, and has high buildings in the epilogue. The Hokage Rock gains a face with each new Hokage.
-- **Elsewhere,** Tanzaku Castle, the Tenchi Bridge, the statues at the Valley of the End and Otogakure change too.
+<img src="docs/states.webp" alt="Three views of the Map tab: the Land of Waves under Gatō's ships, the battlefields of the Fourth Shinobi World War, and the world asleep under the Infinite Tsukuyomi">
+
+- **The Land of Waves** is under Gatō, with his ships in the harbour, until he falls.
+- **The bridge** there is an *Unfinished bridge* until the first story is over. If the mission goes another way but the builder is left in peace, it becomes the *Bridge to the Land of Waves* until your story gives it a name.
+- **The Chūnin Exams** move from the Academy to the Forest of Death to the stadium, and each is marked while its exam is on.
+- **Konohagakure** is under attack while the Crush or Pain's attack is going on, has breached walls after the Crush, is a crater with a tent camp after Pain's attack, goes up again in fresh timber, and has high buildings in the epilogue. The Hokage Rock gains a face with each new Hokage.
+- **Akatsuki leaves its marks:** Sunagakure after the Kazekage is taken, the Fire Temple in ruins, the pit in the Nara forest, and the hall of the Five Kage Summit in the Land of Iron.
+- **The Fourth Shinobi World War** has its battlefields, the Allied Shinobi HQ, evacuated towns and the enemy's base. Later the God Tree rises, and under the Infinite Tsukuyomi the whole world is red and asleep. The battlefields and the tree are placed after the war map in the manga, so their positions are approximate.
+- **Elsewhere,** Tanzaku Castle, the hospital roof, the Tenchi and Samurai Bridges, the statues at the Valley of the End and Otogakure change too.
+- **What-ifs count.** If the One-Tail breaks into Konohagakure, a quarter of it lies under sand. If Gatō wins, the harbour stays closed. If the God Tree is cut down, nobody falls asleep.
 - **If it didn't happen, nothing changes.** Turn Pain's attack aside and the village stays whole. When an event becomes uncertain because of something you did, the place stays as it was until the story says otherwise.
-- **Your story has the last word.** A ledger line such as `Tanzaku Quarters: whole → burned down`, the save's `Location states` or a ◆ line such as `Konohagakure (ruins)` changes the map for any place on it.
+- **Your story has the last word.** A ledger line such as `Tanzaku Quarters: whole → burned down` or `Sunagakure: free → occupied`, the save's `Location states` or a ◆ line such as `Konohagakure (ruins)` changes the map for any place on it.
 - **News takes time.** What happens far away shows once word has reached your character. **Changed in your story**, under the map, lists what they know of.
 
 **Earlier times** have a map of their own: the Warring States, the founding of Konohagakure, the First, Second and Third Shinobi World Wars, and the years after the Nine-Tails' attack. Hidden villages appear once they've been founded, places carry the names and leaders of the time where the World book gives them, and crossed swords mark the fronts. The age comes from the arc the card is in, or in a sandbox from `Era:` on the header's Chronology line. The village maps keep the layout of Naruto's own time, since the book describes no older one.

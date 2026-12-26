@@ -57,7 +57,7 @@ describe("Konohagakure", () => {
   test("follows the story", () => {
     const by = (ch: string, arc: string) => look(now({ ch, arc }));
     expect([by("50", "NS-ARC-02"), by("160", "NS-ARC-04"), by("200", "NS-ARC-05"), by("250", "NS-ARC-07"), by("420", "NS-ARC-13"), by("448", "NS-ARC-13"), by("465", "NS-ARC-14"), by("699", "NS-ARC-19"), by("705", "NS-ARC-20")])
-      .toEqual([undefined, "hurt", "hurt", undefined, undefined, "ruin", "rebuilding", "rebuilding", "new"]);
+      .toEqual(["busy", "hurt", "hurt", undefined, undefined, "ruin", "rebuilding", "rebuilding", "new"]);
   });
   test("is never touched if the attack was turned aside", () => {
     for (const [ch, arc] of [["448", "NS-ARC-13"], ["465", "NS-ARC-14"], ["699", "NS-ARC-19"]] as const) {
@@ -77,7 +77,7 @@ describe("Konohagakure", () => {
   });
   test("news of it takes its days to reach another country", () => {
     const far = (day: number, ch: string) => ({ day, ch, arc: "NS-ARC-13", place: SAND }), s = run(at(far(1300, "424")), at(far(1301, "440")));
-    expect(look(map(s))).toBeUndefined();
+    expect(look(map(s))).not.toBe("ruin");
     expect(look(map(s, true))).toBe("ruin");
     expect(look(map(run(at(far(1300, "424")), at(far(1301, "440")), at(far(1306, "445")))))).toBe("ruin");
   });
@@ -169,4 +169,81 @@ test("every place it speaks of is on a map, and it says nothing ahead of time", 
   for (const a of [early, ...eras, now({ ch: "448", arc: "NS-ARC-13" }), now({ ch: "705", arc: "NS-ARC-20" })]) for (const n of [...Object.keys(a.places), ...a.changed]) expect(ALL, n).toContain(n);
   for (const a of eras) expect(a.age).not.toBe("");
   expect(atlasOf(fold(msgs(START)).state)).toMatchObject({ places: {}, age: "" });
+});
+
+describe("more of what the story changes", () => {
+  const tag = (a: Atlas, name = "Konohagakure") => a.places[name]?.tag;
+  const HQ = "Allied Shinobi HQ", TREE = "God Tree", WAVE = "Land of Waves";
+  const late = (ch: string, arc: string, o: W = {}) => now({ ch, arc, ...o });
+
+  test("Gatō holds the Land of Waves until he falls", () => {
+    expect(now({ ch: "20", place: WAVES }).places[WAVE]).toMatchObject({ look: "held", tag: "Under Gatō" });
+    expect(look(late("50", "NS-ARC-02"), WAVE)).toBeUndefined();
+    expect(late("250", "NS-ARC-07").places[WAVE]).toBeUndefined();
+    expect(tag(now({ ch: "33", branch: NEVER }, { ch: "50", arc: "NS-ARC-02", branch: NEVER }), WAVE)).toBe("Harbour closed");
+  });
+  test("the exams move from the classroom to the forest to the stadium", () => {
+    const by = (ch: string) => { const a = late(ch, "NS-ARC-02"); return ["Konoha Ninja Academy", "Forest of Death", "Chūnin Exam Stadium"].map((p) => look(a, p)); };
+    expect(by("40")).toEqual(["busy", undefined, undefined]);
+    expect(by("60")[1]).toBe("busy");
+    expect(by("100")).toEqual([undefined, undefined, "busy"]);
+    expect(["Konoha Ninja Academy", "Forest of Death"].map((p) => look(late("160", "NS-ARC-04"), p))).toEqual([undefined, undefined]);
+  });
+  test("a village under attack is still standing, and its houses are untouched", () => {
+    const a = late("425", "NS-ARC-13");
+    expect(tag(a)).toBe("Under attack");
+    expect(look(a, "Ichiraku Ramen")).toBeUndefined();
+    expect(look(late("425", "NS-ARC-13", { branch: SAVED }))).toBeUndefined();
+  });
+  test("each change stays away where its event was prevented", () => {
+    const pairs: Array<[place: string, ch: string, arc: string, look: "ruin" | "hurt", branch: string]> = [
+      ["Fire Temple", "330", "NS-ARC-10", "ruin", "#9209105"], ["Nara Clan Forest", "345", "NS-ARC-11", "hurt", "#9209104"],
+    ];
+    for (const [place, ch, arc, l, code] of pairs) {
+      expect(look(late(ch, arc), place), place).toBe(l);
+      expect(look(late(ch, arc, { branch: `It went otherwise ${code} — active; divergent` }), place), place).toBeUndefined();
+    }
+  });
+  test("places the war makes are on no map before it, and can't be searched", () => {
+    const s = run(at({ ch: "300", arc: "NS-ARC-08" })), info = { header: s.header!, journey: s.journey, atlas: map(s) };
+    for (const p of [HQ, TREE]) {
+      expect(map(s).places[p]).toEqual({ hidden: true });
+      expect(searchResults(p, info)).not.toContain(`${p}</b>`);
+      expect(page(s)).not.toContain(`>${p}</text>`);
+    }
+    for (const era of ["First Shinobi World War", "Second Shinobi World War", "Third Shinobi World War"]) expect(now({ era }).places[HQ], era).toMatchObject({ hidden: true });
+  });
+  test("the Fourth War has its banner, its battlefields and its headquarters", () => {
+    const a = late("520", "NS-ARC-16");
+    expect(a.age).toBe("Fourth Shinobi World War");
+    expect(a.fronts.map((f) => f.name)).toContain("First Division");
+    expect(a.places[HQ]?.hidden).toBeUndefined();
+    expect(tag(a, "Yugakure")).toBe("Evacuated");
+    expect(late("490", "NS-ARC-15").fronts).toEqual([]);
+    const b = late("620", "NS-ARC-18");
+    expect(look(b, HQ)).toBe("ruin");
+    expect(b.fronts.map((f) => f.name)).not.toContain("First Division");
+  });
+  test("under the red moon every village sleeps, and wakes when it is over", () => {
+    const a = late("680", "NS-ARC-19");
+    expect(a).toMatchObject({ dream: true, age: "Infinite Tsukuyomi", fronts: [] });
+    expect(look(a, "Sunagakure")).toBe("asleep");
+    expect(look(a, TREE)).toBe("asleep");
+    expect(a.changed).not.toContain("Sunagakure");
+    const cut = late("680", "NS-ARC-19", { branch: "The Tree Is Cut #9218105 — active; divergent" });
+    expect(cut.dream).toBeUndefined();
+    expect(look(cut, TREE)).toBe("ruin");
+    const after = late("705", "NS-ARC-20");
+    expect([after.dream, after.age, after.places[TREE]?.hidden, after.places[HQ]?.hidden, look(after, "Sunagakure")]).toEqual([undefined, "", true, true, undefined]);
+  });
+  test("the ledger's own words can take a place or free it", () => {
+    const from = (...changes: string[]) => look(map(run(at({ place: SAND }), ...changes.map((c, i) => at({ place: SAND, day: 5 + i }, [`Sunagakure: ${c}`])))), "Sunagakure");
+    expect([from("free → occupied (the Sound)"), from("quiet → under siege (the Sound)"), from("free → occupied (the Sound)", "occupied → liberated (its own people)")]).toEqual(["held", "alert", undefined]);
+  });
+  test("every state is drawn on every map without a fault", () => {
+    for (const [ch, arc] of [["20", "NS-ARC-01"], ["60", "NS-ARC-02"], ["130", "NS-ARC-03"], ["160", "NS-ARC-04"], ["255", "NS-ARC-07"], ["330", "NS-ARC-10"], ["425", "NS-ARC-13"], ["470", "NS-ARC-14"], ["520", "NS-ARC-16"], ["650", "NS-ARC-18"], ["680", "NS-ARC-19"], ["705", "NS-ARC-20"]]) {
+      const s = run(at({ ch, arc }));
+      for (const layer of Object.keys(PLACES) as Layer[]) expect(page(s, { ...UI, layer }), `${ch} ${layer}`).not.toMatch(/NaN|undefined|\[object/);
+    }
+  });
 });
