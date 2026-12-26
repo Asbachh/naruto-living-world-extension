@@ -169,7 +169,7 @@ export function setup(ctx: SpindleFrontendContext) {
     shell.querySelector(".nlw-make [data-fit]")!.innerHTML = renderFit(fitDraft(e.draft, bearerOf(last!)));
   }
 
-  /* ---------- clash helper ---------- */
+  /* ---------- the fight guide's comparison ---------- */
 
   /** What the jutsu book last found, and whether the enemy's technique is still being typed. */
   let found: CatalogEntry[] = [];

@@ -4,6 +4,8 @@
  * the header has no room for (the full jutsu library, the ledger's records).
  */
 
+import type { Nature } from "./clash";
+
 export const STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"] as const;
 export type Stat = (typeof STATS)[number];
 export type Rank = "E" | "D" | "C" | "B" | "A" | "S";
@@ -163,6 +165,16 @@ export interface CombatPanel {
   fighters: Combatant[];
 }
 
+/** Someone who has been in a combat panel with the player's character. */
+export interface FoeLog {
+  name: string;
+  /** Replies with them in the panel. */
+  seen: number;
+  fights: number;
+  last: number;
+  used: Array<{ name: string; rank: Rank | null; nature: Nature | null }>;
+}
+
 /** One check the card shows in brackets, e.g. [d20 13 + Tai 2.5 × 2 = 18 vs 15 — success]. */
 export interface Roll {
   sum: string;
@@ -227,6 +239,8 @@ export interface TrackerState {
   briefs: Record<string, Brief>;
   /** The newest reply's combat panel, while a fight runs. */
   combat: CombatPanel | null;
+  /** Everyone the character has watched fight. */
+  foes: FoeLog[];
   /** Where the ◆ line has been, oldest first. */
   journey: Stop[];
   /** Design cards the Forge printed, by technique. The header and the ledger have no room for them. */
@@ -255,11 +269,13 @@ export interface Settings {
   own: boolean;
   /** Put names to what is coming up. */
   spoilers: boolean;
+  /** Show enemies' whole sheets instead of what the character has worked out. */
+  sheets: boolean;
   /** Save a checkpoint when a new in-world day starts. */
   autosave: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  inject: true, injectDepth: 1, world: true, own: true, spoilers: false, autosave: true,
+  inject: true, injectDepth: 1, world: true, own: true, spoilers: false, sheets: false, autosave: true,
 };
 
 export interface ManualEdit {

@@ -1,14 +1,16 @@
-import { lookup, named } from "./catalog";
-import { natureOf, type Nature } from "./clash";
+import { lookup } from "./catalog";
+import type { Nature } from "./clash";
 import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Rest } from "./conditions";
 import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { castOf, type Cast } from "./cast";
 import { parseCombat, parseRecord, saveRecords, splitLedger, briefOf } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
+import { foesOf, moveOf, sidesOf, watch, type Foe } from "./foes";
+import { tipsOf, type Tip } from "./tips";
 import { plainSeen, sceneOf, witnessed, type Scene } from "./witness";
 import { contractsOf, knowsSummoning, type Contract } from "./summons";
 import { bandOf, type Band } from "./village";
-import { STATS, WOUND_TAGS, type CombatPanel, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type Rank, type SignatureItem, type Stat, type TrackerState } from "./types";
+import { STATS, WOUND_TAGS, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type Rank, type SignatureItem, type Stat, type TrackerState } from "./types";
 
 export interface SourceMessage {
   id: string;
@@ -24,7 +26,7 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, briefs: {}, combat: null, journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, briefs: {}, combat: null, foes: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -223,6 +225,7 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
   }
   const before = s.header, restored = m.isUser && !!save;
   if (header) takeHeader(s, header, restored);
+  if (!m.isUser) watch(s);
   if (save) {
     // This extension's own saves list the story quests the character has been in.
     for (const l of footerLines(save)) if (/^SEEN\b/.test(l)) for (const [, code = "", first, last] of l.matchAll(/(#7\d{6})(?: (\d+)-(\d+))?/g)) {
@@ -328,8 +331,11 @@ export interface TrackerView {
   /** Stats in effect. */
   effective: Partial<Record<Stat, number>>;
   jutsu: JutsuView[];
-  /** Named in the combat panel by anyone but the player, in the panel's order: allies first, then enemies. */
+  /** What the enemies in the combat panel are about to use, in the panel's order. */
   incoming: Incoming[];
+  /** What the character has worked out about each enemy. */
+  foes: Foe[];
+  tips: Tip[];
   /** The forehead protector the Identity line describes. */
   band: Band | null;
   contracts: Contract[];
@@ -339,20 +345,10 @@ export interface TrackerView {
   checks: string[];
 }
 
-function incomingOf(c: CombatPanel | null): Incoming[] {
-  return (c?.fighters ?? []).filter((f) => !f.hp).flatMap((f) => {
-    for (const note of f.notes) {
-      const e = named(note);
-      if (e) return [{ by: f.name, name: e.name, rank: e.rank, nature: natureOf(e.nature) }];
-      // One the book doesn't have still gives its nature away.
-      const own = note.match(/\b(\w+ Release)\b(?::[ \t]*[^;,(]+)?/i);
-      if (own && natureOf(own[1]!)) return [{ by: f.name, name: own[0].trim(), rank: null, nature: natureOf(own[1]!) }];
-    }
-    return [];
-  });
-}
+const incomingOf = (s: TrackerState): Incoming[] => (s.combat ? sidesOf(s.combat, s.header).foes : []).flatMap((f) => { const move = moveOf(f); return move ? [{ by: f.name, ...move }] : []; });
 
-export function buildView(state: TrackerState): TrackerView {
+/** `sheets` shows all there is to know about the enemy, for players who asked for that. */
+export function buildView(state: TrackerState, sheets = false): TrackerView {
   const conditions = conditionsOf(state.header);
   const h = state.header;
   const jutsu = state.jutsu.map((j) => ({ ...j, learned: isLearned(j.stage), cost: costOf(j, h) }))
@@ -368,5 +364,6 @@ export function buildView(state: TrackerState): TrackerView {
   }
   for (const j of jutsu) if (j.learned && j.cost.mismatch) checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn) checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), band: h && bandOf(h), contracts: contractsOf(state), summons: knowsSummoning(state), cast: castOf(state), checks: [...checks, ...state.warnings.slice(-6)] };
+  const effective = effectiveStats(h), foes = foesOf(state, effective.Int, sheets);
+  return { state, conditions, effective, recovery: recoveryOf(h), jutsu, incoming: incomingOf(state), foes, tips: tipsOf(state, jutsu, effective, foes), band: h && bandOf(h), contracts: contractsOf(state), summons: knowsSummoning(state), cast: castOf(state), checks: [...checks, ...state.warnings.slice(-6)] };
 }
