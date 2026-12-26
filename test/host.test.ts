@@ -6,6 +6,8 @@ import { COMBAT, reply, START } from "./fixtures";
 type Handler = (payload: any, userId?: string) => any;
 let chat: Array<{ id: string; index_in_chat: number; content: string; is_user: boolean; swipe_id?: number; swipe_dates?: number[] }> = [];
 const storage = new Map<string, any>();
+/** What Lumiverse copied in from the repository. */
+const disk = new Map<string, Uint8Array>();
 const events = new Map<string, Handler>();
 const out: any[] = [];
 let interceptor: (m: LlmMessageDTO[], ctx: any) => Promise<any>;
@@ -17,6 +19,10 @@ let n = 0;
   uuid: { v7: async () => `id-${++n}` },
   registerInterceptor: (h: any) => (interceptor = h),
   onFrontendMessage: (h: Handler) => (front = h),
+  storage: {
+    list: async (dir: string) => [...disk.keys()].filter((p) => p.startsWith(`${dir}/`)),
+    readBinary: async (p: string) => { if (!disk.has(p)) throw new Error("ENOENT"); return disk.get(p)!; },
+  },
   sendToFrontend: (p: unknown) => out.push(structuredClone(p)),
   on: (e: string, h: Handler) => events.set(e, h),
   chat: { getMessages: async () => chat },
@@ -219,6 +225,15 @@ describe("backend", () => {
     events.get("GENERATION_ENDED")!({ chatId: "c" }, "intruder");
     await Bun.sleep(5);
     expect(storage.size).toBe(0);
+  });
+  test("only pictures from the portraits folder are sent", async () => {
+    disk.set("portraits/Kakashi Hatake.png", new Uint8Array([1, 2, 3])).set("portraits/README.md", new Uint8Array([4])).set("saves/x.png", new Uint8Array([5])).set("portraits/Huge.png", new Uint8Array(12_000_001));
+    await front({ type: "nlw:portraits" }, "u");
+    expect(out.at(-1)).toEqual({ type: "nlw:portraits", files: ["portraits/Huge.png", "portraits/Kakashi Hatake.png"] });
+    const got = async (path: any) => { await front({ type: "nlw:portrait", path }, "u"); return out.at(-1).data; };
+    expect(await got("portraits/Kakashi Hatake.png")).toBe("data:image/png;base64,AQID");
+    for (const p of ["portraits/README.md", "saves/x.png", "portraits/../saves/x.png", "portraits/Gone.png", "portraits/Huge.png", null]) expect([p, await got(p)]).toEqual([p, null]);
+    disk.clear();
   });
   test("only listed saves can be opened or deleted", async () => {
     setChat(START, reply());
@@ -556,4 +571,40 @@ describe("window", () => {
     teardown();
     expect({ tags, subs, destroyed }).toEqual({ tags: 0, subs: 0, destroyed: true });
   }, 20_000); // near Bun's 5 s default on a busy machine
+
+  test("a picture in the portraits folder shows without a build, whether or not the host serves files", async () => {
+    const win = new Window();
+    Object.assign(globalThis, { window: win, document: win.document, localStorage: win.localStorage });
+    disk.set("portraits/Kakashi Hatake.png", new Uint8Array([1, 2, 3])).set("portraits/Sakura Haruno.png", new Uint8Array([4]));
+    setChat(START, reply().replace("Bond / Party: Team 7", "Bond / Party: Kakashi Hatake, Sakura Haruno"));
+    const { setup } = await import("../src/frontend");
+    const open = (assets?: unknown) => {
+      const root = win.document.createElement("div") as any;
+      win.document.body.append(root);
+      let push: (m: unknown) => void = () => {}, sent: any[] = [];
+      const off = () => () => {}, asked: string[] = [];
+      const close = setup({
+        ui: { createFloatWidget: () => ({ root, setSize() {}, moveTo() {}, getPosition: () => ({ x: 20, y: 80 }), onDragEnd: off, destroy: () => root.remove() }) }, assets,
+        messages: { registerTagInterceptor: off }, getActiveChat: () => ({ chatId: "c" }), sendToBackend: (m: any) => sent.push(m), onBackendMessage: (h: any) => { push = h; return () => {}; }, events: { on: off },
+      } as any);
+      const settle = async () => { for (let i = 0; i < 4; i++) { const q = sent; sent = []; for (const m of q) { if (m.type === "nlw:portrait") asked.push(m.path); out.length = 0; await front(m, "u"); for (const r of [...out]) push(r); } await Bun.sleep(80); } };
+      const faces = () => [...root.querySelectorAll(".nlw-who img")].map((x: any) => x.getAttribute("src"));
+      return { root, settle, faces, asked, close };
+    };
+    const old = open();
+    await old.settle();
+    expect(old.faces()).toEqual(["data:image/png;base64,AQID", "data:image/png;base64,BA=="]);
+    old.close();
+
+    const now = open({ url: (p: string) => `/ext/${p}` });
+    await now.settle();
+    expect([now.faces(), now.asked]).toEqual([["/ext/portraits/Kakashi Hatake.png", "/ext/portraits/Sakura Haruno.png"], []]);
+    // One the host won't serve comes from the backend instead; the other stays as it is.
+    now.root.querySelector(".nlw-who img").dispatchEvent(new win.Event("error"));
+    await now.settle();
+    await now.settle();
+    expect([now.faces(), now.asked]).toEqual([["data:image/png;base64,AQID", "/ext/portraits/Sakura Haruno.png"], ["portraits/Kakashi Hatake.png"]]);
+    now.close();
+    disk.clear();
+  });
 });

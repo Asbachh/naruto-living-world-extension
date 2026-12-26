@@ -4,14 +4,16 @@
  */
 import { readdir } from "node:fs/promises";
 import type { BunPlugin } from "bun";
+import { isPicture } from "../src/shared/portraits";
 
 const folder = process.argv[2];
-if (folder) {
-  // dist/ is committed, so other people's pictures must never be built in the public repository.
+const tossed = (await readdir("portraits", { recursive: true }).catch(() => [])).some((f) => isPicture(`portraits/${f.replaceAll("\\", "/")}`));
+if (folder || tossed) {
+  // The portraits folder and dist/ are committed, so other people's pictures must never end up in the public repository.
   const same = (url: string) => url.trim().toLowerCase().replace(/^.*github\.com[:/]/, "").replace(/\.git$/, "");
   const { github } = await Bun.file("spindle.json").json();
   const remotes = Bun.spawnSync(["git", "remote", "get-url", "--push", "origin"]).stdout.toString();
-  if (same(remotes) === same(github)) throw new Error(`This is the public repository (${github}). Build portraits in a private copy instead; see "Your own portraits" in the README.`);
+  if (same(remotes) === same(github)) throw new Error(`This is the public repository (${github}). Keep portraits in a private copy instead; see "Your own portraits" in the README.`);
 }
 const address = async (path: string) => `data:image/${path.split(".").pop()};base64,${Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64")}`;
 const pictures: BunPlugin = {

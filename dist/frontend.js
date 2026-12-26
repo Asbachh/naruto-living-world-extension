@@ -4108,6 +4108,76 @@ function renderMade(s, edit) {
   return `${edit && !edit.id ? craftForm(edit, s.bearer) : ""}${list ? `<ul class="nlw-cards">${list}</ul>` : edit ? "" : `<p class="nlw-empty">Nothing here yet. Make a jutsu, a kekkei genkai, a dōjutsu, a sage mode, a chakra mode or a beast of your own.</p>`}`;
 }
 
+// src/shared/portraits.ts
+var FOLDER = "portraits";
+var PICTURE2 = /\.(png|jpe?g|webp|avif)$/i;
+var nameOf2 = (path) => path.slice(FOLDER.length + 1).replace(PICTURE2, "").normalize("NFC").replace(/_/g, " ").replace(/^stand[- ]?ins\//i, "Stand-ins/");
+
+// src/frontend/portraits.ts
+var PORTRAITS = {};
+
+// src/frontend/shelf.ts
+var host2 = { ask() {} };
+var files = [];
+var all = PORTRAITS;
+var sent = new Map;
+var refused = new Set;
+var lost = new Set;
+var portraits = () => all;
+var arrange = () => {
+  all = { ...PORTRAITS, ...Object.fromEntries(files.filter((f) => !lost.has(f)).map((f) => [nameOf2(f), f])) };
+};
+function openShelf(to) {
+  [host2, files] = [to, []];
+  for (const x of [sent, refused, lost])
+    x.clear();
+  arrange();
+}
+function fillShelf(list) {
+  if (JSON.stringify(list) === JSON.stringify(files))
+    return false;
+  files = list;
+  for (const x of [sent, refused, lost])
+    x.clear();
+  arrange();
+  return true;
+}
+function address(picture) {
+  if (!picture.startsWith(`${FOLDER}/`))
+    return picture;
+  if (sent.has(picture))
+    return sent.get(picture);
+  if (host2.url && !refused.has(picture))
+    try {
+      return host2.url(picture);
+    } catch {
+      refused.add(picture);
+    }
+  sent.set(picture, null);
+  host2.ask(picture);
+  return null;
+}
+function refuse(picture) {
+  if (!files.includes(picture) || lost.has(picture))
+    return false;
+  if (sent.get(picture))
+    receive(picture, null);
+  else if (!sent.has(picture))
+    refused.add(picture);
+  return true;
+}
+function receive(picture, data) {
+  if (data)
+    return void sent.set(picture, data);
+  sent.delete(picture);
+  lost.add(picture);
+  arrange();
+}
+var shelfNote = () => {
+  const n = files.length, bad = [...lost].map((p) => p.slice(FOLDER.length + 1));
+  return `${n ? `${n} picture${n === 1 ? "" : "s"}` : "No pictures"} in the portraits folder.${bad.length ? ` Couldn't show ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? ` and ${bad.length - 5} more` : ""}.` : ""}`;
+};
+
 // src/frontend/studio.ts
 var TOOLS = [
   ["brush", "Brush", `<path d="M4 20c4 0 6-2 6-5l-2-2c-3 0-3 4-6 5zM10 13L20 3l1 1-9 11z"/>`],
@@ -5751,9 +5821,6 @@ function samePerson(a, b) {
 }
 var CALLED = PEOPLE.flatMap((p) => [p.name, shortName(p.name)]);
 
-// src/frontend/portraits.ts
-var PORTRAITS = {};
-
 // src/frontend/faces.ts
 var LOOKS = {
   Young: ["Young"],
@@ -5787,7 +5854,7 @@ function picturesOf(name, from) {
   const all = album(from), exact = all.filter((k) => plain5(k.name) === plain5(name));
   return exact.length ? exact : all.filter((k) => !k.extra && samePerson(k.name, name) && name.split(" ").length <= k.name.split(" ").length);
 }
-function picture2(name, phase, worn = [], from = PORTRAITS) {
+function picture2(name, phase, worn = [], from = portraits()) {
   const theirs = picturesOf(name, from);
   if (!theirs.length)
     return null;
@@ -5800,7 +5867,7 @@ function picture2(name, phase, worn = [], from = PORTRAITS) {
     }
   return null;
 }
-function standIns(people, from = PORTRAITS) {
+function standIns(people, from = portraits()) {
   const keys = Object.keys(from).filter((k) => k.startsWith(STANDINS)), taken = new Set, found = new Map;
   const give = (name, about = [], unnamed = false) => {
     if (!found.has(name)) {
@@ -5823,8 +5890,8 @@ var shadow = (b) => `<svg viewBox="0 0 100 118" preserveAspectRatio="xMidYMin sl
   ${path("M18 41Q50 29 82 41L83 55Q50 43 17 55z", "#26304a")}${b?.village ? path("M30 34Q50 28 70 34V51Q50 45 30 51z", "#d5dadd", ` stroke="#5a6268" stroke-width="1.500"`) + plateMark(b, 50, 39.5, 14, "#23292d") : ""}</g></svg>`;
 var beastHead = (n) => beastArt(n, { now: 1, max: 1 }).replace(/viewBox="[^"]*"/, `viewBox="${n === 7 ? "80 18 180 160" : "95 36 150 150"}" preserveAspectRatio="xMidYMid slice"`);
 function face({ name, band, worn, stand, unnamed }, phase, cls = "") {
-  const own = picture2(name, phase, worn), src = own ?? stand, tails = src ? 0 : beastNamed(name);
-  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false">` : tails ? beastHead(tails) : band?.village || unnamed ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
+  const own = picture2(name, phase, worn), pick = own ?? stand, src = pick && address(pick), tails = src ? 0 : beastNamed(name);
+  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false"${src === pick ? "" : ` data-portrait="${esc(pick)}"`}>` : tails ? beastHead(tails) : band?.village || unnamed ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
   return `<span class="nlw-face ${cls}${src && !own ? " stand" : ""}${band?.village ? "" : " plain"}"${nationStyle(band)} title="${esc([name, band?.village && villageName(band.village), src && !own && "background face"].filter(Boolean).join(", "))}">${inside}</span>`;
 }
 
@@ -8290,7 +8357,7 @@ function saveCard(s, chatId, ui, newest) {
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id })}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", sure ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></div></div></details></li>`;
 }
 function settings(s, ui) {
-  return `${head2("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0].toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject)}${check(s, "autosave", "Save each new in-world day")}`;
+  return `${head2("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0].toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject)}${check(s, "autosave", "Save each new in-world day")}<p class="nlw-dim nlw-small nlw-hint" data-portraits>${esc(shelfNote())}</p>`;
 }
 function saves(msg, ui) {
   const edits = [...msg.edits].reverse().slice(0, 10);
@@ -8609,8 +8676,24 @@ function setup(ctx) {
     const box = svg.getBoundingClientRect();
     moveMap(0, 0, Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 400), { x: (e.clientX - box.left) / box.width - 0.5, y: (e.clientY - box.top) / box.height - 0.5 });
   };
+  let hanging;
+  let listed = false;
+  function hang() {
+    clearTimeout(hanging);
+    hanging = setTimeout(() => {
+      if (!disposed && last && (!ui.editing || !shell.querySelector(".nlw-form")))
+        paint();
+    }, 60);
+  }
+  const onError = (e) => {
+    const path = e.target.dataset?.portrait;
+    if (path && refuse(path))
+      hang();
+  };
   function request() {
     const next = ctx.getActiveChat().chatId;
+    if (!listed || next !== chatId)
+      send({ type: "nlw:portraits" });
     if (next !== chatId) {
       chatId = next;
       last = null;
@@ -8740,6 +8823,15 @@ function setup(ctx) {
           matchClash();
           break;
         }
+        case "nlw:portraits":
+          listed = true;
+          if (fillShelf(msg.files))
+            hang();
+          break;
+        case "nlw:portrait":
+          receive(msg.path, msg.data);
+          hang();
+          break;
         case "nlw:notice":
           ui.notice = msg.message;
           if (!ui.editing)
@@ -9093,6 +9185,7 @@ function setup(ctx) {
     persist();
   };
   shell.addEventListener("toggle", onFold, true);
+  shell.addEventListener("error", onError, true);
   shell.addEventListener("pointerdown", onMapDown);
   shell.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("pointermove", onMapMove);
@@ -9100,6 +9193,7 @@ function setup(ctx) {
   window.addEventListener("pointercancel", onMapUp);
   window.addEventListener("resize", onResize);
   document.addEventListener("visibilitychange", onSight);
+  openShelf({ url: ctx.assets && ((path) => ctx.assets.url(path)), ask: (path) => send({ type: "nlw:portrait", path }) });
   paint();
   request();
   return () => {
@@ -9107,11 +9201,13 @@ function setup(ctx) {
     studio?.(false);
     clearTimeout(searchTimer);
     clearTimeout(asking);
+    clearTimeout(hanging);
     for (const off of offs)
       off();
     for (const [t, fn] of listeners)
       shell.removeEventListener(t, fn);
     shell.removeEventListener("toggle", onFold, true);
+    shell.removeEventListener("error", onError, true);
     shell.removeEventListener("pointerdown", onMapDown);
     shell.removeEventListener("wheel", onWheel);
     window.removeEventListener("pointermove", onMapMove);
