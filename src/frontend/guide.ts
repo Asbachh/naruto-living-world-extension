@@ -12,7 +12,7 @@ const LABEL: Record<Stat, string> = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Ge
 
 const tip = (t: Tip) => `<li class="k-${t.kind}"><span aria-hidden="true">${SIGN[t.kind]}</span><div><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>${t.say.length ? `<div class="nlw-tips__do">${t.say.map(([label, text]) => btn("say", label, { text })).join("")}</div>` : ""}</li>`;
 
-function trait(t: Trait, exact: boolean, mine: number | undefined): string {
+export function traitBar(t: Trait, exact: boolean, mine: number | undefined): string {
   const lead = exact && mine !== undefined ? t.at - mine : 0;
   return `<li class="${lead >= 1 ? "bad" : lead <= -1 ? "good" : ""}"><span>${LABEL[t.stat]}</span><span class="nlw-foe__bar"><i style="width:${t.at * 20}%"></i></span><b>${exact ? t.at : t.word}</b>${exact && mine !== undefined ? `<small>you ${mine}</small>` : ""}</li>`;
 }
@@ -22,7 +22,7 @@ function foe(x: Foe, view: TrackerView): string {
   const used = x.used.map((u) => `<span>${u.rank ? `<i class="nlw-rank r-${u.rank}">${u.rank}</i>` : ""}${esc(u.name.replace(/^\w+ Release: /, "").replace(/ Technique$/, ""))}${u.beatenBy ? `<em>${u.beatenBy} beats it</em>` : ""}</span>`).join("");
   const lines = (title: string, list: string[], cls: string) => (list.length ? `<div class="nlw-foe__l ${cls}"><h5>${title}</h5><ul>${list.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "");
   return `<article class="nlw-foe"><h4>${esc(x.name)}<small>${x.again ? "You've fought before · " : ""}${x.seen === 1 ? "First exchange" : `${x.seen} exchanges watched`}</small></h4>
-    ${x.traits ? `<ul class="nlw-foe__t${x.exact ? " exact" : ""}">${x.traits.map((t) => trait(t, x.exact, view.state.dice ? view.effective[t.stat] : undefined)).join("")}</ul>${total ? `<p class="nlw-foe__sum">About ${total} of 40 in all</p>` : ""}` : x.rough ? `<p class="nlw-foe__sum">${esc(x.rough)} of 40 in all</p>` : ""}
+    ${x.traits ? `<ul class="nlw-foe__t${x.exact ? " exact" : ""}">${x.traits.map((t) => traitBar(t, x.exact, view.state.dice ? view.effective[t.stat] : undefined)).join("")}</ul>${total ? `<p class="nlw-foe__sum">About ${total} of 40 in all</p>` : ""}` : x.rough ? `<p class="nlw-foe__sum">${esc(x.rough)} of 40 in all</p>` : ""}
     ${used ? `<div class="nlw-foe__u"><h5>Seen using</h5><div>${used}</div></div>` : ""}
     <div class="nlw-foe__c">${lines("Habits", x.habits, "h")}${lines("Weak spots", x.weak, "w")}</div>
     ${x.next ? `<p class="nlw-foe__n">${x.next.wait === 1 ? "One more exchange" : `${x.next.wait} more exchanges`} and you'll know ${esc(x.next.what)}.</p>` : ""}</article>`;

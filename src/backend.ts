@@ -8,7 +8,8 @@ import { isPicture, mimeOf, picturesIn } from "./shared/portraits";
 import { inject, renderTracker, stripHistory } from "./shared/prompt";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
-import { knownOf, playerState, renderWorld } from "./shared/world";
+import { databookOf } from "./shared/people";
+import { knownOf, playerState, renderWorld, worldOf } from "./shared/world";
 import { DEFAULT_SETTINGS, type Header, type ManualEdit, type SaveMeta, type Settings, type TrackerState } from "./shared/types";
 
 declare const spindle: SpindleAPI;
@@ -190,7 +191,8 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known: knownOf(state, undefined, settings.spoilers), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
+  const world = worldOf(state), known = knownOf(state, world, settings.spoilers);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, book: databookOf(state, known, settings, world), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {

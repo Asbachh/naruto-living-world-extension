@@ -22,7 +22,7 @@ interface Row { names: string[]; spreads: Record<string, string>; habits: string
 const ROWS: Row[] = (rows as unknown as Array<[string, Record<string, string>, string[], string[]]>).map(([names, spreads, habits, weak]) => ({ names: names.split("|"), spreads, habits, weak }));
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^the /, "").trim();
 /** "Zabuza's water clone" and "Kankurō's puppet" are somebody's, not that somebody. */
-const theirs = (name: string) => /['’]s? \p{L}|\b(?:clone|puppet|summon|double|decoy)s?\b/iu.test(name);
+export const theirs = (name: string) => /['’]s? \p{L}|\b(?:clone|puppet|summon|double|decoy)s?\b/iu.test(name);
 /** "Fū" is one person and "Fū Yamanaka" another, so a whole name goes first. */
 function find<T>(list: readonly T[], names: (x: T) => string[], name: string): T | null {
   const whole = list.find((x) => names(x).some((n) => fold(n) === fold(name)));
@@ -143,33 +143,41 @@ const TOTALS: Array<[RegExp, string]> = [
   [/\bch[uū]nin\b/i, "Chūnin: 19 to 26"], [/\bgenin\b/i, "Genin: 10 to 21"], [/\bacademy\b/i, "Academy student: 6 to 11"],
 ];
 
-/** `open` shows the whole sheet, for players who asked for that. */
+interface Study { seen: number; again: boolean; used: Foe["used"]; traits: Trait[] | null; exact: boolean; habits: string[]; weak: string[]; next: Foe["next"]; /** Turns of watching before the numbers show. */ need: number; senses: Senses; spread: Spread | null }
+/** What the character has worked out about one person. `more` is time spent beside them, counted as watching. `open` shows the whole sheet, for players who asked for that. */
+export function studyOf(s: TrackerState, name: string, senses: Senses, open = false, more = 0): Study {
+  const keen = senses.sharp || senses.eyes, book = bookOf(s.header), need = { habits: keen ? 1 : 2, weak: keen ? 2 : 3, traits: !s.dice ? 3 : senses.sharp ? 2 : 4 };
+  const log = logOf(s, name), seen = Math.max(log?.seen ?? 0, more), row = rowOf(name), spread = spreadOf(name, s.header);
+  const habits = row && book ? inEra(row.habits, book) : [], weak = row && book ? inEra(row.weak, book) : [];
+  // One more line for every exchange past the first that shows any.
+  const got = (lines: string[], from: number) => (open ? lines : lines.slice(0, Math.max(0, seen - from + 1)));
+  const exact = s.dice && (open || senses.sharp), show = !!spread && (open || seen >= need.traits);
+  const learned = { habits: got(habits, need.habits), weak: got(weak, need.weak) };
+  const wait = (all: string[], had: string[], from: number) => (had.length < all.length ? from + had.length - seen : 0);
+  const waits: Array<[number, string]> = [
+    [wait(weak, learned.weak, need.weak), learned.weak.length ? "another weak spot" : "a weak spot"], [show || !spread ? 0 : need.traits - seen, exact ? "their stats" : "where they're strong"],
+    [wait(habits, learned.habits, need.habits), learned.habits.length ? "more of their habits" : "how they fight"],
+  ];
+  const next = waits.filter(([n]) => n > 0).sort((a, b) => a[0] - b[0])[0];
+  return {
+    seen, again: (log?.fights ?? 1) > 1, used: (log?.used ?? []).map((u) => ({ ...u, beatenBy: u.nature && beatenBy(u.nature) })),
+    traits: show ? STATS.map((stat) => ({ stat, at: exact ? spread![stat] : Math.ceil(spread![stat]), word: wordFor(spread![stat]) })) : null,
+    exact, ...learned, next: next ? { wait: next[0], what: next[1] } : null, need: need.traits, senses, spread,
+  };
+}
+
+/** The enemies in the combat panel. */
 export function foesOf(s: TrackerState, int: number | undefined, open = false): Foe[] {
   if (!s.combat) return [];
-  const senses = sensesOf(s, int), keen = senses.sharp || senses.eyes, book = bookOf(s.header);
-  const need = { habits: keen ? 1 : 2, weak: keen ? 2 : 3, traits: !s.dice ? 3 : senses.sharp ? 2 : 4 };
+  const senses = sensesOf(s, int);
   return sidesOf(s.combat, s.header).foes.map((f): Foe => {
-    const log = logOf(s, f.name), seen = log?.seen ?? 1, row = rowOf(f.name), spread = spreadOf(f.name, s.header);
-    const habits = row && book ? inEra(row.habits, book) : [], weak = row && book ? inEra(row.weak, book) : [];
-    // One more line for every exchange past the first that shows any.
-    const got = (lines: string[], from: number) => (open ? lines : lines.slice(0, Math.max(0, seen - from + 1)));
-    const exact = s.dice && (open || senses.sharp), show = !!spread && (open || seen >= need.traits);
+    const { need, senses: _, spread, ...study } = studyOf(s, f.name, senses, open), seen = Math.max(1, study.seen);
     const move = moveOf(f), seals = move && sealsOf(lookup(move.name)?.seals ?? "");
-    const learned = { habits: got(habits, need.habits), weak: got(weak, need.weak) };
-    const wait = (all: string[], had: string[], from: number) => (had.length < all.length ? from + had.length - seen : 0);
-    const waits: Array<[number, string]> = [
-      [wait(weak, learned.weak, need.weak), learned.weak.length ? "another weak spot" : "a weak spot"], [show || !spread ? 0 : need.traits - seen, exact ? "their stats" : "where they're strong"],
-      [wait(habits, learned.habits, need.habits), learned.habits.length ? "more of their habits" : "how they fight"],
-    ];
-    const next = waits.filter(([n]) => n > 0).sort((a, b) => a[0] - b[0])[0];
     return {
-      name: f.name, seen, again: (log?.fights ?? 1) > 1,
-      move: move && { ...move, seals: seals ? seals.length : null, pace: seals ? paceOf({ seals: seals.join(", ") || "none", stage: "Usable" }, null, show && exact ? spread!.Seals : undefined) : null },
-      used: (log?.used ?? []).map((u) => ({ ...u, beatenBy: u.nature && beatenBy(u.nature) })),
-      traits: show ? STATS.map((stat) => ({ stat, at: exact ? spread![stat] : Math.ceil(spread![stat]), word: wordFor(spread![stat]) })) : null,
-      exact, rough: !spread && s.dice && (open || (senses.sharp && seen >= need.traits)) ? TOTALS.find(([re]) => re.test([f.name, ...f.notes].join(" ")))?.[1] ?? "" : "",
-      ...learned,
-      next: next ? { wait: next[0], what: next[1] } : null, read: !!f.reserve && f.reserve !== "unknown",
+      ...study, name: f.name, seen,
+      move: move && { ...move, seals: seals ? seals.length : null, pace: seals ? paceOf({ seals: seals.join(", ") || "none", stage: "Usable" }, null, study.traits && study.exact ? spread!.Seals : undefined) : null },
+      rough: !spread && s.dice && (open || (senses.sharp && seen >= need)) ? TOTALS.find(([re]) => re.test([f.name, ...f.notes].join(" ")))?.[1] ?? "" : "",
+      read: !!f.reserve && f.reserve !== "unknown",
     };
   });
 }

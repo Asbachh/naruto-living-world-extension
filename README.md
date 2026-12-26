@@ -8,6 +8,9 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0
 
 <table>
 <tr>
+<td colspan="3" valign="top"><img src="docs/people.webp" alt="Two views of the People tab: everyone Sora knows of as portrait cards, and Kakashi's page with standing, team, bond and jutsu"><br><b><a href="#people">People: your own databook</a></b><br>A page for everyone your character has met or heard of: standing, village, clan, team, jutsu, strengths, family and what passed between you. It follows the story, and fills in as your character learns.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="docs/power.webp" alt="The Nine-Tails with how much of its chakra is left"><br><b>Powers, painted</b><br>Every power in your header has a picture: all ten tailed beasts, each jinchūriki stage, the Eight Gates, Sage Mode and cursed seals.</td>
 <td width="33%" valign="top"><img src="docs/eyes.webp" alt="A Mangekyō Sharingan with seven of ten Sight left"><br><b>Dōjutsu</b><br>From Sharingan to Rinnegan, Byakugan and Tenseigan, hybrids too, with the Sight you have left.</td>
 <td width="33%" valign="top"><img src="docs/look.webp" alt="The design form: 14 eyes, pupils and colours under a live picture"><br><b><a href="#change-look">Change look</a></b><br>Design your eyes, beasts, modes, gates, seals and jutsu with a live picture.</td>
@@ -160,6 +163,22 @@ Lumiverse copies the folder in when it installs or updates the extension. If you
 
 You can also build the pictures into the window: `bun run portraits "path/to/a folder"`, then commit `dist/`. It needs Python with Pillow, makes the pictures smaller, and has to be done again after every update. If a picture is in both places, the one in the folder is used. Neither this command nor the build runs in this public repository while there are pictures in it.
 
+### People
+The **People** tab is a databook your character writes as they go. The list has everyone with you, everyone you've met, and everyone you'd have heard of, by village. Search for a name, village, team or jutsu, or narrow it to one village. Each page has:
+
+- **Standing, village, clan and team,** as they are at this point of the story. Gaara is a genin in the Chūnin Exams and the Fifth Kazekage later on, and someone who dies is marked once the news has reached you.
+- **What people say about them.** Fame matters: the whole world knows the Sannin, but the Hidden Leaf's own jōnin are only known in the Leaf.
+- **Between you:** how you feel about each other, from the card's ledger, and when and where you last met.
+- **Jutsu:** what they're known for, with rank, nature and what beats it. **Seen** means they used it in front of you and **Heard of** means someone told you. Comrades know more of each other's techniques, and a closely kept one appears only after you've seen it.
+- **Strengths, habits and weak spots,** worked out by fighting them, as in the [Fight guide](#fight-guide), or by time spent on the same team.
+- **People:** family, teammates, teachers and rivals. Tap one to turn to their page.
+- **What you've heard:** the news about them.
+- **Small things:** what they like, how they pass the time, their birthday, what they dislike and their blood type. One after 4, 8, 12, 16 and 24 replies together, and in half the time if they're fond of you.
+
+The book holds 153 people. Anyone your own story made up gets a page too, with only what the story has shown. If your story goes another way, the page follows it: someone you kept alive isn't called dead because the books say so, and your ledger always comes first.
+
+Two boxes at the bottom show more than your character knows, and both start unticked. One shows what people keep to themselves, such as hidden techniques, secrets and full stats. The other shows what the books have in store for them. Until you tick them, none of it is sent to the window. They are the same boxes as in the Fight guide and under Coming up, so ticking one there ticks it here. The AI gets nothing extra from this tab.
+
 ### Summon pages
 Each contract on the ledger, or in a save's list, gets a page in **World**:
 - **Standing**, from Unknown to Honoured, and how you got there.
@@ -251,8 +270,10 @@ Place names and positions are in `src/shared/places.ts`, and the descriptions in
 
 The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
 
+The people are in `src/shared/people-info.ts`, one short block each; the comment at the top says what each line is. A part that starts with an arc's number or an event's code holds from there on. `test/people.test.ts` finds unknown techniques, names and events.
+
 ## Sources
-The stats are the ones published in the first, second and third official databooks, as transcribed by the Naruto fan wikis (Narutopedia and Moegirlpedia). Where neither had a full row, that person has no stats here. The habits, weak spots and tips are our own words.
+The stats are the ones published in the first, second and third official databooks, as transcribed by the Naruto fan wikis (Narutopedia and Moegirlpedia). Where neither had a full row, that person has no stats here. The habits, weak spots, tips and everything people say in the databook are our own words.
 
 ## Art credits
 The village marks and summons are our own drawings of designs from the show; no frame was copied.

@@ -59,7 +59,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, person: null, village: "", undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -82,7 +82,8 @@ export function setup(ctx: SpindleFrontendContext) {
     const q = shell.querySelector("[data-filter]") ? ui.filter.trim().toLowerCase() : "";
     let shown = 0;
     for (const el of shell.querySelectorAll<HTMLElement>("[data-search-text]")) {
-      el.hidden = !!q && !el.dataset.searchText!.includes(q);
+      // In the databook "sand" is a village, not the middle of a thousand.
+      el.hidden = !!q && !el.dataset.searchText!.includes("words" in el.dataset ? ` ${q}` : q);
       if (!el.hidden) shown++;
     }
     const none = shell.querySelector<HTMLElement>("[data-none]");
@@ -494,6 +495,22 @@ export function setup(ctx: SpindleFrontendContext) {
         paint();
         return [...shell.querySelectorAll<HTMLElement>("[data-act=who]")].find((x) => x.dataset.name === name)?.focus({ preventScroll: true });
       }
+      case "page": {
+        const back = ui.tab === "people" && !ui.person;
+        if (back) scrolls.people = shell.querySelector(".nlw-scroll")!.scrollTop;
+        Object.assign(ui, { tab: "people", person: b.dataset.name!, editing: null, filter: back ? ui.filter : "" });
+        persist();
+        paint();
+        shell.querySelector(".nlw-scroll")!.scrollTop = 0;
+        return shell.querySelector<HTMLElement>('[data-act="page.back"]')?.focus({ preventScroll: true });
+      }
+      case "page.back": {
+        const name = ui.person;
+        ui.person = null;
+        paint();
+        shell.querySelector(".nlw-scroll")!.scrollTop = scrolls.people ?? 0;
+        return [...shell.querySelectorAll<HTMLElement>("[data-act=page]")].find((x) => x.dataset.name === name)?.focus({ preventScroll: true });
+      }
       case "size":
         ui.size = b.dataset.size as Size;
         return collapse(false);
@@ -643,6 +660,11 @@ export function setup(ctx: SpindleFrontendContext) {
       paint();
       return shell.querySelector<HTMLElement>(el.matches("[data-sort]") ? "[data-sort]" : "[data-ready]")?.focus();
     }
+    if (el.matches("[data-village]")) {
+      ui.village = el.value;
+      paint();
+      return shell.querySelector<HTMLElement>("[data-village]")?.focus();
+    }
     if (ui.look && el.type === "color" && el.dataset.look) return keepLines(el.dataset.look);
     if (el.dataset.clash) return setClash({ [el.dataset.clash]: el.checked }, `[data-clash="${el.dataset.clash}"]`);
     if (key) send({ type: "nlw:settings", chatId, patch: { [key]: el.type === "checkbox" ? el.checked : Number(el.value) } });
@@ -672,7 +694,7 @@ export function setup(ctx: SpindleFrontendContext) {
       }
       return;
     }
-    if (key === "Escape" && !ui.editing && ui.tab === "map") return shell.querySelector<HTMLElement>('[data-act="map.back"]')?.click();
+    if (key === "Escape" && !ui.editing && (ui.tab === "map" || ui.tab === "people")) return shell.querySelector<HTMLElement>('[data-act="map.back"],[data-act="page.back"]')?.click();
     if (key !== "Escape" || !ui.editing) return;
     ui.editing = null;
     paint();

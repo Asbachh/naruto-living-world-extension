@@ -1,8 +1,9 @@
 import { lookup } from "./catalog";
 import type { Nature } from "./clash";
 import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Rest } from "./conditions";
-import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
+import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, pastHeader, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { castOf, type Cast } from "./cast";
+import { meet, readMet } from "./people";
 import { parseCombat, parseRecord, saveRecords, splitLedger, briefOf } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
 import { foesOf, moveOf, sidesOf, watch, type Foe } from "./foes";
@@ -26,7 +27,7 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, briefs: {}, combat: null, foes: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, briefs: {}, combat: null, foes: [], people: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -225,7 +226,10 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
   }
   const before = s.header, restored = m.isUser && !!save;
   if (header) takeHeader(s, header, restored);
-  if (!m.isUser) watch(s);
+  if (!m.isUser) {
+    watch(s);
+    if (header) meet(s, header, pastHeader(m.text).replace(/^[ \t]*\[LEDGER [^\r\n]*$/gm, ""));
+  }
   if (save) {
     // This extension's own saves list the story quests the character has been in.
     for (const l of footerLines(save)) if (/^SEEN\b/.test(l)) for (const [, code = "", first, last] of l.matchAll(/(#7\d{6})(?: (\d+)-(\d+))?/g)) {
@@ -242,6 +246,7 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
       if (told) s.briefs[m[1]!] = { task: "", ...told, full: true };
     }
     for (const l of footerLines(save)) for (const op of parseLine(l) ?? []) apply(s, op);
+    for (const l of footerLines(save)) if (/^MET /.test(l)) readMet(s, l);
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
