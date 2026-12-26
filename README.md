@@ -1,6 +1,6 @@
 # Naruto Living World
 
-A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map. It does nothing in chats that don't use the card.
+A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0.5.3). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map, and keeps the wider story moving behind the scenes. It does nothing in chats that don't use the card.
 
 **[Features](#features)** · **[Install](#install)** · **[In detail](#in-detail)** · **[How it works](#how-it-works)**
 
@@ -30,13 +30,14 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It t
 </table>
 
 Also in the window:
+- **[World events](#world-events):** what has happened in the wider story, as far as your character knows. The AI gets the whole truth, and you don't see it.
 - **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
-- **Records:** every mission, promise, bond, secret, person and operation on the card's ledger, with search.
+- **Records:** the missions, promises, bonds, people and operations on the card's ledger that your character could know about, with search.
 - **Saves:** named saves and one autosave per in-world day, ready to resume in a new chat.
 - **[Buttons that write for you](#buttons-that-write-for-you):** they put a line in the message box and never send it.
 - **Conditions at a glance:** small seals under the HP bar on every tab.
 
-Everything comes from what the card already prints. The AI is asked for no extra output.
+Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -54,7 +55,7 @@ You need Lumiverse 0.6.0 or newer and the card.
 | Permission | Used to |
 |---|---|
 | `chats`, `chat_mutation` | Read the chat. Messages are never edited |
-| `interceptor` | Remind the AI of costs and open records. You can turn this off under **Saves** |
+| `interceptor` | Remind the AI of costs and open records, and tell it what goes on out of sight. Under **Saves** you can turn off all of it, or only the second part |
 | `ui_panels` | Show the window |
 
 To update, click **Update** in the extension's details and approve any new permissions.
@@ -67,7 +68,7 @@ To update, click **Update** in the extension's details and approve any new permi
 | Sheet | Style ranks and identity. In Dice Mode (Stat Block Mode), also the eight stats, each one's roll bonus and the latest d20 checks. The mode follows the player's command and stays on until dropped |
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
 | Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture. The button at the top goes back out. Each picture comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
-| World | Place, arc, scene, gear, a [page for each summoning contract](#summon-pages), and the latest state of every mission, promise, bond, secret, person and operation on the card's ledger lines, which you can search |
+| World | Place, scene, [world events and who leads the villages](#world-events), gear, arc, a [page for each summoning contract](#summon-pages), and the latest state of what your character knows from the card's ledger lines, which you can search |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings. Each save builds on the last one the card printed, so typing `SAVE` now and then makes them more complete |
 
 ### Status
@@ -88,11 +89,34 @@ The seal at the top carries your village's mark in its nation's colours, and so 
 
 Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar.
 
+### World events
+<img src="docs/world.webp" width="480" alt="A timeline of what the character knows: a quest under way, something seen, a rumour, village talk and a finished quest">
+
+The story goes on while you do something else. The extension keeps track of it in two versions.
+
+**You see what your character knows,** newest first:
+- **Your own story quests**, under way and finished, and how they ended.
+- **What you learned**, and how: you saw it, were told, worked it out or heard a rumour. A false belief just says **Believes**, so the page doesn't give it away.
+- **News and village talk.** News reaches you the next day in the village it's about and after about four days elsewhere. Village talk stays in its village. It's what ordinary people would say, without the secrets behind it.
+- **Who leads the villages**, as far as the world knows.
+
+Ledger entries your character couldn't know about are left out everywhere in the window: moves by Akatsuki or Root, other people's secrets, and people who moved while you weren't there. The **Ledger** section says how many are missing. The card still prints its ledger lines in the chat, folded up, so leave those closed if you don't want spoilers.
+
+**The AI gets everything,** in a note you don't see:
+- the arc's events that are over, under way and still to come, and what each comes to if nobody interferes
+- what should be over by now after a time skip, so it can settle that off-screen
+- which events went another way in your story, so it doesn't bend them back
+- what the hidden players are up to, which operations have stood still, and what your character hasn't learned yet
+
+It covers all 183 events in the two Arcs books, the *Road to Ninja* film and *Naruto Gaiden* included. The books give an order but no dates, so the days between events are estimates. The note tells the AI that they are, that what you've played always wins, and that your own quest waits for you. Historical campaigns, and sandboxes whose header names no chapter, get only the parts that come from the ledger.
+
+To read the note anyway, open the prompt breakdown of a reply in Lumiverse. To turn it off, use **Tell the AI what goes on out of sight** under **Saves**.
+
 ### Squad and nearby
 
 The squad comes from the header's Bond / Party line, and everyone else from Current Scene and the combat panel. Everyone gets a card, squad first, and anyone who isn't here is greyed out. That includes people the story hasn't named, such as "an old ferryman" or "two Sand guards". If the header only says "Team 7", its members aren't guessed.
 
-Tap a card to open that person's banner, and tap it again to close it. Each bond is a line from the one who feels it to the one it's about: green for warm, pink for love, dashed orange for wary, red for hostile, and gold when the words are mixed or unclear. Below are what they know, their goals and where they were last seen. In a fight, the cards and the banner show how they're holding up.
+Tap a card to open that person's banner, and tap it again to close it. Each bond is a line from the one who feels it to the one it's about: green for warm, pink for love, dashed orange for wary, red for hostile, and gold when the words are mixed or unclear. Below are what you know of their knowledge and goals, and where you last saw them. In a fight, the cards and the banner show how they're holding up.
 
 **Talk to** and **Find** write the line for you. The round seal shows the home village of people from the Characters book, as the world knows it: it never gives away a hidden identity or a spy.
 
@@ -143,7 +167,8 @@ A design belongs to the character's name, so it stays when you resume a save in 
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
-- **Nothing is invented.** Conditions, penalties, recovery and pouch limits are the card's own rules. The extension asks the AI for no extra output.
+- **Nothing about you is invented.** Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels.
+- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
 
@@ -151,6 +176,8 @@ A design belongs to the character's name, so it stays when you resume a save in 
 `bun install`, then `bun test`, `bun run typecheck` and `bun run build`. Commit `dist/`. Keep the version the same in `spindle.json` and `package.json`.
 
 After changing the jutsu lorebook: `bun run catalog "<path to 04_Jutsu_V3.3.json>"`, then build.
+
+After changing the arc lorebooks: `bun run events "<path to 05_Arcs_Part1_V3.3.json>" "<path to 06_Arcs_Shippuden_V3.3.json>"`, then build. It takes codes, titles, chapters and what each event needs. What each event comes to, how people talk about it and how many days it takes are written by hand in `src/shared/world-info.ts`; a test names any event that has no line there.
 
 The maps are painted by scripts (Bun and Python with Pillow):
 1. `python scripts/build-map.py "<map folder>"` rebuilds the outlines, only needed if the source maps change.

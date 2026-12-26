@@ -6,6 +6,7 @@ import { lastSave, parseHeader, parseLine } from "./shared/parse";
 import { inject, renderTracker, stripHistory } from "./shared/prompt";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
+import { knownOf, playerState, renderWorld } from "./shared/world";
 import { DEFAULT_SETTINGS, type Header, type ManualEdit, type SaveMeta, type Settings, type TrackerState } from "./shared/types";
 
 declare const spindle: SpindleAPI;
@@ -31,7 +32,7 @@ const clamp = (v: unknown, lo: number, hi: number, d: number) => (Number.isFinit
 function sanitize(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
   return {
-    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), autosave: !!s.autosave,
+    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), world: !!s.world, autosave: !!s.autosave,
   };
 }
 
@@ -113,7 +114,7 @@ spindle.registerInterceptor(
     if (!state.active) return messages;
     const stripped = stripHistory(messages);
     if (!settings.inject) return stripped;
-    const done = inject(stripped, renderTracker(buildView(state)), settings.injectDepth);
+    const done = inject(stripped, [renderTracker(buildView(state)), settings.world ? renderWorld(state) : ""].filter(Boolean).join("\n\n"), settings.injectDepth);
     return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
   },
   { priority: 62 },
@@ -160,7 +161,7 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state)), known: knownOf(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {

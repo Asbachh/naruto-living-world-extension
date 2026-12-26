@@ -14,6 +14,8 @@ import { castText, sealsMissing } from "../shared/clash";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
 import type { BackendToFrontend } from "../shared/protocol";
+import { shortName } from "../shared/cast";
+import type { Heard } from "../shared/world";
 import { CAP } from "../shared/rules";
 import { RANKS, STAGES, STATS, STYLE_RANKS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings } from "../shared/types";
 
@@ -310,18 +312,32 @@ export function quest(q: string): string {
 
 const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 
+/** Everything that has reached the character: quests they're in, what they learned and what people say. */
+function heard(msg: StateMsg, ui: Ui): string {
+  const { events, seats } = msg.known, name = shortName(msg.view.state.header!.name) || "your character";
+  const when = (x: Heard) => (x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`);
+  const item = (x: Heard) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}</div></li>`;
+  const first = events.slice(0, 8), more = events.slice(8);
+  return fold(ui, "events", "World events", events.length
+    ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}`
+    : `<p class="nlw-empty">No news has reached ${esc(name)} yet.</p>`)
+    + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row(x.village, x.who)).join("")}</div>`, "", false) : "");
+}
+
 function records(msg: StateMsg, ui: Ui): string {
   const s = msg.view.state;
+  // Story quests and what the character has learned are under World events.
+  const story = new Set(msg.known.events.map((x) => x.code)), told = (r: LedgerRecord) => r.kind === "knowledge" && r.who === s.header!.name;
   const line = (r: LedgerRecord) => {
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
     return `<li class="nlw-rec"><b>${esc(title)}</b>${r.day ? `<span class="nlw-dim">${esc(r.day)}</span>` : ""}<div>${esc(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc(r.cause)}</div>` : ""}</li>`;
   };
-  const newest = [...s.records].reverse();
+  const newest = [...s.records].reverse().filter((r) => !story.has(r.id) && !told(r));
   const groups = RECORD_HEAD.map(([kind, title]) => {
     const open = newest.filter((r) => r.kind === kind && r.open);
     if (kind === "contract") return fold(ui, "rec:contract", title, renderContracts(msg), open.length ? String(open.length) : "");
     // Quests on the header that no ledger line has touched yet.
-    const fresh = kind === "mission" ? s.header!.quests.filter((q) => !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
+    const fresh = kind === "mission" ? s.header!.quests.filter((q) => ![...story].some((c) => c && q.includes(c)) && !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
     return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map(quest).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
   }).join("");
   const done = newest.filter((r) => !r.open);
@@ -332,13 +348,14 @@ function world(msg: StateMsg, ui: Ui): string {
   const s = msg.view.state;
   const h = s.header!;
   const log = [...s.log].reverse().slice(0, 100);
-  const here = h.transit ? "On the road" : h.place.at(-1) ?? "";
+  const here = h.transit ? "On the road" : h.place.at(-1) ?? "", n = msg.known.hidden;
+  const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${records(msg, ui)}
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${heard(msg, ui)}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
-    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}` : "", String(log.length))}`;
+    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;
 }
 
 /* ---------- saves ---------- */
@@ -353,8 +370,8 @@ function saveCard(s: SaveMeta, chatId: string, ui: Ui, newest: boolean): string 
 }
 
 function settings(s: Settings, ui: Ui): string {
-  const check = (k: keyof Settings, label: string) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] ? " checked" : ""}></label>`;
-  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check("inject", "Remind the AI of costs and open ledger state")}${check("autosave", "Save each new in-world day")}`;
+  const check = (k: keyof Settings, label: string, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
+  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check("inject", "Remind the AI of costs and open ledger state")}${check("world", "Tell the AI what goes on out of sight", !s.inject)}${check("autosave", "Save each new in-world day")}`;
 }
 
 function saves(msg: StateMsg, ui: Ui): string {

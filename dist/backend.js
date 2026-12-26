@@ -1786,6 +1786,7 @@ var STAGES = ["Stored", "Studying", "Unstable", "Usable", "Mastered"];
 var DEFAULT_SETTINGS = {
   inject: true,
   injectDepth: 1,
+  world: true,
   autosave: true
 };
 
@@ -2729,6 +2730,7 @@ var VILLAGES2 = [
   ["iron", "Land of Iron", /\bland of iron\b|\bsamurai\b/i],
   ["allied", "Allied Shinobi Forces", /\ballied shinobi\b/i]
 ];
+var villageName = (v) => VILLAGES2.find(([k]) => k === v)[1];
 function villageIn(text) {
   let best = null, at = Infinity;
   for (const [key, , re] of VILLAGES2) {
@@ -2868,6 +2870,7 @@ function partyOf(text) {
   const names = clean.replace(label, " ").split(/[,;\u00B7()&/:]|\band\b|\bwith\b|\bled by\b| \u2014 /).map((x) => leading(x, true)?.name).filter((x) => !!x);
   return { label, names: names.filter((n, i) => !names.slice(0, i).some((m) => samePerson(m, n))) };
 }
+var CALLED = PEOPLE.flatMap((p) => [p.name, shortName(p.name)]);
 function seenIn(scene, known) {
   const out = [];
   const add = (name, at, about = []) => {
@@ -2899,7 +2902,7 @@ function seenIn(scene, known) {
     }
     at += piece.length;
   }
-  const names = [...PEOPLE.flatMap((p) => [p.name, shortName(p.name)]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
+  const names = [...CALLED, ...known].filter((n) => n.length > 1 && text.includes(n)).sort((a, b) => b.length - a.length);
   for (const n of names) {
     const inOther = (i) => out.some((o) => {
       const s = text.lastIndexOf(o.name, i);
@@ -2911,6 +2914,7 @@ function seenIn(scene, known) {
   }
   return out.sort((a, b) => a.at - b.at);
 }
+var presentIn = (scene, known = []) => seenIn(scene, known).map((o) => o.name);
 function pronounIn(scene, name) {
   const text = unquote(scene), i = text.indexOf(name), rest = i < 0 ? "" : text.slice(i + name.length).split(/[;.]|\p{Lu}/u)[0];
   return /\b(?:he|she|his|hers?|him|himself|herself)\b/.exec(rest) ?? [];
@@ -2964,6 +2968,7 @@ function castOf(s) {
 var clean2 = (s) => s.replace(/\s+/g, " ").trim();
 var bare = (s) => clean2(s.replace(/[[\]]/g, ""));
 var DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
+var STAGE = /\b(dormant|eligible|open|advanced|active|closed|completed|failed|blocked|diverged|superseded|changed|prevented)\b/i;
 function change(text) {
   const m = clean2(text).match(/^(.*?)(?:[ \t]*\(([^()]*(?:\([^()]*\)[^()]*)*)\))?$/);
   return { state: clean2(m[1].split("\u2192").at(-1)), cause: clean2(m[2] ?? "") };
@@ -3029,6 +3034,12 @@ function saveRecords(save) {
       out.push(r);
   };
   const field = (label) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean2(x.replace(/^[\s\-\u2022*[]+|(?<!\])\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
+  const quest = (x, otherwise, once = false) => {
+    const m = x.match(/(#7\d{6})[^:|]*[:|]?[ \t]*([^,|]*)[,|]?[ \t]*(.*)$/);
+    if (!m || once && out.some((r) => r.id === m[1]))
+      return;
+    add({ ...make("mission", m[1], "", STAGE.test(m[2]) ? m[2].match(STAGE)[1].toUpperCase() : otherwise), cause: clean2(STAGE.test(m[2]) ? m[3] : [m[2], m[3]].filter(Boolean).join(", ")) });
+  };
   for (const x of field("Relationship overlay"))
     add(parseRecord(x));
   for (const x of field("Undertakings")) {
@@ -3046,6 +3057,20 @@ function saveRecords(save) {
     if (/^K-\d+$/i.test(f[0]) && f[1])
       add({ ...make("knowledge", f[0].toUpperCase(), "", f[1]), cause: f[2] ?? "" });
   }
+  for (const x of field("Background quests"))
+    quest(x, "OPEN");
+  for (const x of field("Prevented / changed / blocked quests"))
+    quest(x, "SUPERSEDED");
+  for (const x of field("Blocked chains")) {
+    const [cause = "", gone = ""] = x.split("\u2192");
+    quest(cause, "SUPERSEDED", true);
+    for (const [code] of gone.matchAll(/#7\d{6}/g))
+      add({ ...make("mission", code, "", "BLOCKED"), cause: clean2(cause) });
+  }
+  for (const x of field("Processed IDs"))
+    for (const [code] of x.matchAll(/#7\d{6}/g))
+      if (!out.some((r) => r.id === code))
+        add(make("mission", code, "", "CLOSED"));
   for (const r of contractEntries(sheetOf(body)?.entries ?? []))
     add(r);
   for (const x of field("NPC state")) {
@@ -3211,6 +3236,73 @@ function costOf(j, h) {
   };
 }
 
+// src/shared/witness.ts
+var FACTION = /^OP-(?:AKATSUKI|ROOT|ANBU|HOKAGE|ELDERS?|SOUND|SAND|CLOUD|STONE|MIST|RAIN|ALLIED)-/i;
+var MODE = /\b(FALSE BELIEF|UNAWARE|WITNESSED|TOLD|INFERRED|RUMOU?R|SUSPECTED)\b/i;
+var isPlayer = (name, player) => samePerson(name, player) || /^(?:you|player|the player|\{\{user\}\})$/i.test(name.trim());
+var says = (text, name) => [name, shortName(name)].some((n) => n.length > 1 && new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u").test(text));
+var companies = new WeakMap;
+function company(h) {
+  const known = companies.get(h);
+  if (known)
+    return known;
+  const party = partyOf(h.party).names, all = [...party, ...presentIn(h.scene, party)];
+  companies.set(h, all);
+  return all;
+}
+function sceneOf(h, before, combat, text, quests, restored) {
+  const heads = [h, ...before && !restored ? [before] : []];
+  let people = null;
+  return {
+    name: h.name,
+    post: `${h.identity} ${h.allegiance}`,
+    quests,
+    restored,
+    there: (name) => (people ??= [...heads.flatMap(company), ...(combat?.fighters ?? []).map((f) => f.name)]).some((x) => samePerson(x, name)),
+    prose: pastHeader(text).replace(/^[ \t]*\[LEDGER [^\r\n]*$/gm, "")
+  };
+}
+function modeIn(holders, player) {
+  for (const part of holders.split(/,|\band\b|\/|\+/)) {
+    const mode = part.match(MODE);
+    if (mode && says(part, player))
+      return mode[1].toUpperCase();
+  }
+  return "";
+}
+function witnessed(r, s) {
+  const me = (n) => isPlayer(n, s.name);
+  const here = s.there;
+  switch (r.kind) {
+    case "mission":
+      return !r.id.startsWith("#7") || s.quests.has(r.id) ? r : null;
+    case "operation": {
+      const org = r.id.replace(/^OP-|-\d+$/g, "");
+      return !FACTION.test(r.id) || /^(?:AKATSUKI|ROOT|ANBU)$/.test(org) && new RegExp(`\\b${org}\\b`, "i").test(s.post) ? r : null;
+    }
+    case "knowledge": {
+      if (!r.who) {
+        const mode = modeIn(r.cause, s.name);
+        return mode && mode !== "UNAWARE" ? { ...r, who: s.name, state: mode, cause: "", fact: r.state } : null;
+      }
+      if (me(r.who))
+        return /^UNAWARE\b/i.test(r.state) ? null : { ...r, who: s.name };
+      return here(r.who) && says(r.cause, s.name) ? r : null;
+    }
+    case "person":
+      return me(r.id) || here(r.id) ? r : null;
+    case "bond":
+      return me(r.id) || here(r.id) || here(r.who) || me(r.who) && (s.restored || says(s.prose, r.id)) ? r : null;
+    case "undertaking": {
+      const owner = r.id.replace(/^Q-|-\d+$/g, "").replace(/-/g, " ");
+      return me(owner) || /^(?:OWN|SIDE)$/.test(owner) || !/^\p{L}+(?: \p{L}+)?$/u.test(owner) || here(owner) ? r : null;
+    }
+    default:
+      return r;
+  }
+}
+var plainSeen = (item, s) => !/\bOP-[A-Z]|\bK-\d|\boff-?screen\b|\bin the background\b|\bunseen\b/i.test(item) && [...item.matchAll(/#7\d{6}/g)].every((m) => s.quests.has(m[0]));
+
 // src/shared/summons.ts
 var STANDINGS = ["Unknown", "Tolerated", "Recognised", "Trusted", "Honoured"];
 var standingOf = (text) => {
@@ -3298,6 +3390,10 @@ function emptyState() {
     dice: false,
     rolls: [],
     records: [],
+    known: [],
+    marks: [],
+    quests: {},
+    branches: {},
     questTitles: {},
     combat: null,
     journey: [],
@@ -3307,14 +3403,25 @@ function emptyState() {
     warnings: []
   };
 }
-function record(s, r, day) {
-  const at = s.records.findIndex((x) => x.key === r.key);
-  const old = at >= 0 && r.kind === "contract" ? { met: s.records[at].met, owed: s.records[at].owed } : {};
+function put(s, list, r, day) {
+  const at = list.findIndex((x) => x.key === r.key);
+  const was = list[at], old = was && r.kind === "contract" ? { met: was.met, owed: was.owed } : was?.fact ? { fact: was.fact } : {};
   const next = { ...old, ...r, day, turn: s.turn };
   if (at >= 0)
-    s.records.splice(at, 1);
-  s.records.push(next);
+    list.splice(at, 1);
+  list.push(next);
 }
+function record(s, r, day, scene) {
+  put(s, s.records, r, day);
+  const mine = scene ? witnessed(r, scene) : r;
+  if (mine)
+    put(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
+  return !!mine;
+}
+var branch = (s, text, day) => {
+  for (const [code] of text.matchAll(/#9\d{6}/g))
+    s.branches[code] ??= { day };
+};
 function findJutsu(s, name) {
   const key = jutsuKey(name);
   const canon = lookup(name)?.key;
@@ -3431,8 +3538,14 @@ function takeHeader(s, h, restored) {
   if ((h.place.length || h.transit) && (last?.transit !== h.transit || last.path.join("\u2192") !== h.place.join("\u2192"))) {
     s.journey = [...s.journey, { path: h.place, transit: h.transit, day: h.day }].slice(-MAX_STOPS);
   }
+  const mark = s.marks.at(-1);
+  if (h.token && (mark?.token !== h.token || mark.chapter !== h.chapter))
+    s.marks.push({ token: h.token, chapter: h.chapter, day: h.day, turn: s.turn });
+  branch(s, `${h.phase} ${h.quests.join(" ")}`, h.day);
   for (const q of h.quests) {
     const code = q.match(/#[78]\d{6}/)?.[0];
+    if (code?.startsWith("#7"))
+      s.quests[code] = { first: s.quests[code]?.first ?? h.day, last: h.day };
     const title = q.replace(/[|]?[ \t]*#[78]\d{6}.*$/, "").trim();
     if (code && title)
       s.questTitles[code] = title;
@@ -3502,29 +3615,38 @@ function takeMessage(s, m) {
     s.combat = parseCombat(m.text);
     s.rolls = [...s.rolls, ...parseRolls(m.text).map((r) => ({ ...r, turn: s.turn }))].slice(-20);
   }
+  const before = s.header, restored = m.isUser && !!save;
   if (header)
-    takeHeader(s, header, m.isUser && !!save);
+    takeHeader(s, header, restored);
+  if (save) {
+    for (const l of footerLines(save))
+      if (/^SEEN\b/.test(l))
+        for (const [, code = "", first, last] of l.matchAll(/(#7\d{6})(?: (\d+)-(\d+))?/g)) {
+          s.quests[code] = { first: first ? Number(first) : null, last: s.quests[code]?.last ?? (last ? Number(last) : null) };
+        }
+  }
+  const scene = s.header && sceneOf(s.header, before, s.combat, m.text, new Set(Object.keys(s.quests)), restored);
   if (save) {
     for (const op of saveJutsuOps(save))
       apply(s, op);
     for (const r of saveRecords(save))
-      record(s, r, header?.day == null ? "" : `Day ${header.day}`);
+      record(s, r, header?.day == null ? "" : `Day ${header.day}`, scene);
+    branch(s, save, header?.day ?? null);
     for (const l of footerLines(save))
       for (const op of parseLine(l) ?? [])
         apply(s, op);
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
-    s.log.push({ ...l, turn: s.turn });
+    branch(s, l.text, s.header?.day ?? null);
     for (const op of ledgerOps(l.text)) {
       const design = op.op === "jutsu" && op.patch.from === "Forge" ? s.forged[jutsuKey(op.name)] : undefined;
       apply(s, design && op.op === "jutsu" ? { ...op, patch: { ...op.patch, ...forgeTerms(design) } } : op);
     }
-    for (const item of splitLedger(l.text)) {
+    s.log.push({ ...l, turn: s.turn, seen: splitLedger(l.text).map((item) => {
       const r = parseRecord(item);
-      if (r)
-        record(s, r, l.day);
-    }
+      return r ? record(s, r, l.day, scene) : !scene || plainSeen(item, scene);
+    }) });
   }
 }
 function applyEdit(s, e, orphan) {
@@ -3754,6 +3876,10 @@ function jutsuLine2(j) {
   return `JUTSU ${f.filter(Boolean).join(" | ")}`;
 }
 var stateLines = (s) => s.jutsu.map(jutsuLine2);
+function seenLine(s) {
+  const all = Object.entries(s.quests).map(([code, d]) => d.first === null || d.last === null ? code : `${code} ${d.first}-${d.last}`);
+  return all.length ? [`SEEN ${all.join(", ")}`] : [];
+}
 function standingCost(j, h) {
   const c = costOf(j, h);
   return j.printed === null || c.mismatch ? c.standing : j.printed;
@@ -3886,10 +4012,853 @@ ${earlier}`;
 ${s.header.raw}
 ${middle}
 ${ledger}<shinobi>
-${stateLines(s).join(`
+${[...stateLines(s), ...seenLine(s)].join(`
 `)}
 </shinobi>
 ===END_SAVE===`;
+}
+// src/data/events.json
+var events_default = {
+  arcs: [
+    ["NS-ARC-01", "Prologue \u2014 Land of Waves", 1, 33],
+    ["NS-ARC-02", "Ch\u016Bnin Exams", 34, 115],
+    ["NS-ARC-03", "Konoha Crush", 116, 139],
+    ["NS-ARC-04", "Search for Tsunade", 139, 173],
+    ["NS-ARC-05", "Sasuke Recovery Mission", 174, 238],
+    ["NS-ARC-06", "Kakashi Gaiden \u2014 Battlefield of Kannabi Bridge", 239, 244],
+    ["NS-ARC-07", "Kazekage Rescue Mission", 245, 281],
+    ["NS-ARC-08", "Tenchi Bridge Reconnaissance Mission", 282, 310],
+    ["NS-ARC-09", "Akatsuki Suppression Mission", 311, 342],
+    ["NS-ARC-10", "Itachi Pursuit Mission", 343, 380],
+    ["NS-ARC-11", "Tale of Jiraiya the Gallant", 367, 383],
+    ["NS-ARC-12", "Fated Battle Between Brothers", 380, 412],
+    ["NS-ARC-13", "Pain's Assault", 412, 450],
+    ["NS-ARC-14", "Five Kage Summit", 451, 488],
+    ["NS-ARC-15", "Fourth Shinobi World War: Countdown", 489, 515],
+    ["NS-ARC-16", "Fourth Shinobi World War: Confrontation", 516, 559],
+    ["NS-ARC-17", "Fourth Shinobi World War: Climax", 560, 637],
+    ["NS-ARC-18", "Birth of the Ten-Tails' Jinch\u016Briki", 638, 677],
+    ["NS-ARC-19", "Kaguya \u014Ctsutsuki Strikes & Final Battle", 678, 700],
+    ["NS-ARC-20", "Naruto Gaiden: The Seventh Hokage and the Scarlet Spring", 701, 710],
+    ["NS-FILM-RTN", "Road to Ninja \u2014 Limited Tsukuyomi", 0, 0]
+  ],
+  events: [
+    ["7101101", "The Scroll of Seals Trap", "NS-ARC-01", 1, 1, []],
+    ["7101102", "The Honorable Grandson's Challenge", "NS-ARC-01", 2, 2, ["7101101"]],
+    ["7101103", "Formation of Team 7 & The Expired Milk", "NS-ARC-01", 3, 4, []],
+    ["7101104", "Kakashi's Survival Bell Test", "NS-ARC-01", 4, 8, ["7101103"]],
+    ["7101105", "D-Rank Chores & The C-Rank Lie", "NS-ARC-01", 9, 10, ["7101104"]],
+    ["7101106", "Demon of the Hidden Mist", "NS-ARC-01", 11, 17, ["7101105"]],
+    ["7101107", "Tree Climbing & The Land Without a Hero", "NS-ARC-01", 18, 22, ["7101106"]],
+    ["7101108", "Two Thugs at Tazuna's Door", "NS-ARC-01", 22, 23, ["7101107"]],
+    ["7101109", "Ice Mirrors & Nine-Tails Awakening", "NS-ARC-01", 22, 28, ["7101108"]],
+    ["7101110", "The Tool's Feelings & Great Naruto Bridge", "NS-ARC-01", 29, 33, ["7101109"]],
+    ["7102101", "Sand Siblings & The Exam Nominations", "NS-ARC-02", 34, 38, []],
+    ["7102102", "First Phase: Ibiki's Tenth Question", "NS-ARC-02", 39, 44, ["7102101"]],
+    ["7102103", "Second Phase: Predator in the Forest of Death", "NS-ARC-02", 45, 50, ["7102102"]],
+    ["7102104", "Sakura's Stand & The Cursed Seal Unleashed", "NS-ARC-02", 51, 56, ["7102103"]],
+    ["7102105", "The Tower Gates & Kabuto's Gambit", "NS-ARC-02", 57, 64, ["7102104"]],
+    ["7102106", "Preliminaries Block A: Cursed Seal, Bugs & Puppets", "NS-ARC-02", 64, 71, ["7102105"]],
+    ["7102107", "Preliminaries Block B: Rivals, Shadows & Byakugan", "NS-ARC-02", 71, 80, ["7102106"]],
+    ["7102108", "Preliminaries Block C: Sand vs. Fifth Gate & Sound", "NS-ARC-02", 81, 87, ["7102107"]],
+    ["7102109", "The Month of Training & Shadows in the Hospital", "NS-ARC-02", 88, 97, ["7102108"]],
+    ["7102110", "Finals Round 1: The Caged Bird vs. Nine-Tails", "NS-ARC-02", 98, 105, ["7102109"]],
+    ["7102111", "Finals Rounds 2\u20133: Forfeit & Shadows Over the Arena", "NS-ARC-02", 106, 108, ["7102110"]],
+    ["7102112", "Finals Climax: Chidori Through Sand & Konoha Crush Trigger", "NS-ARC-02", 109, 115, ["7102111"]],
+    ["7103101", "The Feathers of Nirvana & Emergency A-Rank Pursuit", "NS-ARC-03", 116, 117, []],
+    ["7103102", "The Four Violet Flames Barrier & Rooftop Duel", "NS-ARC-03", 118, 123, []],
+    ["7103103", "Shikamaru's Stand & The Shadow Trap", "NS-ARC-03", 118, 119, ["7103101"]],
+    ["7103104", "Karasu's Arsenal & The Insect Counter", "NS-ARC-03", 124, 126, ["7103101"]],
+    ["7103105", "Sasuke vs. Gaara: The Second Awakening", "NS-ARC-03", 127, 131, ["7103104"]],
+    ["7103106", "Gamabunta vs. Shukaku: The Feigning Sleep Standoff", "NS-ARC-03", 132, 136, ["7103105"]],
+    ["7103107", "The Dead Demon Consuming Seal \u2014 Will of Fire", "NS-ARC-03", 124, 138, ["7103102"]],
+    ["7103108", "Empathy in the Mud & Funeral in the Rain", "NS-ARC-03", 137, 139, ["7103106", "7103107"]],
+    ["7104101", "Black Cloaks Over the Canal", "NS-ARC-04", 139, 144, []],
+    ["7104102", "The Shukuba Town Hallway Ambush", "NS-ARC-04", 144, 148, ["7104101"]],
+    ["7104103", "The Three Stages of the Rasengan", "NS-ARC-04", 149, 153, ["7104102"]],
+    ["7104104", "The Ghost Bargain in Tanzaku Quarters", "NS-ARC-04", 154, 157, []],
+    ["7104105", "The Gambler's Wager & The Death Necklace", "NS-ARC-04", 157, 160, ["7104103"]],
+    ["7104106", "The Poisoned Cup & The Scent of Blood", "NS-ARC-04", 161, 164, ["7104104", "7104105"]],
+    ["7104107", "The Battle of the Legendary Three \u2014 San Sukumi", "NS-ARC-04", 165, 171, ["7104106"]],
+    ["7104108", "The Fifth Hokage's Inauguration & Hospital Rounds", "NS-ARC-04", 171, 173, ["7104107"]],
+    ["7105101", "Hospital Rooftop: Rasengan vs. Chidori", "NS-ARC-05", 174, 176, []],
+    ["7105102", "The Sound Four & the Night Departure", "NS-ARC-05", 177, 181, ["7105101"]],
+    ["7105103", "Shikamaru's Retrieval Squad", "NS-ARC-05", 182, 185, ["7105102"]],
+    ["7105104", "Jir\u014Db\u014D's Earth Prison", "NS-ARC-05", 186, 188, ["7105103"]],
+    ["7105105", "Ch\u014Dji vs. Jir\u014Db\u014D", "NS-ARC-05", 188, 191, ["7105104"]],
+    ["7105106", "Neji vs. Kid\u014Dmaru", "NS-ARC-05", 191, 198, ["7105104"]],
+    ["7105107", "Kiba vs. Sakon & Ukon", "NS-ARC-05", 198, 214, ["7105106"]],
+    ["7105108", "Shikamaru vs. Tayuya", "NS-ARC-05", 200, 214, ["7105106"]],
+    ["7105109", "Kimimaro: Lee & Gaara", "NS-ARC-05", 198, 217, ["7105106"]],
+    ["7105110", "Valley of the End", "NS-ARC-05", 217, 238, ["7105109"]],
+    ["7106101", "Kakashi's Promotion & the Kannabi Bridge Mission", "NS-ARC-06", 239, 239, []],
+    ["7106102", "The First Ambush & the White Fang", "NS-ARC-06", 240, 240, ["7106101"]],
+    ["7106103", "Rin Taken & the Split", "NS-ARC-06", 241, 241, ["7106102"]],
+    ["7106104", "The Invisible Enemy & Obito's Sharingan", "NS-ARC-06", 242, 242, ["7106103"]],
+    ["7106105", "Rin Rescued & the Cave-In", "NS-ARC-06", 243, 243, ["7106104"]],
+    ["7106106", "Kannabi Bridge", "NS-ARC-06", 244, 244, ["7106105"]],
+    ["7207101", "Homecoming & the Bell Test", "NS-ARC-07", 245, 248, []],
+    ["7207102", "Gaara vs. Deidara", "NS-ARC-07", 247, 249, []],
+    ["7207103", "Kankur\u014D vs. Sasori & the Call to Konoha", "NS-ARC-07", 250, 251, ["7207102"]],
+    ["7207104", "Kankur\u014D's Antidote & Granny Chiyo", "NS-ARC-07", 252, 254, ["7207103"]],
+    ["7207105", "The Stand-Ins: Itachi & Kisame", "NS-ARC-07", 255, 260, ["7207104"]],
+    ["7207106", "The Five-Seal Barrier", "NS-ARC-07", 261, 263, ["7207105"]],
+    ["7207107", "Sakura & Chiyo vs. Sasori: Hiruko & the Third Kazekage", "NS-ARC-07", 264, 270, ["7207106"]],
+    ["7207108", "Sasori's Body & a Hundred Puppets", "NS-ARC-07", 271, 275, ["7207107"]],
+    ["7207109", "Kakashi & Naruto vs. Deidara", "NS-ARC-07", 264, 278, ["7207106"]],
+    ["7207110", "Gaara's Revival", "NS-ARC-07", 278, 281, ["7207108", "7207109"]],
+    ["7208101", "The New Team Kakashi", "NS-ARC-08", 282, 285, []],
+    ["7208102", "The Road to Tenchi Bridge", "NS-ARC-08", 286, 289, ["7208101"]],
+    ["7208103", "Kabuto at Tenchi Bridge", "NS-ARC-08", 289, 291, ["7208102"]],
+    ["7208104", "The Four-Tailed Rampage", "NS-ARC-08", 292, 296, ["7208103"]],
+    ["7208105", "Yamato's Suppression & Sai's Departure", "NS-ARC-08", 296, 297, ["7208104"]],
+    ["7208106", "Sai's Mission", "NS-ARC-08", 298, 305, ["7208105"]],
+    ["7208107", "The Reunion", "NS-ARC-08", 306, 309, ["7208106"]],
+    ["7208108", "Retreat & Return", "NS-ARC-08", 309, 310, ["7208107"]],
+    ["7209101", "Wind Nature Training", "NS-ARC-09", 311, 333, []],
+    ["7209102", "Hidan & Kakuzu: The Fire Temple", "NS-ARC-09", 312, 322, []],
+    ["7209103", "Asuma vs. Hidan", "NS-ARC-09", 318, 326, ["7209102"]],
+    ["7209104", "Asuma's Last Words", "NS-ARC-09", 327, 328, ["7209103"]],
+    ["7209105", "Team 10 Sets Out", "NS-ARC-09", 329, 332, ["7209104"]],
+    ["7209106", "Kakuzu's Hearts", "NS-ARC-09", 333, 335, ["7209105"]],
+    ["7209107", "Shikamaru vs. Hidan", "NS-ARC-09", 336, 339, ["7209106"]],
+    ["7209108", "Naruto vs. Kakuzu: Rasenshuriken", "NS-ARC-09", 336, 342, ["7209106"]],
+    ["7210101", "Sasuke vs. Orochimaru", "NS-ARC-10", 343, 346, []],
+    ["7210102", "Forming Hebi", "NS-ARC-10", 347, 352, ["7210101"]],
+    ["7210103", "The Eight-Man Squad", "NS-ARC-10", 353, 357, ["7210102"]],
+    ["7210104", "Sasuke vs. Deidara", "NS-ARC-10", 355, 359, ["7210102"]],
+    ["7210105", "C4 Karura", "NS-ARC-10", 360, 361, ["7210104"]],
+    ["7210106", "Deidara's Ultimate Art", "NS-ARC-10", 362, 364, ["7210105"]],
+    ["7210107", "Itachi's Crows", "NS-ARC-10", 365, 368, ["7210106"]],
+    ["7210108", "Tobi's Wall & Jiraiya's Farewell", "NS-ARC-10", 366, 380, ["7210107"]],
+    ["7211101", "Infiltrating the Hidden Rain", "NS-ARC-11", 367, 370, []],
+    ["7211102", "Jiraiya vs. Konan", "NS-ARC-11", 371, 373, ["7211101"]],
+    ["7211103", "Pain's Summons", "NS-ARC-11", 374, 375, ["7211102"]],
+    ["7211104", "Sage Mode vs. Three Pains", "NS-ARC-11", 376, 377, ["7211103"]],
+    ["7211105", "The Toads' Song", "NS-ARC-11", 378, 379, ["7211104"]],
+    ["7211106", "The Six Paths of Pain", "NS-ARC-11", 379, 380, ["7211105"]],
+    ["7211107", "The Time for Selection", "NS-ARC-11", 381, 381, ["7211106"]],
+    ["7211108", "The Tale of Jiraiya the Gallant", "NS-ARC-11", 382, 383, ["7211107"]],
+    ["7212101", "The Throne Room", "NS-ARC-12", 380, 387, []],
+    ["7212102", "Tsukuyomi Broken & Amaterasu", "NS-ARC-12", 388, 390, ["7212101"]],
+    ["7212103", "Kirin", "NS-ARC-12", 391, 391, ["7212102"]],
+    ["7212104", "Susanoo & the Eight-Headed Serpent", "NS-ARC-12", 392, 392, ["7212103"]],
+    ["7212105", "Itachi's Last Step", "NS-ARC-12", 393, 396, ["7212104"]],
+    ["7212106", "The Truth About Itachi", "NS-ARC-12", 396, 401, ["7212105"]],
+    ["7212107", "Taka", "NS-ARC-12", 402, 404, ["7212106"]],
+    ["7212108", "Jiraiya's Code & Storm Cloud Ravine", "NS-ARC-12", 404, 412, ["7212107"]],
+    ["7213101", "Taka vs. the Eight-Tails", "NS-ARC-13", 413, 419, []],
+    ["7213102", "Sage Training", "NS-ARC-13", 412, 427, []],
+    ["7213103", "Pain Invades Konoha", "NS-ARC-13", 418, 422, ["7213102"]],
+    ["7213104", "Kakashi's Last Stand", "NS-ARC-13", 423, 427, ["7213103"]],
+    ["7213105", "Know Pain", "NS-ARC-13", 424, 430, ["7213104"]],
+    ["7213106", "Sage Naruto vs. Six Paths", "NS-ARC-13", 431, 435, ["7213105"]],
+    ["7213107", "Hinata's Stand", "NS-ARC-13", 435, 437, ["7213106"]],
+    ["7213108", "Chibaku Tensei & the Fourth Hokage", "NS-ARC-13", 438, 441, ["7213107"]],
+    ["7213109", "The Paper Tree", "NS-ARC-13", 441, 448, ["7213108"]],
+    ["7213110", "Rinne Rebirth & the Hero", "NS-ARC-13", 449, 450, ["7213109"]],
+    ["7214101", "Sasuke's Disposal", "NS-ARC-14", 451, 455, []],
+    ["7214102", "Kneeling in the Snow", "NS-ARC-14", 456, 467, ["7214101"]],
+    ["7214103", "The Five Kage Summit", "NS-ARC-14", 453, 459, ["7214101"]],
+    ["7214104", "Sasuke vs. the Raikage", "NS-ARC-14", 460, 465, ["7214103"]],
+    ["7214105", "Lava, Mist and Particle Style", "NS-ARC-14", 465, 466, ["7214104"]],
+    ["7214106", "Declaration of War", "NS-ARC-14", 467, 473, ["7214105"]],
+    ["7214107", "The False Confession", "NS-ARC-14", 457, 476, ["7214101"]],
+    ["7214108", "Sasuke vs. Danz\u014D", "NS-ARC-14", 469, 480, ["7214106"]],
+    ["7214109", "Death of Danz\u014D", "NS-ARC-14", 481, 483, ["7214108"]],
+    ["7214110", "Chidori vs. Rasengan", "NS-ARC-14", 484, 488, ["7214109"]],
+    ["7215101", "The Island and the Waterfall of Truth", "NS-ARC-15", 489, 495, []],
+    ["7215102", "Taming the Nine-Tails", "NS-ARC-15", 495, 499, ["7215101"]],
+    ["7215103", "The Night Naruto Was Born", "NS-ARC-15", 500, 504, ["7215102"]],
+    ["7215104", "Guy vs. Kisame", "NS-ARC-15", 505, 507, ["7215103"]],
+    ["7215105", "Kisame's Last Stand", "NS-ARC-15", 507, 508, ["7215104"]],
+    ["7215106", "Konan vs. the Masked Man", "NS-ARC-15", 508, 511, ["7215105"]],
+    ["7215107", "Kabuto Strikes the Turtle", "NS-ARC-15", 512, 514, ["7215106"]],
+    ["7215108", "The War Begins", "NS-ARC-15", 514, 515, ["7215107"]],
+    ["7216101", "Gaara's Speech and the Commando Clash", "NS-ARC-16", 516, 526, []],
+    ["7216102", "Zabuza and Haku", "NS-ARC-16", 520, 524, ["7216101"]],
+    ["7216103", "The Treasured Tools", "NS-ARC-16", 524, 530, []],
+    ["7216104", "Team Asuma, Reunited", "NS-ARC-16", 530, 537, ["7216103"]],
+    ["7216105", "Raikage vs. Naruto", "NS-ARC-16", 534, 544, ["7216103"]],
+    ["7216106", "Gaara and His Father", "NS-ARC-16", 545, 548, ["7216103"]],
+    ["7216107", "Itachi's Question", "NS-ARC-16", 548, 550, ["7216105"]],
+    ["7216108", "Stop Nagato", "NS-ARC-16", 551, 552, ["7216107"]],
+    ["7216109", "The Reanimated Kage", "NS-ARC-16", 552, 558, ["7216106"]],
+    ["7216110", "The Tide Turns", "NS-ARC-16", 558, 559, ["7216109"]],
+    ["7217101", "Two Meteorites", "NS-ARC-17", 560, 563, []],
+    ["7217102", "Nine Names", "NS-ARC-17", 563, 573, ["7217101"]],
+    ["7217103", "The Brothers and Izanami", "NS-ARC-17", 574, 587, ["7217102"]],
+    ["7217104", "I Will Love You Always", "NS-ARC-17", 588, 592, ["7217103"]],
+    ["7217105", "The Mask Breaks", "NS-ARC-17", 590, 607, ["7217104"]],
+    ["7217106", "Neji's Choice", "NS-ARC-17", 608, 617, ["7217105"]],
+    ["7217107", "The One Who Knows Everything", "NS-ARC-17", 592, 619, ["7217104"]],
+    ["7217108", "What Is a Shinobi?", "NS-ARC-17", 620, 627, ["7217107"]],
+    ["7217109", "The Four Red Yang Formation", "NS-ARC-17", 628, 632, ["7217106", "7217108"]],
+    ["7217110", "The New Three-Way Deadlock", "NS-ARC-17", 629, 637, ["7217109"]],
+    ["7218101", "The Ten-Tails' Jinch\u016Briki", "NS-ARC-18", 638, 641, []],
+    ["7218102", "Father and Son", "NS-ARC-18", 641, 645, ["7218101"]],
+    ["7218103", "The God Tree", "NS-ARC-18", 645, 651, ["7218102"]],
+    ["7218104", "The Tug-of-War", "NS-ARC-18", 652, 655, ["7218103"]],
+    ["7218105", "Madara Returns", "NS-ARC-18", 656, 661, ["7218104"]],
+    ["7218106", "No Matter What", "NS-ARC-18", 662, 666, ["7218105"]],
+    ["7218107", "The Eighth Gate", "NS-ARC-18", 666, 672, ["7218106"]],
+    ["7218108", "The Sage of Six Paths", "NS-ARC-18", 670, 671, ["7218106"]],
+    ["7218109", "Limbo: Border Jail", "NS-ARC-18", 673, 675, ["7218107", "7218108"]],
+    ["7218110", "Infinite Tsukuyomi", "NS-ARC-18", 676, 677, ["7218109"]],
+    ["7219101", "Kaguya \u014Ctsutsuki", "NS-ARC-19", 678, 683, []],
+    ["7219102", "The Search for Sasuke", "NS-ARC-19", 683, 686, ["7219101"]],
+    ["7219103", "Obito's Last Choice", "NS-ARC-19", 686, 688, ["7219102"]],
+    ["7219104", "Final Mission: Team 7", "NS-ARC-19", 688, 689, ["7219103"]],
+    ["7219105", "Six Paths Chibaku Tensei", "NS-ARC-19", 690, 691, ["7219104"]],
+    ["7219106", "Revolution", "NS-ARC-19", 692, 693, ["7219105"]],
+    ["7219107", "The Valley of the End", "NS-ARC-19", 694, 696, ["7219106"]],
+    ["7219108", "The Final Clash", "NS-ARC-19", 697, 698, ["7219107"]],
+    ["7219109", "The Seal of Reconciliation", "NS-ARC-19", 699, 699, ["7219108"]],
+    ["7219110", "The Seventh Hokage", "NS-ARC-19", 700, 700, ["7219109"]],
+    ["7220101", "Sarada's Doubts", "NS-ARC-20", 701, 702, []],
+    ["7220102", "The Boy with the Sharingan", "NS-ARC-20", 702, 703, ["7220101"]],
+    ["7220103", "Father and Daughter", "NS-ARC-20", 704, 705, ["7220102"]],
+    ["7220104", "Shin Uchiha", "NS-ARC-20", 705, 708, ["7220103"]],
+    ["7220105", "A True Family", "NS-ARC-20", 709, 710, ["7220104"]],
+    ["7291101", "The Phantom Akatsuki & The Lonely Evening", "NS-FILM-RTN", 0, 0, []],
+    ["7291102", "The Inverted Leaf: Genjutsu World Awakening", "NS-FILM-RTN", 0, 0, ["7291101"]],
+    ["7291103", "The Red Moon Scroll & Mount My\u014Dboku's Trial", "NS-FILM-RTN", 0, 0, ["7291102"]],
+    ["7291104", "Great Spiralling Ring: The Masked Man's Assault on Konoha", "NS-FILM-RTN", 0, 0, ["7291103"]],
+    ["7291105", "Nine Masked Beasts & The Black Nine-Tails: Naruto vs. Menma", "NS-FILM-RTN", 0, 0, ["7291104"]],
+    ["7291106", "The Red Moon Broken: Breaking the Limited Tsukuyomi", "NS-FILM-RTN", 0, 0, ["7291105"]]
+  ],
+  branches: [
+    ["9101101", "Scroll of Seals Compromised", "7101101", []],
+    ["9101102", "Team 7 Disbanded at the Bell Test", "7101104", []],
+    ["9101103", "Waves Mission Upgraded to B/A-Rank", "7101105", ["7101106", "7101107", "7101108", "7101109", "7101110"]],
+    ["9101104", "Mist Renegades Spared / Defected", "7101110", []],
+    ["9101105", "Zabuza Takes Gat\u014D's Fortune", "7101110", []],
+    ["9101106", "The Bridge Is Never Finished", "7101109", []],
+    ["9102101", "Team 7 Eliminated in Written or Forest Exam", "7102102", ["7102106", "7102107", "7102108", "7102110", "7102111", "7102112"]],
+    ["9102102", "Orochimaru Exposed in the Forest of Death", "7102103", []],
+    ["9102103", "Sasuke Kept Free of the Cursed Seal", "7102103", []],
+    ["9102104", "Hayate Survives \u2014 Suna-Oto Invasion Compromised Early", "7102109", ["7102112"]],
+    ["9102105", "Neji Reads His Father's Letter Before the Finals", "7102109", []],
+    ["9102106", "Kabuto Is Unmasked at the Tower", "7102105", []],
+    ["9102107", "Rock Lee Beats Gaara", "7102108", []],
+    ["9103101", "Third Hokage Survives Shiki F\u016Bjin", "7103107", []],
+    ["9103102", "Four Violet Flames Barrier Breached Early", "7103102", []],
+    ["9103103", "Shukaku Rampage Uncontained", "7103106", []],
+    ["9103104", "Sasuke Slays or Captures Gaara", "7103105", []],
+    ["9103105", "The Sand Learns That Its Kazekage Is Dead", "7103101", []],
+    ["9103106", "Orochimaru Dies on the Roof", "7103107", []],
+    ["9104101", "Tsunade Accepts Orochimaru's Resurrection Deal", "7104104", []],
+    ["9104102", "Itachi Captures Naruto at Shukuba Town", "7104102", []],
+    ["9104103", "Jiraiya Becomes Fifth Hokage", "7104101", []],
+    ["9104104", "Sasuke Withstands Tsukuyomi / Avoids Hospital Breakdown", "7104102", []],
+    ["9104105", "Sasuke Goes With Jiraiya and Naruto", "7104102", []],
+    ["9104106", "Naruto Loses the Wager", "7104105", []],
+    ["9105101", "Sasuke Retrieved / Defection Prevented", "7105110", []],
+    ["9105102", "Retrieval Squad Fatal Casualties", "7105106", []],
+    ["9105103", "Kimimaro Survives / Slays Gaara & Lee", "7105109", []],
+    ["9105104", "Naruto Kills Sasuke at Valley of the End", "7105110", []],
+    ["9105105", "Sasuke Does Not Leave Alone", "7105102", []],
+    ["9105106", "Tayuya Is Taken Alive", "7105108", []],
+    ["9106101", "Obito Survives Without Being Crushed", "7106105", []],
+    ["9106102", "Kakashi Abandons Rin / Follows Rules", "7106103", []],
+    ["9106103", "Minato Arrives in Time to Cave-In", "7106105", []],
+    ["9106104", "Kannabi Bridge Mission Fails", "7106106", []],
+    ["9106105", "Rin Is Never Taken", "7106103", []],
+    ["9106106", "The Tunnel Under the Rocks", "7106106", []],
+    ["9207101", "Gaara Extracted and Deceased Permanently", "7207110", []],
+    ["9207102", "Deidara and Sasori Captured in Suna", "7207102", []],
+    ["9207103", "Chiyo Survives / Reincarnation Averted", "7207110", []],
+    ["9207104", "Sasori Withholds Tenchi Bridge Intelligence", "7207108", []],
+    ["9207105", "Gaara Rescued Without Chiyo's Death", "7207106", []],
+    ["9207106", "Sasori Steps Aside", "7207108", []],
+    ["9207107", "Kankur\u014D Dies of the Poison", "7207104", []],
+    ["9208101", "Sai Executes Sasuke Uchiha for Root", "7208106", []],
+    ["9208102", "Orochimaru Slain by Four-Tails Ky\u016Bbi", "7208104", []],
+    ["9208103", "Sasuke Retrieved / Forced Back to Konoha", "7208107", []],
+    ["9208104", "Naruto Succumbs to Four-Tails / Kills Team Members", "7208104", []],
+    ["9208105", "Sai Breaks With Root", "7208106", []],
+    ["9208106", "Kabuto Is Captured at Tenchi Bridge", "7208103", []],
+    ["9209101", "Asuma Survives the Jashin Curse", "7209103", []],
+    ["9209102", "Kakuzu Steals Kakashi's Heart", "7209108", []],
+    ["9209103", "Rasenshuriken Fails / Kakuzu Escapes", "7209108", []],
+    ["9209104", "Hidan Uncovered and Exhumed Early", "7209107", []],
+    ["9209105", "The Fire Temple Holds", "7209102", []],
+    ["9209106", "Team 10 Goes Alone", "7209105", []],
+    ["9210101", "Orochimaru Successfully Overtakes Sasuke", "7210101", []],
+    ["9210102", "Deidara Survives / Captures Sasuke", "7210106", []],
+    ["9210103", "Eight-Man Squad Intercepts Sasuke Early", "7210103", []],
+    ["9210104", "Tsunade Accompanies Jiraiya to Amegakure", "7210108", []],
+    ["9210105", "Hebi Is Never Formed", "7210102", []],
+    ["9210106", "Itachi's Gift Comes to Light", "7210107", []],
+    ["9211101", "Jiraiya Escapes Amegakure Alive", "7211107", []],
+    ["9211102", "Encrypted Code Destroyed / Secret Lost", "7211108", []],
+    ["9211103", "Konan Convinces Nagato to Spare Jiraiya", "7211107", []],
+    ["9211104", "Jiraiya Slays All Six Paths in Amegakure", "7211106", []],
+    ["9211105", "Jiraiya Names Naruto to Nagato", "7211107", []],
+    ["9211106", "The Black Rods Are Understood in Time", "7211108", []],
+    ["9212101", "Itachi Survives & Reveals Truth Directly", "7212105", []],
+    ["9212102", "Kirin Slays Itachi Before Susanoo Deploys", "7212103", []],
+    ["9212103", "Sasuke Rejects Tobi / Protects Konoha", "7212107", []],
+    ["9212104", "Killer B Captured / Eight-Tails Extracted", "7213101", []],
+    ["9212105", "The Leaf Carries Sasuke From the Ruins", "7212105", []],
+    ["9212106", "Sasuke Demands Proof", "7212106", []],
+    ["9213101", "Kakashi Remains Deceased Permanently", "7213110", []],
+    ["9213102", "Nine-Tails Fully Unsealed / Kurama Free", "7213108", []],
+    ["9213103", "Naruto Slays Nagato in Vengeance", "7213109", []],
+    ["9213104", "Hinata Dies of Her Wounds", "7213107", []],
+    ["9213105", "Nagato Survives / Konoha Un-Destroyed", "7213105", []],
+    ["9213106", "Hinata's Stand Holds", "7213107", []],
+    ["9213107", "Konan Does Not Go Back Alone", "7213110", []],
+    ["9214101", "Danz\u014D Successfully Unifies the Alliance", "7214103", []],
+    ["9214102", "Fourth Raikage Slain by Sasuke's Chidori", "7214104", []],
+    ["9214103", "Karin Slain by Sasuke's Chidori Spear", "7214109", []],
+    ["9214104", "Danz\u014D Drags Sasuke into the Seal", "7214109", []],
+    ["9214105", "Danz\u014D Deposed Before Five Kage Summit", "7214101", []],
+    ["9214106", "The Raikage Listens", "7214102", []],
+    ["9214107", "The Mask Comes Off at the Summit", "7214106", []],
+    ["9215101", "Kisame's Scroll Intercepted", "7215105", ["7215107"]],
+    ["9215102", "Konan Evades Izanagi & Secures the Rinnegan", "7215106", ["7215106"]],
+    ["9215103", "Yamato Rescued from Kabuto", "7215107", ["7215107"]],
+    ["9215104", "Naruto Breaks Quarantine Early", "7215102", []],
+    ["9215105", "Kabuto and the Masked Man Fall Out", "7215107", []],
+    ["9215106", "Kisame Is Taken Alive", "7215105", []],
+    ["9216101", "Kinkaku and Ginkaku Captured Unreleased", "7216103", []],
+    ["9216102", "Nagato's Free Will Restored", "7216108", ["7216108"]],
+    ["9216103", "Asuma Survives Sealing with Soul Unbound", "7216104", ["7216104"]],
+    ["9216104", "Raikage Confines Naruto", "7216105", ["7216105"]],
+    ["9216105", "Zabuza and Haku Slip the Leash", "7216102", []],
+    ["9216106", "The Impostors Are Caught Before Nightfall", "7216110", []],
+    ["9217101", "Five Kage Seal Reanimated Madara", "7217101", []],
+    ["9217102", "Neji Hy\u016Bga Survives the Ten-Tails' Skewers", "7217106", ["7217106"]],
+    ["9217103", "Obito Redeemed in the Kamui Dimension", "7217110", ["7218101"]],
+    ["9217104", "Sasuke Remains an Enemy of the Leaf", "7217108", ["7217108"]],
+    ["9217105", "Neji Survives the Fourth Shinobi World War", "7217106", []],
+    ["9217106", "Kabuto Wins in the Cave", "7217103", []],
+    ["9217107", "The Four Hokage Are Never Called", "7217107", []],
+    ["9218101", "Madara's Living Rebirth Prevented", "7218105", ["7218105"]],
+    ["9218102", "Might Guy Avoids Fatal Gate Exhaustion", "7218107", []],
+    ["9218103", "Kurama Never Extracted from Naruto", "7218105", ["7218106"]],
+    ["9218104", "Infinite Tsukuyomi Disrupted at Inception", "7218110", ["7218110"]],
+    ["9218105", "The God Tree Is Cut Before It Blooms", "7218103", []],
+    ["9218106", "Madara Learns That the Tablet Lies", "7218105", []],
+    ["9219101", "Obito Uchiha Survives the Ash Bone", "7219103", ["7219103"]],
+    ["9219102", "Madara Liberated from Black Zetsu", "7218110", ["7219101"]],
+    ["9219103", "Sasuke's Revolution Negotiated Without Bloodshed", "7219106", ["7219107", "7219108"]],
+    ["9219104", "Both Dominant Arms Preserved", "7219108", []],
+    ["9219106", "Kaguya Is Answered", "7219104", []],
+    ["9219107", "The Dreamers Do Not Want to Wake", "7219109", []],
+    ["9220101", "Shin Uchiha Executes Sakura in the Hideout", "7220104", []],
+    ["9220102", "Sarada Awakens Two Tomoe & Rejects the Village", "7220104", []],
+    ["9220103", "Sarada Is Told the Truth at Home", "7220101", []],
+    ["9220104", "The Boy Shin Walks Away", "7220104", []]
+  ]
+};
+
+// src/shared/world-info.ts
+var EVENTS = `
+7101101|0|leaf|Mizuki tricks Naruto into stealing the Scroll of Seals and tells him he holds the Nine-Tails. Naruto beats him with Shadow Clones. Iruka is hurt, and passes Naruto.|An Academy teacher named Mizuki is locked up for a theft from the Hokage's residence. Another teacher was hurt.
+7101102|1||Konohamaru takes Naruto as his teacher and rival and learns the Sexy Technique, not Shadow Clones. Ebisu comes off worst.|
+7101103|1|leaf|Naruto, Sakura and Sasuke become Team 7 under Kakashi, who has never passed a team.|This year's graduates have been sorted into squads.
+7101104|1|leaf|Nobody gets a bell, but Team 7 shares its lunch against orders and becomes the first team Kakashi ever passes.|Kakashi Hatake has passed a genin squad. He never has before.
+7101105|7||The Demon Brothers ambush the squad on the way to the Land of Waves. Tazuna admits that Gat\u014D wants him dead, and Team 7 goes on anyway.|
+7101106|2||Zabuza attacks at a lake. Kakashi beats him and collapses. A masked "hunter-nin" carries Zabuza off alive: his own partner, Haku.|
+7101107|1||The genin learn to climb trees with chakra while Kakashi and Zabuza both recover. Naruto meets Haku unmasked and doesn't know him.|
+7101108|7||Gat\u014D's two swordsmen come for Tazuna's daughter. Inari stands up to them and Naruto arrives in time.|
+7101109|0||On the bridge, Haku traps Sasuke and Naruto in ice mirrors. Sasuke's Sharingan opens, he falls, and the Nine-Tails' chakra breaks the mirrors.|
+7101110|0|+|Haku dies in front of Zabuza, who kills Gat\u014D and dies too. The villagers find their courage, and about two weeks later the bridge is finished.|Gat\u014D the shipping magnate is dead, and the Land of Waves has a bridge to the mainland.
+7102101|28|leaf|The Sand siblings come to Konoha as part of a planned invasion. Team 7 is nominated and finds the real exam room.|Genin from many villages are in Konoha for the Ch\u016Bnin Exams.
+7102102|0|leaf|Ibiki's paper tests who can cheat well and who won't give up. 78 pass. Kabuto is sitting it as Orochimaru's spy.|Seventy-eight candidates got past the written exam.
+7102103|1||In the Forest of Death, Orochimaru wears a dead Grass genin's face, puts the Curse Mark on Sasuke, blocks Naruto's fox chakra and takes their scroll.|
+7102104|1||Sound genin come to kill Sasuke at dawn. Sakura holds them off, and Sasuke wakes under the mark and breaks Zaku's arms.|
+7102105|3|leaf|Kabuto helps Team 7 to the tower on the last day and studies them as he does. The Sand team finished on the first day without a scratch.|Twenty-one genin came out of the Forest of Death.
+7102106|0||The preliminaries begin with Orochimaru watching as the Sound team's j\u014Dnin. Sasuke wins. Kakashi seals his mark but can't stop Orochimaru leaving.|
+7102107|0|leaf|Sakura and Ino knock each other out. Temari, Shikamaru and Naruto win. Neji nearly kills Hinata.|The Hy\u016Bga heiress was badly hurt in the exam, by her own cousin.
+7102108|0|leaf|Gaara crushes Lee's arm and leg, and Guy stops the killing blow. The finalists draw lots.|The finalists are named, and there's a month to go. A Sand boy called Gaara crippled one of Konoha's genin.
+7102109|1|leaf|Gaara kills Dosu, and Baki kills Hayate for overhearing the Sand and the Sound plan their invasion. Jiraiya teaches Naruto to summon toads. Orochimaru has killed the Kazekage and wears his face.|Hayate Gekk\u014D, one of the exam's proctors, was found dead. Nobody will say who did it.
+7102110|30|leaf|Naruto beats Neji. The Kazekage beside the Hokage is Orochimaru, and Sand and Sound troops wait outside the walls.|Naruto Uzumaki beat the Hy\u016Bga genius in the finals.
+7102111|0|leaf|Kankur\u014D forfeits to keep his puppet's secrets, Shikamaru beats Temari and gives up, and Sasuke's match is put off.|Shikamaru Nara won his match and then surrendered.
+7102112|0||Sasuke's Chidori wounds Gaara. Kabuto puts the crowd to sleep, and the invasion begins.|
+7103101|0|leaf+|Sand and Sound attack. Sasuke chases the Sand siblings, and Kakashi sends Naruto, Sakura, Shikamaru and Pakkun after him.|The Sand and the Sound attacked Konoha in the middle of the Ch\u016Bnin Exams.
+7103102|0||Orochimaru traps the Third Hokage on the roof behind the Sound Four's barrier and raises the First and Second Hokage against him.|
+7103103|0||Shikamaru stays behind to stall the pursuers and lives only because Asuma arrives.|
+7103104|0||Shino and Kankur\u014D fight each other to a standstill, and Shino is poisoned.|
+7103105|0||Gaara half transforms and beats Sasuke, whose third Chidori fails. Sakura is pinned under sand until Gaara falls.|
+7103106|0|leaf|Gaara lets the One-Tail out. Naruto and Gamabunta hold it off, and a headbutt wakes Gaara.|A giant toad fought a monster of sand in the forest outside Konoha.
+7103107|0|leaf+|The Third Hokage dies sealing away Orochimaru's arms. Orochimaru escapes, alive and crippled.|The Third Hokage, Hiruzen Sarutobi, died defending his village.
+7103108|2|leaf+|Naruto spares Gaara, whose siblings take him home. The Sand finds its Kazekage long dead by Orochimaru's hand, and makes peace.|The Sand has surrendered. Orochimaru murdered its Kazekage and used his name to start the attack.
+7104101|7|leaf|Itachi and Kisame come for the Nine-Tails, and to show the elders that Itachi still watches over Sasuke. Itachi leaves Kakashi in a coma. Jiraiya turns down the Hokage's seat.|Two men in black cloaks fought j\u014Dnin by the canal. Kakashi Hatake is in hospital and won't wake.
+7104102|1|leaf|They catch up with Naruto at an inn. Itachi breaks Sasuke's wrist and his mind, and Jiraiya drives them off.|Sasuke Uchiha was carried home unconscious.
+7104103|2||Jiraiya teaches Naruto the Rasengan step by step while they look for Tsunade.|
+7104104|14||Orochimaru offers Tsunade her dead brother and lover if she heals his arms. She has a week to answer.|
+7104105|0||Naruto bets Tsunade that he can master the Rasengan in a week. The stake is the First Hokage's necklace.|
+7104106|7||Tsunade refuses Orochimaru. Kabuto uses her fear of blood against her, and Jiraiya is still drugged.|
+7104107|0|+|The three Sannin fight. Naruto's first whole Rasengan fells Kabuto. Tsunade saves Naruto and drives Orochimaru off with his arms unhealed.|A toad, a slug and a snake as big as hills fought outside Tanzaku Quarters.
+7104108|5|leaf+|Tsunade takes office and heals Kakashi and Sasuke. Sasuke hears how far Naruto has come, and it eats at him.|Tsunade of the Sannin is the Fifth Hokage.
+7105101|3|leaf|Sasuke and Naruto fight on the hospital roof. The Rasengan does the greater damage, and Sasuke sees it.|Two genin wrecked the water tanks on the hospital roof.
+7105102|0||The Sound Four offer Sasuke Orochimaru's power. He leaves that night of his own will, and only Sakura tries to stop him.|
+7105103|1|leaf|Shikamaru leads Naruto, Neji, Ch\u014Dji and Kiba after Sasuke. No j\u014Dnin can be spared.|Sasuke Uchiha has left the village, and five genin went after him.
+7105104|0||Jir\u014Db\u014D traps the squad under a dome of earth. They break out, and Ch\u014Dji stays to fight him.|
+7105105|0||Ch\u014Dji swallows all three of his clan's pills, kills Jir\u014Db\u014D and nearly dies of it.|
+7105106|0||Neji kills Kid\u014Dmaru and collapses from wounds that only surgery can mend.|
+7105107|0||Sakon and Ukon corner Kiba and Akamaru until Kankur\u014D of the Sand kills them.|
+7105108|0||Tayuya has Shikamaru beaten when Temari arrives and finishes her.|
+7105109|0||Lee, fresh from surgery, and then Gaara fight Kimimaro, who dies of his illness in mid-attack.|
+7105110|0|leaf|Sasuke beats Naruto at the Valley of the End, lets him live and goes to Orochimaru. The whole squad survives. Akatsuki will lie low for about three years.|The squad came home without Sasuke Uchiha, most of them on stretchers. They say he went to Orochimaru.
+7106101|0||Kakashi, a j\u014Dnin since this morning, leads Obito and Rin to destroy Kannabi Bridge while Minato goes to the front.|
+7106102|0||A Stone scout finds the flaw in the Chidori and wounds Kakashi. Minato kills him, and tells Obito how Kakashi's father died.|
+7106103|1||Stone ninja take Rin. Kakashi puts the mission first, and Obito goes after her alone.|
+7106104|0||Kakashi comes back and loses his left eye shielding Obito, whose Sharingan wakes.|
+7106105|0||They free Rin, but the cave comes down. Obito, crushed under a boulder, gives Kakashi his left eye.|
+7106106|0|leaf+|Kakashi's jutsu is complete, Minato saves him and Rin, and the bridge falls. Obito is mourned as dead, and isn't.|Kannabi Bridge is down, and the Stone's supplies with it.
+7207101|900|leaf|Naruto comes home after two and a half years. He and Sakura take the bells from Kakashi. Akatsuki is about to move.|Naruto Uzumaki is back after two and a half years on the road with Jiraiya.
+7207102|0|sand|Sasori's sleeper agent Y\u016Bra opens the gate to him and Deidara. Gaara spends his strength shielding the village and is taken.|The Kazekage fought something in the sky above Suna and hasn't been seen since.
+7207103|1|sand|Kankur\u014D goes after his brother. Sasori poisons him and leaves him two or three days to live. The Sand asks Konoha for help.|The Kazekage was taken by Akatsuki, and Kankur\u014D came back poisoned.
+7207104|3|sand|Sakura makes the antidote and saves Kankur\u014D. Chiyo, who is Sasori's grandmother, joins the hunt.|A kunoichi from Konoha cured a poison that no Sand medic could.
+7207105|1||Stand-ins for Itachi and Kisame, made from sacrificed men, hold up both Konoha teams while the One-Tail is drawn out of Gaara.|
+7207106|0||The teams break the seal on the cave. Gaara is already dead, and Team Guy is pinned down by copies of itself.|
+7207107|0||Sakura and Chiyo break Sasori's armour and his prize puppet, made from the missing Third Kazekage.|
+7207108|0||Sasori dies between the puppets of his parents, and says his spy will be at Tenchi Bridge in ten days.|
+7207109|0||Kakashi's Mangeky\u014D takes Deidara's other arm. Gaara's body is recovered. Deidara only seems to die.|
+7207110|0|sand+|Chiyo gives her life to bring Gaara back. He is no longer a jinch\u016Briki. Danz\u014D's man Sai is chosen for Team Kakashi.|Akatsuki took the Kazekage, and the Sand and the Leaf brought him home alive. Elder Chiyo died doing it.
+7208101|4||Sai joins Team Kakashi with secret orders from Danz\u014D. Yamato leads in Kakashi's place, partly to watch him.|
+7208102|2||They travel to Tenchi Bridge with Yamato posing as Sasori.|
+7208103|2||The spy is Kabuto, who serves Orochimaru by choice. Orochimaru steps out, and Naruto rages up to three tails.|
+7208104|0||Naruto goes to four tails, fights Orochimaru to his limit and wounds Sakura without knowing it. The bridge is gone.|
+7208105|0||Yamato pins the fox's power down. Sai leaves with Orochimaru and Kabuto on Danz\u014D's orders, with Yamato's tracker on him.|
+7208106|1||In Orochimaru's hideout, Sai's real order comes out: kill Sasuke. He changes sides.|
+7208107|0||The team meets Sasuke, who is far beyond them. Orochimaru stops him from finishing it.|
+7208108|3||They go home without him. Sai stays with the team, and Naruto swears to get stronger.|
+7209101|3||Naruto learns wind nature with a thousand clones and builds the Rasenshuriken, which hurts his own arm.|
+7209102|3|leaf+|Hidan and Kakuzu, who have already caught the Two-Tails' host, wipe out the Fire Temple and sell Chiriku's body.|Akatsuki wiped out the Fire Temple. Konoha has squads out hunting them.
+7209103|3||Hidan's curse turns his own wounds on Asuma, who is run through the chest.|
+7209104|0|leaf|Asuma dies with his students beside him. He leaves Shikamaru a riddle about the king.|Asuma Sarutobi was killed by Akatsuki.
+7209105|2||Team 10 goes after Asuma's killers with Kakashi as its fourth. Akatsuki has sealed the Two-Tails and the Three-Tails.|
+7209106|1||Kakuzu turns out to have five hearts. Shikamaru drags Hidan off into the forest.|
+7209107|0||Hidan is fooled with Kakuzu's blood, blown to pieces and buried alive on Nara land.|
+7209108|0|leaf|Naruto's Rasenshuriken ruins Kakuzu, and Kakashi finishes him. Shikamaru promises to look out for Asuma's unborn child.|The two who killed Asuma are dealt with, and Naruto Uzumaki has a new jutsu.
+7210101|5|+|Sasuke turns on the failing Orochimaru, beats him from within and absorbs him. He frees Suigetsu.|They say Orochimaru is dead, and that Sasuke Uchiha did it.
+7210102|2||Sasuke gathers Suigetsu, Karin and J\u016Bgo as Hebi, to kill Itachi.|
+7210103|1||Konoha sends eight ninja to catch Itachi as the way to Sasuke. Kabuto, fighting what is left of Orochimaru inside him, gives Naruto a book on Akatsuki.|
+7210104|0||Deidara and Tobi find Sasuke. Deidara hates the Sharingan, and bombs him from the air over a minefield.|
+7210105|0||Sasuke survives bombs too small to see by running lightning through himself.|
+7210106|0|+|Deidara blows himself up. Sasuke escapes inside Manda, who dies. Tobi, who tells Pain he is Madara Uchiha, is alive.|An explosion tore a hole in the Land of Fire's forests. People saw the light from miles away.
+7210107|1||Itachi's clones meet Naruto, who carries something of his away without knowing, and then Sasuke, whom he calls to the Uchiha hideout.|
+7210108|0||Jiraiya leaves alone for the Hidden Rain. Kisame lets only Sasuke past, and Tobi stalls the Konoha squad.|
+7211101|2||Jiraiya slips into the Rain and learns that Pain, its unseen god, killed Hanz\u014D. Pain stops the rain to find him.|
+7211102|0||Konan comes for Jiraiya: a student he thought dead. Then Pain, with another student's Rinnegan.|
+7211103|0||Pain means to use the tailed beasts as a weapon that frightens the world into peace. Jiraiya completes Sage Mode with Pa and Ma.|
+7211104|0||Three Pain bodies share one sight, and one swallows ninjutsu.|
+7211105|0||The toads' song traps the three bodies, and Jiraiya runs them through.|
+7211106|0||Six bodies stand up, one with Yahiko's face. Jiraiya loses his left arm.|
+7211107|0||Jiraiya sees that the bodies are ninja he once met, and understands. His throat is crushed before he can say it.|
+7211108|0||Jiraiya leaves a code on Pa's back and dies in the Rain's waters. Pain is sent after the Nine-Tails.|
+7212101|0||Sasuke faces Itachi at the Uchiha hideout. The first blows are all genjutsu.|
+7212102|0||Sasuke breaks Tsukuyomi and lures Itachi, who is ill and failing, into the open.|
+7212103|0||Sasuke brings Kirin down from a storm he made himself. Itachi gets up again.|
+7212104|0||Itachi's Susanoo draws Orochimaru out of Sasuke and seals him away. The Curse Mark goes with him.|
+7212105|0||Itachi dies with a last tap on Sasuke's forehead. Tobi carries them both off before Konoha arrives.|
+7212106|1||Tobi tells Sasuke that Itachi killed the clan on Konoha's orders, and spared him out of love.|
+7212107|0||Sasuke's Mangeky\u014D opens. Hebi becomes Taka, sides with Akatsuki and turns on Konoha.|
+7212108|2|leaf+|Pa brings word of Jiraiya's death, and a code: the real one is not among the six. Naruto goes to Mount My\u014Dboku. Taka finds Killer B.|Jiraiya of the Sannin is dead. They say Itachi Uchiha is too, by his brother's hand.
+7213101|1|cloud+|Taka fights Killer B and brings back only a severed tentacle. He is free, and Akatsuki is fooled. The Raikage calls a summit.|The Raikage's brother was attacked by Sasuke Uchiha, and the Raikage is calling the five Kage together.
+7213102|0||Naruto masters Sage Mode on Mount My\u014Dboku, and learns to refill it with clones.|
+7213103|7||Pain's six bodies walk into Konoha looking for Naruto. Kakashi fights two of them.|
+7213104|0||Kakashi dies getting word to Tsunade: the Deva Path needs five seconds between pushes.|
+7213105|0|leaf+|Pain flattens Konoha. Tsunade spends all her strength shielding people, and Shizune is among the dead.|Konoha has been flattened by the leader of Akatsuki.
+7213106|0||Naruto arrives in Sage Mode and fells five Paths. The last one pins him down.|
+7213107|0||Hinata steps in front of Naruto, tells him she loves him and is cut down. Naruto goes to six tails.|
+7213108|0||Nagato tries to shut Naruto inside a small moon. What Minato left in the seal holds the fox back, and tells Naruto that he is his son.|
+7213109|0||Naruto finds Nagato and spares him. Leaf ninja killed Nagato's parents, and Danz\u014D had a hand in Yahiko's death.|
+7213110|0|leaf+|Nagato dies bringing back everyone Pain killed that day. Konan leaves Akatsuki. Tsunade is in a coma, and the daimy\u014D names Danz\u014D in her place.|Naruto Uzumaki beat Pain, and Konoha's dead woke up again. Tsunade is in a coma, and Danz\u014D Shimura is to be the Sixth Hokage.
+7214101|3|leaf+|Danz\u014D lets Sasuke be hunted as a rogue and wants Naruto kept in the village. Cloud ninja come asking about Sasuke.|Sasuke Uchiha is a wanted man, on the new Hokage's word.
+7214102|2||The Raikage won't spare Sasuke. That night Tobi tells Naruto the truth about Itachi, and Kakashi has it kept quiet.|
+7214103|1||The five Kage meet in the Land of Iron. Danz\u014D's bandaged eye turns out to be Shisui's, and Zetsu gives away that Sasuke is in the building.|
+7214104|0||Sasuke fights the Raikage, who gives up his left forearm. Gaara can't reach him with words.|
+7214105|0||Mei and \u014Cnoki nearly kill Sasuke. Danz\u014D runs. Tobi takes Sasuke and speaks to the Kage as Madara Uchiha.|
+7214106|0|iron+|Tobi wants the last two tailed beasts to cast the world into an endless dream, and declares war. The Raikage will lead the alliance. The dead "Kisame" was a copy.|Madara Uchiha has come back and declared war. The five great villages are joining forces.
+7214107|0||Sakura tells Naruto she loves him to free him from his promise, and goes to kill Sasuke herself.|
+7214108|0||Sasuke catches Danz\u014D, whose arm is full of stolen Sharingan, and stabs Karin to reach him.|
+7214109|0||Danz\u014D dies and destroys Shisui's eye. Sakura can't kill Sasuke, and Kakashi steps in.|
+7214110|1|leaf+|Naruto vows to face Sasuke alone. Sasuke takes Itachi's eyes. Tsunade wakes just as Kakashi is about to be made Hokage.|Danz\u014D is dead, and Tsunade is awake.
+7215101|5||Naruto is hidden on a moving island with Killer B and not told about the war. He makes peace with his own darkness. Kabuto joins Tobi with an army of the dead.|
+7215102|1||With help from his mother, Kushina, Naruto takes the Nine-Tails' chakra.|
+7215103|0||Kushina tells Naruto how a masked man loosed the Nine-Tails on the night he was born, and how his parents died.|
+7215104|0||Kisame has been hiding inside Samehada all along. Guy beats him.|
+7215105|0||Kisame lets his own sharks eat him rather than talk. One gets away with his report.|
+7215106|1||Konan nearly kills Tobi with six hundred billion paper bombs. He takes her life and Nagato's Rinnegan.|
+7215107|2||Kabuto attacks the island and carries off Yamato.|
+7215108|3|cloud+|The Allied Shinobi Forces march against a hundred thousand White Zetsu and an army of raised dead. Naruto still hasn't been told.|The Allied Shinobi Forces have marched. The war has begun.
+7216101|0|+|Kankur\u014D's unit meets Sasori, Deidara and Sai's brother, raised from the dead. Two are set free, and Deidara is shut in a puppet.|The enemy is sending dead shinobi against the Alliance.
+7216102|0||Kakashi's division seals Zabuza and Haku, who beg to be stopped, and turns to the Seven Swordsmen.|
+7216103|0||The brothers Ginkaku and Kinkaku are sealed in their own treasures. Naruto feels their fox chakra from far away.|
+7216104|0||Team 10 has to seal its own teacher, Asuma. Tobi steals the sealed treasures. Night falls on the first day.|
+7216105|0|+|White Zetsu kill in the camps behind friends' faces. Naruto breaks out, and the Raikage lets him join the war.|Someone in the Alliance's camps is killing with a friend's face.
+7216106|0||Gaara learns from his father that his mother loved him, and seals him.|
+7216107|0||Itachi and Nagato, raised against their will, meet Naruto. A crow with Shisui's eye frees Itachi from Kabuto.|
+7216108|0||Itachi seals Nagato and goes alone to find Kabuto.|
+7216109|0||The Third Raikage and the Second Mizukage are sealed. Half of M\u016B gets away.|
+7216110|1|+|Kabuto raises the real Madara Uchiha, so the masked man must be someone else.|Naruto Uzumaki's clones are on every front, picking out the impostors.
+7217101|0|+|Madara drops two meteorites on the Fourth Division. All five Kage stand against him.|Madara Uchiha himself is on the battlefield, and the five Kage have gone to stop him.
+7217102|0||Naruto learns the names of the tailed beasts Tobi controls, and Kurama fights beside him at last.|
+7217103|0||Itachi and Sasuke fight Kabuto in his cave, and Itachi traps him in Izanami.|
+7217104|0|+|Itachi ends the raising of the dead and says goodbye to Sasuke. Madara breaks his contract and stays.|The dead stopped fighting, all at once, and turned to light.
+7217105|0||Naruto breaks the mask. It is Obito Uchiha. The Kage lie near death, and the Ten-Tails begins to wake.|
+7217106|0|+|The Ten-Tails destroys headquarters, killing Shikaku and Inoichi. Neji dies shielding Naruto.|The Alliance's headquarters is gone.
+7217107|0||Sasuke brings Orochimaru back, who raises the first four Hokage to answer him.|
+7217108|0||Hashirama tells his story, and Sasuke decides to protect what Itachi loved.|
+7217109|0||The Hokage shut the Ten-Tails inside a barrier, and Team 7 charges in together.|
+7217110|0||Obito throws off Madara's hold and takes the Ten-Tails into himself.|
+7218101|0||Obito, whom ordinary jutsu can't hurt, breaks the barrier and fights the Hokage.|
+7218102|0||Naruto and Minato join Kurama's halves and carry the whole army to safety. Only sage power hurts Obito.|
+7218103|0||The Ten-Tails becomes a tree that will cast the dream in minutes. Naruto, Sasuke and their friends break Obito's shield.|
+7218104|0||The army pulls the tailed beasts out of Obito, and he falls.|
+7218105|0||Black Zetsu uses Obito to bring Madara back to life. Madara takes all nine beasts. Naruto and Sasuke lie dying.|
+7218106|0||Madara takes the Ten-Tails into himself while Sakura, Kakashi and Obito fight for Naruto's life.|
+7218107|0||Guy opens the Eighth Gate and tears Madara half apart. Naruto comes back in time to save him. Kabuto heals Sasuke.|
+7218108|0||The Sage of Six Paths shares his power between Naruto and Sasuke.|
+7218109|0||Madara steals Kakashi's Sharingan and gets both his own eyes back. Team 7 stands together.|
+7218110|0||Madara casts the Infinite Tsukuyomi. The world sleeps, except Team 7 and the raised Hokage.|
+7219101|0||Black Zetsu betrays Madara and brings back Kaguya, the mother of the Sage. She strands Sasuke in another dimension.|
+7219102|0||Obito and Sakura cross dimensions and bring Sasuke back.|
+7219103|0||Obito dies in Kakashi's place, and leaves him both eyes for one battle.|
+7219104|0||Team 7 fights as one, and Naruto and Sasuke lay both marks on Kaguya.|
+7219105|0||Kaguya and Black Zetsu are sealed. The raised dead bring Team 7 home and depart.|
+7219106|0||Sasuke holds the tailed beasts captive and means to kill the five Kage. Naruto goes to stop him.|
+7219107|0||They fight at the Valley of the End until both are spent.|
+7219108|0||Each loses an arm. In the morning, Sasuke admits defeat.|
+7219109|1|leaf+|Naruto and Sasuke end the dream. Kakashi becomes the Sixth Hokage. Sasuke is pardoned and leaves to travel.|The war is over. Kakashi Hatake is the Sixth Hokage.
+7219110|4700|leaf+|Years later, Naruto is the Seventh Hokage and the five villages are at peace. His son wants more of his time.|Naruto Uzumaki is the Seventh Hokage.
+7220101|60||Sarada doubts that Sakura is her mother, and follows Naruto out of the village to find Sasuke.|
+7220102|0||A boy with a Sharingan attacks Sarada, and Naruto drives him off.|
+7220103|0||Sarada meets her father, who answers nothing. Shin and his own father attack.|
+7220104|0||The elder Shin, covered in stolen Sharingan, takes Sakura. A test wrongly tells Sarada that Karin is her mother.|
+7220105|1||Sakura is saved, Shin's cloned sons turn on him, and Sarada learns that Sakura is her mother after all.|
+7291101|14|leaf|White Zetsu posing as dead Akatsuki attack at the border. That night Tobi casts Naruto and Sakura into a dream world.|Akatsuki who should be dead were seen near Konoha's border.
+7291102|0||In the dream, everyone is turned inside out, and Naruto's parents are alive.|
+7291103|1||They fetch the Red Moon Scroll with Minato and Kushina, and Naruto starts to give in to having a family.|
+7291104|0||A masked man wrecks the dream's Konoha and takes Sakura to get the scroll.|
+7291105|0||The masked man is Menma, that world's Naruto, with a black Nine-Tails. Tobi takes him over to steal Kurama.|
+7291106|0||Naruto breaks the dream, and he and Sakura wake at home.|
+`;
+var INFO = new Map(EVENTS.trim().split(`
+`).map((l) => {
+  const [code = "", gap = "0", from = "", gist = "", news = ""] = l.split("|");
+  return [code, { gap: Number(gap), from: from.replace("+", ""), wide: from.endsWith("+"), gist, news }];
+}));
+var UNDERCURRENTS = {
+  "NS-ARC-01": ["Orochimaru is planning to destroy Konoha with the Sand's help, and Kabuto spies for him as a Leaf genin.", "Akatsuki is watching the jinch\u016Briki and hasn't moved."],
+  "NS-ARC-02": ["The Sand and the Sound mean to attack Konoha during the finals.", "Orochimaru wants Sasuke as his next body."],
+  "NS-ARC-03": ["Akatsuki will hear that the Third is dead, and Itachi and Kisame will set out for Konoha."],
+  "NS-ARC-04": ["Orochimaru's arms are dying. He needs Tsunade to heal them, or a new body.", "Akatsuki has begun to look for the Nine-Tails."],
+  "NS-ARC-05": ["Orochimaru's body is failing. If Sasuke comes too late, he takes another and can't change again for three years.", "Akatsuki will wait about three years before it collects the tailed beasts."],
+  "NS-ARC-07": ["Akatsuki has begun to collect the tailed beasts, one after another.", "Orochimaru can soon change bodies again, and wants Sasuke's."],
+  "NS-ARC-08": ["Danz\u014D deals with Orochimaru behind Tsunade's back and wants Sasuke dead.", "Akatsuki goes on hunting jinch\u016Briki.", "Orochimaru has little time left to take Sasuke's body."],
+  "NS-ARC-09": ["Akatsuki seals one tailed beast after another between fights.", "Sasuke is waiting for Orochimaru to weaken."],
+  "NS-ARC-10": ["Pain gives Akatsuki's orders, and the fool Tobi, who calls himself Madara, gives Pain his.", "Itachi is dying, and means to die at Sasuke's hands."],
+  "NS-ARC-11": ["Sasuke is on his way to Itachi.", "Pain has orders to take the Nine-Tails next."],
+  "NS-ARC-12": ["Pain is getting ready to march on Konoha.", "Danz\u014D is waiting for Tsunade to stumble."],
+  "NS-ARC-13": ["Danz\u014D keeps Root out of the fight and waits for Tsunade's seat.", "Kabuto is learning to raise the dead."],
+  "NS-ARC-14": ["Kisame is alive inside Samehada, at Killer B's side.", "Kabuto is collecting the remains of the dead for an army."],
+  "NS-ARC-15": ["The masked man is Obito Uchiha, and no village knows it.", "Kabuto holds back his best card, Madara Uchiha's body.", "Sasuke is healing with Itachi's eyes."],
+  "NS-ARC-16": ["The masked man is Obito Uchiha, and no village knows it.", "Sasuke has his new eyes and is about to look for the war."],
+  "NS-ARC-17": ["Black Zetsu serves neither Obito nor Madara. He wants Kaguya back."],
+  "NS-ARC-18": ["Black Zetsu serves neither Obito nor Madara. He wants Kaguya back."],
+  "NS-ARC-19": ["Everyone in the Infinite Tsukuyomi sleeps until Naruto and Sasuke end it together."],
+  "NS-ARC-20": ["The elder Shin was one of Orochimaru's test subjects and wants to bring Akatsuki back."]
+};
+var SEATS = [
+  { village: "leaf", after: "", who: "Third Hokage, Hiruzen Sarutobi" },
+  { village: "leaf", after: "7103107", who: "Nobody. The Third is dead, and the elders are looking for a Fifth" },
+  { village: "leaf", after: "7104108", unless: ["9103101", "9104101", "9104103", "9104106"], who: "Fifth Hokage, Tsunade" },
+  { village: "leaf", after: "9104103", who: "Fifth Hokage, Jiraiya" },
+  { village: "leaf", after: "7213110", unless: ["9103101", "9104103", "9214105"], who: "Danz\u014D Shimura, named Sixth Hokage while Tsunade is in a coma" },
+  { village: "leaf", after: "7214110", unless: ["9103101", "9104101", "9104103", "9104106"], who: "Fifth Hokage, Tsunade" },
+  { village: "leaf", after: "7219109", unless: ["9213101"], who: "Sixth Hokage, Kakashi Hatake" },
+  { village: "leaf", after: "7219110", who: "Seventh Hokage, Naruto Uzumaki" },
+  { village: "sand", after: "", who: "Fourth Kazekage" },
+  { village: "sand", after: "7102109", who: "Fourth Kazekage", truth: "the Fourth Kazekage is dead, and Orochimaru wears his face" },
+  { village: "sand", after: "7103108", who: "Nobody. The Fourth is dead, and the council governs" },
+  { village: "sand", after: "NS-ARC-07", unless: ["9103104"], who: "Fifth Kazekage, Gaara" },
+  { village: "sand", after: "7207102", unless: ["9103104"], who: "Fifth Kazekage, Gaara", truth: "Akatsuki has Gaara, and he won't survive losing the One-Tail" },
+  { village: "sand", after: "7207110", unless: ["9103104", "9207101"], who: "Fifth Kazekage, Gaara" },
+  { village: "sand", after: "9207101", who: "Nobody. Gaara is dead" },
+  { village: "mist", after: "NS-ARC-07", who: "Fifth Mizukage, Mei Terum\u012B" },
+  { village: "mist", after: "7219110", who: "Sixth Mizukage, Ch\u014Dj\u016Br\u014D" },
+  { village: "cloud", after: "", who: "Fourth Raikage" },
+  { village: "cloud", after: "7219110", who: "Fifth Raikage, Darui" },
+  { village: "stone", after: "", who: "Third Tsuchikage, \u014Cnoki" },
+  { village: "stone", after: "7219110", who: "Fourth Tsuchikage, Kurotsuchi" },
+  { village: "rain", after: "NS-ARC-07", who: "Hanz\u014D of the Salamander", truth: "Pain, who is Nagato, killed Hanz\u014D and rules the Rain with Konan" },
+  { village: "rain", after: "7212108", unless: ["9213105"], who: "Pain, the leader of Akatsuki" },
+  { village: "rain", after: "7213110", who: "Konan" },
+  { village: "rain", after: "7215106", unless: ["9215102"], who: "Konan", truth: "Konan is dead, and nobody has taken her place" },
+  { village: "sound", after: "7103108", who: "Orochimaru" },
+  { village: "sound", after: "7210101", unless: ["9210101"], who: "Nobody. Orochimaru is dead" }
+];
+
+// src/shared/world.ts
+var ARCS = events_default.arcs;
+var ROWS = events_default.events.map(([code, title, arc, from7, to7, needs]) => ({ code, title, arc, from7, to7, needs, ...INFO.get(code) }));
+var ROW = new Map(ROWS.map((r) => [r.code, r]));
+var BRANCHES = new Map(events_default.branches.map(([code, name, at, gone]) => [code, { name, hits: [...new Set([at, ...gone])] }]));
+var ASIDE = ["NS-ARC-06", "NS-FILM-RTN"];
+var MAIN = ARCS.map((a) => a[0]).filter((t) => !ASIDE.includes(t));
+var FILM_AFTER = "NS-ARC-14";
+var arcName = (token) => ARCS.find((a) => a[0] === token)?.[1] ?? "";
+function chaptersOf(text) {
+  const found = [...text.replace(/\([^()]*\)/g, "").matchAll(/(\d{1,3})(?:\+(\d{1,2}))?/g)].slice(0, 2).map((m) => Number(m[1]) + Number(m[2] ?? 0));
+  return found.length ? [Math.min(...found), Math.max(...found)] : null;
+}
+function placeOf(token, chapter) {
+  const at = chaptersOf(chapter);
+  const arc = ARCS.find((a) => token.includes(a[0]));
+  if (arc) {
+    const inside = at && at[1] >= arc[2] && at[0] <= arc[3];
+    return { arc: arc[0], lo: inside ? at[0] : arc[2], hi: inside ? at[1] : arc[2] };
+  }
+  if (!/SANDBOX/i.test(token) || !at)
+    return null;
+  const by = ARCS.filter((a) => MAIN.includes(a[0]) && a[2] <= at[0]).at(-1);
+  return by ? { arc: by[0], lo: at[0], hi: at[1] } : null;
+}
+var rank = (arc) => MAIN.indexOf(arc === "NS-FILM-RTN" ? FILM_AFTER : arc);
+function past(e, p) {
+  if (ASIDE.includes(e.arc))
+    return e.arc === p.arc && e.arc === "NS-ARC-06" && e.to7 < p.lo;
+  if (p.arc === "NS-ARC-06")
+    return false;
+  if (p.arc === "NS-FILM-RTN")
+    return rank(e.arc) <= rank(p.arc);
+  return rank(e.arc) < rank(p.arc) || e.arc === p.arc && e.to7 < p.lo;
+}
+var dayIn = (text) => {
+  const m = text.match(/\d+/);
+  return m ? Number(m[0]) : null;
+};
+var latest = (days) => {
+  const d = days.filter((x) => x != null);
+  return d.length ? Math.max(...d) : null;
+};
+function worldOf(s) {
+  const h = s.header, today = h?.day ?? null;
+  const place = h ? placeOf(h.token, h.chapter) : null;
+  const branches = Object.keys(s.branches).map((c) => c.slice(1)).filter((c) => BRANCHES.has(c)).map((code) => ({ code, name: BRANCHES.get(code).name }));
+  const none = { place, events: [], idle: 0, due: [], dueArcs: [], next: null, branches };
+  if (!h)
+    return none;
+  const bent = new Set(branches.flatMap((b) => BRANCHES.get(b.code).hits));
+  const ledger = new Map(s.records.filter((r) => r.kind === "mission").map((r) => [r.id.slice(1), r]));
+  const line = new Set(h.quests.flatMap((q) => q.match(/#7\d{6}/)?.[0].slice(1) ?? []));
+  const marks = s.marks.map((m) => ({ ...m, place: placeOf(m.token, m.chapter) }));
+  const off = new Set;
+  const events = ROWS.map((e) => {
+    const r = ledger.get(e.code) ?? null, on = line.has(e.code), said = r?.state ?? "";
+    const st = /^(?:SUPERSEDED|DIVERGED|INVALIDATED|CHANGED|PREVENTED)\b/i.test(said) ? "changed" : /^BLOCKED\b/i.test(said) ? "blocked" : r && !r.open ? "done" : on || /^(?:OPEN|ADVANCED|ACTIVE)\b/i.test(said) ? "now" : bent.has(e.code) ? "changed" : !place ? "later" : past(e, place) ? "done" : e.arc === place.arc && e.from7 > 0 && e.from7 <= place.hi && e.to7 >= place.lo ? "now" : "later";
+    const shaky = e.needs.some((c) => off.has(c));
+    if (shaky || st === "changed" || st === "blocked")
+      off.add(e.code);
+    const moved = marks.findIndex((m) => m.place && past(e, m.place));
+    return {
+      code: e.code,
+      title: e.title,
+      arc: e.arc,
+      status: st,
+      shaky,
+      withYou: on || !!s.quests[`#${e.code}`],
+      onLine: on,
+      gist: e.gist,
+      record: r,
+      day: st !== "done" ? null : r && !r.open ? dayIn(r.day) : moved > 0 ? marks[moved].day : null,
+      before: st === "done" && moved === 0
+    };
+  });
+  const byCode = new Map(events.map((e) => [e.code, e]));
+  if (!place)
+    return { ...none, events: events.filter((e) => e.record || e.withYou) };
+  const own = ASIDE.includes(place.arc) ? ROWS.filter((e) => e.arc === place.arc) : ROWS.filter((e) => MAIN.includes(e.arc) && rank(e.arc) >= rank(place.arc));
+  const movedOn = latest([marks.at(-1)?.day, ...s.records.filter((r) => /^#7/.test(r.id)).map((r) => dayIn(r.day))]);
+  const idle = today === null || movedOn === null ? 0 : Math.max(0, today - movedOn);
+  const waits = new Set;
+  const due = [];
+  let next = null, at = 0, held = "", began = false;
+  const list = own.filter((e) => byCode.get(e.code).status !== "done");
+  const start = list.map((e) => {
+    const st = byCode.get(e.code).status;
+    if (began || st === "later")
+      at += e.gap;
+    began ||= st === "now" || st === "later";
+    return at;
+  });
+  list.forEach((e, i) => {
+    const ev = byCode.get(e.code);
+    if (ev.status !== "now" && ev.status !== "later")
+      return;
+    if (ev.onLine)
+      held = e.arc;
+    if (ev.onLine || e.needs.some((c) => waits.has(c)) || held && held !== e.arc)
+      waits.add(e.code);
+    const over = Math.max(start[i] + 1, list[i + 1]?.arc === e.arc ? start[i + 1] : 0);
+    if (!waits.has(e.code) && over <= idle)
+      due.push(ev);
+    else if (!next && !ev.onLine && ev.status === "later")
+      next = { event: ev, days: waits.has(e.code) ? null : Math.max(0, start[i] - idle), newArc: e.arc !== place.arc };
+  });
+  const whole = [...new Set(due.map((e) => e.arc))].filter((arc) => list.filter((e) => e.arc === arc).every((e) => due.includes(byCode.get(e.code))) && due.filter((e) => e.arc === arc).length > 3);
+  return { place, events, idle, due, dueArcs: whole, next, branches };
+}
+var HOME = 1;
+var ABROAD = 4;
+var MAX_OLD_NEWS = 4;
+var MAX_HEARD = 40;
+var STALE = 45;
+var STALE_WIDE = 400;
+var HOW = [[/^WITNESSED/i, "Saw it"], [/^TOLD/i, "Was told"], [/^INFERRED/i, "Worked it out"], [/^RUMOU?R/i, "Rumour"], [/^SUSPECTED/i, "Suspects"], [/^FALSE BELIEF/i, "Believes"]];
+var staysOf = (s) => s.journey.map((x, i) => ({ village: villageIn(x.path.join(" ")), from: x.day ?? 0, to: s.journey[i + 1]?.day ?? Infinity }));
+function reaches(e, stays) {
+  const info = ROW.get(e.code);
+  if (!info.news)
+    return null;
+  const day = (e.day ?? 0) + HOME;
+  const there = stays.find((x) => x.village === info.from && x.to >= day);
+  const local = there ? Math.max(day, there.from) : Infinity, abroad = info.wide ? (e.day ?? 0) + ABROAD : Infinity;
+  const first = Math.min(local, abroad);
+  return Number.isFinite(first) ? first : null;
+}
+function agesAtStart(s) {
+  const first = s.marks[0], p = first ? placeOf(first.token, first.chapter) : null, out = new Map;
+  let age = 0;
+  for (const e of p ? ROWS.filter((x) => past(x, p)).reverse() : []) {
+    out.set(e.code, age);
+    age += e.gap;
+  }
+  return out;
+}
+var asWritten = (e) => e.status === "done" && !e.shaky && !/^(?:FAILED|ABANDONED)\b/i.test(e.record?.state ?? "");
+function seatsOf(s, w, truly) {
+  if (!w.place || w.place.arc === "NS-ARC-06")
+    return [];
+  const today = s.header.day, home = villageIn(s.header.place.join(" ")), out = new Map;
+  const byCode = new Map(w.events.map((e) => [e.code, e]));
+  for (const seat of SEATS) {
+    if (seat.unless?.some((c) => s.branches[`#${c}`]))
+      continue;
+    const e = byCode.get(seat.after);
+    const due = e && asWritten(e) && (truly || e.withYou || e.before || today === null || e.day === null || today >= e.day + (seat.village === home ? HOME : ABROAD));
+    if (!seat.after || due || seat.after.startsWith("9") && s.branches[`#${seat.after}`] || seat.after.startsWith("NS") && rank(w.place.arc) >= rank(seat.after))
+      out.set(seat.village, seat);
+  }
+  return [...out.values()];
+}
+var cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+var stage = (q, code) => q.slice(q.indexOf(code) + code.length).replace(/^[\s|:\u2014-]+/, "").split(/[|(]/)[0].trim();
+function knownOf(s, w = worldOf(s)) {
+  const h = s.header;
+  const hidden = s.log.reduce((n, l) => n + l.seen.filter((x) => !x).length, 0);
+  if (!h)
+    return { events: [], seats: [], hidden };
+  const stays = staysOf(s), ages = agesAtStart(s), today = h.day, heard = [], old = [];
+  for (const e of w.events) {
+    if (e.withYou) {
+      const seen = s.quests[`#${e.code}`], mine = s.known.find((r) => r.id === `#${e.code}`);
+      const state = e.onLine ? stage(h.quests.find((q) => q.includes(e.code)), e.code) : mine && !mine.open ? mine.state : "";
+      heard.push({ kind: e.onLine ? "now" : "lived", day: e.onLine ? seen?.first ?? null : (mine && !mine.open ? dayIn(mine.day) : null) ?? seen?.last ?? null, title: s.questTitles[`#${e.code}`] ?? e.title, text: mine?.cause ? cap(mine.cause) : "", tag: cap(state.toLowerCase()), code: `#${e.code}` });
+    } else if (asWritten(e)) {
+      const day = reaches(e, stays), info = ROW.get(e.code);
+      if (day === null || !e.before && e.day !== null && today !== null && day > today)
+        continue;
+      const item = { kind: "talk", day: e.before || e.day === null ? null : day, title: "", text: info.news, tag: info.wide ? "News" : "Village talk" };
+      if (!e.before)
+        heard.push(item);
+      else if ((ages.get(e.code) ?? 0) <= (info.wide ? STALE_WIDE : STALE))
+        old.push(item);
+    }
+  }
+  for (const r of s.known) {
+    if (r.kind !== "knowledge" || !isPlayer(r.who, h.name))
+      continue;
+    heard.push({ kind: "word", day: dayIn(r.day), title: r.fact ? cap(r.fact) : "", text: r.cause ? cap(r.cause) : r.fact ? "" : r.id, tag: HOW.find(([re]) => re.test(r.state))?.[1] ?? cap(r.state.toLowerCase()) });
+  }
+  const order = (x) => x.kind === "now" ? Infinity : x.day ?? -1;
+  const events = [...old.slice(-MAX_OLD_NEWS), ...heard].map((x, i) => ({ x, i })).sort((a, b) => order(b.x) - order(a.x) || b.i - a.i).map(({ x }) => x).slice(0, MAX_HEARD);
+  return { events, seats: seatsOf(s, w, false).map((x) => ({ village: villageName(x.village), who: x.who })), hidden };
+}
+function playerState(s) {
+  const log = s.log.map((l) => ({ ...l, text: splitLedger(l.text).filter((_, i) => l.seen[i] !== false).join(" \xB7 "), seen: [] })).filter((l) => l.text);
+  return { ...s, records: s.known, log, cardSave: null, branches: {}, marks: [] };
+}
+var MAX_LIST = 6;
+var tell = (e) => `#${e.code} ${e.title}${e.gist ? `: ${e.gist}` : ""}`;
+var names = (list) => list.map((e) => `#${e.code} ${e.title}`).join("; ");
+var days = (n) => n === 1 ? "1 day" : n >= 60 ? `${n >= 730 ? `${Math.round(n / 365)} years` : `${Math.round(n / 30)} months`}` : `${n} days`;
+function renderWorld(s, w = worldOf(s)) {
+  const h = s.header;
+  if (!h)
+    return "";
+  const me = shortName(h.name) || "the player's character", today = h.day, out = [];
+  const arc = w.place?.arc ?? "", here = w.events.filter((e) => e.arc === arc);
+  if (w.place) {
+    const done = here.filter((e) => e.status === "done"), now = here.filter((e) => e.status === "now" && !w.due.includes(e)), later = here.filter((e) => e.status === "later" && !w.due.includes(e));
+    out.push(`STORY SO FAR: ${arcName(arc)} (${arc})${done.length ? `. Over: ${done.map((e) => e.title).join("; ")}` : ""}.`);
+    if (now.length)
+      out.push("UNDER WAY:", ...now.map((e) => `- ${tell(e)}${e.onLine ? ` (${me} is in this one: play it, don't summarise it)` : e.record ? ` (ledger: ${e.record.state}${e.record.cause ? `, ${e.record.cause}` : ""})` : ""}`));
+    if (w.due.length) {
+      const single = w.due.filter((e) => !w.dueArcs.includes(e.arc)), whole = w.dueArcs.map((a) => `all that was left of ${arcName(a)}`);
+      out.push(`OVER BY NOW if nobody stopped it (${days(w.idle)} since the story last moved; the pace is an estimate): ${[...whole, ...single.slice(0, MAX_LIST).map(tell), ...single.length > MAX_LIST ? [`and ${single.length - MAX_LIST} more after that`] : []].join(" | ")}`, `Weigh each against what this campaign has changed. What needed ${me} waits for ${me}. Settle the rest off-screen now: a ledger entry each (#code: OPEN \u2192 CLOSED, DIVERGED or BLOCKED, with the cause), and move the Source Window with it.`);
+    }
+    if (w.next)
+      out.push(`NEXT${w.next.newArc ? `, in a new arc, ${arcName(w.next.event.arc)} (${w.next.event.arc}), and only once this one has really ended` : ""}: ${tell(w.next.event)} (${w.next.days === null ? `waits for what ${me} is in` : w.next.days < 1 ? "any time now" : `about ${days(w.next.days)} away by the original pace`})`);
+    const rest = later.filter((e) => e !== w.next?.event);
+    if (rest.length)
+      out.push(`LATER IN THIS ARC: ${names(rest)}`);
+  }
+  for (const [k, label] of [["changed", "WENT ANOTHER WAY"], ["blocked", "CAN'T HAPPEN ANY MORE"]]) {
+    const list = w.events.filter((e) => e.status === k && (!w.place || e.arc === arc || e.record));
+    if (list.length)
+      out.push(`${label}: ${list.map((e) => `#${e.code} ${e.title}${e.record?.cause ? ` (${e.record.cause})` : ""}`).join("; ")}`);
+  }
+  if (here.some((e) => e.shaky && e.status !== "done"))
+    out.push("What follows from those in this arc may not happen as written above: work out afresh who does what and why, and don't bend events back to the original.");
+  if (w.branches.length)
+    out.push(`BRANCHES TAKEN: ${w.branches.map((b) => `${b.name} #${b.code}`).join("; ")}`);
+  const truths = seatsOf(s, w, true).filter((x) => x.truth).map((x) => `In ${villageName(x.village)}, people take the leader to be: ${x.who}. In truth ${x.truth}.`);
+  const under = [...w.place ? UNDERCURRENTS[arc] ?? [] : [], ...truths];
+  if (under.length)
+    out.push(`BEHIND THE SCENES, unless play has changed it: ${under.join(" ")}`);
+  const age = (r) => {
+    const d = dayIn(r.day);
+    return d === null || today === null ? null : today - d;
+  };
+  const still = s.records.filter((r) => r.kind === "operation" && r.open && (age(r) ?? 0) >= 2);
+  if (still.length)
+    out.push(`OPERATIONS THAT HAVEN'T MOVED: ${still.slice(-MAX_LIST).map((r) => `${r.id} (${r.state}, ${days(age(r))})`).join("; ")}. Take each one believable step further, or say on the ledger what holds it up.`);
+  const facts = s.records.filter((r) => r.kind === "knowledge" && r.open);
+  const knows = (r) => r.who ? isPlayer(r.who, h.name) && !/^UNAWARE\b/i.test(r.state) : !/^(?:|UNAWARE)$/.test(modeIn(r.cause, h.name));
+  const held = new Set(facts.filter(knows).map((r) => r.id)), missing = [...new Set(facts.map((r) => r.id))].filter((id) => !held.has(id));
+  if (missing.length)
+    out.push(`${me} HASN'T LEARNED: ${missing.join(", ")}.`);
+  const stays = staysOf(s), talk = [], coming = [];
+  for (const e of w.events) {
+    if (e.withYou || e.before || e.day === null || today === null || !asWritten(e))
+      continue;
+    const day = reaches(e, stays);
+    if (day !== null && day <= today && day > today - 14)
+      talk.push(ROW.get(e.code).news);
+    else if (day !== null && day > today)
+      coming.push(`${ROW.get(e.code).news} (around Day ${day})`);
+  }
+  if (talk.length)
+    out.push(`WHAT PEOPLE ROUND ${me} ARE SAYING: ${talk.slice(-4).join(" ")}`);
+  if (coming.length)
+    out.push(`NEWS ON ITS WAY, not here yet: ${coming.slice(-4).join(" ")}`);
+  if (!out.length)
+    return "";
+  return [
+    "[THE WORLD OUT OF SIGHT \u2014 for the narrator only]",
+    `The player can't see this note; their page shows only what ${me} knows. Keep all of it out of the prose, dialogue, Hooks and Current Scene until someone could really have told or shown ${me}. It is how the original story runs, not an order: what play has established wins, and nothing here happens to ${me} without a cause on the page.`,
+    ...out,
+    `When word does reach ${me}, let a person, a hawk or a rumour bring it, right or wrong, and say on the ledger what was learned: K-nn [${me}]: UNAWARE \u2192 TOLD (what it is, from whom).`
+  ].join(`
+`);
 }
 
 // src/backend.ts
@@ -3911,6 +4880,7 @@ function sanitize(raw) {
   return {
     inject: !!s.inject,
     injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)),
+    world: !!s.world,
     autosave: !!s.autosave
   };
 }
@@ -3975,7 +4945,9 @@ spindle.registerInterceptor(async (messages, ctx) => {
   const stripped = stripHistory(messages);
   if (!settings.inject)
     return stripped;
-  const done = inject(stripped, renderTracker(buildView(state)), settings.injectDepth);
+  const done = inject(stripped, [renderTracker(buildView(state)), settings.world ? renderWorld(state) : ""].filter(Boolean).join(`
+
+`), settings.injectDepth);
   return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World \xB7 Tracker" }] };
 }, { priority: 62 });
 async function store(text, header, chatId, label, auto, userId) {
@@ -4015,7 +4987,7 @@ async function sendState(chatId, wanted, userId) {
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold2(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state)), known: knownOf(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
 }
 function cleanLines(lines) {
   const list = Array.isArray(lines) ? lines : [];

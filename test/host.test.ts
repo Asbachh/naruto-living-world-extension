@@ -46,6 +46,18 @@ describe("backend", () => {
     expect(r.messages[at].content).toContain("K-01 Sora: TOLD (Iruka)");
     expect(r.messages.filter((m: any) => m.__isChatHistory && m.content.includes("<shinobi>"))).toHaveLength(0);
   });
+  test("the AI is told what goes on out of sight, and the window isn't", async () => {
+    setChat(START, reply({ day: 5 }, ["OP-ROOT-01: PROPOSED → ACTIVE (Danzō watches Sora)", "K-01 [Danzō]: UNAWARE → SUSPECTED (Sora's seal)"]), "go");
+    const note = async () => { const r = await interceptor(history(), ctx()); return r.messages[r.breakdown[0].messageIndex].content; };
+    expect(await note()).toContain("THE WORLD OUT OF SIGHT");
+    expect(await note()).toContain("OP-ROOT-01");
+    await front({ type: "nlw:get", chatId: "c" }, "u");
+    expect(state().known.hidden).toBe(2);
+    expect(JSON.stringify(state())).not.toMatch(/Danz|ROOT|OUT OF SIGHT|Orochimaru/);
+    await front({ type: "nlw:settings", chatId: "c", patch: { world: false } }, "u");
+    expect(await note()).not.toContain("THE WORLD OUT OF SIGHT");
+    expect(await note()).toContain("OP-ROOT-01"); // the ledger reminder stays
+  });
   test("leaves other chats untouched", async () => {
     setChat("hi", "hello <shinobi>x</shinobi>");
     const h = history();
@@ -280,6 +292,8 @@ describe("window", () => {
     await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="world"]');
     expect(root.textContent).toContain("Training Ground 3");
+    expect(root.querySelector('[data-fold="events"]').textContent).toContain("Mizuki is locked up");
+    expect(root.querySelector('[data-fold="seats"]').textContent).toContain("Third Hokage, Hiruzen Sarutobi");
     await click('[data-tab="status"]');
     await click('[data-target="vitals"]');
     await click('[data-target="vitals"]');

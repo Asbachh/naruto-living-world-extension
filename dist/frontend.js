@@ -442,6 +442,12 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-rec{padding:5px 0 6px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}.nlw-rec>span{float:right;font-size:12px}
 .nlw-log li+li{margin-top:4px}
 .nlw-done{margin-top:12px}
+.nlw-seats .nlw-row{grid-template-columns:104px minmax(0,1fr)}
+.nlw-evs{margin:0;padding:0;list-style:none}.nlw-ev{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);gap:22px;padding:0 0 12px;overflow-wrap:anywhere}
+.nlw-ev::before{content:"";position:absolute;left:68px;top:6px;bottom:-6px;width:1px;background:var(--rule)}.nlw-ev:last-child::before{display:none}
+.nlw-ev::after{content:"";position:absolute;left:64px;top:5px;width:7px;height:7px;border:1px solid #8a6414;border-radius:50%;background:var(--paper)}
+.nlw-ev.k-now::after{border-color:var(--red);background:var(--red);box-shadow:0 0 0 3px #9e231c33}.nlw-ev.k-lived::after{background:#8a6414}
+.nlw-ev__d{color:var(--red);font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:lining-nums}.nlw-ev b{margin-right:6px}.nlw-ev p{margin:2px 0 0}.nlw-ev.k-talk p{font-style:italic}
 
 /* forms */
 .nlw-form{display:grid;gap:9px;margin:2px 0 10px;padding:10px 12px;border:1.5px solid #9e7a38;border-radius:4px;background:var(--paper)}.nlw-form>b{color:var(--red);font-size:14.5px}
@@ -4046,6 +4052,7 @@ function samePerson(a, b) {
   const short = inBook(many)?.short;
   return few.split(" ").every((w) => words.includes(w)) && (few.split(" ").includes(words[0]) || !!short && plain3(short) === few);
 }
+var CALLED = PEOPLE.flatMap((p) => [p.name, shortName(p.name)]);
 
 // src/frontend/portraits.ts
 var PORTRAITS = {};
@@ -6499,18 +6506,26 @@ function quest(q) {
   return `<li class="nlw-rec"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(state)}</span>` : ""}<div class="nlw-small nlw-dim">${esc(code[0])}</div></li>`;
 }
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
+function heard(msg, ui) {
+  const { events, seats } = msg.known, name = shortName(msg.view.state.header.name) || "your character";
+  const when = (x) => x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`;
+  const item = (x) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}</div></li>`;
+  const first = events.slice(0, 8), more = events.slice(8);
+  return fold(ui, "events", "World events", events.length ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}` : `<p class="nlw-empty">No news has reached ${esc(name)} yet.</p>`) + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row(x.village, x.who)).join("")}</div>`, "", false) : "");
+}
 function records(msg, ui) {
   const s = msg.view.state;
+  const story = new Set(msg.known.events.map((x) => x.code)), told = (r) => r.kind === "knowledge" && r.who === s.header.name;
   const line = (r) => {
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
     return `<li class="nlw-rec"><b>${esc(title)}</b>${r.day ? `<span class="nlw-dim">${esc(r.day)}</span>` : ""}<div>${esc(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc(r.cause)}</div>` : ""}</li>`;
   };
-  const newest = [...s.records].reverse();
+  const newest = [...s.records].reverse().filter((r) => !story.has(r.id) && !told(r));
   const groups = RECORD_HEAD.map(([kind, title]) => {
     const open = newest.filter((r) => r.kind === kind && r.open);
     if (kind === "contract")
       return fold(ui, "rec:contract", title, renderContracts(msg), open.length ? String(open.length) : "");
-    const fresh = kind === "mission" ? s.header.quests.filter((q) => !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
+    const fresh = kind === "mission" ? s.header.quests.filter((q) => ![...story].some((c) => c && q.includes(c)) && !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
     return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map(quest).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
   }).join("");
   const done = newest.filter((r) => !r.open);
@@ -6520,13 +6535,14 @@ function world(msg, ui) {
   const s = msg.view.state;
   const h = s.header;
   const log = [...s.log].reverse().slice(0, 100);
-  const here = h.transit ? "On the road" : h.place.at(-1) ?? "";
+  const here = h.transit ? "On the road" : h.place.at(-1) ?? "", n = msg.known.hidden;
+  const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${records(msg, ui)}
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${heard(msg, ui)}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
-    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}` : "", String(log.length))}`;
+    ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;
 }
 function saveCard(s, chatId, ui, newest) {
   const when = new Date(s.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -6537,8 +6553,8 @@ function saveCard(s, chatId, ui, newest) {
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id })}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", sure ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></div></div></details></li>`;
 }
 function settings(s, ui) {
-  const check = (k, label) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] ? " checked" : ""}></label>`;
-  return `${head2("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0].toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check("inject", "Remind the AI of costs and open ledger state")}${check("autosave", "Save each new in-world day")}`;
+  const check = (k, label, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
+  return `${head2("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0].toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check("inject", "Remind the AI of costs and open ledger state")}${check("world", "Tell the AI what goes on out of sight", !s.inject)}${check("autosave", "Save each new in-world day")}`;
 }
 function saves(msg, ui) {
   const edits = [...msg.edits].reverse().slice(0, 10);

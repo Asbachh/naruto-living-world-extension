@@ -126,6 +126,8 @@ export interface LedgerRecord {
   day: string;
   turn: number;
   open: boolean;
+  /** Knowledge, from a save's list: the fact itself. Ledger lines give only its number. */
+  fact?: string;
   /** Contracts, from a save's list: members met, and debts or promises. */
   met?: string[];
   owed?: string;
@@ -161,6 +163,16 @@ export interface LogLine {
   day: string;
   text: string;
   turn: number;
+  /** For each entry on the line, whether the player's character could know of it. */
+  seen: boolean[];
+}
+
+/** The story's place in the books, noted whenever it moves. */
+export interface Mark {
+  token: string;
+  chapter: string;
+  day: number | null;
+  turn: number;
 }
 
 /** One place on the ◆ line, or a journey between two. */
@@ -188,7 +200,15 @@ export interface TrackerState {
   /** Dice Mode, also called Stat Block Mode: on by the player's command until dropped. */
   dice: boolean;
   rolls: Roll[];
+  /** Everything the ledger tracks. The narrator's side: it holds things the player's character can't know. */
   records: LedgerRecord[];
+  /** The same things as the player's character last knew them. */
+  known: LedgerRecord[];
+  marks: Mark[];
+  /** Story quests that have been on the Quests line, by code, with the first and last day they were there. */
+  quests: Record<string, { first: number | null; last: number | null }>;
+  /** Branches (#9 codes) the campaign has taken, and when. */
+  branches: Record<string, { day: number | null }>;
   /** Titles seen on the Quests line, by code. */
   questTitles: Record<string, string>;
   /** The newest reply's combat panel, while a fight runs. */
@@ -215,11 +235,13 @@ export interface Settings {
   /** Give the model the tracked state each reply. */
   inject: boolean;
   injectDepth: number;
+  /** With `inject`: also tell the model what is going on out of the player's sight. */
+  world: boolean;
   /** Save a checkpoint when a new in-world day starts. */
   autosave: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  inject: true, injectDepth: 1, autosave: true,
+  inject: true, injectDepth: 1, world: true, autosave: true,
 };
 
 export interface ManualEdit {
