@@ -303,6 +303,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-ties .wary>div i{background:repeating-linear-gradient(90deg,var(--tone) 0 9px,transparent 9px 14px)}
 @container (max-width:420px){.nlw-cast.four{grid-template-columns:repeat(3,minmax(0,1fr))}.nlw-ban__t{grid-template-columns:118px minmax(0,1fr)}.nlw-who__n small{font-size:11.5px}.nlw-who .nlw-face{aspect-ratio:1/1.08}.nlw-cast:has(.nlw-who img) .nlw-who .nlw-face{aspect-ratio:1/1.42}}
 .nlw-rec{padding:5px 0 6px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}.nlw-rec>span{float:right;font-size:12px}
+.nlw-job{padding:7px 0 8px}.nlw .nlw-job p{margin:3px 0 4px}.nlw-job .nlw-row{padding:1px 0}.nlw-job>div:last-child{margin-top:3px}
 .nlw-log li+li{margin-top:4px}
 .nlw-done{margin-top:12px}
 .nlw-seats .nlw-row{grid-template-columns:104px minmax(0,1fr)}

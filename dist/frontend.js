@@ -440,6 +440,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-ties .wary>div i{background:repeating-linear-gradient(90deg,var(--tone) 0 9px,transparent 9px 14px)}
 @container (max-width:420px){.nlw-cast.four{grid-template-columns:repeat(3,minmax(0,1fr))}.nlw-ban__t{grid-template-columns:118px minmax(0,1fr)}.nlw-who__n small{font-size:11.5px}.nlw-who .nlw-face{aspect-ratio:1/1.08}.nlw-cast:has(.nlw-who img) .nlw-who .nlw-face{aspect-ratio:1/1.42}}
 .nlw-rec{padding:5px 0 6px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}.nlw-rec>span{float:right;font-size:12px}
+.nlw-job{padding:7px 0 8px}.nlw .nlw-job p{margin:3px 0 4px}.nlw-job .nlw-row{padding:1px 0}.nlw-job>div:last-child{margin-top:3px}
 .nlw-log li+li{margin-top:4px}
 .nlw-done{margin-top:12px}
 .nlw-seats .nlw-row{grid-template-columns:104px minmax(0,1fr)}
@@ -6505,6 +6506,22 @@ function quest(q) {
   const state = q.slice(code.index + code[0].length).replace(/^[\s|]+/, "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
   return `<li class="nlw-rec"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(state)}</span>` : ""}<div class="nlw-small nlw-dim">${esc(code[0])}</div></li>`;
 }
+var sentence = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+function dueText(due, today) {
+  const day = due.match(/\bDay (\d+)/i);
+  if (!day || today === null)
+    return due;
+  const left = Number(day[1]) - today, n = Math.abs(left);
+  return `${due} (${left === 0 ? "today" : `${n} ${n === 1 ? "day" : "days"} ${left > 0 ? "left" : "late"}`})`;
+}
+function mission(s, id, asked, r, status = "") {
+  const named = s.questTitles[id] ?? "", rank = named.match(/\(([DCBAS]-rank)(?: mission)?\)/i), b = s.briefs[id], open = r?.open ?? true;
+  const title = (rank ? named.replace(rank[0], "") : named).replace(/\s+/g, " ").trim() || id, state = r?.state ?? status;
+  return `<li class="nlw-rec nlw-job"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(sentence(state.toLowerCase()))}</span>` : ""}
+    ${b?.task ? `<p>${esc(b.task)}</p>` : open ? `<p class="nlw-dim">No description yet.${asked ? " The AI is asked for one in its next reply." : ""}</p>` : ""}
+    ${b ? row("Client", b.client ?? "") + row("Where", b.place ?? "") + row("Due", open ? dueText(b.due ?? "", s.header?.day ?? null) : "") + row("Pay", b.pay ?? "") + row("Squad", b.squad ?? "") : ""}${row(open ? "Latest" : "Outcome", sentence(r?.cause ?? ""))}
+    <div class="nlw-small nlw-dim">${esc([rank ? `${rank[1][0].toUpperCase()}-rank` : "", title === id ? "" : id, r?.day ?? ""].filter(Boolean).join(" · "))}</div></li>`;
+}
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 var check = (s, k, label, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
 var wait = (n) => {
@@ -6521,7 +6538,7 @@ function comingUp(msg, ui) {
 function heard(msg, ui) {
   const { events, seats } = msg.known, name = shortName(msg.view.state.header.name) || "your character";
   const when = (x) => x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`;
-  const item = (x) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}</div></li>`;
+  const item = (x) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}${x.latest ? `<p class="nlw-small">Latest: ${esc(x.latest)}</p>` : ""}</div></li>`;
   const first = events.slice(0, 8), more = events.slice(8);
   return fold(ui, "events", "World events", events.length ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}` : `<p class="nlw-empty">No news has reached ${esc(name)} yet.</p>`) + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row(x.village, x.who)).join("")}</div>`, "", false) : "");
 }
@@ -6529,6 +6546,8 @@ function records(msg, ui) {
   const s = msg.view.state;
   const story = new Set(msg.known.events.map((x) => x.code)), told = (r) => r.kind === "knowledge" && r.who === s.header.name;
   const line = (r) => {
+    if (r.id.startsWith("#8"))
+      return mission(s, r.id, msg.settings.inject, r);
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
     return `<li class="nlw-rec"><b>${esc(title)}</b>${r.day ? `<span class="nlw-dim">${esc(r.day)}</span>` : ""}<div>${esc(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc(r.cause)}</div>` : ""}</li>`;
   };
@@ -6538,7 +6557,10 @@ function records(msg, ui) {
     if (kind === "contract")
       return fold(ui, "rec:contract", title, renderContracts(msg), open.length ? String(open.length) : "");
     const fresh = kind === "mission" ? s.header.quests.filter((q) => ![...story].some((c) => c && q.includes(c)) && !s.records.some((r) => r.kind === "mission" && q.includes(r.id))) : [];
-    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map(quest).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
+    return open.length + fresh.length ? fold(ui, `rec:${kind}`, title, `<ul>${fresh.map((q) => {
+      const id = q.match(/#8\d{6}/)?.[0];
+      return id ? mission(s, id, msg.settings.inject, undefined, q.slice(q.indexOf(id) + id.length).replace(/^[\s|]+/, "")) : quest(q);
+    }).join("")}${open.map(line).join("")}</ul>`, String(open.length + fresh.length)) : "";
   }).join("");
   const done = newest.filter((r) => !r.open);
   return groups + (done.length ? `<details class="nlw-checks nlw-done"><summary>${done.length} closed</summary><ul>${done.map(line).join("")}</ul></details>` : "");

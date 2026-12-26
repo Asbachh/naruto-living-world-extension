@@ -2,7 +2,7 @@ import type { Header, Jutsu, LedgerRecord, TrackerState } from "./types";
 import { STYLE_RANKS } from "./types";
 import { findJutsu } from "./engine";
 import { fieldKind, jutsuEntry, jutsuKey, parseHeader, pastHeader, sheetOf, STAGE_TEXT, stripFooters, tidy, type JutsuOp } from "./parse";
-import { contractEntries } from "./records";
+import { briefText, contractEntries } from "./records";
 import { costOf } from "./rules";
 
 export const RESUME = "Naruto_Start_Continuer\nResume";
@@ -22,6 +22,12 @@ export const stateLines = (s: TrackerState) => s.jutsu.map(jutsuLine);
 function seenLine(s: TrackerState): string[] {
   const all = Object.entries(s.quests).map(([code, d]) => (d.first === null || d.last === null ? code : `${code} ${d.first}-${d.last}`));
   return all.length ? [`SEEN ${all.join(", ")}`] : [];
+}
+
+/** Briefings of missions still open. The ledger line that gave one may be older than the card's save. */
+function missionLines(s: TrackerState): string[] {
+  const over = new Set(s.records.filter((r) => r.kind === "mission" && !r.open).map((r) => r.id));
+  return Object.entries(s.briefs).filter(([code, b]) => b.full && !over.has(code)).map(([code, b]) => `MISSION ${code} ${briefText(b, safe)}`);
 }
 
 /* ---------- the "Sheet beyond the header" line ---------- */
@@ -140,5 +146,5 @@ export function buildSave(s: TrackerState): string | null {
   } else {
     middle = `OPERATIONAL STATE:\n- Sheet beyond the header: ${sheetText(s, [])}\n- Last moment: ${s.header.scene || "see Current Scene"}`;
   }
-  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s)].join("\n")}\n</shinobi>\n===END_SAVE===`;
+  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s), ...missionLines(s)].join("\n")}\n</shinobi>\n===END_SAVE===`;
 }

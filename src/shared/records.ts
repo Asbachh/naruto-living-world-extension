@@ -1,5 +1,5 @@
 import { sheetOf, tidy } from "./parse";
-import type { Combatant, CombatPanel, LedgerRecord, RecordKind } from "./types";
+import type { Brief, Combatant, CombatPanel, LedgerRecord, RecordKind } from "./types";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 const bare = (s: string) => clean(s.replace(/[[\]]/g, ""));
@@ -30,6 +30,28 @@ export function parseRecord(item: string): LedgerRecord | null {
   if ((m = item.match(/^Bloodline:[ \t]*(\S+)[ \t]+(.+)$/i))) return make("bloodline", bare(m[1]!), "", m[2]!);
   return null;
 }
+
+const LABEL = /(?:^|[;|,.]\s*)(task|objective|client|where|destination|route|due|deadline|pay|payout|reward|squad|team)\s*:\s*/gi;
+const PART: Record<string, "task" | "client" | "place" | "due" | "pay" | "squad"> = {
+  task: "task", objective: "task", client: "client", where: "place", destination: "place", route: "place", due: "due", deadline: "due", pay: "pay", payout: "pay", reward: "pay", squad: "squad", team: "squad",
+};
+const UNSAID = /^(?:[-–—.…?\s]*|none|unknown|n\/a|not (?:yet )?(?:said|stated|given|known|set|agreed)|unstated|nobody has said)\.?$/i;
+const cut = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+/** "Task: take him to the coast; Client: a salt merchant; Due: Day 12" → its parts. Null when it isn't written that way. */
+export function briefOf(text: string): Partial<Brief> | null {
+  const at = [...text.matchAll(LABEL)];
+  if (!at.some((m) => PART[m[1]!.toLowerCase()] === "task") && at.length < 2) return null;
+  const out: Partial<Brief> = {};
+  at.forEach((m, i) => {
+    const part = PART[m[1]!.toLowerCase()]!, said = clean(text.slice(m.index + m[0].length, at[i + 1]?.index)).replace(/[;|,\s]+$/, "");
+    if (!UNSAID.test(said)) out[part] ??= cut(part === "task" ? said.charAt(0).toUpperCase() + said.slice(1) : said.replace(/\.$/, ""), part === "task" ? 320 : 120);
+  });
+  return Object.keys(out).length ? out : null;
+}
+
+/** The same, written back out. */
+export const briefText = (b: Brief, safe = (s: string) => s): string =>
+  ([["Task", b.task], ["Client", b.client], ["Where", b.place], ["Due", b.due], ["Pay", b.pay], ["Squad", b.squad]] as const).filter(([, v]) => v).map(([k, v]) => `${k}: ${safe(v!)}`).join("; ");
 
 /** "Toads — Recognised — Gamakichi, Gamabunta — owes them a feast" from a save's own list of contracts. */
 function contractOf(entry: string): LedgerRecord | null {
@@ -82,6 +104,11 @@ export function saveRecords(save: string): LedgerRecord[] {
   for (const x of field("Knowledge items")) {
     const f = x.split("|").map(clean);
     if (/^K-\d+$/i.test(f[0]!) && f[1]) add({ ...make("knowledge", f[0]!.toUpperCase(), "", f[1])!, cause: f[2] ?? "" });
+  }
+  // "#8000004: on the road, reach the coast, Day 12, Team 7". The entry "last #8 code issued" isn't a mission.
+  for (const x of field("Active quests and missions")) {
+    const m = x.match(/^(?!last\b)[^#]*(#8\d{6})[^:|]*[:|][ \t]*([^,|]+)[,|]?[ \t]*(.*)$/i);
+    if (m) add({ ...make("mission", m[1]!, "", clean(m[2]!))!, cause: clean(m[3]!) });
   }
   // Story quests the character isn't in, ones that can't happen any more, and ones already over.
   for (const x of field("Background quests")) quest(x, "OPEN");

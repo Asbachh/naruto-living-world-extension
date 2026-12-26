@@ -170,7 +170,7 @@ export type HeardKind =
   | "word"
   /** Common talk. */
   | "talk";
-export interface Heard { kind: HeardKind; day: number | null; title: string; text: string; tag: string; /** Story quests only. */ code?: string }
+export interface Heard { kind: HeardKind; day: number | null; title: string; text: string; tag: string; /** Story quests only. */ code?: string; /** The latest on a quest under way. */ latest?: string }
 /** A glimpse of what is to come. No days: it waits for what the character is in, or nobody can say. */
 export interface Glimpse { days: number | null; hint: string; /** Only if the player asked for spoilers. */ title: string }
 export interface Known {
@@ -255,7 +255,7 @@ export function knownOf(s: TrackerState, w: World = worldOf(s), spoilers = false
     if (e.withYou) {
       const seen = s.quests[`#${e.code}`], mine = s.known.find((r) => r.id === `#${e.code}`);
       const state = e.onLine ? stage(h.quests.find((q) => q.includes(e.code))!, e.code) : mine && !mine.open ? mine.state : "";
-      heard.push({ kind: e.onLine ? "now" : "lived", day: e.onLine ? seen?.first ?? null : (mine && !mine.open ? dayIn(mine.day) : null) ?? seen?.last ?? null, title: s.questTitles[`#${e.code}`] ?? e.title, text: mine?.cause ? cap(mine.cause) : "", tag: cap(state.toLowerCase()), code: `#${e.code}` });
+      heard.push({ kind: e.onLine ? "now" : "lived", day: e.onLine ? seen?.first ?? null : (mine && !mine.open ? dayIn(mine.day) : null) ?? seen?.last ?? null, title: s.questTitles[`#${e.code}`] ?? e.title, text: e.onLine ? ROW.get(e.code)!.hint : mine?.cause ? cap(mine.cause) : "", tag: cap(state.toLowerCase()), code: `#${e.code}`, ...(e.onLine && mine?.cause ? { latest: cap(mine.cause) } : {}) });
     } else if (asWritten(e)) {
       const day = reaches(e, stays), info = ROW.get(e.code)!;
       if (day === null || (!e.before && e.day !== null && today !== null && day > today)) continue;

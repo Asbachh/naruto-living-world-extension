@@ -33,12 +33,13 @@ Also in the window:
 - **[World events](#world-events):** what has happened in the wider story, as far as your character knows. The AI gets the whole truth, and you don't see it.
 - **[Coming up](#world-events):** spoiler-free hints at the next few turns of the story, and roughly how far off they are.
 - **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
-- **Records:** the missions, promises, bonds, people and operations on the card's ledger that your character could know about, with search.
+- **[Missions](#missions):** what each one is about, who asked, where, by when and for how much, and how it is going.
+- **Records:** the promises, bonds, people and operations on the card's ledger that your character could know about, with search.
 - **Saves:** named saves and one autosave per in-world day, ready to resume in a new chat.
 - **[Buttons that write for you](#buttons-that-write-for-you):** they put a line in the message box and never send it.
 - **Conditions at a glance:** small seals under the HP bar on every tab.
 
-Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels.
+Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. The one thing it's asked to add is a mission's description, on a ledger line.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -56,7 +57,7 @@ You need Lumiverse 0.6.0 or newer and the card.
 | Permission | Used to |
 |---|---|
 | `chats`, `chat_mutation` | Read the chat. Messages are never edited |
-| `interceptor` | Remind the AI of costs and open records, and tell it what goes on out of sight. Under **Saves** you can turn off all of it, or only the second part |
+| `interceptor` | Remind the AI of costs and open records, ask it for missing mission descriptions, and tell it what goes on out of sight. Under **Saves** you can turn off all of it, or only the second part |
 | `ui_panels` | Show the window |
 
 To update, click **Update** in the extension's details and approve any new permissions.
@@ -115,6 +116,13 @@ It covers all 183 events in the two Arcs books, the *Road to Ninja* film and *Na
 
 To read the note anyway, open the prompt breakdown of a reply in Lumiverse. To turn it off, use **Tell the AI what goes on out of sight** under **Saves**.
 
+### Missions
+<img src="docs/missions.webp" width="480" alt="A mission with its description, client, route, deadline with four days left, pay, squad and latest news">
+
+Every open mission has a card under **World**: what to do and why, the client, the route, the deadline and the days left, the pay, the squad, and the latest news from the ledger. Once it's over, the card moves to the closed list and says how it ended. Story quests under way are in the World events timeline, with a line on what they're about that gives nothing away.
+
+The card has the AI write only a few words when you accept a mission, such as "salt merchant, reach Wave". So when a mission has no proper description, the extension asks the AI to put one on its next ledger line, from what your character was told. It stops asking once it has one. The mission's hidden facts stay hidden. If **Remind the AI of costs and open ledger state** is off, nothing is asked and you see only what the ledger says.
+
 ### Squad and nearby
 
 The squad comes from the header's Bond / Party line, and everyone else from Current Scene and the combat panel. Everyone gets a card, squad first, and anyone who isn't here is greyed out. That includes people the story hasn't named, such as "an old ferryman" or "two Sand guards". If the header only says "Team 7", its members aren't guessed.
@@ -170,7 +178,7 @@ A design belongs to the character's name, so it stays when you resume a save in 
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
-- **Nothing about you is invented.** Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels.
+- **Nothing about you is invented.** Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none.
 - **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events are sent only while you have spoilers on.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
