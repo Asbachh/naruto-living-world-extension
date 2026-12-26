@@ -283,7 +283,7 @@ function agesAtStart(s: TrackerState): Map<string, number> {
   return out;
 }
 /** Whether an event ended the way the books, and so its news, have it. */
-const asWritten = (e: WorldEvent) => e.status === "done" && !e.shaky && !/^(?:FAILED|ABANDONED)\b/i.test(e.record?.state ?? "");
+export const asWritten = (e: WorldEvent) => e.status === "done" && !e.shaky && !/^(?:FAILED|ABANDONED)\b/i.test(e.record?.state ?? "");
 
 /** Whether its news can be told in the books' words. An event a branch has bent came out in some other way. */
 const newsHolds = (e: WorldEvent) => asWritten(e) && !e.bend;

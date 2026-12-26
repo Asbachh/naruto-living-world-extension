@@ -218,7 +218,7 @@ export function setup(ctx: SpindleFrontendContext) {
 
   /* ---------- map ---------- */
 
-  const mapInfo = (): MapInfo | null => (last?.view.state.header ? { header: last.view.state.header, journey: last.view.state.journey } : null);
+  const mapInfo = (): MapInfo | null => (last?.view.state.header ? { header: last.view.state.header, journey: last.view.state.journey, atlas: last.atlas } : null);
   const mapSvg = () => shell.querySelector<SVGSVGElement>(".nlw-atlas__svg");
   function sizeMap(): void {
     const svg = mapSvg();
@@ -241,7 +241,7 @@ export function setup(ctx: SpindleFrontendContext) {
     const info = mapInfo();
     if (!info) return;
     const view = viewOf(info, ui.map); // the part of the map to come back to
-    const to = goTo(ui.map.layer, name, view);
+    const to = goTo(ui.map.layer, name, view, info);
     openMap(to.layer !== ui.map.layer ? to : { ...ui.map, view, pick: name, plan: to.plan });
   }
   /** Rooms are picked on the plan itself, so the page stays where it is. */
@@ -569,7 +569,7 @@ export function setup(ctx: SpindleFrontendContext) {
         return setClash({ [field]: value || null, ...change }, `[data-field="${field}"][data-value="${value}"]`);
       }
       case "clash.from": ui.clash = null; return setClash(clashFrom(last!.view, Number(b.dataset.i)), `[data-i="${b.dataset.i}"]`);
-      case "map.go": return openMap(goTo(b.dataset.layer as Layer, b.dataset.name!));
+      case "map.go": return openMap(goTo(b.dataset.layer as Layer, b.dataset.name!, undefined, mapInfo()));
       case "map.back": { const { ui: to, left } = goBack(ui.map); return openMap(to, left); }
       case "map.in": return moveMap(0, 0, 1.5);
       case "map.out": return moveMap(0, 0, 1 / 1.5);

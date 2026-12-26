@@ -52,7 +52,7 @@ export const PLACES: Record<Layer, Place[]> = {
     ]),
     ...list("site", [
       ["Tanzaku Quarters", 622, 772, "Tanzaku Town|Tanzaku Gai", true], ["Otafuku Gai", 748, 696, "Otafuku"], ["Valley of the End", 681, 592, "Shūmatsu no Tani"], ["Great Naruto Bridge", 910, 784],
-      ["Tenchi Bridge", 487, 592, "Heaven and Earth Bridge"], ["Hōzuki Castle", 498, 575, "Blood Prison"], ["Cemetery of the Mountains", 704, 362, "Mountains' Graveyard|Mountain Graveyard|Sangaku no Hakaba", true], ["Takumi Village", 584, 900, "Takumi no Sato|Artisans Village"],
+      ["Tenchi Bridge", 487, 592, "Heaven and Earth Bridge"], ["Kannabi Bridge", 446, 603, "Kannabi-kyō", true], ["Hōzuki Castle", 498, 575, "Blood Prison"], ["Cemetery of the Mountains", 704, 362, "Mountains' Graveyard|Mountain Graveyard|Sangaku no Hakaba", true], ["Takumi Village", 584, 900, "Takumi no Sato|Artisans Village"],
       ["Ceramic Village", 503, 850], ["Bamboo Village", 920, 658, "Take no Mura"], ["Nadeshiko Village", 1193, 826, "Nadeshiko no Sato"], ["Rōran", 206, 1028, "Garden of Ryūmyaku"], ["Degarashi Port", 793, 1221], ["Todoroki Great Shrine", 1335, 1258, "Todoroki Shrine"],
       ["Modoroki Shrine", 1144, 1006], ["Nagi Island", 1180, 950], ["Ouza Island", 1335, 1110], ["Jiro Island", 822, 1482], ["Fire Capital", 845, 815, "Keishi", true], ["Kisaragi Village", 700, 800, "Kisaragi no Sato", true], ["Fire Temple", 772, 742, "Hi no Tera", true],
     ]),
@@ -124,11 +124,11 @@ export function within(layer: Layer, path: string[]): Place[] {
   return [...new Set(path.slice(from).flatMap((s) => findPlace(layer, s) ?? []))];
 }
 
-/** Places on every map whose name, or another name for them, matches; names that start with the words come first. */
-export function searchPlaces(words: string): Array<{ layer: Layer; place: Place }> {
+/** Places on every map whose name, or another name for them, matches; names that start with the words come first. `called` gives a place's name of the moment, or null if it isn't there. */
+export function searchPlaces(words: string, called: (name: string) => string | null = (name) => name): Array<{ layer: Layer; place: Place }> {
   const q = plain(words).trim();
   if (!q) return [];
-  const score = (p: Place) => Math.min(...[p.name, ...p.also].map((n, i) => {
+  const score = (p: Place) => Math.min(...[called(p.name) ?? "", ...(called(p.name) ? p.also : [])].map((n, i) => {
     const at = plain(n).indexOf(` ${q}`);
     return at < 0 ? 9 : (at === 0 ? 0 : 1) + (i ? 2 : 0);
   }));

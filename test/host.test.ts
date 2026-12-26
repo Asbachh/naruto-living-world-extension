@@ -331,7 +331,7 @@ describe("window", () => {
     expect(root.querySelector('.nlw-atlas__about').textContent).toContain('small, humble island nation');
     expect(root.querySelector('.nlw-atlas__found').textContent).toBe('');
     await click('[data-act="map.go"][data-name="Great Naruto Bridge"]');
-    expect(root.querySelector('.nlw-atlas__crumb').textContent).toContain('Great Naruto Bridge');
+    expect(root.querySelector('.nlw-atlas__crumb').textContent).toContain('Unfinished bridge'); // the first story isn't over
     expect(root.querySelector('.nlw-atlas__view')).not.toBeNull();
     await click('[data-act="map.back"]');
     expect(root.querySelector('.nlw-atlas__view')).toBeNull();

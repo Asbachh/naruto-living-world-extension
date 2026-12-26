@@ -162,7 +162,14 @@ def ame():
     l.onto(im); return im
 
 
-def valley():
+def heap(l, x0, x1, y, h, c, n=70):
+    """Broken stone in a pile, highest in the middle."""
+    for t in sorted(random.random() for _ in range(n)):
+        u = R(-1, 1); x, v, q = (x0 + x1) / 2 + u * (x1 - x0) / 2, y - h * (1 - u * u) * (1 - t) * R(.7, 1), R(.1, .24) * h * (.6 + t * .7)
+        l.poly([(x - q, v + q * .5), (x - q * .8, v - q * .5), (x + q * .1, v - q * .9), (x + q * .9, v - q * .3), (x + q, v + q * .5)], tint(c, R(.6, .8))); l.poly([(x - q, v + q * .5), (x - q * .8, v - q * .5), (x + q * .1, v - q * .9), (x - q * .1, v + q * .1)], tint(c, R(1, 1.2)))
+
+
+def valley(broken=False):
     im = sky((96, 140, 178), (170, 200, 214), (222, 226, 212))
     haze(im, 70, 50, (250, 250, 246), 170); land(im, 122, 40, 5, (128, 156, 160)); haze(im, 150, 40, (214, 226, 224), 150)
     l = Layer()
@@ -204,7 +211,17 @@ def valley():
         m = Layer()
         for _ in range(36): m.oval(cx + R(-58, 58), R(290, 372), R(3, 9), R(1.5, 4), (92, 116, 74), 120)
         m.onto(im, .8)
-    statue(262, 1, "wild", True); statue(638, -1, "long", True)  # Madara on the Sound side, Hashirama on the Fire side
+    if broken:  # nothing left of either but the hem of a robe, and what fell
+        l = Layer(); c = (168, 160, 146)
+        for cx, f in ((262, 1), (638, -1)):
+            P = lambda pts, k: l.poly([(cx + f * x, y) for x, y in pts], tint(c, k))
+            for _ in range(200): x, y = cx + R(-62, 62), R(166, 300); q = R(6, 30); l.line([(x, y), (x + R(-3, 3), y + q)], tint((156, 148, 134), R(.62, 1.12)), R(1, 5), 120)  # where it stood, the rock is raw
+            P([(-68, 372), (-62, 274), (-46, 252), (-36, 276), (-20, 238), (-6, 262), (10, 250), (24, 292), (42, 276), (54, 306), (66, 372)], .92); P([(-68, 372), (-62, 274), (-46, 252), (-36, 276), (-22, 372)], .62)
+            for a, b, e, g in ((-46, 252, -36, 276), (-20, 238, -6, 262), (10, 250, 24, 292), (42, 276, 54, 306)): l.line([(cx + f * a, b), (cx + f * e, g)], tint(c, 1.24), 2)
+            for u, v in ((-6, 0), (14, 4), (34, 10)): l.line([(cx + f * u, 300), (cx + f * (u + v), 372)], tint(c, .56), 2)
+            heap(l, cx - 118, cx + 118, 372, 62, c, 110)
+        heap(l, 372, 528, 376, 30, c, 50); l.onto(im)
+    else: statue(262, 1, "wild", True); statue(638, -1, "long", True)  # Madara on the Sound side, Hashirama on the Fire side
     haze(im, 362, 30, (246, 250, 250), 255); haze(im, 366, 18, (250, 252, 252), 255)
     im.paste((86, 132, 142), (0, 372 * S, W * S, H * S)); haze(im, 372, 10, (240, 248, 248), 200)
     l = Layer()
@@ -215,8 +232,9 @@ def valley():
     l.onto(im); return im
 
 
-def bridge():
-    """The show's bridge: a long, wide, flat stone deck on close-set piers, with a roofed gate at the island's end."""
+def bridge(start=-6):
+    """The show's bridge: a long, wide, flat stone deck on close-set piers, with a roofed gate at the island's end. With a `start` past the first pier it is still being built, from the island outwards."""
+    done = start < 0
     im = sky((104, 150, 184), (178, 206, 214), (230, 232, 220)); glow(im, [(230, 84)], (70, 64, 40), 60, 150)
     land(im, 140, 12, 8, (152, 178, 186), 240); haze(im, 152, 18, (226, 234, 232), 230)
     im.paste((84, 134, 156), (0, 156 * S, W * S, H * S)); mirror(im, 156, (84, 134, 156), 170); haze(im, 160, 16, (226, 234, 232), 200)
@@ -242,6 +260,7 @@ def bridge():
     l = Layer()
     for i in range(18, -1, -1):
         s = 4 + i * 7; face = -1.2 if s > 20 else 1.2
+        if s < start - 26: continue
         l.poly([at(s - 1.6, 7, 0), at(s + 1.6, 7, 0), at(s + 1.6, 12, 0), at(s - 1.6, 12, 0)], (30, 62, 80), 90)
         l.poly([at(s + face, -6, 0), at(s + face, 6, 0), at(s + face, 6, 9), at(s + face, -6, 9)], tint(stone, .5))
         l.poly([at(s - 1.2, 6, 0), at(s + 1.2, 6, 0), at(s + 1.2, 6, 9), at(s - 1.2, 6, 9)], tint(stone, .82))
@@ -249,17 +268,34 @@ def bridge():
         l.poly([at(s - 3.4, 6, 9), at(s + 3.4, 6, 9), at(s + 1.2, 6, 6.8), at(s - 1.2, 6, 6.8)], tint(stone, .74))
         l.line([at(s - 2.4, 6.6, 0), at(s + 2.4, 6.6, 0)], (230, 240, 240), max(.6, size(s) * .1), 170)
     # the deck: underside, roadway, slabs, parapets
-    band = lambda u, lo, hi, c, v=None: l.poly([at(-6, u, lo), at(long, u, lo), at(long, u if v is None else v, hi), at(-6, u if v is None else v, hi)], c)
+    band = lambda u, lo, hi, c, v=None: l.poly([at(start, u, lo), at(long, u, lo), at(long, u if v is None else v, hi), at(start, u if v is None else v, hi)], c)
+    if not done:  # the raw end of the deck, with its iron sticking out
+        l.poly([at(start, -6.4, 8.8), at(start, 6.4, 8.8), at(start, 6.4, 10.4), at(start, -6.4, 10.4)], tint(stone, .56))
+        for u in range(-6, 7): l.line([at(start, u, 9.6), at(start - 1.6, u, 9.7)], (92, 72, 60), 1.2)
     band(6.4, 8.8, 10.4, tint(stone, .7)); band(6.4, 10, 10.4, tint(stone, .92)); band(6.4, 10.4, 10.4, tint(stone, 1.12), -6.4)
-    for i in range(48): l.line([at(-5 + i * 2.9, -6, 10.4), at(-5 + i * 2.9, 6, 10.4)], tint(stone, .96), max(.4, size(i * 2.9) * .06))
+    for i in range(48 if done else 0): l.line([at(-5 + i * 2.9, -6, 10.4), at(-5 + i * 2.9, 6, 10.4)], tint(stone, .96), max(.4, size(i * 2.9) * .06))
     band(-6.4, 10.4, 11.9, tint(stone, .86)); band(-6.4, 11.9, 11.9, tint(stone, 1.24), -7)
     people = [(17, -2.6, (74, 92, 120), 0), (19, -1, (150, 92, 70), 1), (31, 1.6, (96, 112, 84), 1), (48, -2, (128, 84, 96), 0), (50, -.6, (84, 86, 96), 1), (74, 1, (150, 120, 80), 0)]
-    for s, u, c, hat in sorted(people, reverse=True):
+    for s, u, c, hat in sorted(people if done else [(start + 4, -2, (96, 112, 84), 1), (start + 7, 2, (150, 120, 80), 1), (start + 15, 0, (84, 86, 96), 0)], reverse=True):
         x, y = at(s, u, 10.4); k = size(s); l.oval(x + k * .4, y, k * .8, k * .16, tint(stone, .7)); l.poly([(x - k * .42, y), (x + k * .42, y), (x + k * .26, y - k * 1.5), (x - k * .26, y - k * 1.5)], c); l.oval(x, y - k * 1.78, k * .27, k * .3, (222, 184, 148))
         if hat: l.poly([(x - k * .62, y - k * 1.8), (x + k * .62, y - k * 1.8), (x, y - k * 2.35)], (206, 176, 112))
         else: l.oval(x, y - k * 1.92, k * .29, k * .22, (58, 44, 40))
     band(6.4, 10.4, 11.9, tint(stone, .98)); band(6.4, 11.9, 11.9, tint(stone, 1.26), 5.8)
-    for i in range(20): s = .5 + i * 7; l.poly([at(s - .5, 6.5, 10), at(s + .5, 6.5, 10), at(s + .5, 6.5, 12.5), at(s - .5, 6.5, 12.5)], tint(stone, .88)); l.poly([at(s - .7, 6.5, 12.4), at(s + .7, 6.5, 12.4), at(s + .7, 6.5, 12.9), at(s - .7, 6.5, 12.9)], tint(stone, 1.2))
+    for i in range(20):
+        s = .5 + i * 7
+        if s < start: continue
+        l.poly([at(s - .5, 6.5, 10), at(s + .5, 6.5, 10), at(s + .5, 6.5, 12.5), at(s - .5, 6.5, 12.5)], tint(stone, .88)); l.poly([at(s - .7, 6.5, 12.4), at(s + .7, 6.5, 12.4), at(s + .7, 6.5, 12.9), at(s - .7, 6.5, 12.9)], tint(stone, 1.2))
+    if not done:  # scaffolding round the next pier, and a crane at the edge
+        pole = (150, 106, 64)
+        for s in (start - 14, start - 7):
+            for u in (-7, 7):
+                for d in (-2.4, 2.4): l.line([at(s + d, u, 0), at(s + d, u, 13)], pole, 2)
+            for h in (3, 6.5, 10, 12.6): l.line([at(s - 2.4, 7, h), at(s + 2.4, 7, h)], pole, 1.6); l.line([at(s - 2.4, -7, h), at(s - 2.4, 7, h)], tint(pole, .8), 1.6)
+            l.line([at(s - 2.4, 7, 3), at(s + 2.4, 7, 10)], pole, 1.3)
+        a, b, tip = at(start + 3, 3, 10.4), at(start + 3, -3, 10.4), at(start - 5, 0, 27)
+        l.line([a, tip, b], tint(pole, .8), 3); l.line([tip, at(start + 14, 0, 10.4)], (70, 58, 50), 1.2); foot = at(start - 5, 0, 13); l.line([tip, foot], (70, 58, 50), 1.2); l.rect(foot[0] - 9, foot[1], foot[0] + 9, foot[1] + 9, tint(stone, .94))
+        for i in range(6): x, y = at(start + 6 + i * 1.6, -4.6, 10.4); l.rect(x - 5, y - 4, x + 5, y, tint(stone, R(.8, 1.1)))
+        l.onto(im); haze(im, 238, 20, (228, 236, 234), 70); return im
     # the gate
     s = long; x, y = at(s, 0, 10.4); k = size(s) * 1.25; wood, tile = (176, 96, 58), (196, 108, 62)
     l.rect(x - 9.5 * k, y + 1, x + 9.5 * k, y + 5 * k, tint(stone, .8)); l.rect(x - 7 * k, y - 9 * k, x + 7 * k, y, (104, 74, 58)); l.rect(x - 2.4 * k, y - 8 * k, x + 2.4 * k, y, (150, 172, 122)); l.poly([(x - 2.4 * k, y), (x + 2.4 * k, y), (x + 1.2 * k, y - 3.4 * k), (x - 1.2 * k, y - 3.4 * k)], (216, 202, 168))
@@ -346,7 +382,7 @@ def iron():
     l.onto(im, .2); return im
 
 
-def tanzaku():
+def tanzaku(ruin=False):
     im = sky((36, 34, 78), (112, 70, 112), (226, 132, 96))
     l = Layer()
     for _ in range(110): q = R(.4, 1.1); l.oval(R(0, W), R(0, 150), q, q, (255, 244, 220), 200)
@@ -356,12 +392,18 @@ def tanzaku():
     for _ in range(110): x = R(440, W); y = 176 + abs(x - 685) * .32 + R(0, 50); l.oval(x, y, R(8, 16), R(6, 12), tint((64, 62, 84), R(.75, 1.25)))
     l.poly([(600, 178), (612, 150), (758, 150), (770, 178)], (128, 118, 130))
     lit = []
-    for k in range(5):  # Tanzaku Castle
+    for k in range(1 if ruin else 5):  # Tanzaku Castle
         w, y = 128 - 22 * k, 150 - 25 * k
         l.rect(685 - w / 2, y - 17, 685 + w / 2, y, (226, 214, 214)); l.rect(685 + w * .2, y - 17, 685 + w / 2, y, (182, 168, 184)); l.poly([(685 - w / 2 - 14, y - 14), (685 + w / 2 + 14, y - 14), (685 + w / 2 - 8, y - 27), (685 - w / 2 + 8, y - 27)], (52, 58, 92)); l.line([(685 - w / 2 - 15, y - 15), (685 + w / 2 + 15, y - 15)], (98, 106, 144), 1.4)
         if k % 2 == 0: l.poly([(685 - 17, y - 15), (685 + 17, y - 15), (685, y - 31)], (74, 82, 120))
         for u in range(int(685 - w / 2) + 8, int(685 + w / 2) - 5, 13): l.rect(u, y - 11, u + 4, y - 4, (255, 212, 124)); lit.append((u + 2, y - 7))
-    for s in (-1, 1): l.line([(685 + s * 14, 23), (685 + s * 18, 14)], (232, 190, 90), 2.6)
+    if ruin:  # one storey, half of it, under what came down
+        lit = []; l.poly([(596, 172), (600, 118), (640, 126), (668, 108), (700, 134), (764, 122), (774, 172)], (58, 48, 78), 0)
+        l.poly([(618, 150), (618, 128), (634, 134), (650, 116), (664, 138), (690, 130), (706, 150)], (206, 190, 192)); l.poly([(664, 138), (690, 130), (706, 150), (670, 150)], (160, 146, 164))
+        for a, b in (((640, 150), (662, 104)), ((694, 150), (726, 112)), ((716, 152), (704, 118)), ((744, 154), (770, 128))): l.line([a, b], (74, 56, 62), 3)
+        heap(l, 600, 780, 158, 34, (120, 108, 122), 90)
+    else:
+        for s in (-1, 1): l.line([(685 + s * 14, 23), (685 + s * 18, 14)], (232, 190, 90), 2.6)
     l.onto(im); glow(im, lit, (100, 66, 24), 7, 120); haze(im, 262, 30, (206, 116, 104), 90)
     for row, (y, s, c, n) in enumerate(((272, .8, (92, 64, 84), 19), (312, 1.1, (74, 50, 68), 13), (372, 1.7, (52, 36, 52), 8))):
         l = Layer(); lit, lamps = [], []

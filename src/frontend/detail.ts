@@ -64,17 +64,20 @@ function split(name: string, d: string): Line[] {
   });
 }
 
-const n = (v: number) => String(Math.round(v * 100) / 100);
-const ink = (c: Rgb, by = 1) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v * by))).toString(16).padStart(2, "0")).join("")}`;
-const INK = "#34221a";
+/** One of a map's outlines, as path data. */
+export const outline = (layer: Layer, name: string): string => Object.entries(DETAIL[layer]?.lines ?? {}).find(([k]) => k.split(" ")[0] === name)?.[1] ?? "";
+
+export const n = (v: number) => String(Math.round(v * 100) / 100);
+export const ink = (c: Rgb, by = 1) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v * by))).toString(16).padStart(2, "0")).join("")}`;
+export const INK = "#34221a";
 const at = (pts: number[][]) => `M${pts.map((p) => `${n(p[0]!)} ${n(p[1]!)}`).join("L")}`;
-const fill = (d: string, c: string, more = "") => `<path d="${d}" fill="${c}"${more}/>`;
-const line = (d: string, c: string, w: number, more = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${n(w)}"${more}/>`;
-const oval = (x: number, y: number, rx: number, ry: number, c: string, more = "") => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="${c}"${more}/>`;
-const many = <T>(count: number, make: (i: number) => T) => Array.from({ length: Math.max(0, Math.round(count)) }, (_, i) => make(i));
-const inked = (w = .5) => ` stroke="${INK}" stroke-width="${w}"`;
+export const fill = (d: string, c: string, more = "") => `<path d="${d}" fill="${c}"${more}/>`;
+export const line = (d: string, c: string, w: number, more = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${n(w)}"${more}/>`;
+export const oval = (x: number, y: number, rx: number, ry: number, c: string, more = "") => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="${c}"${more}/>`;
+export const many = <T>(count: number, make: (i: number) => T) => Array.from({ length: Math.max(0, Math.round(count)) }, (_, i) => make(i));
+export const inked = (w = .5) => ` stroke="${INK}" stroke-width="${w}"`;
 /** Always the same number, from 0 to 1, for the same spot. */
-const pick = (x: number, y: number, i = 0) => { const v = Math.sin(x * 12.9898 + y * 78.233 + i * 37.719) * 43758.5453; return v - Math.floor(v); };
+export const pick = (x: number, y: number, i = 0) => { const v = Math.sin(x * 12.9898 + y * 78.233 + i * 37.719) * 43758.5453; return v - Math.floor(v); };
 
 /** A leafy crown from above, ten across: a ring of rounded lobes, then lit ones. */
 function crown(c: Rgb, turn: number, close: boolean): string {
@@ -255,16 +258,16 @@ function site(p: Place): string {
 }
 const villages = new Set(["Konohagakure", "Sunagakure", "Kirigakure", "Iwagakure", "Kumogakure"]);
 
-/** Everything on a map within a box, back to front. */
-export function detailIn(layer: Layer, box: Box, wide: number): string {
+/** Everything on a map within a box, back to front. `buried` tells what no longer stands, and `gone` which marked places have nothing to show. */
+export function detailIn(layer: Layer, box: Box, wide: number, buried: ((x: number, y: number) => boolean) | null = null, gone: (name: string) => boolean = () => false): string {
   if (wide > NEAR[layer]) return "";
   const { shapes, lines, bits } = read(layer), close = wide <= CLOSE;
   sorts.clear();
   const seen = (b: Box) => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1];
-  const shown = shapes.filter((s) => seen(s.box) && s.fog < 12 && (close || !FINE.has(s.kind))).map((s) => {
+  const shown = shapes.filter((s) => seen(s.box) && s.fog < 12 && (close || !FINE.has(s.kind)) && !buried?.((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2)).map((s) => {
     const art = s.kind === "bit" ? bits[s.k[0]! * 256 + s.k[1]!]! : draw[s.kind](s, close);
     return s.fog > 1 ? `<g opacity="${n(1 - s.fog / 16)}">${art}</g>` : art;
   }).join("");
-  const marks = layer === "world" ? PLACES.world.filter((p) => p.x > box[0] - 16 && p.x < box[2] + 16 && p.y > box[1] - 10 && p.y < box[3] + 20).sort((a, b) => a.y - b.y).map(site).join("") : "";
+  const marks = layer === "world" ? PLACES.world.filter((p) => !gone(p.name) && p.x > box[0] - 16 && p.x < box[2] + 16 && p.y > box[1] - 10 && p.y < box[3] + 20).sort((a, b) => a.y - b.y).map(site).join("") : "";
   return `<defs>${[...sorts.values()].join("")}</defs>` + under(layer, lines.filter((l) => seen(l.box)), close) + shown + marks;
 }

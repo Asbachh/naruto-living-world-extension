@@ -335,12 +335,36 @@ def rope(l, a, b, sag, c=(140, 102, 70), w=16, n=46):
     for x, y in (a, b): l.rect(x - 4, y - w * 2.2, x + 4, y + 8, tint(c, .66))
 
 
-def tenchi():
+def kannabi():
+    """A long road bridge on stone piers, wide enough for carts."""
+    def deck(l):
+        stone, wood = (150, 144, 132), (142, 104, 70)
+        for x, w in ((372, 15), (450, 17), (528, 15)):
+            l.poly([(x - w, 246), (x + w, 246), (x + w * 1.5, 372), (x - w * 1.5, 372)], stone); l.poly([(x + w * .2, 246), (x + w, 246), (x + w * 1.5, 372), (x + w * .3, 372)], tint(stone, .74))
+            for y in range(262, 372, 16): l.line([(x - w * 1.3, y), (x + w * 1.3, y)], tint(stone, .66), 1.2)
+            l.line([(x - w * 2, 373), (x + w * 2, 373)], (226, 238, 240), 2, 180)
+        l.poly([(262, 236), (638, 236), (638, 252), (262, 252)], tint(wood, .7)); l.poly([(262, 224), (638, 224), (638, 240), (262, 240)], wood); l.line([(262, 224), (638, 224)], tint(wood, 1.4), 2)
+        [l.line([(x, 225), (x, 240)], tint(wood, .8), 1.2) for x in range(266, 638, 9)]
+        for y in (206, 214): l.line([(262, y), (638, y)], tint(wood, .84), 2.2)
+        [l.line([(x, 202), (x, 226)], tint(wood, .74), 3) for x in range(264, 640, 25)]
+        for x in (420, 452, 484): l.rect(x - 11, 208, x + 11, 220, (170, 140, 98)); l.oval(x - 7, 222, 4.5, 4.5, (70, 52, 42)); l.oval(x + 7, 222, 4.5, 4.5, (70, 52, 42)); l.rect(x - 20, 210, x - 15, 224, (96, 74, 62)); l.oval(x - 17.5, 207, 3, 3.4, (214, 176, 142))
+    return gorge((132, 128, 112), (98, 142, 78), deck)
+
+
+def tenchi(broken=False):
     im = sky((74, 144, 204), (142, 194, 226), (206, 226, 224)); clouds(im, 6, 90); far(im, (132, 168, 150), 236, 20); l = Layer(); c = (142, 104, 96)
     for s, k in ((-1, 1), (1, .8)): l.poly([(450 + s * 470, 190), (450 + s * 290, 196), (450 + s * 262, 206), (450 + s * 270, 280), (450 + s * 232, H + 5), (450 + s * 470, H + 5)], tint(c, k)); l.poly([(450 + s * 470, 184), (450 + s * 290, 192), (450 + s * 260, 206), (450 + s * 470, 212)], (112, 148, 78))
     [l.line([(x := 450 + random.choice((-1, 1)) * R(276, 450), y := R(214, 370)), (x + R(-4, 4), y + R(10, 50))], tint(c, R(.62, 1.12)), 2, 150) for _ in range(260)]
     [tree(l, 450 + s * x, y, q, (96, 142, 70)) for s in (-1, 1) for x, y, q in ((330, 198, 100), (392, 202, 140), (446, 206, 126), (424, 330, 90))]
     deck = lambda x: 196 - 26 * (1 - ((x - 450) / 270) ** 2); arch = lambda x: 262 - 78 * (1 - ((x - 450) / 270) ** 2); X = list(range(180, 721, 6)); red = (172, 72, 54)
+    if broken:  # two stumps, and planks hanging from them
+        for s, k in ((-1, 1), (1, .84)):
+            e = [(450 + s * x, y) for x, y in ((276, 194), (236, 186), (222, 190), (228, 197), (214, 203), (232, 208), (246, 206), (270, 268))]; l.poly(e, tint(red, .74 * k)); l.poly(e[:5] + [(450 + s * 276, 204)], tint(red, k)); l.line(e[:3], tint(red, 1.3 * k), 2)
+            for x, y in ((262, 188), (246, 184)): l.line([(450 + s * x, y), (450 + s * x, y - 26)], (128, 78, 70), 1.8)
+            l.line([(450 + s * 276, 172), (450 + s * 246, 164), (450 + s * 230, 192), (450 + s * 226, 236)], (128, 78, 70), 1.8)
+            for x, q in ((224, 40), (236, 58), (230, 24)): l.line([(450 + s * x, 200), (450 + s * (x - 4), 200 + q)], tint(red, .6 * k), 4)
+            for _ in range(26): x, y = 450 + s * R(236, 300), R(206, 330); l.line([(x, y), (x + R(-6, 6), y + R(5, 16))], (74, 54, 52), 2.4, 170)
+        l.onto(im); haze(im, 380, 50, (214, 230, 230), 230); return im
     l.poly([(x, deck(x) + 6) for x in X] + [(x, arch(x) + 10) for x in X[::-1]], tint(red, .74)); l.line([(x, arch(x) + 10) for x in X], tint(red, .5), 3); l.line([(x, arch(x) + 4) for x in X], tint(red, .94), 2.4); [l.line([(x, deck(x) + 8), (x, arch(x) + 8)], tint(red, .56), 2) for x in X[::5]]
     l.poly([(x, deck(x) - 3) for x in X] + [(x, deck(x) + 8) for x in X[::-1]], red); l.line([(x, deck(x) - 3) for x in X], tint(red, 1.3), 2)
     for d in (-28, -16): l.line([(x, deck(x) + d) for x in X], (128, 78, 70), 1.8)
@@ -408,7 +432,7 @@ ALL = {
     "land-of-stone": stone_land, "land-of-bean-jam": bean, "land-of-neck": neck, "land-of-honey": honey, "land-of-noodles": noodles, "land-of-mountains": mountains, "land-of-bamboo": bamboo_land,
     "land-of-fangs": fangs, "land-of-the-sky": sky_land, "land-of-forests": forests, "land-of-swamps": swamps, "land-of-demons": demons, "land-of-woods": woods_land, "land-of-keys": keys,
     "land-of-the-sea": sea_land, "land-of-the-moon": moon,
-    "tenchi-bridge": tenchi, "hozuki-castle": prison, "cemetery-of-the-mountains": bones, "todoroki-shrine": todoroki, "modoroki-shrine": modoroki, "nagi-island": isles("nagi"), "ouza-island": isles("ouza"), "jiro-island": jiro,
+    "tenchi-bridge": tenchi, "kannabi-bridge": kannabi, "hozuki-castle": prison, "cemetery-of-the-mountains": bones, "todoroki-shrine": todoroki, "modoroki-shrine": modoroki, "nagi-island": isles("nagi"), "ouza-island": isles("ouza"), "jiro-island": jiro,
 }
 if __name__ == "__main__":
     paint(ALL)

@@ -9,6 +9,7 @@ import { inject, renderTracker, stripHistory } from "./shared/prompt";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
 import { databookOf } from "./shared/people";
+import { atlasOf } from "./shared/atlas";
 import { knownOf, playerState, renderWorld, worldOf } from "./shared/world";
 import { DEFAULT_SETTINGS, type Header, type ManualEdit, type SaveMeta, type Settings, type TrackerState } from "./shared/types";
 
@@ -192,7 +193,7 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
   const world = worldOf(state), known = knownOf(state, world, settings.spoilers);
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, book: databookOf(state, known, settings, world), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: atlasOf(state, world, known.seats, settings.spoilers), book: databookOf(state, known, settings, world), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {

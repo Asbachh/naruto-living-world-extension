@@ -1,3 +1,4 @@
+import type { Atlas } from "./atlas";
 import type { CatalogEntry } from "./catalog";
 import type { Craft } from "./crafts";
 import type { TrackerView } from "./engine";
@@ -31,6 +32,8 @@ export type BackendToFrontend =
       /** Built from what the player's character knows. What it leaves out never reaches the window. */
       view: TrackerView;
       known: Known;
+      /** What stands where by now, as far as they can know. */
+      atlas: Atlas;
       /** A page for everyone they have met or could have heard of. */
       book: Databook;
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];

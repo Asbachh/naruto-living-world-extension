@@ -465,7 +465,7 @@ export function render(msg: StateMsg, ui: Ui): string {
     : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.")
     : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui)
     : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}</div>`)
-    : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey }, ui.map) : world(msg, ui);
+    : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey, atlas: msg.atlas }, ui.map) : world(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 

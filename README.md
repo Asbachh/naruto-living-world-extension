@@ -31,6 +31,9 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 to V0.
 <td width="33%" valign="top"><img src="docs/map.webp" alt="The route from Konohagakure to the Great Naruto Bridge"><br><b>Map</b><br>Your road across the world, maps of the five great villages, and a painted view of the places on them.</td>
 </tr>
 <tr>
+<td colspan="3" valign="top"><img src="docs/changed.webp" alt="Three views of the Map tab: the unfinished bridge at the Land of Waves, the crater where Konohagakure stood, and the fronts of the Third Shinobi World War"><br><b><a href="#a-map-of-your-story">A map of your story</a></b><br>The bridge is a building site until it's finished, and Konohagakure is a crater after Pain's attack, but only if that happened in your story. The Warring States and the Shinobi World Wars have maps of their own.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="docs/close.webp" alt="Konohagakure up close: tiled roofs, lanterns and people on the streets around Market Square II"><br><b><a href="#up-close-and-inside">Up close</a></b><br>Zoom in and the maps are drawn again, sharp, down to roof tiles, lanterns and people on the street.</td>
 <td width="33%" valign="top"><img src="docs/inside.webp" alt="The ground floor of the Hokage Tower from above, with a pin at the Mission Desk"><br><b><a href="#up-close-and-inside">Step inside</a></b><br>Floor plans of 40 buildings, with a pin in the room you're in.</td>
 <td width="33%" valign="top"><b><a href="#what-you-changed">What you changed</a></b><br>Change the original story and it stays changed: the AI is told which later events that undoes or bends, and which consequences are due today.</td>
@@ -104,6 +107,20 @@ To update, click **Update** in the extension's details and approve any new permi
 The seal at the top carries your village's mark in its nation's colours, and so does the plate on the body figure's forehead. It follows the header's allegiance and rank: a missing-nin's mark is scratched through, and Academy students and civilians wear no plate. Twenty-two marks are drawn, from Konohagakure to the Allied Shinobi Forces.
 
 Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar.
+
+### A map of your story
+The maps show the world as it stands at this point of your story, and only what really happened in it.
+
+- **The bridge** in the Land of Waves is an *Unfinished bridge* until the first story is over. If the mission goes another way but the builder is left in peace, it becomes the *Bridge to the Land of Waves* until your story gives it a name.
+- **Konohagakure** has breached walls after the Crush, is a crater with a tent camp after Pain's attack, goes up again in fresh timber, and has high buildings in the epilogue. The Hokage Rock gains a face with each new Hokage.
+- **Elsewhere,** Tanzaku Castle, the Tenchi Bridge, the statues at the Valley of the End and Otogakure change too.
+- **If it didn't happen, nothing changes.** Turn Pain's attack aside and the village stays whole. When an event becomes uncertain because of something you did, the place stays as it was until the story says otherwise.
+- **Your story has the last word.** A ledger line such as `Tanzaku Quarters: whole → burned down`, the save's `Location states` or a ◆ line such as `Konohagakure (ruins)` changes the map for any place on it.
+- **News takes time.** What happens far away shows once word has reached your character. **Changed in your story**, under the map, lists what they know of.
+
+**Earlier times** have a map of their own: the Warring States, the founding of Konohagakure, the First, Second and Third Shinobi World Wars, and the years after the Nine-Tails' attack. Hidden villages appear once they've been founded, places carry the names and leaders of the time where the World book gives them, and crossed swords mark the fronts. The age comes from the arc the card is in, or in a sandbox from `Era:` on the header's Chronology line. The village maps keep the layout of Naruto's own time, since the book describes no older one.
+
+The AI gets nothing extra from this.
 
 ### Up close and inside
 **Zoom in** on any of the six maps and it is drawn again as sharp shapes: roof tiles, windows, trees, bridges, mountains, and little towns at the marked places. Closer still, there are lanterns, people on the streets, boats and flowers. Streets and quarters the World book names show their names.
@@ -302,11 +319,11 @@ After changing the arc books or the card's what-ifs, from V0.5.5 on: `bun run ro
 
 The maps are painted by scripts (Bun and Python with Pillow):
 1. `python scripts/build-map.py "<map folder>"` rebuilds the outlines, only needed if the source maps change.
-2. `mkdir art`, then `bun run paint` paints the maps and views into `art/`. `villages.py` and `places.py` need a font with Japanese characters.
+2. `mkdir art`, then `bun run paint` paints the maps and views into `art/`. `changed.py` paints places as the story, or an earlier time, has them. `villages.py` and `places.py` need a font with Japanese characters.
 3. `python scripts/paint/detail.py art` gathers what the painters drew into `src/frontend/detail-data.ts`, which `src/frontend/detail.ts` draws again close up. Do this whenever a map is repainted, or the two won't line up.
 4. Copy the `.webp` and `.avif` files from `art/` to `src/frontend/art/`, then build. `src/frontend/views.ts` says which picture belongs to which place.
 
-Place names and positions are in `src/shared/places.ts`, and the descriptions in `src/shared/place-info.ts`. The buildings are in `src/shared/interiors.ts`, one line a room: where it is, what it's for and its furniture, which `src/frontend/interior.ts` draws. `test/interiors.test.ts` finds rooms that overlap, furniture that doesn't fit and rooms with no way in. Where the source map and the card's World book disagree, the book wins; `test/engine.test.ts` lists its position statements.
+Place names and positions are in `src/shared/places.ts`, and the descriptions in `src/shared/place-info.ts`. What a place looks like at each point of the story, and in each earlier age, is a list in `src/shared/atlas.ts`, one line a change; `src/frontend/changes.ts` draws it over the paintings. A new change needs the event it follows, and a line in `test/atlas.test.ts` that it stays away when that event does. The buildings are in `src/shared/interiors.ts`, one line a room: where it is, what it's for and its furniture, which `src/frontend/interior.ts` draws. `test/interiors.test.ts` finds rooms that overlap, furniture that doesn't fit and rooms with no way in. Where the source map and the card's World book disagree, the book wins; `test/engine.test.ts` lists its position statements.
 
 The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
 
