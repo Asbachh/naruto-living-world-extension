@@ -4,6 +4,8 @@
  * the header has no room for (the full jutsu library, the ledger's records).
  */
 
+import type { Nature } from "./clash";
+
 export const STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"] as const;
 export type Stat = (typeof STATS)[number];
 export type Rank = "E" | "D" | "C" | "B" | "A" | "S";
@@ -126,9 +128,23 @@ export interface LedgerRecord {
   day: string;
   turn: number;
   open: boolean;
+  /** Knowledge, from a save's list: the fact itself. Ledger lines give only its number. */
+  fact?: string;
   /** Contracts, from a save's list: members met, and debts or promises. */
   met?: string[];
   owed?: string;
+}
+
+/** What the character was told about a generated (#8) mission. */
+export interface Brief {
+  task: string;
+  client?: string;
+  place?: string;
+  due?: string;
+  pay?: string;
+  squad?: string;
+  /** Written out with labels, so there is nothing left to ask the AI for. */
+  full: boolean;
 }
 
 export interface Combatant {
@@ -149,6 +165,16 @@ export interface CombatPanel {
   fighters: Combatant[];
 }
 
+/** Someone who has been in a combat panel with the player's character. */
+export interface FoeLog {
+  name: string;
+  /** Replies with them in the panel. */
+  seen: number;
+  fights: number;
+  last: number;
+  used: Array<{ name: string; rank: Rank | null; nature: Nature | null }>;
+}
+
 /** One check the card shows in brackets, e.g. [d20 13 + Tai 2.5 × 2 = 18 vs 15 — success]. */
 export interface Roll {
   sum: string;
@@ -160,6 +186,16 @@ export interface Roll {
 export interface LogLine {
   day: string;
   text: string;
+  turn: number;
+  /** For each entry on the line, whether the player's character could know of it. */
+  seen: boolean[];
+}
+
+/** The story's place in the books, noted whenever it moves. */
+export interface Mark {
+  token: string;
+  chapter: string;
+  day: number | null;
   turn: number;
 }
 
@@ -188,11 +224,23 @@ export interface TrackerState {
   /** Dice Mode, also called Stat Block Mode: on by the player's command until dropped. */
   dice: boolean;
   rolls: Roll[];
+  /** Everything the ledger tracks. The narrator's side: it holds things the player's character can't know. */
   records: LedgerRecord[];
+  /** The same things as the player's character last knew them. */
+  known: LedgerRecord[];
+  marks: Mark[];
+  /** Story quests that have been on the Quests line, by code, with the first and last day they were there. */
+  quests: Record<string, { first: number | null; last: number | null }>;
+  /** Branches (#9 codes) the campaign has taken, and when. */
+  branches: Record<string, { day: number | null }>;
   /** Titles seen on the Quests line, by code. */
   questTitles: Record<string, string>;
+  /** Briefings of generated missions, by code. They outlast the ledger line that gave them. */
+  briefs: Record<string, Brief>;
   /** The newest reply's combat panel, while a fight runs. */
   combat: CombatPanel | null;
+  /** Everyone the character has watched fight. */
+  foes: FoeLog[];
   /** Where the ◆ line has been, oldest first. */
   journey: Stop[];
   /** Design cards the Forge printed, by technique. The header and the ledger have no room for them. */
@@ -215,11 +263,19 @@ export interface Settings {
   /** Give the model the tracked state each reply. */
   inject: boolean;
   injectDepth: number;
+  /** With `inject`: also tell the model what is going on out of the player's sight. */
+  world: boolean;
+  /** With `inject`: also tell the model how the player's powers look and what they made themselves. */
+  own: boolean;
+  /** Put names to what is coming up. */
+  spoilers: boolean;
+  /** Show enemies' whole sheets instead of what the character has worked out. */
+  sheets: boolean;
   /** Save a checkpoint when a new in-world day starts. */
   autosave: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  inject: true, injectDepth: 1, autosave: true,
+  inject: true, injectDepth: 1, world: true, own: true, spoilers: false, sheets: false, autosave: true,
 };
 
 export interface ManualEdit {

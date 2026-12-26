@@ -1,6 +1,6 @@
 # Naruto Living World
 
-A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map. It does nothing in chats that don't use the card.
+A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0.5.3). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map, and keeps the wider story moving behind the scenes. It does nothing in chats that don't use the card.
 
 **[Features](#features)** · **[Install](#install)** · **[In detail](#in-detail)** · **[How it works](#how-it-works)**
 
@@ -10,11 +10,16 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It t
 <tr>
 <td width="33%" valign="top"><img src="docs/power.webp" alt="The Nine-Tails with how much of its chakra is left"><br><b>Powers, painted</b><br>Every power in your header has a picture: all ten tailed beasts, each jinchūriki stage, the Eight Gates, Sage Mode and cursed seals.</td>
 <td width="33%" valign="top"><img src="docs/eyes.webp" alt="A Mangekyō Sharingan with seven of ten Sight left"><br><b>Dōjutsu</b><br>From Sharingan to Rinnegan, Byakugan and Tenseigan, hybrids too, with the Sight you have left.</td>
-<td width="33%" valign="top"><img src="docs/look.webp" alt="The design form: 14 eyes, pupils and colours under a live picture"><br><b><a href="#change-look">Change look</a></b><br>Design your own eyes, tailed beast or cursed seal with a live picture.</td>
+<td width="33%" valign="top"><img src="docs/look.webp" alt="The design form: 14 eyes, pupils and colours under a live picture"><br><b><a href="#change-look">Change look</a></b><br>Design your eyes, beasts, modes, gates, seals and jutsu with a live picture.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/draw.webp" alt="The drawing sheet: a hand-drawn iris, the tools beside it and a note of how it looks"><br><b><a href="#draw-it-yourself">Draw it yourself</a></b><br>Brush, shapes, stamps and symmetry on any power or jutsu, over the predefined picture or a blank sheet.</td>
+<td width="33%" valign="top"><img src="docs/make.webp" alt="Glass Release, a bloodline that blends Fire and Lightning, with a checklist of what is still missing"><br><b><a href="#make-your-own">Make your own</a></b><br>Your own jutsu, kekkei genkai, dōjutsu, sage mode, chakra mode or tailed beast, checked against the card's rules.</td>
+<td width="33%" valign="top"><img src="docs/mode.webp" alt="The Lightning Release Chakra Mode round the body, with the player's own note under it"><br><b>How it looks</b><br>A short note saved with every design. The AI gets it, so the story describes your powers the way you see them.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/combat.webp" alt="The combat panel with three fighters, their body and chakra bars, and the stakes"><br><b>Combat panel</b><br>Everyone in the fight with their body, chakra and status, plus the field, exits and stakes.</td>
-<td width="33%" valign="top"><img src="docs/clash.webp" alt="An enemy's Lightning technique, the wheel of five natures, and which jutsu beat it"><br><b><a href="#clash-helper">Clash helper</a></b><br>Pick the technique coming at you and see which of your jutsu beat it, and what extra chakra would change.</td>
+<td width="33%" valign="top"><img src="docs/guide.webp" alt="Six tips for a fight with Zabuza, such as breaking a long set of hand seals, with buttons beside them"><br><b><a href="#fight-guide">Fight guide</a></b><br>What to try right now, which of your jutsu answer theirs, and what you've worked out about your opponent: stats, habits and weak spots.</td>
 <td width="33%" valign="top"><img src="docs/wounds.webp" alt="The body figure with three numbered wounds, each at a different stage of healing"><br><b>Body and wounds</b><br>Each wound numbered where it is, how far it has healed, and what every condition does to you.</td>
 </tr>
 <tr>
@@ -30,13 +35,16 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2). It t
 </table>
 
 Also in the window:
+- **[World events](#world-events):** what has happened in the wider story, as far as your character knows. The AI gets the whole truth, and you don't see it.
+- **[Coming up](#world-events):** spoiler-free hints at the next few turns of the story, and roughly how far off they are.
 - **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
-- **Records:** every mission, promise, bond, secret, person and operation on the card's ledger, with search.
+- **[Missions](#missions):** what each one is about, who asked, where, by when and for how much, and how it is going.
+- **Records:** the promises, bonds, people and operations on the card's ledger that your character could know about, with search.
 - **Saves:** named saves and one autosave per in-world day, ready to resume in a new chat.
 - **[Buttons that write for you](#buttons-that-write-for-you):** they put a line in the message box and never send it.
 - **Conditions at a glance:** small seals under the HP bar on every tab.
 
-Everything comes from what the card already prints. The AI is asked for no extra output.
+Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. The one thing it's asked to add is a mission's description, on a ledger line. The looks and powers you make yourself are yours.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -54,7 +62,7 @@ You need Lumiverse 0.6.0 or newer and the card.
 | Permission | Used to |
 |---|---|
 | `chats`, `chat_mutation` | Read the chat. Messages are never edited |
-| `interceptor` | Remind the AI of costs and open records. You can turn this off under **Saves** |
+| `interceptor` | Remind the AI of costs and open records, ask it for missing mission descriptions, and tell it how your powers look, what you made yourself and what goes on out of sight. Under **Saves** you can turn off all of it, or only the last parts |
 | `ui_panels` | Show the window |
 
 To update, click **Update** in the extension's details and approve any new permissions.
@@ -67,12 +75,12 @@ To update, click **Update** in the extension's details and approve any new permi
 | Sheet | Style ranks and identity. In Dice Mode (Stat Block Mode), also the eight stats, each one's roll bonus and the latest d20 checks. The mode follows the player's command and stays on until dropped |
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
 | Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture. The button at the top goes back out. Each picture comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
-| World | Place, arc, scene, gear, a [page for each summoning contract](#summon-pages), and the latest state of every mission, promise, bond, secret, person and operation on the card's ledger lines, which you can search |
+| World | Place, scene, [what is coming up, world events and who leads the villages](#world-events), gear, arc, a [page for each summoning contract](#summon-pages), and the latest state of what your character knows from the card's ledger lines, which you can search |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings. Each save builds on the last one the card printed, so typing `SAVE` now and then makes them more complete |
 
 ### Status
 
-- **Combat:** the card's combat panel, during a fight, with the [clash helper](#clash-helper) under it.
+- **Combat:** the card's combat panel, during a fight, with the [fight guide](#fight-guide) under it.
 - **This reply:** what the last reply changed.
 - **Power:** a picture of each power the header lists.
   - **Eyes:** Sharingan with its tomoe, Mangekyō with its Sight, Byakugan, Rinnegan, Rinne Sharingan, Tenseigan, Ketsuryūgan, and hybrids such as "Rinnegan + Sharingan".
@@ -88,11 +96,43 @@ The seal at the top carries your village's mark in its nation's colours, and so 
 
 Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar.
 
+### World events
+<img src="docs/world.webp" width="480" alt="Three hints at what is coming up, and below them a timeline of what the character knows: something seen, a rumour, village talk and finished quests">
+
+The story goes on while you do something else. The extension keeps track of it in two versions.
+
+**You see what your character knows,** newest first:
+- **Your own story quests**, under way and finished, and how they ended.
+- **What you learned**, and how: you saw it, were told, worked it out or heard a rumour. A false belief just says **Believes**, so the page doesn't give it away.
+- **News and village talk.** News reaches you the next day in the village it's about and after about four days elsewhere. Village talk stays in its village. It's what ordinary people would say, without the secrets behind it.
+- **Who leads the villages**, as far as the world knows.
+
+Ledger entries your character couldn't know about are left out everywhere in the window: moves by Akatsuki or Root, other people's secrets, and people who moved while you weren't there. The **Ledger** section says how many are missing. The card still prints its ledger lines in the chat, folded up, so leave those closed if you don't want spoilers.
+
+**Coming up** gives a glimpse of the next three days on which something happens in the story, such as "In 2 days: Mist on a lake, and a very large sword." The hints name nobody and don't say how anything ends. Tick **Show their names (spoilers)** to see what the events are called. What waits for your own quest says **Next** and **Then** in place of a time. If your story has gone another way, it says that nobody can tell what comes next.
+
+**The AI gets everything,** in a note you don't see:
+- the arc's events that are over, under way and still to come, and what each comes to if nobody interferes
+- what should be over by now after a time skip, so it can settle that off-screen
+- which events went another way in your story, so it doesn't bend them back
+- what the hidden players are up to, which operations have stood still, and what your character hasn't learned yet
+
+It covers all 183 events in the two Arcs books, the *Road to Ninja* film and *Naruto Gaiden* included. The books give an order but no dates, so the days between events are estimates. The note tells the AI that they are, that what you've played always wins, and that your own quest waits for you. Historical campaigns, and sandboxes whose header names no chapter, get only the parts that come from the ledger.
+
+To read the note anyway, open the prompt breakdown of a reply in Lumiverse. To turn it off, use **Tell the AI what goes on out of sight** under **Saves**.
+
+### Missions
+<img src="docs/missions.webp" width="480" alt="A mission with its description, client, route, deadline with four days left, pay, squad and latest news">
+
+Every open mission has a card under **World**: what to do and why, the client, the route, the deadline and the days left, the pay, the squad, and the latest news from the ledger. Once it's over, the card moves to the closed list and says how it ended. Story quests under way are in the World events timeline, with a line on what they're about that gives nothing away.
+
+The card has the AI write only a few words when you accept a mission, such as "salt merchant, reach Wave". So when a mission has no proper description, the extension asks the AI to put one on its next ledger line, from what your character was told. It stops asking once it has one. The mission's hidden facts stay hidden. If **Remind the AI of costs and open ledger state** is off, nothing is asked and you see only what the ledger says.
+
 ### Squad and nearby
 
 The squad comes from the header's Bond / Party line, and everyone else from Current Scene and the combat panel. Everyone gets a card, squad first, and anyone who isn't here is greyed out. That includes people the story hasn't named, such as "an old ferryman" or "two Sand guards". If the header only says "Team 7", its members aren't guessed.
 
-Tap a card to open that person's banner, and tap it again to close it. Each bond is a line from the one who feels it to the one it's about: green for warm, pink for love, dashed orange for wary, red for hostile, and gold when the words are mixed or unclear. Below are what they know, their goals and where they were last seen. In a fight, the cards and the banner show how they're holding up.
+Tap a card to open that person's banner, and tap it again to close it. Each bond is a line from the one who feels it to the one it's about: green for warm, pink for love, dashed orange for wary, red for hostile, and gold when the words are mixed or unclear. Below are what you know of their knowledge and goals, and where you last saw them. In a fight, the cards and the banner show how they're holding up.
 
 **Talk to** and **Find** write the line for you. The round seal shows the home village of people from the Characters book, as the world knows it: it never gives away a hidden identity or a spy.
 
@@ -124,33 +164,79 @@ Each contract on the ledger, or in a save's list, gets a page in **World**:
 
 **Call** writes the line once you've learned Summoning. There are pictures of toads, slugs, snakes, ninken, monkeys, salamanders, hawks, tortoises and ninja cats; any other clan gets the summoning seal.
 
-### Clash helper
+### Fight guide
+<img src="docs/foe.webp" width="480" alt="Zabuza's page after four exchanges: eight stats beside yours, the techniques seen, his habits and three weak spots">
 
-Pick the technique coming at you, and your jutsu are sorted by how they'd do against it: **Breaks through**, **Wins**, **Ties**, **Holds it off** or **Overwhelmed**. If the combat panel names the technique, it's filled in for you. Otherwise search the jutsu book, or tap a rank and a nature on the wheel.
+During a fight, the guide sits under the combat panel.
 
-It uses the card's own clash rule: rank, the nature wheel, extra chakra, unstable or hurried casts, and rain on Fire. A dashed button appears when pouring in extra chakra would change the result and you can afford it. Jutsu you can't cast, and ones that don't meet a technique head-on, are listed below. The enemy's own casting check stays hidden, so it shows the likely result.
+**Right now** gives up to six tips for this moment, the most urgent first: how to get out of a genjutsu, when seals can still be broken, who the enemy is really after, what the ground and weather change. They come from the combat panel, your header and the card's own rules. Many have a button that writes the line for you.
+
+**Meet …** appears when an enemy is forming a technique, with up to three of your jutsu that answer it.
+
+**Your opponent** fills in as you watch them fight. A rematch starts from what you already know.
+
+| Exchanges watched | You learn |
+|---|---|
+| 1 | The techniques they've shown, and what beats each |
+| 2 | How they fight, then one more habit each exchange |
+| 3 | A weak spot, then one more each exchange. One exchange sooner with a dōjutsu, or with Int 3.5 in Dice Mode |
+| 3, Dice Mode off | Where they're strong and weak, in words |
+| 2, Dice Mode with Int 3.5 | Their eight stats in numbers, beside yours |
+| 4, Dice Mode with less | Where they're strong and weak, in words |
+
+There are pages for 117 people and pairs from the story. 49 of them have stats, and those change with the time of the story. Anyone else shows only what the fight has shown you; nothing is made up. **Show everything about them** skips the wait.
+
+**Compare techniques** sorts all your jutsu against any technique: **Breaks through**, **Wins**, **Ties**, **Holds it off** or **Overwhelmed**. It uses the card's own clash rule: rank, the nature wheel, extra chakra, unstable or hurried casts, and rain on Fire. A dashed button appears when pouring in extra chakra would change the result and you can afford it. The enemy's own casting check stays hidden, so it shows the likely result.
 
 ### Change look
-**Change look** lets you design the picture of any power except the gates. It opens a form with a live picture:
-- **Eyes and Sage Mode:** tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours. Choices that would clutter the eye are locked and say why.
+**Change look** lets you design the picture of any power. It opens a form with a live picture:
+- **Eyes and Sage Mode:** tap one of 14 eyes, then a pupil and a colour if you like, for both eyes, one eye or a third eye on the brow. **Fine details** holds the pattern, tomoe, rings and other colours. Whatever would clutter or spoil the eye is locked and says why: too many arms, rings behind tomoe, a slit in a pattern that has no room for one, another pupil on a Byakugan, or lines in the colour of the iris. Drawing by hand has no locks.
 - **Tailed beasts:** body, tails, hide and eye colour.
 - **Cursed seals:** mark and colours.
+- **The beast's cloak and the Eight Gates:** the colours of the chakra, skin and steam. The body figure glows with them too.
+- **Chakra modes:** Lightning Release Chakra Mode, Susanoo, Butterfly Mode and the like appear under **Power** while they are active. Pick what surrounds the body and its colours.
+- **Jutsu:** open a scroll and press **Picture**. There are 14 pictures, from a ball to a dragon. The first one shown follows the jutsu's name and nature.
 
-A design belongs to the character's name, so it stays when you resume a save in a new chat. It never changes the story or the rules.
+**How it looks** is a short note saved with the design. Leave it empty and it is worked out from what you picked and drew; or write it in your own words.
+
+A design belongs to the character's name, so it stays when you resume a save in a new chat. The AI is told how each power you have looks, and that only its look is yours to set: what it does and costs stays with the card. Turn this off under **Saves**.
+
+### Draw it yourself
+**Draw** opens a large sheet. Draw over the predefined picture, on a blank sheet of any colour, or on a picture of your own. Eyes have two sheets: the iris, which then sits in the eye like any other, and the whole picture.
+
+- **Tools:** brush, filled shape, line, circle, 14 stamps and a rubber, in any colour, with size, strength and glow.
+- **Symmetry:** repeat each stroke up to 12 times round the middle, or mirror it. That is how most eye patterns are made.
+- **Undo:** the last 200 strokes, with the button or Ctrl+Z.
+
+The note under the sheet says what the AI will read, and changes as you draw. Pictures you add are made smaller and stay in your own Lumiverse account.
+
+### Make your own
+**Jutsu**, **Your own**, **Make** is where you make a jutsu, kekkei genkai, dōjutsu, sage mode, chakra mode or tailed beast. Start from an example or an empty form. Each has your own words for what it does, needs, costs and is weak to, and a picture like any other power.
+
+Anything goes that could exist in the Naruto world. A checklist under the form follows as you type:
+- **To change:** it breaks a rule that holds for everyone, such as raising the dead, unlimited chakra, no weakness, or a cost that doesn't fit the rank.
+- **Not yet:** it fits, but your character isn't there. A B-rank original needs its style at Skilled, a blend needs both natures at Adept, and a sage mode needs a clan that trusts you.
+- **Fits:** ready to use.
+
+**Take it to the Forge** puts a jutsu in the message box as the card's own `FORGE` command, so it is researched like any other. **Bring it into the story** does the same for the rest, as a note out of character. The AI is told about everything that fits, what your character still lacks for it, and that it may do no more than you wrote.
 
 ### Buttons that write for you
 **Treat**, **Do it**, **Use**, **Call**, **Talk to** and **Find** write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
-- **Nothing is invented.** Conditions, penalties, recovery and pouch limits are the card's own rules. The extension asks the AI for no extra output.
+- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none.
+- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events, and what you haven't worked out about an opponent, are sent only while you ask for them.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
+- **In Dice Mode the AI gets the same stats** for the people in a fight, so its checks agree with the guide. Stats your campaign has already given someone come first.
 
 ## Develop
 `bun install`, then `bun test`, `bun run typecheck` and `bun run build`. Commit `dist/`. Keep the version the same in `spindle.json` and `package.json`.
 
 After changing the jutsu lorebook: `bun run catalog "<path to 04_Jutsu_V3.3.json>"`, then build.
+
+After changing the arc lorebooks: `bun run events "<path to 05_Arcs_Part1_V3.3.json>" "<path to 06_Arcs_Shippuden_V3.3.json>"`, then build. It takes codes, titles, chapters and what each event needs. What each event comes to, how people talk about it, the hint before it and how many days it takes are written by hand in `src/shared/world-info.ts`; a test names any event that has no line there.
 
 The maps are painted by scripts (Bun and Python with Pillow):
 1. `python scripts/build-map.py "<map folder>"` rebuilds the outlines, only needed if the source maps change.
@@ -158,6 +244,11 @@ The maps are painted by scripts (Bun and Python with Pillow):
 3. Copy the `.webp` and `.avif` files from `art/` to `src/frontend/art/`, then build. `src/frontend/views.ts` says which picture belongs to which place.
 
 Place names and positions are in `src/shared/places.ts`, and the descriptions in `src/shared/place-info.ts`. Where the source map and the card's World book disagree, the book wins; `test/engine.test.ts` lists its position statements.
+
+The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
+
+## Sources
+The stats are the ones published in the first, second and third official databooks, as transcribed by the Naruto fan wikis (Narutopedia and Moegirlpedia). Where neither had a full row, that person has no stats here. The habits, weak spots and tips are our own words.
 
 ## Art credits
 The village marks and summons are our own drawings of designs from the show; no frame was copied.

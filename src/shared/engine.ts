@@ -1,13 +1,16 @@
-import { lookup, named } from "./catalog";
-import { natureOf, type Nature } from "./clash";
+import { lookup } from "./catalog";
+import type { Nature } from "./clash";
 import { conditionsOf, effectiveStats, onPill, recoveryOf, type Condition, type Rest } from "./conditions";
 import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoText, jutsuKey, lastSave, ledgerLines, ledgerOps, parseHeader, parseLine, parseRolls, saveJutsuOps, setDice } from "./parse";
 import { castOf, type Cast } from "./cast";
-import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
+import { parseCombat, parseRecord, saveRecords, splitLedger, briefOf } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
+import { foesOf, moveOf, sidesOf, watch, type Foe } from "./foes";
+import { tipsOf, type Tip } from "./tips";
+import { plainSeen, sceneOf, witnessed, type Scene } from "./witness";
 import { contractsOf, knowsSummoning, type Contract } from "./summons";
 import { bandOf, type Band } from "./village";
-import { STATS, WOUND_TAGS, type CombatPanel, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type Rank, type SignatureItem, type Stat, type TrackerState } from "./types";
+import { STATS, WOUND_TAGS, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type Rank, type SignatureItem, type Stat, type TrackerState } from "./types";
 
 export interface SourceMessage {
   id: string;
@@ -23,18 +26,40 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, briefs: {}, combat: null, foes: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
-function record(s: TrackerState, r: LedgerRecord, day: string): void {
-  const at = s.records.findIndex((x) => x.key === r.key);
-  // A ledger line says only what changed, so a contract keeps the members and debts its save listed.
-  const old = at >= 0 && r.kind === "contract" ? { met: s.records[at]!.met, owed: s.records[at]!.owed } : {};
+function put(s: TrackerState, list: LedgerRecord[], r: LedgerRecord, day: string): void {
+  const at = list.findIndex((x) => x.key === r.key);
+  // A ledger line says only what changed, so what a save listed stays: a contract's members and debts, and the fact behind a knowledge item.
+  const was = list[at], old = was && r.kind === "contract" ? { met: was.met, owed: was.owed } : was?.fact ? { fact: was.fact } : {};
   const next = { ...old, ...r, day, turn: s.turn };
-  if (at >= 0) s.records.splice(at, 1);
-  s.records.push(next);
+  if (at >= 0) list.splice(at, 1);
+  list.push(next);
 }
+/** A mission's briefing is kept apart from its record, since the next update would replace it. */
+function briefed(s: TrackerState, r: LedgerRecord): LedgerRecord {
+  if (r.kind !== "mission" || !r.id.startsWith("#8") || !r.open || !r.cause) return r;
+  const had = s.briefs[r.id], told = briefOf(r.cause);
+  if (told) {
+    s.briefs[r.id] = { task: "", ...had, ...told, full: true };
+    return { ...r, cause: s.records.find((x) => x.key === r.key)?.cause ?? "" };
+  }
+  // The card's own short form: ACCEPTED (client, objective).
+  if (had || !/^(?:ACCEPTED|OFFERED|ASSIGNED|OPEN)\b/i.test(r.state)) return r;
+  s.briefs[r.id] = { task: r.cause.charAt(0).toUpperCase() + r.cause.slice(1), full: false };
+  return { ...r, cause: "" };
+}
+/** Keep a change, and the player's own version of it if they could know. */
+function record(s: TrackerState, change: LedgerRecord, day: string, scene: Scene | null): boolean {
+  const r = briefed(s, change);
+  put(s, s.records, r, day);
+  const mine = scene ? witnessed(r, scene) : r;
+  if (mine) put(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
+  return !!mine;
+}
+const branch = (s: TrackerState, text: string, day: number | null) => { for (const [code] of text.matchAll(/#9\d{6}/g)) s.branches[code] ??= { day }; };
 
 export function findJutsu(s: TrackerState, name: string): Jutsu | undefined {
   const key = jutsuKey(name);
@@ -130,8 +155,12 @@ function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   if ((h.place.length || h.transit) && (last?.transit !== h.transit || last.path.join("→") !== h.place.join("→"))) {
     s.journey = [...s.journey, { path: h.place, transit: h.transit, day: h.day }].slice(-MAX_STOPS);
   }
+  const mark = s.marks.at(-1);
+  if (h.token && (mark?.token !== h.token || mark.chapter !== h.chapter)) s.marks.push({ token: h.token, chapter: h.chapter, day: h.day, turn: s.turn });
+  branch(s, `${h.phase} ${h.quests.join(" ")}`, h.day);
   for (const q of h.quests) {
     const code = q.match(/#[78]\d{6}/)?.[0];
+    if (code?.startsWith("#7")) s.quests[code] = { first: s.quests[code]?.first ?? h.day, last: h.day };
     const title = q.replace(/[|]?[ \t]*#[78]\d{6}.*$/, "").trim();
     if (code && title) s.questTitles[code] = title;
   }
@@ -194,23 +223,37 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
     s.combat = parseCombat(m.text);
     s.rolls = [...s.rolls, ...parseRolls(m.text).map((r) => ({ ...r, turn: s.turn }))].slice(-20);
   }
-  if (header) takeHeader(s, header, m.isUser && !!save);
+  const before = s.header, restored = m.isUser && !!save;
+  if (header) takeHeader(s, header, restored);
+  if (!m.isUser) watch(s);
+  if (save) {
+    // This extension's own saves list the story quests the character has been in.
+    for (const l of footerLines(save)) if (/^SEEN\b/.test(l)) for (const [, code = "", first, last] of l.matchAll(/(#7\d{6})(?: (\d+)-(\d+))?/g)) {
+      s.quests[code] = { first: first ? Number(first) : null, last: s.quests[code]?.last ?? (last ? Number(last) : null) };
+    }
+  }
+  const scene = s.header && sceneOf(s.header, before, s.combat, m.text, new Set(Object.keys(s.quests)), restored);
   if (save) {
     for (const op of saveJutsuOps(save)) apply(s, op);
-    for (const r of saveRecords(save)) record(s, r, header?.day == null ? "" : `Day ${header.day}`);
+    for (const r of saveRecords(save)) record(s, r, header?.day == null ? "" : `Day ${header.day}`, scene);
+    branch(s, save, header?.day ?? null);
+    for (const l of footerLines(save)) {
+      const m = l.match(/^MISSION (#8\d{6}) (.+)$/), told = m && briefOf(m[2]!);
+      if (told) s.briefs[m[1]!] = { task: "", ...told, full: true };
+    }
     for (const l of footerLines(save)) for (const op of parseLine(l) ?? []) apply(s, op);
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
-    s.log.push({ ...l, turn: s.turn });
+    branch(s, l.text, s.header?.day ?? null);
     for (const op of ledgerOps(l.text)) {
       const design = op.op === "jutsu" && op.patch.from === "Forge" ? s.forged[jutsuKey(op.name)] : undefined;
       apply(s, design && op.op === "jutsu" ? { ...op, patch: { ...op.patch, ...forgeTerms(design) } } : op);
     }
-    for (const item of splitLedger(l.text)) {
+    s.log.push({ ...l, turn: s.turn, seen: splitLedger(l.text).map((item) => {
       const r = parseRecord(item);
-      if (r) record(s, r, l.day);
-    }
+      return r ? record(s, r, l.day, scene) : !scene || plainSeen(item, scene);
+    }) });
   }
 }
 
@@ -288,8 +331,11 @@ export interface TrackerView {
   /** Stats in effect. */
   effective: Partial<Record<Stat, number>>;
   jutsu: JutsuView[];
-  /** Named in the combat panel by anyone but the player, in the panel's order: allies first, then enemies. */
+  /** What the enemies in the combat panel are about to use, in the panel's order. */
   incoming: Incoming[];
+  /** What the character has worked out about each enemy. */
+  foes: Foe[];
+  tips: Tip[];
   /** The forehead protector the Identity line describes. */
   band: Band | null;
   contracts: Contract[];
@@ -299,20 +345,10 @@ export interface TrackerView {
   checks: string[];
 }
 
-function incomingOf(c: CombatPanel | null): Incoming[] {
-  return (c?.fighters ?? []).filter((f) => !f.hp).flatMap((f) => {
-    for (const note of f.notes) {
-      const e = named(note);
-      if (e) return [{ by: f.name, name: e.name, rank: e.rank, nature: natureOf(e.nature) }];
-      // One the book doesn't have still gives its nature away.
-      const own = note.match(/\b(\w+ Release)\b(?::[ \t]*[^;,(]+)?/i);
-      if (own && natureOf(own[1]!)) return [{ by: f.name, name: own[0].trim(), rank: null, nature: natureOf(own[1]!) }];
-    }
-    return [];
-  });
-}
+const incomingOf = (s: TrackerState): Incoming[] => (s.combat ? sidesOf(s.combat, s.header).foes : []).flatMap((f) => { const move = moveOf(f); return move ? [{ by: f.name, ...move }] : []; });
 
-export function buildView(state: TrackerState): TrackerView {
+/** `sheets` shows all there is to know about the enemy, for players who asked for that. */
+export function buildView(state: TrackerState, sheets = false): TrackerView {
   const conditions = conditionsOf(state.header);
   const h = state.header;
   const jutsu = state.jutsu.map((j) => ({ ...j, learned: isLearned(j.stage), cost: costOf(j, h) }))
@@ -328,5 +364,6 @@ export function buildView(state: TrackerState): TrackerView {
   }
   for (const j of jutsu) if (j.learned && j.cost.mismatch) checks.push(`${j.name}: the header prints ${j.printed}, the card's arithmetic gives ${j.cost.standing}.`);
   if (state.header && state.headerTurn < state.turn) checks.push("The latest reply had no WORLD STATE header; showing the last one.");
-  return { state, conditions, effective: effectiveStats(h), recovery: recoveryOf(h), jutsu, incoming: incomingOf(state.combat), band: h && bandOf(h), contracts: contractsOf(state), summons: knowsSummoning(state), cast: castOf(state), checks: [...checks, ...state.warnings.slice(-6)] };
+  const effective = effectiveStats(h), foes = foesOf(state, effective.Int, sheets);
+  return { state, conditions, effective, recovery: recoveryOf(h), jutsu, incoming: incomingOf(state), foes, tips: tipsOf(state, jutsu, effective, foes), band: h && bandOf(h), contracts: contractsOf(state), summons: knowsSummoning(state), cast: castOf(state), checks: [...checks, ...state.warnings.slice(-6)] };
 }

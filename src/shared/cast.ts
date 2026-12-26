@@ -94,6 +94,9 @@ export function partyOf(text: string): { label: string; names: string[] } {
   return { label, names: names.filter((n, i) => !names.slice(0, i).some((m) => samePerson(m, n))) };
 }
 
+/** Every name in the book, whole and short. */
+export const CALLED = PEOPLE.flatMap((p) => [p.name, shortName(p.name)]);
+
 interface Seen { name: string; at: number; /** What the scene says they are: "an old ferryman". */ about: string[] }
 /** People the Current Scene puts here: its opening list, named or not, then anyone else it names whom the book or the ledger knows. */
 function seenIn(scene: string, known: string[]): Seen[] {
@@ -118,7 +121,7 @@ function seenIn(scene: string, known: string[]): Seen[] {
     }
     at += piece.length;
   }
-  const names = [...PEOPLE.flatMap((p) => [p.name, shortName(p.name)]), ...known].filter((n) => n.length > 1).sort((a, b) => b.length - a.length);
+  const names = [...CALLED, ...known].filter((n) => n.length > 1 && text.includes(n)).sort((a, b) => b.length - a.length);
   for (const n of names) {
     // The "Aoba" in "Mika Aoba" is her family name, not Aoba Yamashiro.
     const inOther = (i: number) => out.some((o) => { const s = text.lastIndexOf(o.name, i); return s >= 0 && i < s + o.name.length && !samePerson(o.name, n); });

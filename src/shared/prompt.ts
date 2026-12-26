@@ -1,7 +1,9 @@
 import type { LlmMessageDTO } from "lumiverse-spindle-types";
 import type { JutsuView, TrackerView } from "./engine";
+import { sheetLines } from "./foes";
 import { stripFooters } from "./parse";
-import type { LedgerRecord } from "./types";
+import { briefText } from "./records";
+import type { Brief, LedgerRecord } from "./types";
 
 const TITLE = "[SHINOBI TRACKER — kept by an extension from this chat]";
 
@@ -10,9 +12,10 @@ const KIND: Record<LedgerRecord["kind"], string> = {
 };
 const MAX_RECORDS = 40;
 
-function recordLine(r: LedgerRecord, titles: Record<string, string>): string {
+function recordLine(r: LedgerRecord, titles: Record<string, string>, briefs: Record<string, Brief>): string {
   const name = r.kind === "bond" ? `R ${r.id}→${r.who}` : [r.id, r.kind === "mission" ? titles[r.id] : r.who].filter(Boolean).join(" ");
-  return `${name}: ${r.state}${r.cause ? ` (${r.cause})` : ""}`;
+  const brief = r.kind === "mission" && briefs[r.id];
+  return `${name}: ${r.state}${r.cause ? ` (${r.cause})` : ""}${brief ? ` [${brief.full ? briefText(brief) : brief.task}]` : ""}`;
 }
 
 function jutsuLine(j: JutsuView): string {
@@ -45,8 +48,18 @@ export function renderTracker(v: TrackerView): string {
     out.push("OPEN LEDGER STATE (latest entry for each ID):");
     for (const kind of Object.keys(KIND) as Array<LedgerRecord["kind"]>) {
       const rows = open.filter((r) => r.kind === kind);
-      if (rows.length) out.push(`${KIND[kind]}: ${rows.map((r) => recordLine(r, state.questTitles)).join("; ")}`);
+      if (rows.length) out.push(`${KIND[kind]}: ${rows.map((r) => recordLine(r, state.questTitles, state.briefs)).join("; ")}`);
     }
+  }
+  const sheets = sheetLines(state);
+  if (sheets.length) out.push("SHEETS IN THIS FIGHT (published databook stats, for your checks; an enemy's stay hidden as the card says. Stats this campaign has already given someone come first):", ...sheets.map((l) => `- ${l}`));
+  // Only while something is missing, so a chat without missions pays nothing for this.
+  const bare = h ? [...new Set(h.quests.flatMap((q) => q.match(/#8\d{6}/) ?? []))].filter((c) => !state.briefs[c]?.full) : [];
+  if (bare.length) {
+    const now = (c: string) => state.records.find((r) => r.id === c)?.state || "ACCEPTED";
+    out.push(`MISSION DETAILS MISSING: the player's page has no proper description of ${bare.map((c) => [c, state.questTitles[c]].filter(Boolean).join(" ")).join("; ")}. Put this on your next reply's [LEDGER Day N] line, printing one for it if need be:`,
+      ...bare.map((c) => `${c}: ${now(c)} (Task: what to do and why, in one or two plain sentences; Client: who asked; Where: destination and route; Due: Day N; Pay: amount; Squad: who goes)`),
+      "Use only what the player's character has been told. Leave out any part that nobody has said yet, and give no sign of the mission's hidden facts.");
   }
   if (h && state.headerTurn < state.turn) out.push("The last reply printed no header. Unless it was out of character, restore this one, updated:", h.raw);
   return out.join("\n");
