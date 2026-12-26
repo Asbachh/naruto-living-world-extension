@@ -7,7 +7,7 @@ import { craftPowers, irisUnder } from "./frontend/powers";
 import { fillShelf, openShelf, receive, refuse } from "./frontend/shelf";
 import { tallOf } from "./frontend/sketch";
 import { openStudio } from "./frontend/studio";
-import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, viewOf, type MapInfo, type MapUi } from "./frontend/map";
+import { applyView, AT_HOME, clampView, frameOf, freePictures, goBack, goInside, goTo, searchResults, viewOf, withView, type MapInfo, type MapUi } from "./frontend/map";
 import { bearerOf, editedCards, foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { CatalogEntry } from "./shared/catalog";
 import { natureOf } from "./shared/clash";
@@ -232,8 +232,9 @@ export function setup(ctx: SpindleFrontendContext) {
     if (!svg || !info) return;
     const v = viewOf(info, ui.map);
     const ratio = svg.clientHeight / (svg.clientWidth || 1);
-    const w = clampView(ui.map.layer, { ...v, w: v.w / zoom }).w;
-    ui.map.view = clampView(ui.map.layer, { x: v.x + dx + at.x * (v.w - w), y: v.y + dy + at.y * ratio * (v.w - w), w });
+    const frame = frameOf(info, ui.map);
+    const w = clampView(frame, { ...v, w: v.w / zoom }).w;
+    ui.map = withView(ui.map, clampView(frame, { x: v.x + dx + at.x * (v.w - w), y: v.y + dy + at.y * ratio * (v.w - w), w }));
     sizeMap();
   }
   function pickPlace(name: string): void {
@@ -241,7 +242,15 @@ export function setup(ctx: SpindleFrontendContext) {
     if (!info) return;
     const view = viewOf(info, ui.map); // the part of the map to come back to
     const to = goTo(ui.map.layer, name, view);
-    openMap(to.layer !== ui.map.layer ? to : { ...ui.map, view, pick: name });
+    openMap(to.layer !== ui.map.layer ? to : { ...ui.map, view, pick: name, plan: to.plan });
+  }
+  /** Rooms are picked on the plan itself, so the page stays where it is. */
+  function pickRoom(name: string | null): void {
+    if (!ui.map.plan) return;
+    ui.map = { ...ui.map, plan: { ...ui.map.plan, room: name && name !== ui.map.plan.room ? name : null } };
+    paint();
+    if (name) [...shell.querySelectorAll<SVGGElement>(".room")].find((g) => g.dataset.room === name)?.focus({ preventScroll: true });
+    else shell.querySelector<HTMLElement>('[data-act="map.back"]')?.focus({ preventScroll: true });
   }
   const focusPlace = (name: string) =>
     [...shell.querySelectorAll<SVGGElement>("[data-place]")].find((g) => g.dataset.place === name)?.focus({ preventScroll: true });
@@ -252,7 +261,8 @@ export function setup(ctx: SpindleFrontendContext) {
     shell.querySelector(".nlw-scroll")!.scrollTop = 0;
     shell.querySelector(".nlw-atlas")?.classList.add(left ? "out" : "in");
     if (left) focusPlace(left);
-    else shell.querySelector<HTMLElement>('[data-act="map.back"]')?.focus({ preventScroll: true });
+    // Keep the keyboard inside the window, so Escape still goes back.
+    if (!shell.contains((shell.getRootNode() as Document).activeElement)) shell.querySelector<HTMLElement>('[data-act="map.back"],[data-act="map.inside"]')?.focus({ preventScroll: true });
   }
 
   const fingers = new Map<number, { x: number; y: number }>();
@@ -466,6 +476,8 @@ export function setup(ctx: SpindleFrontendContext) {
     if (part) return pickPart(part.dataset.part as Region);
     const spot = (e.target as HTMLElement).closest<SVGGElement>("[data-place]");
     if (spot) return void (dragged < 4 && pickPlace(spot.dataset.place!));
+    const room = (e.target as Element).closest<SVGGElement>("g[data-room]");
+    if (room) return void (dragged < 4 && pickRoom(room.dataset.room!));
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
     if (!b || b.disabled) return;
     const act = b.dataset.act!;
@@ -561,7 +573,10 @@ export function setup(ctx: SpindleFrontendContext) {
       case "map.back": { const { ui: to, left } = goBack(ui.map); return openMap(to, left); }
       case "map.in": return moveMap(0, 0, 1.5);
       case "map.out": return moveMap(0, 0, 1 / 1.5);
-      case "map.me": ui.map = { ...ui.map, view: null, pick: null }; return paint();
+      case "map.me": ui.map = ui.map.plan ? withView(ui.map, null) : { ...ui.map, view: null, pick: null }; return paint();
+      case "map.inside": { const info = mapInfo(); return info ? openMap(goInside(info, ui.map, b.dataset.name!, b.dataset.room ?? null)) : undefined; }
+      case "map.floor": if (ui.map.plan) ui.map = { ...ui.map, plan: { ...ui.map.plan, floor: Number(b.dataset.n), room: null, view: null } }; paint(); return shell.querySelector<HTMLElement>(".nlw-floors [aria-pressed=true]")?.focus({ preventScroll: true });
+      case "map.room": return pickRoom(b.dataset.name || null);
       case "cancel": ui.editing = null; return paint();
       case "say": return void say(b.dataset.text!);
       case "line": return edit([b.dataset.line!]);
@@ -636,7 +651,7 @@ export function setup(ctx: SpindleFrontendContext) {
       applyFilter();
     } else if (el.matches("[data-places]")) {
       ui.map.query = el.value;
-      shell.querySelector(".nlw-atlas__found")!.innerHTML = searchResults(el.value);
+      shell.querySelector(".nlw-atlas__found")!.innerHTML = searchResults(el.value, mapInfo());
     } else if (ui.look && el.matches("[data-look]")) lookInput(el);
     else if (ui.craft && el.matches("[data-craft]")) craftInput(el);
     else if (el.matches("[data-search]")) {
@@ -676,6 +691,11 @@ export function setup(ctx: SpindleFrontendContext) {
       e.preventDefault();
       return pickPlace(spot.dataset.place!);
     }
+    const room = (e.target as Element).closest<SVGGElement>("g[data-room]");
+    if (room && (key === "Enter" || key === " ")) {
+      e.preventDefault();
+      return pickRoom(room.dataset.room!);
+    }
     const part = (e.target as Element).closest<SVGGElement>("[data-part]");
     if (part && (key === "Enter" || key === " ")) {
       e.preventDefault();
@@ -686,7 +706,10 @@ export function setup(ctx: SpindleFrontendContext) {
       return shell.querySelector<HTMLElement>(`[role=tab][data-tab="${to}"]`)?.click();
     }
     if ((e.target as Element).matches("[data-places]")) {
-      if (key === "Enter") shell.querySelector<HTMLButtonElement>(".nlw-atlas__found button")?.click();
+      if (key === "Enter") {
+        e.preventDefault(); // or the same press also lands on the Back button of the page it opens
+        shell.querySelector<HTMLButtonElement>(".nlw-atlas__found button")?.click();
+      }
       if (key === "Escape" && ui.map.query) {
         ui.map.query = "";
         paint();

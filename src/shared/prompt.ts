@@ -1,6 +1,7 @@
 import type { LlmMessageDTO } from "lumiverse-spindle-types";
 import type { JutsuView, TrackerView } from "./engine";
 import { sheetLines } from "./foes";
+import { roomsNote } from "./interiors";
 import { stripFooters } from "./parse";
 import { briefText } from "./records";
 import type { Brief, LedgerRecord } from "./types";
@@ -53,6 +54,8 @@ export function renderTracker(v: TrackerView): string {
   }
   const sheets = sheetLines(state);
   if (sheets.length) out.push("SHEETS IN THIS FIGHT (published databook stats, for your checks; an enemy's stay hidden as the card says. Stats this campaign has already given someone come first):", ...sheets.map((l) => `- ${l}`));
+  const rooms = h && !h.transit ? roomsNote(h.place, state.journey) : "";
+  if (rooms) out.push(rooms);
   // Only while something is missing, so a chat without missions pays nothing for this.
   const bare = h ? [...new Set(h.quests.flatMap((q) => q.match(/#8\d{6}/) ?? []))].filter((c) => !state.briefs[c]?.full) : [];
   if (bare.length) {
