@@ -81,6 +81,8 @@ export interface WorldEvent {
   /** The ledger's own latest line on it. */
   record: LedgerRecord | null;
 }
+/** In how many days by the original pace. Null: it waits for what the player is in. `at` counts from what is under way now. */
+interface Ahead { event: WorldEvent; days: number | null; at: number; newArc: boolean }
 export interface World {
   /** Null off the books' timeline. */
   place: Place | null;
@@ -91,8 +93,8 @@ export interface World {
   due: WorldEvent[];
   /** Whole arcs among them. */
   dueArcs: string[];
-  /** What comes next, and in how many days by the original pace. Null days: it waits for what the player is in. */
-  next: { event: WorldEvent; days: number | null; newArc: boolean } | null;
+  /** What is still to come, in order. */
+  ahead: Ahead[];
   branches: Array<{ code: string; name: string }>;
 }
 
@@ -103,7 +105,7 @@ export function worldOf(s: TrackerState): World {
   const h = s.header, today = h?.day ?? null;
   const place = h ? placeOf(h.token, h.chapter) : null;
   const branches = Object.keys(s.branches).map((c) => c.slice(1)).filter((c) => BRANCHES.has(c)).map((code) => ({ code, name: BRANCHES.get(code)!.name }));
-  const none: World = { place, events: [], idle: 0, due: [], dueArcs: [], next: null, branches };
+  const none: World = { place, events: [], idle: 0, due: [], dueArcs: [], ahead: [], branches };
   if (!h) return none;
   const bent = new Set(branches.flatMap((b) => BRANCHES.get(b.code)!.hits));
   const ledger = new Map(s.records.filter((r) => r.kind === "mission").map((r) => [r.id.slice(1), r]));
@@ -136,8 +138,8 @@ export function worldOf(s: TrackerState): World {
   const movedOn = latest([marks.at(-1)?.day, ...s.records.filter((r) => /^#7/.test(r.id)).map((r) => dayIn(r.day))]);
   const idle = today === null || movedOn === null ? 0 : Math.max(0, today - movedOn);
   const waits = new Set<string>();
-  const due: WorldEvent[] = [];
-  let next: World["next"] = null, at = 0, held = "", began = false;
+  const due: WorldEvent[] = [], ahead: Ahead[] = [];
+  let at = 0, held = "", began = false;
   const list = own.filter((e) => byCode.get(e.code)!.status !== "done");
   // Day 0 is what's under way now, or else the end of what came last.
   const start = list.map((e) => {
@@ -154,10 +156,10 @@ export function worldOf(s: TrackerState): World {
     if (ev.onLine || e.needs.some((c) => waits.has(c)) || (held && held !== e.arc)) waits.add(e.code);
     const over = Math.max(start[i]! + 1, list[i + 1]?.arc === e.arc ? start[i + 1]! : 0);
     if (!waits.has(e.code) && over <= idle) due.push(ev);
-    else if (!next && !ev.onLine && ev.status === "later") next = { event: ev, days: waits.has(e.code) ? null : Math.max(0, start[i]! - idle), newArc: e.arc !== place.arc };
+    else if (!ev.onLine && ev.status === "later") ahead.push({ event: ev, days: waits.has(e.code) ? null : Math.max(0, start[i]! - idle), at: start[i]!, newArc: e.arc !== place.arc });
   });
   const whole = [...new Set(due.map((e) => e.arc))].filter((arc) => list.filter((e) => e.arc === arc).every((e) => due.includes(byCode.get(e.code)!)) && due.filter((e) => e.arc === arc).length > 3);
-  return { place, events, idle, due, dueArcs: whole, next, branches };
+  return { place, events, idle, due, dueArcs: whole, ahead, branches };
 }
 
 /* ---------- what has reached the player's character ---------- */
@@ -169,7 +171,11 @@ export type HeardKind =
   /** Common talk. */
   | "talk";
 export interface Heard { kind: HeardKind; day: number | null; title: string; text: string; tag: string; /** Story quests only. */ code?: string }
+/** A glimpse of what is to come. No days: it waits for what the character is in, or nobody can say. */
+export interface Glimpse { days: number | null; hint: string; /** Only if the player asked for spoilers. */ title: string }
 export interface Known {
+  /** The next few turns of the story, soonest first. Hints only. */
+  ahead: Glimpse[];
   /** Newest first. */
   events: Heard[];
   seats: Array<{ village: string; who: string }>;
@@ -179,7 +185,7 @@ export interface Known {
 
 /** How long news takes to cross the shinobi world, in days: a day at home, about four from abroad. */
 const HOME = 1, ABROAD = 4;
-const MAX_OLD_NEWS = 4, MAX_HEARD = 40;
+const MAX_OLD_NEWS = 4, MAX_HEARD = 40, MAX_AHEAD = 3;
 /** How long people go on talking about something, in days. */
 const STALE = 45, STALE_WIDE = 400;
 const HOW: Array<[RegExp, string]> = [[/^WITNESSED/i, "Saw it"], [/^TOLD/i, "Was told"], [/^INFERRED/i, "Worked it out"], [/^RUMOU?R/i, "Rumour"], [/^SUSPECTED/i, "Suspects"], [/^FALSE BELIEF/i, "Believes"]];
@@ -225,10 +231,25 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** What the Quests line says of a quest after its code. */
 const stage = (q: string, code: string) => q.slice(q.indexOf(code) + code.length).replace(/^[\s|:—-]+/, "").split(/[|(]/)[0]!.trim();
 
-export function knownOf(s: TrackerState, w: World = worldOf(s)): Known {
+/** One glimpse a day, since a battle can hold ten events. It stops where the player's story has left the books. */
+function glimpses(w: World, spoilers: boolean): Glimpse[] {
+  if (!w.place) return [];
+  const out: Glimpse[] = [];
+  let last = -1;
+  for (const { event, days, at } of w.ahead) {
+    if (out.length === MAX_AHEAD) return out;
+    if (event.shaky) return [...out, { days: null, hint: "Your story has gone its own way, and nobody can say what comes of it.", title: "" }];
+    if (at === last) continue;
+    last = at;
+    out.push({ days, hint: ROW.get(event.code)!.hint, title: spoilers ? event.title : "" });
+  }
+  return out.length < MAX_AHEAD ? [...out, { days: null, hint: "Nothing more is written. The rest is up to you.", title: "" }] : out;
+}
+
+export function knownOf(s: TrackerState, w: World = worldOf(s), spoilers = false): Known {
   const h = s.header;
   const hidden = s.log.reduce((n, l) => n + l.seen.filter((x) => !x).length, 0);
-  if (!h) return { events: [], seats: [], hidden };
+  if (!h) return { ahead: [], events: [], seats: [], hidden };
   const stays = staysOf(s), ages = agesAtStart(s), today = h.day, heard: Heard[] = [], old: Heard[] = [];
   for (const e of w.events) {
     if (e.withYou) {
@@ -249,7 +270,7 @@ export function knownOf(s: TrackerState, w: World = worldOf(s)): Known {
   }
   const order = (x: Heard) => (x.kind === "now" ? Infinity : x.day ?? -1);
   const events = [...old.slice(-MAX_OLD_NEWS), ...heard].map((x, i) => ({ x, i })).sort((a, b) => order(b.x) - order(a.x) || b.i - a.i).map(({ x }) => x).slice(0, MAX_HEARD);
-  return { events, seats: seatsOf(s, w, false).map((x) => ({ village: villageName(x.village), who: x.who })), hidden };
+  return { ahead: glimpses(w, spoilers), events, seats: seatsOf(s, w, false).map((x) => ({ village: villageName(x.village), who: x.who })), hidden };
 }
 
 /** The state without anything the character can't know. The page is built from this, so nothing hidden ever leaves the backend. */
@@ -280,8 +301,9 @@ export function renderWorld(s: TrackerState, w: World = worldOf(s)): string {
       out.push(`OVER BY NOW if nobody stopped it (${days(w.idle)} since the story last moved; the pace is an estimate): ${[...whole, ...single.slice(0, MAX_LIST).map(tell), ...(single.length > MAX_LIST ? [`and ${single.length - MAX_LIST} more after that`] : [])].join(" | ")}`,
         `Weigh each against what this campaign has changed. What needed ${me} waits for ${me}. Settle the rest off-screen now: a ledger entry each (#code: OPEN → CLOSED, DIVERGED or BLOCKED, with the cause), and move the Source Window with it.`);
     }
-    if (w.next) out.push(`NEXT${w.next.newArc ? `, in a new arc, ${arcName(w.next.event.arc)} (${w.next.event.arc}), and only once this one has really ended` : ""}: ${tell(w.next.event)} (${w.next.days === null ? `waits for what ${me} is in` : w.next.days < 1 ? "any time now" : `about ${days(w.next.days)} away by the original pace`})`);
-    const rest = later.filter((e) => e !== w.next?.event);
+    const next = w.ahead[0];
+    if (next) out.push(`NEXT${next.newArc ? `, in a new arc, ${arcName(next.event.arc)} (${next.event.arc}), and only once this one has really ended` : ""}: ${tell(next.event)} (${next.days === null ? `waits for what ${me} is in` : next.days < 1 ? "any time now" : `about ${days(next.days)} away by the original pace`})`);
+    const rest = later.filter((e) => e !== next?.event);
     if (rest.length) out.push(`LATER IN THIS ARC: ${names(rest)}`);
   }
   for (const [k, label] of [["changed", "WENT ANOTHER WAY"], ["blocked", "CAN'T HAPPEN ANY MORE"]] as const) {

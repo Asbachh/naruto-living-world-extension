@@ -15,7 +15,7 @@ import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
 import type { BackendToFrontend } from "../shared/protocol";
 import { shortName } from "../shared/cast";
-import type { Heard } from "../shared/world";
+import type { Glimpse, Heard } from "../shared/world";
 import { CAP } from "../shared/rules";
 import { RANKS, STAGES, STATS, STYLE_RANKS, type Combatant, type CombatPanel, type Header, type LedgerRecord, type RecordKind, type Region, type SaveMeta, type Settings } from "../shared/types";
 
@@ -313,6 +313,17 @@ export function quest(q: string): string {
 const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
 
 /** Everything that has reached the character: quests they're in, what they learned and what people say. */
+const check = (s: Settings, k: keyof Settings, label: string, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
+
+/** A rough wait, since the days are estimates. */
+const wait = (n: number) => { const [k, unit] = n < 14 ? [n, "day"] : n < 60 ? [Math.round(n / 7), "week"] : n < 730 ? [Math.round(n / 30), "month"] : [Math.round(n / 365), "year"]; return `In ${k} ${unit}${k === 1 ? "" : "s"}`; };
+function comingUp(msg: StateMsg, ui: Ui): string {
+  const { ahead } = msg.known;
+  if (!ahead.length) return "";
+  const item = (x: Glimpse, i: number) => `<li class="nlw-ev k-soon"><span class="nlw-ev__d">${x.days === null ? (i ? "Then" : "Next") : x.days < 1 ? "Soon" : wait(x.days)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}<p>${esc(x.hint)}</p></div></li>`;
+  return fold(ui, "ahead", "Coming up", `<p class="nlw-dim nlw-small nlw-hint">Hints at the original story's pace. What you do can change it.</p><ol class="nlw-evs">${ahead.map(item).join("")}</ol>${check(msg.settings, "spoilers", "Show their names (spoilers)")}`);
+}
+
 function heard(msg: StateMsg, ui: Ui): string {
   const { events, seats } = msg.known, name = shortName(msg.view.state.header!.name) || "your character";
   const when = (x: Heard) => (x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`);
@@ -352,7 +363,7 @@ function world(msg: StateMsg, ui: Ui): string {
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${heard(msg, ui)}${records(msg, ui)}
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${comingUp(msg, ui)}${heard(msg, ui)}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;
@@ -370,8 +381,7 @@ function saveCard(s: SaveMeta, chatId: string, ui: Ui, newest: boolean): string 
 }
 
 function settings(s: Settings, ui: Ui): string {
-  const check = (k: keyof Settings, label: string, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
-  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check("inject", "Remind the AI of costs and open ledger state")}${check("world", "Tell the AI what goes on out of sight", !s.inject)}${check("autosave", "Save each new in-world day")}`;
+  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "autosave", "Save each new in-world day")}`;
 }
 
 function saves(msg: StateMsg, ui: Ui): string {
