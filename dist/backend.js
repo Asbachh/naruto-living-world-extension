@@ -4361,6 +4361,7 @@ var events_default = {
 var clean2 = (s) => s.replace(/\s+/g, " ").trim();
 var bare = (s) => clean2(s.replace(/[[\]]/g, ""));
 var DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
+var STRUCK = /^(?:struck|taken off|crossed out|removed|withdrawn|lifted|cancell?ed|pardoned|paid|collected|claimed|none|dead)\b/i;
 var STAGE = /\b(dormant|eligible|open|advanced|active|closed|completed|failed|blocked|diverged|superseded|changed|prevented)\b/i;
 function change(text) {
   const m = clean2(text).match(/^(.*?)(?:[ \t]*\(([^()]*(?:\([^()]*\)[^()]*)*)\))?$/);
@@ -4386,6 +4387,10 @@ function parseRecord(item) {
     return make("contract", bare(m[1]), "", m[2]);
   if (m = item.match(/^Bloodline:[ \t]*(\S+)[ \t]+(.+)$/i))
     return make("bloodline", bare(m[1]), "", m[2]);
+  if (m = item.match(/^(?:Bingo Book|Bounty):?[ \t]+\[?([^:\]]+)\]?:[ \t]*(.+)$/i)) {
+    const r = make("bounty", bare(m[1]), "", m[2]);
+    return r && { ...r, open: r.open && !STRUCK.test(r.state) };
+  }
   return null;
 }
 var LABEL = /(?:^|[;|,.]\s*)(task|objective|client|where|destination|route|due|deadline|pay|payout|reward|squad|team)\s*:\s*/gi;
@@ -7465,6 +7470,9 @@ function takeMessage(s, m) {
         s.ownArcs.unshift({ title: name, token: arc, chapter: at, day: /^\d+$/.test(day) ? Number(day) : null, open: false });
       if (/^RIPPLE /.test(l))
         readRipple(s, l);
+      const [who = "", state = "", cause = "", since = ""] = l.match(/^BOUNTY (.+)$/)?.[1].split("|").map((x) => x.trim()) ?? [], bounty = who && state && parseRecord(`Bingo Book ${who}: ${state}`);
+      if (bounty)
+        record(s, { ...bounty, cause }, since, scene);
     }
     branch(s, save);
     for (const l of footerLines(save)) {
@@ -7592,6 +7600,294 @@ async function picturesIn(list) {
   };
   await look(FOLDER, 0);
   return [...found].sort();
+}
+
+// src/shared/bingo-info.ts
+var BINGO_TEXT = `
+# Itachi Uchiha | leaf
+i *
+c S
+b Konohagakure
+f Killed the whole Uchiha clan in one night, and left one brother alive; 7104101 Killed the whole Uchiha clan in one night. He is back in the open, and he wears the cloak of Akatsuki
+o Kill on sight. One against one, run
+m 7104101 Kisame Hoshigaki
+# Kisame Hoshigaki | mist
+i *
+c S
+b The Land of Water
+f Assassinations, and plots to overthrow his own country
+m 7104101 Itachi Uchiha
+# Orochimaru | leaf
+i *
+c S
+b Konohagakure; 7103108 Konohagakure and Sunagakure
+f Experiments on living people, in the village that raised him. Some say he is dead; 7102103 Experiments on living people, in the village that raised him. He isn't dead; 7103108 Killed the Third Hokage and the Fourth Kazekage
+m 7103108 Kabuto Yakushi
+e 20 Under Konohagakure's watch
+# Sasuke Uchiha | leaf | -; 7214101 *
+i 7105110 leaf; 7214104 *
+c 7214104 S
+b 7105110 Konohagakure; 7214101 Konohagakure and Kumogakure; 7214106 All five great villages
+f 7105110 Left the village to join Orochimaru; 7210101 Left the village to join Orochimaru, and then killed him; 7214101 Attacked Killer B of Kumogakure, in Akatsuki's service; 7214104 Attacked the Five Kage at their summit; 7214109 Attacked the Five Kage at their summit, and killed Danz\u014D Shimura
+o 7105110 Bring him back alive; 7214101 Dispose of him
+m 7214104 Suigetsu H\u014Dzuki, Karin and J\u016Bgo; 7214109
+e 20 Pardoned after the war
+# Kabuto Yakushi | leaf
+i 7103108 leaf; 7216110 *
+c 7216110 S
+b 7103108 Konohagakure; 7216110 The Allied Shinobi Forces
+f 7103108 Spied on Konohagakure for Orochimaru; 7216110 Raised the dead to fight the Alliance
+o 7103108 Bring him in; 7216110
+m 7103108 Orochimaru; 7210101
+e 7217103 Caught in Itachi Uchiha's Izanami; 20 Pardoned. He runs an orphanage
+# Mizuki | leaf
+i 7101101 leaf
+b Konohagakure
+f 7101101 Tricked an Academy student into stealing the Scroll of Seals
+e 7101101 Caught the same night, and in prison
+# Aoi Rokush\u014D | leaf | ^
+i leaf
+b Konohagakure
+f Stole the Sword of the Thunder God, and went over to Amegakure
+e 7 Beaten in the Land of Tea
+n Anime only
+# Zabuza Momochi | mist
+i *
+c S
+b Kirigakure
+f A failed coup, and an attempt on the Mizukage's life
+m G\u014Dzu and Meizu; 7101106
+# G\u014Dzu | mist
+i mist, leaf
+b Kirigakure
+f Deserted with Zabuza Momochi, and kills for hire
+m Meizu
+e 7101105 Caught on the road to the Land of Waves
+# Meizu | mist
+i mist, leaf
+b Kirigakure
+f Deserted with Zabuza Momochi, and kills for hire
+m G\u014Dzu
+e 7101105 Caught on the road to the Land of Waves
+# Raiga Kurosuki | mist | ^
+i mist
+c S
+b Kirigakure
+f Deserted, and took the lightning blades of the Seven Swordsmen with him
+e 7 Died in the Land of Rivers
+n Anime only
+# Utakata | mist
+i mist
+p 50,000,000
+b Kirigakure
+f Deserted, and is said to have killed his master
+n The price is from the anime
+# Suigetsu H\u014Dzuki | mist
+i 7214104 *; 20
+b 7214104 Kumogakure; 7214106 All five great villages
+f 7214104 Attacked the Five Kage at their summit, with Sasuke Uchiha
+m 7214104 Sasuke Uchiha, Karin and J\u016Bgo; 7214109
+# Karin | grass
+i 7214104 *; 20
+b 7214104 Kumogakure; 7214106 All five great villages
+f 7214104 Attacked the Five Kage at their summit, with Sasuke Uchiha
+m 7214104 Sasuke Uchiha, Suigetsu H\u014Dzuki and J\u016Bgo; 7214109
+e 7214109 Konohagakure's prisoner
+# J\u016Bgo | none
+i 7214104 *; 20
+b 7214104 Kumogakure; 7214106 All five great villages
+f 7214104 Attacked the Five Kage at their summit, with Sasuke Uchiha
+m 7214104 Sasuke Uchiha, Suigetsu H\u014Dzuki and Karin; 7214109
+# Sasori | sand
+i *
+c S
+b Sunagakure
+f Deserted the Puppet Brigade some twenty years ago; 7207103 Took part in the attack on the Fifth Kazekage; 7207107 Murdered the Third Kazekage and made a puppet of him
+o 7207104 His blades are poisoned. Don't let one touch you
+m 7207102 Deidara
+# Deidara | stone
+i stone; 7207102 *
+c S
+b Iwagakure; 7207102 Iwagakure and Sunagakure
+f Stole a forbidden technique, and makes bombs for rebels in other countries; 7207102 Carried off the Fifth Kazekage. Before that, he made bombs for rebels
+o 7207109 His clay explodes. Stay out from under it
+m 7207102 Sasori; 7207108
+# Kakuzu | waterfall
+i waterfall; 7209102 *
+c S
+b Takigakure; 7209102 Takigakure and Konohagakure
+f Killed the elders of his village and stole its forbidden technique; 7209102 Attacked the Fire Temple for the price on its abbot
+o 7209106 One death isn't enough. He has five hearts
+m 7209102 Hidan
+# Hidan | hotwater
+i hotwater; 7209102 *
+c S
+b Yugakure; 7209102 Yugakure and Konohagakure
+f Slaughtered his neighbours when the village gave up war; 7209102 Attacked the Fire Temple and killed its monks; 7209104 Killed Asuma Sarutobi
+o 7209104 Don't let him taste your blood
+m 7209102 Kakuzu
+e 7209107 Buried alive in the Nara forest
+# Pain | rain
+i 7211108 leaf; 7213103 *
+c S
+b 7211108 Konohagakure
+f 7211108 Leads Akatsuki, and killed Jiraiya; 7213103 Flattened Konohagakure
+o 7212108 The real one isn't among the six
+e 7213110 All six of his bodies are broken
+# Tobi | none
+i 7214106 *
+c S
+b 7214106 All five great villages
+f 7214106 Declared war on the whole world, in the name of Madara Uchiha
+e 7219103 Gave his life in the last battle
+# Zetsu | none | *
+i 7214106 *; 20
+c S
+b 7214106 All five great villages
+f 7214106 Spies for Akatsuki, and grows out of the ground; 16 Fights the Alliance with an army of copies of himself
+# Kakashi Hatake | leaf
+i mist; 15
+b Kirigakure
+f Copied more than a thousand techniques
+k 7101106 there
+# Minato Namikaze | leaf
+i 6 stone
+b 6 Iwagakure
+f 6 Cuts down whole units on his own
+o 6 Flee on sight, even if it costs you the mission
+k 6 leaf
+# Asuma Sarutobi | leaf
+i market
+p 35,000,000
+f One of the Twelve Guardian Ninja, who protected the Fire daimy\u014D
+# Chiriku | none
+i market
+p 30,000,000
+f One of the Twelve Guardian Ninja, who protected the Fire daimy\u014D
+# Gosunkugi | none | *
+i *; 7
+p 3,000,000
+f Theft
+n Not in the manga
+`;
+
+// src/shared/bingo.ts
+var LISTED2 = BINGO_TEXT.trim().split(/^# /m).filter(Boolean).map((block) => {
+  const [head = "", ...lines] = block.trim().split(`
+`), [name = "", village = "", fame = ""] = head.split("|").map((x) => x.trim());
+  return { name, village: village === "none" ? null : village, fame: fame ? parts(fame) : entryOf(name)?.fame ?? [], lines: Object.fromEntries(lines.map((l) => [l[0], parts(l.slice(2))])) };
+});
+var RANKED = /\b(?:ch[u\u016B]nin|j[o\u014D]nin|anbu|black ops|root|sannin|hunter-nin|(?:ho|kaze|mizu|rai|tsuchi)?kage)\b/i;
+function readerOf(h, journey = []) {
+  if (bandOf(h)?.struck || journey.some((x) => /\bbounty (?:station|office|exchange)|collection office/i.test(x.path.join(" "))))
+    return "office";
+  const post = h.identity.split(/ \u2014 /)[0].split("|").slice(3).join("|");
+  return RANKED.test(post) && !/\bgenin\b/i.test(post) ? "book" : "board";
+}
+var UNLISTED = /^not (?:yet )?(?:listed|wanted)\b/i;
+var PRICE = /(\d[\d,. ]*\d|\d)[ \t]*(million|thousand|k\b|m\b)?[ \t]*ry[o\u014D]/i;
+function readBounty(r) {
+  const p = PRICE.exec(r.state), unit = p?.[2]?.toLowerCase() ?? "", times = unit.startsWith("m") ? 1e6 : unit ? 1000 : 1;
+  const sum = p ? Number(times > 1 && /^\d+[.,]\d+$/.test(p[1]) ? p[1].replace(",", ".") : p[1].replace(/[,. ]/g, "")) * times : 0;
+  const part = (k) => new RegExp(`(?:^|;\\s*)${k}:\\s*([^;]+)`, "i").exec(r.cause)?.[1]?.trim() ?? "", what = part("for"), by = part("by");
+  return { rank: /\b([SABCDE])-?(?:rank|class)\b/i.exec(r.state)?.[1]?.toUpperCase() ?? null, price: sum > 0 && Number.isFinite(sum) ? Math.round(sum).toLocaleString("en-US") : "", by, crimes: what || (by ? "" : r.cause) };
+}
+var ownBounty = (s) => s.records.find((r) => r.kind === "bounty" && isPlayer(r.id, s.header?.name ?? ""));
+function bingoOf(s, book, { sheets = false } = {}, w = worldOf(s)) {
+  const h = s.header;
+  if (!h)
+    return { reader: "board", home: null, outlaw: false, you: null, unlisted: "", list: [] };
+  const clock = clockOf(s, w), band = bandOf(h), home = band?.village ?? villageIn(h.identity), reader = readerOf(h, s.journey), events = new Map(w.events.map((e) => [e.code, e]));
+  const said = s.known.filter((r) => r.kind === "bounty"), used = new Set;
+  const pageOf = (name) => book.pages.find((p) => p.name === name) ?? book.pages.find((p) => samePerson(p.name, name));
+  const about = (name, page = pageOf(name)) => ({
+    secret: sheets ? page?.secret ?? "" : "",
+    jutsu: page?.jutsu.filter((j) => j.how !== "hidden").slice(0, 4).map((j) => j.name) ?? [],
+    page: !!page,
+    here: page?.tier === "here",
+    met: page?.met ?? null
+  });
+  const told = (x, r) => {
+    const own = readBounty(r), off = !r.open;
+    return { ...x, rank: own.rank ?? x.rank, price: own.price || x.price, by: own.by || x.by, crimes: off ? x.crimes : own.crimes || x.crimes, note: own.price && !x.you ? "" : x.note, hidden: false, ...off ? { shelf: "off", end: x.end || [r.state, r.cause].filter(Boolean).join(": ") } : !x.dead ? { end: "", shelf: x.shelf === "off" ? "wanted" : x.shelf } : {} };
+  };
+  const list = LISTED2.flatMap((e) => {
+    if (isPlayer(e.name, h.name))
+      return [];
+    const at = (k) => now(e.lines[k] ?? [], clock)?.text ?? "", where = at("i"), line = said.find((r) => samePerson(r.id, e.name));
+    if (line)
+      used.add(line);
+    if (!where && !line)
+      return [];
+    const listed = where === "*" || !!home && where.split(", ").includes(home), market = where === "market", fame = now(e.fame, clock)?.text, public_ = fame === "*" || fame === "^" && !!home && home === e.village;
+    const k = [...e.lines.k ?? []].reverse().find((p) => holds(p, clock)), aside = !!k && (k.text === home || k.text === "there" && !!events.get(String(k.from))?.withYou);
+    const mayRead = reader === "office" || listed && (reader === "book" || public_) || market && reader === "book" && clock.told(7209102) || aside;
+    if (!mayRead && !sheets && !line)
+      return [];
+    const page = pageOf(e.name), row = entryOf(e.name), rank = row && now(row.r, clock), lost = page?.rank === "Dead", dead = page ? page.dead : !!rank?.dead, gone = dead || !!at("e");
+    if (market && gone && reader !== "office" && !line && !sheets)
+      return [];
+    const x = {
+      name: e.name,
+      you: false,
+      village: e.village,
+      struck: !market && !e.lines.k && !!e.village,
+      shelf: gone ? "off" : market ? "market" : e.lines.k && !listed ? "elsewhere" : "wanted",
+      rank: at("c") || null,
+      price: at("p"),
+      by: at("b"),
+      crimes: at("f"),
+      advice: gone || reader === "board" && !sheets && !aside ? "" : at("o"),
+      company: at("m"),
+      note: at("n"),
+      dead,
+      end: !gone ? "" : dead ? lost ? page?.last?.cause || "Dead" : rank?.text || "Dead" : at("e"),
+      claim: lost && !!page?.met,
+      hidden: !mayRead && !line,
+      ...about(e.name, page)
+    };
+    return [line ? told(x, line) : x];
+  });
+  const made = (r, you) => {
+    const page = you ? undefined : pageOf(r.id), from = you ? home : page?.village ?? homeOf(r.id) ?? null;
+    return told({
+      name: you ? h.name : page?.name ?? r.id,
+      you,
+      village: from,
+      struck: you ? !!band?.struck : /missing-nin|rogue/i.test(`${page?.rank ?? ""} ${r.state} ${r.cause}`),
+      shelf: page?.dead ? "off" : "wanted",
+      rank: null,
+      price: "",
+      by: "",
+      crimes: "",
+      advice: "",
+      company: "",
+      note: "",
+      dead: !!page?.dead,
+      end: page?.dead ? page.last?.cause || page.rank || "Dead" : "",
+      claim: page?.rank === "Dead" && !!page.met,
+      hidden: false,
+      ...about(r.id, page)
+    }, r);
+  };
+  for (const r of said)
+    if (!used.has(r) && !isPlayer(r.id, h.name) && !UNLISTED.test(r.state))
+      list.push(made(r, false));
+  const mine = said.find((r) => isPlayer(r.id, h.name)), none = !!mine && UNLISTED.test(mine.state);
+  const order = "SABCDE", worth = (x) => Number(x.price.replace(/,/g, ""));
+  list.sort((a, b) => Number(a.hidden) - Number(b.hidden) || order.indexOf(a.rank ?? "E") - order.indexOf(b.rank ?? "E") || worth(b) - worth(a));
+  return { reader, home, outlaw: !!band?.struck, you: mine && !none ? made(mine, true) : null, unlisted: none ? mine.cause : "", list };
+}
+function bountyNote(s) {
+  const h = s.header, mine = ownBounty(s);
+  if (!h)
+    return "";
+  if (mine)
+    return mine.open ? `BINGO BOOK: ${h.name}'s entry is on the ledger. When a deed changes it, print the new one there in the same form.` : "";
+  const band = bandOf(h);
+  if (!band?.struck)
+    return "";
+  return `BINGO BOOK: ${h.name} lives outside ${band.village ? villageName(band.village) : "the village"}, and the ledger doesn't say whether anyone has listed them. Put it on your next reply's [LEDGER Day N] line, by the card's own rules (it starts small, and it is often wrong). If a village has listed them: Bingo Book ${h.name}: none \u2192 [class]-rank, [price] ry\u014D (For: what they are said to have done; By: who pays). If nobody has: Bingo Book ${h.name}: none \u2192 not listed (why), until somebody does.`;
 }
 
 // src/shared/interiors.ts
@@ -8035,7 +8331,8 @@ var KIND = {
   knowledge: "Knowledge",
   person: "People",
   contract: "Summoning contracts",
-  bloodline: "Bloodline"
+  bloodline: "Bloodline",
+  bounty: "Bingo Book"
 };
 var MAX_RECORDS = 40;
 function recordLine(r, titles, briefs) {
@@ -8093,6 +8390,9 @@ function renderTracker(v) {
     const now = (c) => state.records.find((r) => r.id === c)?.state || "ACCEPTED";
     out.push(`MISSION DETAILS MISSING: the player's page has no proper description of ${bare.map((c) => [c, state.questTitles[c]].filter(Boolean).join(" ")).join("; ")}. Put this on your next reply's [LEDGER Day N] line, printing one for it if need be:`, ...bare.map((c) => `${c}: ${now(c)} (Task: what to do and why, in one or two plain sentences; Client: who asked; Where: destination and route; Due: Day N; Pay: amount; Squad: who goes)`), "Use only what the player's character has been told. Leave out any part that nobody has said yet, and give no sign of the mission's hidden facts.");
   }
+  const bounty = bountyNote(state);
+  if (bounty)
+    out.push(bounty);
   if (h && state.headerTurn < state.turn)
     out.push("The last reply printed no header. Unless it was out of character, restore this one, updated:", h.raw);
   return out.join(`
@@ -8141,6 +8441,7 @@ function missionLines(s) {
   const over = new Set(s.records.filter((r) => r.kind === "mission" && !r.open).map((r) => r.id));
   return Object.entries(s.briefs).filter(([code, b]) => b.full && !over.has(code)).map(([code, b]) => `MISSION ${code} ${briefText(b, safe)}`);
 }
+var bountyLines = (s) => s.records.filter((r) => r.kind === "bounty").map((r) => `BOUNTY ${safe(r.id)} | ${safe(r.state)} | ${r.cause.replace(/[|\r\n]+/g, " ").trim()} | ${safe(r.day)}`);
 var roadLines = (s) => [
   ...Object.entries(s.branches).map(([code, b]) => `ROAD ${code} | ${safe(b.token)} | ${safe(b.chapter)}`),
   ...s.ownArcs.map((a) => `OWNARC ${safe(a.token)} | ${safe(a.chapter)} | ${a.day ?? "-"} | ${safe(a.title)}`)
@@ -8277,7 +8578,7 @@ ${earlier}`;
 ${s.header.raw}
 ${middle}
 ${ledger}<shinobi>
-${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s), ...roadLines(s), ...rippleLines(s, safe)].join(`
+${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s), ...bountyLines(s), ...roadLines(s), ...rippleLines(s, safe)].join(`
 `)}
 </shinobi>
 ===END_SAVE===`;
@@ -8731,8 +9032,8 @@ async function sendState(chatId, wanted, userId) {
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold3(source, edits, turn).state, who = state.header?.name ?? "";
-  const world = worldOf(state), known = knownOf(state, world, settings.spoilers);
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: atlasOf(state, world, known.seats, settings.spoilers), book: databookOf(state, known, settings, world), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
+  const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: atlasOf(state, world, known.seats, settings.spoilers), book, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
 }
 function cleanLines(lines) {
   const list = Array.isArray(lines) ? lines : [];

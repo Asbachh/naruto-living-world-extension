@@ -3,6 +3,7 @@ import { samePerson, shortName, toneOf } from "../shared/cast";
 import type { Page, PageJutsu } from "../shared/people";
 import type { LedgerRecord } from "../shared/types";
 import { villageName, type Band, type Village } from "../shared/village";
+import { renderBingo } from "./bingo";
 import { drawTie, type Scene } from "./cast";
 import { nationStyle, seal } from "./crest";
 import { face, phaseOf, standIns } from "./faces";
@@ -41,7 +42,7 @@ function shelf(msg: StateMsg, ui: Ui, checks: string): string {
   const list = pages.filter((p) => !of || (p.village ?? "none") === of), known = list.filter((p) => p.tier === "name");
   const met = list.filter((p) => p.tier === "met").sort((a, b) => Number(a.dead) - Number(b.dead) || days(b) - days(a) || (b.met?.times ?? 0) - (a.met?.times ?? 0));
   const byHome = homes.map((v) => [v, known.filter((p) => p.village === v).sort((a, b) => Number(a.dead) - Number(b.dead))] as const).sort((a, b) => Number(b[0] === village) - Number(a[0] === village));
-  return `<h3 class="nlw-h">Databook</h3><p class="nlw-dim nlw-small nlw-hint">Everyone ${esc(name)} has met or could have heard of, as things stand now. Pages fill in as ${esc(name)} sees and learns more.</p>
+  return `<p class="nlw-dim nlw-small nlw-hint">Everyone ${esc(name)} has met or could have heard of, as things stand now. Pages fill in as ${esc(name)} sees and learns more.</p>
     <div class="nlw-tools"><input type="search" data-filter aria-label="Find a person" placeholder="Find a name, village or jutsu" value="${esc(ui.filter)}"><select data-village aria-label="Village"><option value="">Everywhere</option>${homes.map((v) => `<option value="${v ?? "none"}"${(v ?? "none") === of ? " selected" : ""}>${v ? villageName(v) : "Elsewhere"}</option>`).join("")}</select></div>
     <p class="nlw-empty" data-none hidden>Nobody by that name yet.</p>
     ${group("With you now", list.filter((p) => p.tier === "here"), s)}${group("People you've met", met, s)}${byHome.map(([v, them]) => group(`Heard of ${v ? `in ${villageName(v)}` : "elsewhere"}`, them, s, "five")).join("")}${checks}`;
@@ -61,7 +62,7 @@ function lastSeen(p: Page): string {
   return `Last seen ${[p.met.last === null ? "" : `on Day ${p.met.last}`, p.met.place && `at ${p.met.place}`].filter(Boolean).join(", ") || "some time ago"}`;
 }
 
-function page(p: Page, msg: StateMsg, checks: string): string {
+function page(p: Page, msg: StateMsg, ui: Ui, checks: string): string {
   const s = sceneFor(msg), known = shortName(p.name), dice = msg.view.state.dice;
   const chip = (text: string, mark = "") => (text ? `<span>${mark}${esc(text)}</span>` : "");
   const act = s.fighting ? "" : [p.dead ? "" : p.tier === "here" ? btn("say", `Talk to ${known}`, { text: `I turn to ${p.name}.` }, "nlw-btn--main") : p.tier === "met" || (p.village === msg.book.village && !bandFor(p).struck) ? btn("say", `Find ${known}`, { text: `I go looking for ${p.name}.` }, "nlw-btn--main") : "", p.tier === "here" ? "" : btn("say", `Ask about ${known}`, { text: `I ask about ${p.name}.` })].join("");
@@ -71,7 +72,7 @@ function page(p: Page, msg: StateMsg, checks: string): string {
   const ties = p.ties.map((t) => { const o = msg.book.pages.find((x) => x.name === t.name)!; return `<li><button type="button" data-act="page" data-name="${esc(t.name)}">${pic(o, s)}<span><b>${esc(shortName(t.name))}</b><small>${esc(cap(t.what))}</small></span></button></li>`; }).join("");
   const news = [...(p.last ? [{ day: p.last.day.match(/\d+/)?.[0] ?? null, text: [cap(p.last.state), p.last.cause].filter(Boolean).join(". ") }] : []), ...p.heard];
   const tone = toneOf(p.toYou?.state ?? "");
-  return `<div class="nlw-bk__top">${btn("page.back", "‹ Databook", {})}</div>
+  return `<div class="nlw-bk__top">${btn("page.back", ui.book === "wanted" ? "‹ Bingo Book" : "‹ Databook", {})}</div>
     <article class="nlw-bk"${nationStyle(bandFor(p))}><div class="nlw-bk__hero${p.dead ? " away" : ""}">${pic(p, s, "wide")}<div><h3>${esc(p.name)}</h3>${p.called ? `<p class="nlw-bk__aka">${esc(p.called)}</p>` : ""}
       ${p.rank ? `<p class="nlw-bk__rank">${esc(p.rank)}</p>` : ""}<div class="nlw-chips">${chip(p.village ? villageName(p.village) : "", p.village ? seal(p.village) : "")}${chip(p.clan && `${p.clan} clan`)}${chip(p.team)}</div>
       <p class="nlw-bk__seen${tone === "plain" ? "" : ` ${tone}`}">${esc([lastSeen(p), p.toYou ? cap(p.toYou.state) : ""].filter(Boolean).join(" · "))}</p>${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></div>
@@ -88,6 +89,8 @@ function page(p: Page, msg: StateMsg, checks: string): string {
 /** `checks` are the boxes that show more than the character knows. */
 export function renderBook(msg: StateMsg, ui: Ui, checks: string): string {
   const open = ui.person ? pageOf(msg, ui.person) : null;
-  return open ? page(open, msg, checks) : shelf(msg, ui, checks);
+  if (open) return page(open, msg, ui, checks);
+  const seg = (id: Ui["book"], label: string) => `<button type="button" class="nlw-seg" data-act="book" data-book="${id}" aria-pressed="${ui.book === id}">${label}</button>`;
+  return `<div class="nlw-segs">${seg("people", "Databook")}${seg("wanted", "Bingo Book")}</div>${ui.book === "wanted" ? renderBingo(msg, ui, sceneFor(msg), checks) : shelf(msg, ui, checks)}`;
 }
 export const pageOf = (msg: StateMsg, name: string): Page | null => msg.book.pages.find((p) => p.name === name) ?? msg.book.pages.find((p) => samePerson(p.name, name)) ?? null;

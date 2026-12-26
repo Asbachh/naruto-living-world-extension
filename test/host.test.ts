@@ -59,10 +59,11 @@ describe("backend", () => {
     expect(await note()).toContain("OP-ROOT-01");
     await front({ type: "nlw:get", chatId: "c" }, "u");
     expect(state().known.hidden).toBe(2);
-    // The databook lists what everybody knows of them, and nothing of what they're up to.
-    const { book, ...rest } = state();
+    // The two books list what everybody knows of them, and nothing of what they're up to.
+    const { book, bingo, ...rest } = state();
     expect(JSON.stringify(rest)).not.toMatch(/Danz|ROOT|OUT OF SIGHT|Orochimaru/);
     expect(JSON.stringify(book)).not.toMatch(/ROOT|watches Sora|SUSPECTED|OUT OF SIGHT/i);
+    expect(JSON.stringify(bingo)).not.toMatch(/Danz|ROOT|SUSPECTED|OUT OF SIGHT/i);
     expect(state().known.ahead[0]).toMatchObject({ hint: expect.any(String), title: "" });
     await front({ type: "nlw:settings", chatId: "c", patch: { spoilers: true } }, "u");
     expect(state().known.ahead[0].title).not.toBe("");

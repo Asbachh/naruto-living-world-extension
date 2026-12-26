@@ -49,6 +49,9 @@ export interface Ui {
   who?: string | null;
   /** The databook page that is open, by name, and the village the list is narrowed to. */
   person: string | null;
+  /** Which of the two books is out, and whose entry in the Bingo Book is open. */
+  book: "people" | "wanted";
+  poster: string | null;
   village: string;
   /** The edit just accepted, for the Undo on its notice. */
   undo: string | null;
@@ -353,7 +356,7 @@ export function mission(s: TrackerState, id: string, asked: boolean, r?: LedgerR
     <div class="nlw-small nlw-dim">${esc([rank ? `${rank[1]![0]!.toUpperCase()}-rank` : "", title === id ? "" : id, r?.day ?? ""].filter(Boolean).join(" · "))}</div></li>`;
 }
 
-const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
+const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["bounty", "Bingo Book"], ["operation", "Operations"]];
 
 /** Everything that has reached the character: quests they're in, what they learned and what people say. */
 const check = (s: Settings, k: keyof Settings, label: string, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
@@ -464,7 +467,7 @@ export function render(msg: StateMsg, ui: Ui): string {
   const inner = ui.tab === "saves" ? saves(msg, ui)
     : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.")
     : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui)
-    : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}</div>`)
+    : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}`}</div>`)
     : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey, atlas: msg.atlas }, ui.map) : world(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }

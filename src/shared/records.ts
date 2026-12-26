@@ -4,6 +4,8 @@ import type { Brief, Combatant, CombatPanel, LedgerRecord, RecordKind } from "./
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 const bare = (s: string) => clean(s.replace(/[[\]]/g, ""));
 const DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
+/** How a page of the Bingo Book ends. */
+const STRUCK = /^(?:struck|taken off|crossed out|removed|withdrawn|lifted|cancell?ed|pardoned|paid|collected|claimed|none|dead)\b/i;
 /** The stages the card gives a story quest. */
 const STAGE = /\b(dormant|eligible|open|advanced|active|closed|completed|failed|blocked|diverged|superseded|changed|prevented)\b/i;
 
@@ -28,6 +30,7 @@ export function parseRecord(item: string): LedgerRecord | null {
   if ((m = item.match(/^NPC[ \t]+\[?([^:\]]+)\]?:[ \t]*(.+)$/))) return make("person", bare(m[1]!), "", m[2]!);
   if ((m = item.match(/^Contract:[ \t]*(.+?)[ \t]+((?:Unknown|Tolerated|Recogni[sz]ed|Trusted|Honou?red)\b.*)$/i))) return make("contract", bare(m[1]!), "", m[2]!);
   if ((m = item.match(/^Bloodline:[ \t]*(\S+)[ \t]+(.+)$/i))) return make("bloodline", bare(m[1]!), "", m[2]!);
+  if ((m = item.match(/^(?:Bingo Book|Bounty):?[ \t]+\[?([^:\]]+)\]?:[ \t]*(.+)$/i))) { const r = make("bounty", bare(m[1]!), "", m[2]!); return r && { ...r, open: r.open && !STRUCK.test(r.state) }; }
   return null;
 }
 

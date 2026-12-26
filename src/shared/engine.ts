@@ -258,6 +258,8 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
       const [arc = "", at = "", day = "", ...title] = l.match(/^OWNARC (.+)$/)?.[1]!.split("|").map((x) => x.trim()) ?? [], name = title.join(" ");
       if (name && !s.ownArcs.some((a) => a.token === arc && a.title === name)) s.ownArcs.unshift({ title: name, token: arc, chapter: at, day: /^\d+$/.test(day) ? Number(day) : null, open: false });
       if (/^RIPPLE /.test(l)) readRipple(s, l);
+      const [who = "", state = "", cause = "", since = ""] = l.match(/^BOUNTY (.+)$/)?.[1]!.split("|").map((x) => x.trim()) ?? [], bounty = who && state && parseRecord(`Bingo Book ${who}: ${state}`);
+      if (bounty) record(s, { ...bounty, cause }, since, scene);
     }
     branch(s, save);
     for (const l of footerLines(save)) {

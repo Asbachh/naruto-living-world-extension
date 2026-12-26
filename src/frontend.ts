@@ -59,7 +59,7 @@ export function setup(ctx: SpindleFrontendContext) {
   shell.className = "nlw";
   root.replaceChildren(style, shell);
 
-  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, person: null, village: "", undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui: Ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, person: null, book: "people", poster: null, village: "", undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId: string | null = null;
   let viewTurn: number | undefined;
   let last: StateMsg | null = null;
@@ -515,6 +515,17 @@ export function setup(ctx: SpindleFrontendContext) {
         paint();
         shell.querySelector(".nlw-scroll")!.scrollTop = 0;
         return shell.querySelector<HTMLElement>('[data-act="page.back"]')?.focus({ preventScroll: true });
+      }
+      case "book":
+        Object.assign(ui, { book: b.dataset.book, filter: "" });
+        paint();
+        shell.querySelector(".nlw-scroll")!.scrollTop = 0;
+        return shell.querySelector<HTMLElement>(`[data-book="${ui.book}"]`)?.focus({ preventScroll: true });
+      case "poster": {
+        const name = b.dataset.name!;
+        ui.poster = ui.poster === name ? null : name;
+        paint();
+        return [...shell.querySelectorAll<HTMLElement>("[data-act=poster]")].find((x) => x.dataset.name === name)?.focus({ preventScroll: true });
       }
       case "page.back": {
         const name = ui.person;

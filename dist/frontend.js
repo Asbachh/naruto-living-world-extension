@@ -512,6 +512,19 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-bk dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding:8px 10px}.nlw-bk dt{color:var(--ink-2);font-weight:700}.nlw-bk dd{margin:0}.nlw-bk__c{margin-top:12px;border-top:1px solid var(--rule);font-size:12.5px}
 @container (max-width:470px){.nlw .nlw-cast.five{grid-template-columns:repeat(4,minmax(0,1fr))}.nlw-bk__j{grid-template-columns:minmax(0,1fr)}.nlw-bk__j li:nth-child(odd){border-right:0}.nlw-bk__p{grid-template-columns:repeat(2,minmax(0,1fr))}.nlw-bk__hero{grid-template-columns:150px minmax(0,1fr)}.nlw .nlw-bk__hero h3{font-size:20px}}
 @container (max-width:370px){.nlw .nlw-cast.five{grid-template-columns:repeat(3,minmax(0,1fr))}.nlw-bk__hero{grid-template-columns:112px minmax(0,1fr)}}
+/* the Bingo Book */
+.nlw-bb{padding:13px 13px 4px;border:1px solid #000;border-radius:5px;background:linear-gradient(90deg,rgba(255,255,255,.07),transparent 9px),repeating-linear-gradient(115deg,#1b1817 0 3px,#171413 3px 6px);box-shadow:inset 0 0 0 4px #0d0b0a,inset 0 0 0 5px #6d5527}
+.nlw .nlw-bb h4{margin:0 0 8px;color:#f0cf72}.nlw .nlw-bb h4 small{color:#d7a49b}.nlw .nlw-bb .nlw-bb__n{margin:-4px 0 8px;color:#cdbf9f;font-size:12.5px}
+.nlw .nlw-bb__l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}.nlw .nlw-bb__l.one{grid-template-columns:minmax(0,1fr)}
+.nlw-bb__e{position:relative;overflow:hidden;border-radius:2px;background:linear-gradient(180deg,#f0e5c9,#e3d3ac);color:#2b1d10;box-shadow:0 2px 5px rgba(0,0,0,.55);overflow-wrap:anywhere}.nlw-bb__e.open{grid-column:1/-1}.nlw-bb__e.off{background:linear-gradient(180deg,#d9d0bb,#c9bda1)}.nlw-bb__e.hidden{background:linear-gradient(180deg,#efd9c6,#e0bfa8)}.nlw-bb__e[hidden]{display:none}
+.nlw-bb__h{position:relative;display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;width:100%;min-height:118px;padding:7px;border:0;background:none;color:inherit;font:inherit;text-align:left}button.nlw-bb__h{cursor:pointer}button.nlw-bb__h:hover .nlw-bb__p{border-color:var(--red)}.nlw-bb__e.open .nlw-bb__h{grid-template-columns:118px minmax(0,1fr)}
+.nlw-bb__p{position:relative;display:block;align-self:start;aspect-ratio:1/1.2;overflow:hidden;border:2px solid #2b1d10}.nlw-bb__p .nlw-face{position:absolute;inset:0;filter:sepia(.35) saturate(.75)}.nlw-bb__e.off .nlw-face{filter:grayscale(1) contrast(.9)}.nlw-bb__x{position:absolute;inset:0;width:100%;height:100%;fill:#0d0908;opacity:.93}
+.nlw-bb__t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.nlw-bb__t>b{padding-right:28px;font-size:15.5px;line-height:1.15}.nlw-bb__e.open .nlw-bb__t>b{font-size:20px}.nlw-bb__t>small{display:flex;align-items:center;gap:4px;color:#5d4526;font-size:12px}.nlw-bb__t>small svg{width:16px;height:16px}
+.nlw-bb__w{font-size:12.5px;line-height:1.3}.nlw-bb__e:not(.open) .nlw-bb__w{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}.nlw-bb__m{margin-top:auto;color:#8f1d16;font-size:15px;font-weight:700;font-variant-numeric:lining-nums}.nlw-bb__e.open .nlw-bb__m:not(.none){font-size:18px}.nlw-bb__m.none{color:#6a5535;font-size:12px;font-weight:400;font-style:italic}.nlw-bb__e.off .nlw-bb__m{text-decoration:line-through}.nlw-bb__e.off .nlw-bb__m.none{visibility:hidden}
+.nlw-bb__h>.nlw-rank{position:absolute;right:7px;top:7px;font-style:normal}.nlw-bb__h>em{position:absolute;left:10px;top:10px;font-style:normal}.nlw-bb__h>em.here{border-color:#10463b;background:var(--jade);color:#fff6e8}.nlw-bb__e.hidden em{border-color:#5c100c;background:var(--red);color:#fff6e8}
+.nlw-bb__d{padding:2px 11px 11px;border-top:1px dashed #9b8355}.nlw-bb__d dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 0}.nlw-bb__d dt{color:#5d4526;font-weight:700}.nlw-bb__d dd{margin:0}.nlw .nlw-bb__s{margin:10px 0 0;padding-left:10px;border-left:3px solid var(--red)}.nlw-bb__s b{display:block;color:var(--red);font-size:12.5px}.nlw-bb__d .nlw-foe__n{padding:0;margin:9px 0 0;color:#5d4526}.nlw-bb__d .nlw-acts{margin-top:10px}
+.nlw .nlw-bb__free{margin:2px 0 11px;color:#eadfc0}.nlw-bb__free b{color:#f0cf72}
+@container (max-width:520px){.nlw .nlw-bb__l{grid-template-columns:minmax(0,1fr)}}
 .nlw-evs{margin:0;padding:0;list-style:none}.nlw-ev{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);gap:22px;padding:0 0 12px;overflow-wrap:anywhere}
 .nlw-ev::before{content:"";position:absolute;left:86px;top:6px;bottom:-6px;width:1px;background:var(--rule)}.nlw-ev:last-child::before{display:none}
 .nlw-ev::after{content:"";position:absolute;left:82px;top:5px;width:7px;height:7px;border:1px solid #8a6414;border-radius:50%;background:var(--paper)}
@@ -8104,6 +8117,48 @@ function face({ name, band, worn, stand, unnamed }, phase, cls = "") {
   return `<span class="nlw-face ${cls}${src && !own ? " stand" : ""}${band?.village ? "" : " plain"}"${nationStyle(band)} title="${esc([name, band?.village && villageName(band.village), src && !own && "background face"].filter(Boolean).join(", "))}">${inside}</span>`;
 }
 
+// src/frontend/bingo.ts
+var plain6 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+var cap = (s) => s.replace(/^./, (c) => c.toUpperCase());
+var bandFor = (w) => ({ village: w.village, struck: w.struck });
+var CROSS = `<svg class="nlw-bb__x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M7 5C31 29 63 60 95 91L90 97C62 72 29 39 3 12Z"/><path d="M92 4C70 31 38 64 8 96L4 89C31 61 62 28 86 2Z"/><path d="M12 14C38 39 60 62 84 88" fill="none" stroke="#2b2019" stroke-width="1.2"/></svg>`;
+var money = (w) => w.price ? `${w.price} ryō` : "";
+var NO_PRICE = "No price named";
+function lineOf(w) {
+  return cap(w.shelf === "off" ? w.end || "Crossed out" : w.crimes);
+}
+function details(w, msg) {
+  const known = shortName(w.name), { reader, outlaw } = msg.bingo, row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+  const acts = msg.view.state.combat || w.you ? "" : [
+    w.claim ? btn("say", "Claim the bounty", { text: `I take ${w.name}'s body to a bounty office and ${w.price ? `ask for the ${w.price} ryō` : "ask what they pay for it"}.` }, "nlw-btn--main") : "",
+    w.met && !w.here && w.shelf !== "off" && w.shelf !== "market" && !outlaw ? btn("say", "Report a sighting", { text: `I report where I last saw ${w.name}${w.met.place ? `: ${w.met.place}` : ""}${w.met.last === null ? "" : `, on Day ${w.met.last}`}.` }, "nlw-btn--main") : "",
+    w.shelf === "off" ? "" : btn("say", "Ask around", { text: `I ask around about ${w.name}.` }),
+    w.page ? btn("page", `${known}'s page`, { name: w.name }) : ""
+  ].join("");
+  return `<div class="nlw-bb__d"><dl>${row("Wanted by", w.by)}${row("Wanted for", w.shelf === "off" ? cap(w.crimes) : "")}${row("Class", w.rank ? `${w.rank}-rank` : w.shelf === "market" ? "" : "None given")}
+    ${row("If you meet them", w.advice)}${row("Seen with", w.company)}${row("Known for", w.jutsu.join(", "))}${row("You met", w.here ? "Here, now" : w.met ? [w.met.last === null ? "" : `Day ${w.met.last}`, w.met.place].filter(Boolean).join(", ") || "Some time ago" : "")}${row("Source", w.note)}</dl>
+    ${w.secret ? `<p class="nlw-bb__s"><b>What the book doesn't say</b>${esc(w.secret)}.</p>` : ""}${w.claim || reader === "office" && w.shelf === "market" ? `<p class="nlw-foe__n">A bounty office pays for a body it can verify, and the dead have friends.</p>` : ""}${acts ? `<div class="nlw-acts">${acts}</div>` : ""}</div>`;
+}
+function poster(w, msg, ui, s) {
+  const open = w.you || ui.poster === w.name, off = w.shelf === "off", home = w.village ? villageName(w.village) : "", line = lineOf(w);
+  const words = [w.name, home, w.village && `Hidden ${cap(w.village)}`, w.rank && `${w.rank}-rank`, w.crimes, w.by, w.company, w.end, ...w.jutsu].filter(Boolean).join(" ");
+  const portrait = face({ name: w.name, band: w.you ? s.mine : bandFor(w), worn: [], stand: w.you ? null : s.stand(w.name) }, s.phase);
+  const inside = `<span class="nlw-bb__p">${portrait}${off ? CROSS : ""}</span><span class="nlw-bb__t"><b>${esc(w.name)}</b><small>${w.village ? seal(w.village) : ""}${esc(home || "No village")}</small>
+    ${line ? `<span class="nlw-bb__w">${esc(line)}.</span>` : ""}<span class="nlw-bb__m${w.price ? "" : " none"}">${esc(money(w) || NO_PRICE)}</span></span>${w.rank ? `<i class="nlw-rank r-${w.rank}" title="${w.rank}-rank">${w.rank}</i>` : ""}${w.hidden ? `<em class="nlw-tag">Not known</em>` : w.here ? `<em class="nlw-tag here">Here now</em>` : ""}`;
+  return `<li class="nlw-bb__e${open ? " open" : ""}${off ? " off" : ""}${w.hidden ? " hidden" : ""}"${nationStyle(bandFor(w))} data-search-text="${esc(` ${`${words} ${plain6(words)}`.toLowerCase()}`)}" data-words>${w.you ? `<div class="nlw-bb__h">${inside}</div>` : `<button type="button" class="nlw-bb__h" data-act="poster" data-name="${esc(w.name)}" aria-expanded="${open}">${inside}</button>`}${open ? details(w, msg) : ""}</li>`;
+}
+function renderBingo(msg, ui, s, checks) {
+  const { reader, home, outlaw, you, unlisted, list } = msg.bingo, name = shortName(s.you), town = home ? villageName(home) : "";
+  const group = (title, shelf, note = "") => {
+    const those = list.filter((w) => w.shelf === shelf);
+    return those.length ? `<section class="nlw-bk__g"><h4>${title}<small>${those.length}</small></h4>${note ? `<p class="nlw-bb__n">${note}</p>` : ""}<ul class="nlw-bb__l">${those.map((w) => poster(w, msg, ui, s)).join("")}</ul></section>` : "";
+  };
+  const hint = reader === "office" ? "What lies on the counter of a bounty office: every village's list, and prices on people no village would call criminals." : reader === "book" ? `${town ? `${town}'s book` : "The book"}, as ${esc(name)} would have it by now.` : `The posters on any notice board. ${town ? `${town} gives` : "Villages give"} the whole book to chūnin and above.`;
+  const own = you ? `<section class="nlw-bk__g"><h4>${you.shelf === "off" ? `${esc(name)}'s old page` : `${esc(name)}'s page`}</h4><ul class="nlw-bb__l one">${poster(you, msg, ui, s)}</ul></section>` : outlaw ? `<p class="nlw-bb__free"><b>${esc(name)} isn't in it yet.</b> ${unlisted ? `${esc(cap(unlisted))}.` : msg.settings.inject ? "The AI has been asked to say on the ledger when that changes." : "When the ledger gives a price, the page appears here."}</p>` : "";
+  return `<p class="nlw-dim nlw-small nlw-hint">${hint}</p>${list.length ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Find someone in the Bingo Book" placeholder="Find a name, village or crime" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>Nobody like that is in it.</p>` : ""}
+    <div class="nlw-bb">${own}${group("Wanted", "wanted")}${group("Priced by the black market", "market", "No village is after them. Somebody would still pay.")}${group("In other villages' books", "elsewhere")}${group("Crossed out", "off")}${list.length || own ? "" : `<p class="nlw-bb__free">${/NS-HIST/.test(msg.view.state.header.token) ? "Nobody has left a list from this age. Whoever your story puts a price on will be here." : "Nobody is in it that you could know of."}</p>`}</div>${checks}`;
+}
+
 // src/frontend/fight.ts
 var share = (pool, word, words) => pool ? Math.min(1, pool.now / Math.max(1, pool.max)) : words.includes(word) ? words.indexOf(word) / (words.length - 1) : null;
 var track = (at) => `<span class="nlw-track">${at === null ? "" : `<i style="width:${Math.round(at * 100)}%"></i>`}</span>`;
@@ -8115,14 +8170,14 @@ function bodyBar(f) {
 }
 
 // src/frontend/cast.ts
-var cap = (s) => s.replace(/^./, (c) => c.toUpperCase());
+var cap2 = (s) => s.replace(/^./, (c) => c.toUpperCase());
 var low2 = (s) => /^[\p{Lu}\W]+$/u.test(s) ? s.toLowerCase() : s;
 var band = (p) => ({ village: p.village, struck: false });
-var why = (r) => [cap(r.cause), r.cause.includes(r.day) ? "" : r.day].filter(Boolean).join(" · ");
+var why = (r) => [cap2(r.cause), r.cause.includes(r.day) ? "" : r.day].filter(Boolean).join(" · ");
 var sitter = (p, s) => ({ name: p.name, band: band(p), worn: p.worn, stand: s.stand(p.name), unnamed: p.unnamed });
 var called2 = (p) => p.unnamed ? inText(p.name) : p.name;
 function card2(p, open, s) {
-  const line = p.toYou ? cap(p.toYou.state) : p.last && !p.here ? cap(p.last.state) : "";
+  const line = p.toYou ? cap2(p.toYou.state) : p.last && !p.here ? cap2(p.last.state) : "";
   return `<li class="nlw-who${p.here ? "" : " away"}"${nationStyle(band(p))}><button type="button" data-act="who" data-name="${esc(p.name)}" aria-expanded="${open}" aria-label="${esc([p.name, line, p.here ? "" : "not here"].filter(Boolean).join(", "))}">${face(sitter(p, s), s.phase)}
     ${p.village ? `<span class="nlw-who__s">${seal(p.village)}</span>` : ""}${p.here ? "" : `<em>Away</em>`}<span class="nlw-who__n">${p.fighter ? bodyBar(p.fighter) : ""}<b>${esc(shortName(p.name))}</b>${line ? `<small>${esc(line)}</small>` : ""}</span></button></li>`;
 }
@@ -8133,12 +8188,12 @@ function drawTie(r, s) {
     return { name: me ? "You" : shortName(name), pic: face(me ? { name: s.you, band: s.mine, worn: s.worn } : p ? sitter(p, s) : { name, band: band({ village: homeOf(name) }), worn: [], stand: s.stand(name) }, s.phase) };
   };
   const [a, b] = [end(r.id), end(r.who)];
-  return `<li class="${toneOf(r.state)}"><span>${a.pic}<small>${esc(a.name)}</small></span><div><b>${esc(cap(r.state))}</b><i role="img" aria-label="${esc(`${a.name} to ${b.name}`)}"></i>${why(r) ? `<small>${esc(why(r))}</small>` : ""}</div><span>${b.pic}<small>${esc(b.name)}</small></span></li>`;
+  return `<li class="${toneOf(r.state)}"><span>${a.pic}<small>${esc(a.name)}</small></span><div><b>${esc(cap2(r.state))}</b><i role="img" aria-label="${esc(`${a.name} to ${b.name}`)}"></i>${why(r) ? `<small>${esc(why(r))}</small>` : ""}</div><span>${b.pic}<small>${esc(b.name)}</small></span></li>`;
 }
 function banner(p, s, listed) {
-  const row = (label, r, text = r.state) => `<div class="nlw-ban__r"><b>${esc(label)}</b><div>${esc(cap(text))}${why(r) && text !== r.cause ? `<small>${esc(why(r))}</small>` : r.day ? `<small>${esc(r.day)}</small>` : ""}</div></div>`;
+  const row = (label, r, text = r.state) => `<div class="nlw-ban__r"><b>${esc(label)}</b><div>${esc(cap2(text))}${why(r) && text !== r.cause ? `<small>${esc(why(r))}</small>` : r.day ? `<small>${esc(r.day)}</small>` : ""}</div></div>`;
   const ties = [p.toYou, p.fromYou, ...p.others.slice(0, 4)].filter((r) => !!r);
-  const rows = [p.last ? row(p.here ? "Before this" : "Last known", p.last) : "", ...p.knows.map((r) => row(cap(low2(r.state)), r, r.cause || r.id)), ...p.goals.map((r) => row("Goal", r, low2(r.state)))].join("");
+  const rows = [p.last ? row(p.here ? "Before this" : "Last known", p.last) : "", ...p.knows.map((r) => row(cap2(low2(r.state)), r, r.cause || r.id)), ...p.goals.map((r) => row("Goal", r, low2(r.state)))].join("");
   const act = p.here ? s.fighting ? "" : btn("say", `Talk to ${p.unnamed ? called2(p) : shortName(p.name)}`, { text: `I turn to ${called2(p)}.` }) : btn("say", `Find ${p.unnamed ? called2(p) : shortName(p.name)}`, { text: `I go looking for ${called2(p)}.` });
   const f = p.fighter, about = [p.village ? villageName(p.village) : "", p.squad ? "Squad" : "", p.here ? "Here" : "Not here", !picture2(p.name, s.phase, p.worn) && s.stand(p.name) ? "Background face" : ""].filter(Boolean).join(" · ");
   return `<li class="nlw-ban${p.here ? "" : " away"}"${nationStyle(band(p))}><div class="nlw-ban__t">${face(sitter(p, s), s.phase, "wide")}<div><b>${esc(p.name)}</b><small>${esc(about)}</small>
@@ -8189,23 +8244,23 @@ function renderGuide(view, picked, open, sheets) {
 }
 
 // src/frontend/book.ts
-var cap2 = (s) => s.replace(/^./, (c) => c.toUpperCase());
-var plain6 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+var cap3 = (s) => s.replace(/^./, (c) => c.toUpperCase());
+var plain7 = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 var ORDER2 = ["leaf", "sand", "mist", "cloud", "stone", "sound", "rain", "grass", "waterfall", "hotwater", "iron"];
 var placeIn = (v) => {
   const i = ORDER2.indexOf(v);
   return i < 0 ? 99 : i;
 };
-var bandFor = (p) => ({ village: p.band, struck: /\bmissing-nin\b/i.test(p.rank) });
+var bandFor2 = (p) => ({ village: p.band, struck: /\bmissing-nin\b/i.test(p.rank) });
 function sceneFor(msg) {
   const { cast, state, band } = msg.view, made = msg.book.pages.filter((p) => !p.listed && !cast.people.some((x) => samePerson(x.name, p.name)));
   return { you: state.header.name || "you", mine: band, phase: phaseOf(state.header), fighting: !!state.combat, worn: cast.worn, people: cast.people, stand: standIns([...cast.people, ...made.map((p) => ({ name: p.name, about: [], unnamed: false }))]) };
 }
-var pic = (p, s, cls = "") => face({ name: p.name, band: bandFor(p), worn: s.people.find((x) => samePerson(x.name, p.name))?.worn ?? [], stand: s.stand(p.name) }, s.phase, cls);
+var pic = (p, s, cls = "") => face({ name: p.name, band: bandFor2(p), worn: s.people.find((x) => samePerson(x.name, p.name))?.worn ?? [], stand: s.stand(p.name) }, s.phase, cls);
 function card3(p, s) {
-  const line = p.dead ? p.rank : p.tier !== "name" && p.toYou ? cap2(p.toYou.state) : p.rank;
-  const words = [p.name, p.called, p.clan, p.team, p.rank, p.village ? `${villageName(p.village)} Hidden ${cap2(p.village)}` : "", ...p.jutsu.map((j) => j.name)].join(" ");
-  return `<li class="nlw-who${p.dead ? " away" : ""}"${nationStyle(bandFor(p))} data-search-text="${esc(` ${`${words} ${plain6(words)}`.toLowerCase()}`)}" data-words><button type="button" data-act="page" data-name="${esc(p.name)}" aria-label="${esc([p.name, line].filter(Boolean).join(", "))}">${pic(p, s)}
+  const line = p.dead ? p.rank : p.tier !== "name" && p.toYou ? cap3(p.toYou.state) : p.rank;
+  const words = [p.name, p.called, p.clan, p.team, p.rank, p.village ? `${villageName(p.village)} Hidden ${cap3(p.village)}` : "", ...p.jutsu.map((j) => j.name)].join(" ");
+  return `<li class="nlw-who${p.dead ? " away" : ""}"${nationStyle(bandFor2(p))} data-search-text="${esc(` ${`${words} ${plain7(words)}`.toLowerCase()}`)}" data-words><button type="button" data-act="page" data-name="${esc(p.name)}" aria-label="${esc([p.name, line].filter(Boolean).join(", "))}">${pic(p, s)}
     ${p.village ? `<span class="nlw-who__s">${seal(p.village)}</span>` : ""}${p.dead ? "<em>Dead</em>" : p.squad ? "<em>Squad</em>" : ""}<span class="nlw-who__n"><b>${esc(shortName(p.name))}</b>${line ? `<small>${esc(line)}</small>` : ""}</span></button></li>`;
 }
 function group(title, list, s, cls = "four") {
@@ -8217,7 +8272,7 @@ function shelf(msg, ui, checks) {
   const list = pages.filter((p) => !of || (p.village ?? "none") === of), known = list.filter((p) => p.tier === "name");
   const met = list.filter((p) => p.tier === "met").sort((a, b) => Number(a.dead) - Number(b.dead) || days(b) - days(a) || (b.met?.times ?? 0) - (a.met?.times ?? 0));
   const byHome = homes.map((v) => [v, known.filter((p) => p.village === v).sort((a, b) => Number(a.dead) - Number(b.dead))]).sort((a, b) => Number(b[0] === village) - Number(a[0] === village));
-  return `<h3 class="nlw-h">Databook</h3><p class="nlw-dim nlw-small nlw-hint">Everyone ${esc(name)} has met or could have heard of, as things stand now. Pages fill in as ${esc(name)} sees and learns more.</p>
+  return `<p class="nlw-dim nlw-small nlw-hint">Everyone ${esc(name)} has met or could have heard of, as things stand now. Pages fill in as ${esc(name)} sees and learns more.</p>
     <div class="nlw-tools"><input type="search" data-filter aria-label="Find a person" placeholder="Find a name, village or jutsu" value="${esc(ui.filter)}"><select data-village aria-label="Village"><option value="">Everywhere</option>${homes.map((v) => `<option value="${v ?? "none"}"${(v ?? "none") === of ? " selected" : ""}>${v ? villageName(v) : "Elsewhere"}</option>`).join("")}</select></div>
     <p class="nlw-empty" data-none hidden>Nobody by that name yet.</p>
     ${group("With you now", list.filter((p) => p.tier === "here"), s)}${group("People you've met", met, s)}${byHome.map(([v, them]) => group(`Heard of ${v ? `in ${villageName(v)}` : "elsewhere"}`, them, s, "five")).join("")}${checks}`;
@@ -8234,23 +8289,23 @@ function lastSeen(p) {
     return p.tier === "met" ? "" : "You haven't met";
   return `Last seen ${[p.met.last === null ? "" : `on Day ${p.met.last}`, p.met.place && `at ${p.met.place}`].filter(Boolean).join(", ") || "some time ago"}`;
 }
-function page(p, msg, checks) {
+function page(p, msg, ui, checks) {
   const s = sceneFor(msg), known = shortName(p.name), dice = msg.view.state.dice;
   const chip = (text, mark = "") => text ? `<span>${mark}${esc(text)}</span>` : "";
-  const act = s.fighting ? "" : [p.dead ? "" : p.tier === "here" ? btn("say", `Talk to ${known}`, { text: `I turn to ${p.name}.` }, "nlw-btn--main") : p.tier === "met" || p.village === msg.book.village && !bandFor(p).struck ? btn("say", `Find ${known}`, { text: `I go looking for ${p.name}.` }, "nlw-btn--main") : "", p.tier === "here" ? "" : btn("say", `Ask about ${known}`, { text: `I ask about ${p.name}.` })].join("");
+  const act = s.fighting ? "" : [p.dead ? "" : p.tier === "here" ? btn("say", `Talk to ${known}`, { text: `I turn to ${p.name}.` }, "nlw-btn--main") : p.tier === "met" || p.village === msg.book.village && !bandFor2(p).struck ? btn("say", `Find ${known}`, { text: `I go looking for ${p.name}.` }, "nlw-btn--main") : "", p.tier === "here" ? "" : btn("say", `Ask about ${known}`, { text: `I ask about ${p.name}.` })].join("");
   const bonds = [p.toYou, p.fromYou, ...p.others].filter((r) => !!r);
   const lines = (title, list, cls) => list.length ? `<div class="nlw-foe__l ${cls}"><h5>${title}</h5><ul>${list.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
   const strong = p.traits ? `<ul class="nlw-foe__t${p.exact ? " exact" : ""}">${p.traits.map((t) => traitBar(t, p.exact, dice ? msg.view.effective[t.stat] : undefined)).join("")}</ul>` : "";
   const ties = p.ties.map((t) => {
     const o = msg.book.pages.find((x) => x.name === t.name);
-    return `<li><button type="button" data-act="page" data-name="${esc(t.name)}">${pic(o, s)}<span><b>${esc(shortName(t.name))}</b><small>${esc(cap2(t.what))}</small></span></button></li>`;
+    return `<li><button type="button" data-act="page" data-name="${esc(t.name)}">${pic(o, s)}<span><b>${esc(shortName(t.name))}</b><small>${esc(cap3(t.what))}</small></span></button></li>`;
   }).join("");
-  const news = [...p.last ? [{ day: p.last.day.match(/\d+/)?.[0] ?? null, text: [cap2(p.last.state), p.last.cause].filter(Boolean).join(". ") }] : [], ...p.heard];
+  const news = [...p.last ? [{ day: p.last.day.match(/\d+/)?.[0] ?? null, text: [cap3(p.last.state), p.last.cause].filter(Boolean).join(". ") }] : [], ...p.heard];
   const tone = toneOf(p.toYou?.state ?? "");
-  return `<div class="nlw-bk__top">${btn("page.back", "‹ Databook", {})}</div>
-    <article class="nlw-bk"${nationStyle(bandFor(p))}><div class="nlw-bk__hero${p.dead ? " away" : ""}">${pic(p, s, "wide")}<div><h3>${esc(p.name)}</h3>${p.called ? `<p class="nlw-bk__aka">${esc(p.called)}</p>` : ""}
+  return `<div class="nlw-bk__top">${btn("page.back", ui.book === "wanted" ? "‹ Bingo Book" : "‹ Databook", {})}</div>
+    <article class="nlw-bk"${nationStyle(bandFor2(p))}><div class="nlw-bk__hero${p.dead ? " away" : ""}">${pic(p, s, "wide")}<div><h3>${esc(p.name)}</h3>${p.called ? `<p class="nlw-bk__aka">${esc(p.called)}</p>` : ""}
       ${p.rank ? `<p class="nlw-bk__rank">${esc(p.rank)}</p>` : ""}<div class="nlw-chips">${chip(p.village ? villageName(p.village) : "", p.village ? seal(p.village) : "")}${chip(p.clan && `${p.clan} clan`)}${chip(p.team)}</div>
-      <p class="nlw-bk__seen${tone === "plain" ? "" : ` ${tone}`}">${esc([lastSeen(p), p.toYou ? cap2(p.toYou.state) : ""].filter(Boolean).join(" · "))}</p>${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></div>
+      <p class="nlw-bk__seen${tone === "plain" ? "" : ` ${tone}`}">${esc([lastSeen(p), p.toYou ? cap3(p.toYou.state) : ""].filter(Boolean).join(" · "))}</p>${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></div>
       ${p.say ? `<p class="nlw-bk__say">${esc(p.say)}.</p>` : ""}${p.secret ? `<p class="nlw-bk__say secret"><b>What hardly anyone knows</b>${esc(p.secret)}.</p>` : ""}
       ${section("Between you", bonds.length ? `<div class="nlw-ban"><ul class="nlw-ties">${bonds.map((r) => drawTie(r, s)).join("")}</ul></div>` : "", "bare")}
       ${section("Jutsu", p.jutsu.length || p.more ? `${p.jutsu.length ? `<ul class="nlw-bk__j">${p.jutsu.map(art).join("")}</ul>` : ""}${p.more ? `<p class="nlw-foe__n">${p.jutsu.length ? "There's more you haven't seen yet." : "You haven't seen what they can do yet."}</p>` : ""}` : "")}
@@ -8262,7 +8317,10 @@ function page(p, msg, checks) {
 }
 function renderBook(msg, ui, checks) {
   const open = ui.person ? pageOf(msg, ui.person) : null;
-  return open ? page(open, msg, checks) : shelf(msg, ui, checks);
+  if (open)
+    return page(open, msg, ui, checks);
+  const seg = (id, label) => `<button type="button" class="nlw-seg" data-act="book" data-book="${id}" aria-pressed="${ui.book === id}">${label}</button>`;
+  return `<div class="nlw-segs">${seg("people", "Databook")}${seg("wanted", "Bingo Book")}</div>${ui.book === "wanted" ? renderBingo(msg, ui, sceneFor(msg), checks) : shelf(msg, ui, checks)}`;
 }
 var pageOf = (msg, name) => msg.book.pages.find((p) => p.name === name) ?? msg.book.pages.find((p) => samePerson(p.name, name)) ?? null;
 
@@ -10640,7 +10698,7 @@ function mission(s, id, asked, r, status = "") {
     ${b ? row("Client", b.client ?? "") + row("Where", b.place ?? "") + row("Due", open ? dueText(b.due ?? "", s.header?.day ?? null) : "") + row("Pay", b.pay ?? "") + row("Squad", b.squad ?? "") : ""}${row(open ? "Latest" : "Outcome", sentence(r?.cause ?? ""))}
     <div class="nlw-small nlw-dim">${esc([rank ? `${rank[1][0].toUpperCase()}-rank` : "", title === id ? "" : id, r?.day ?? ""].filter(Boolean).join(" · "))}</div></li>`;
 }
-var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["operation", "Operations"]];
+var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["bounty", "Bingo Book"], ["operation", "Operations"]];
 var check = (s, k, label, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
 var wait = (n) => {
   const [k, unit] = n < 14 ? [n, "day"] : n < 60 ? [Math.round(n / 7), "week"] : n < 730 ? [Math.round(n / 30), "month"] : [Math.round(n / 365), "year"];
@@ -10735,7 +10793,7 @@ function form(kind, title, inner, extra = "", data = {}) {
 function render(msg, ui) {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
-  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet2(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}</div>`) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey, atlas: msg.atlas }, ui.map) : world2(msg, ui);
+  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet2(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}`}</div>`) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey, atlas: msg.atlas }, ui.map) : world2(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 var TAB_MARK = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], people: ["人", "People"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
@@ -10792,7 +10850,7 @@ function setup(ctx) {
   const shell = document.createElement("div");
   shell.className = "nlw";
   root.replaceChildren(style, shell);
-  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, person: null, village: "", undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
+  const ui = { tab: prefs.tab, shelf: "learned", filter: "", sort: prefs.sort, ready: false, open: prefs.open, size: prefs.size, part: null, person: null, book: "people", poster: null, village: "", undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { ...AT_HOME } };
   let chatId = null;
   let viewTurn;
   let last = null;
@@ -11299,6 +11357,17 @@ function setup(ctx) {
         paint();
         shell.querySelector(".nlw-scroll").scrollTop = 0;
         return shell.querySelector('[data-act="page.back"]')?.focus({ preventScroll: true });
+      }
+      case "book":
+        Object.assign(ui, { book: b.dataset.book, filter: "" });
+        paint();
+        shell.querySelector(".nlw-scroll").scrollTop = 0;
+        return shell.querySelector(`[data-book="${ui.book}"]`)?.focus({ preventScroll: true });
+      case "poster": {
+        const name = b.dataset.name;
+        ui.poster = ui.poster === name ? null : name;
+        paint();
+        return [...shell.querySelectorAll("[data-act=poster]")].find((x) => x.dataset.name === name)?.focus({ preventScroll: true });
       }
       case "page.back": {
         const name = ui.person;

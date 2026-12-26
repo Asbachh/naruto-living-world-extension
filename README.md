@@ -39,6 +39,9 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 to V0.
 <td width="33%" valign="top"><b><a href="#what-you-changed">What you changed</a></b><br>Change the original story and it stays changed: the AI is told which later events that undoes or bends, and which consequences are due today.</td>
 </tr>
 <tr>
+<td colspan="3" valign="top"><img src="docs/bingo.webp" alt="Three views of the Bingo Book: Sora's own page with a C-rank and 800,000 ryō on their head, the black market's prices on Asuma and Chiriku, and the crossed-out pages of Zabuza, Raiga and Sasori"><br><b><a href="#bingo-book">Bingo Book</a></b><br>Who is wanted, by whom, what for and for how much, as far as your character could read it. The dead are crossed out, and if you go rogue, one of the pages is yours.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="docs/squad.webp" alt="Cards for Kakashi, Sakura and Naruto. Sakura's banner is open, with coloured lines showing who feels what about whom"><br><b><a href="#squad-and-nearby">Squad and nearby</a></b><br>A card for everyone with you. Tap one to see who feels what about whom, what they know, and where they were last seen.</td>
 <td width="33%" valign="top"><img src="docs/village.webp" alt="A Sunagakure shinobi: the window's seal is green with the Sand's hourglass, and so is the forehead plate"><br><b>Village headbands</b><br>Your village's mark and colours. Missing-nin get theirs scratched through.</td>
 <td width="33%" valign="top"><img src="docs/dice.webp" alt="The stat wheel with eight stats, two d20 checks and style ranks"><br><b>Dice Mode</b><br>Your eight stats, what each adds to a roll, and your latest d20 checks.</td>
@@ -56,7 +59,7 @@ Also in the window:
 - **[Buttons that write for you](#buttons-that-write-for-you):** they put a line in the message box and never send it.
 - **Conditions at a glance:** small seals under the HP bar on every tab.
 
-Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. The one thing it's asked to add is a mission's description, on a ledger line. The looks and powers you make yourself are yours.
+Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. It's asked to add two things, both on a ledger line: a mission's description, and your price if you live outside a village. The looks and powers you make yourself are yours.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -233,6 +236,24 @@ The book holds 153 people. Anyone your own story made up gets a page too, with o
 
 Two boxes at the bottom show more than your character knows, and both start unticked. One shows what people keep to themselves, such as hidden techniques, secrets and full stats. The other shows what the books have in store for them. Until you tick them, none of it is sent to the window. They are the same boxes as in the Fight guide and under Coming up, so ticking one there ticks it here. The AI gets nothing extra from this tab.
 
+### Bingo Book
+The second book in the **People** tab lists the wanted. Each page has a portrait, class, price, who wants them and what for. Tap it for what the book advises, who they've been seen with, what they're known for and when you last met.
+
+What you can read depends on who you are:
+
+| Your character | Reads |
+|---|---|
+| Student, genin or civilian | The posters on any notice board: famous faces only, without advice |
+| Chūnin, jōnin, ANBU or Kage | Your own village's book. Each village has its own: Kakashi is in the Hidden Mist's, not in the Leaf's |
+| Missing-nin, or anyone who has been to a bounty station | What a bounty office deals in: every village's list, and prices on people no village would call criminals |
+
+- **It follows your story.** Sasuke's page appears once he has left and gets worse from there. The dead and the caught are crossed out when the news reaches you. What never happened in your story isn't in the book, and whoever you spared stays wanted. In the historical eras it's empty until your story puts a price on someone.
+- **Prices are real or missing.** The manga names two, Asuma's and Chiriku's, and two more come from outside it, marked as such. Everyone else says "No price named" until your story names one.
+- **If you go rogue,** you get a page of your own. The card has rules for it but no place to keep it, so the AI is asked to put the class, price and crime on the ledger, and to update them when a deed changes them. If nobody has listed you yet, it says that instead.
+- **The ledger comes first.** `Bingo Book [Name]: none → B-rank, 2 million ryō (For: arson; By: Sunagakure)` gives anyone a page or changes the one they have, and `→ struck off (pardoned)` crosses it out. Saves keep these.
+
+**Ask around**, **Report a sighting** and **Claim the bounty** write a line for you. The box at the bottom shows the whole book and the secrets behind it, and starts unticked.
+
 ### Summon pages
 Each contract on the ledger, or in a save's list, gets a page in **World**:
 - **Standing**, from Unknown to Honoured, and how you got there.
@@ -298,11 +319,11 @@ Anything goes that could exist in the Naruto world. A checklist under the form f
 **Take it to the Forge** puts a jutsu in the message box as the card's own `FORGE` command, so it is researched like any other. **Bring it into the story** does the same for the rest, as a note out of character. The AI is told about everything that fits, what your character still lacks for it, and that it may do no more than you wrote.
 
 ### Buttons that write for you
-**Treat**, **Do it**, **Use**, **Call**, **Talk to** and **Find** write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
+**Treat**, **Do it**, **Use**, **Call**, **Talk to**, **Find** and the ones in the Bingo Book write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
-- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none.
+- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none and, if you're an outlaw, for your entry in the Bingo Book.
 - **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events, and what you haven't worked out about an opponent, are sent only while you ask for them.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
@@ -327,10 +348,12 @@ Place names and positions are in `src/shared/places.ts`, and the descriptions in
 
 The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
 
-The people are in `src/shared/people-info.ts`, one short block each; the comment at the top says what each line is. A part that starts with an arc's number or an event's code holds from there on. `test/people.test.ts` finds unknown techniques, names and events.
+The people are in `src/shared/people-info.ts`, one short block each; the comment at the top says what each line is. A part that starts with an arc's number or an event's code holds from there on. `test/people.test.ts` finds unknown techniques, names and events. The Bingo Book is `src/shared/bingo-info.ts`, written the same way, and `test/bingo.test.ts` checks its dates and that every price has a source.
 
 ## Sources
 The stats are the ones published in the first, second and third official databooks, as transcribed by the Naruto fan wikis (Narutopedia and Moegirlpedia). Where neither had a full row, that person has no stats here. The habits, weak spots, tips and everything people say in the databook are our own words.
+
+The Bingo Book's classes and crimes are from the manga and the card. Asuma's and Chiriku's prices are from the manga, volumes 35 and 36; Utakata's is from the anime, and Gosunkugi's from the card's World book, which places it outside the manga.
 
 ## Art credits
 The village marks and summons are our own drawings of designs from the show; no frame was copied.

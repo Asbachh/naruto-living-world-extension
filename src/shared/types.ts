@@ -114,7 +114,7 @@ export interface Jutsu {
   touched: number;
 }
 
-export type RecordKind = "mission" | "undertaking" | "operation" | "knowledge" | "bond" | "person" | "contract" | "bloodline";
+export type RecordKind = "mission" | "undertaking" | "operation" | "knowledge" | "bond" | "person" | "contract" | "bloodline" | "bounty";
 /** Latest state of one tracked thing on the card's [LEDGER] lines. */
 export interface LedgerRecord {
   key: string;

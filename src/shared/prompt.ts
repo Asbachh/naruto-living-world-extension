@@ -1,5 +1,6 @@
 import type { LlmMessageDTO } from "lumiverse-spindle-types";
 import type { JutsuView, TrackerView } from "./engine";
+import { bountyNote } from "./bingo";
 import { sheetLines } from "./foes";
 import { roomsNote } from "./interiors";
 import { stripFooters } from "./parse";
@@ -10,7 +11,7 @@ import type { Brief, LedgerRecord } from "./types";
 const TITLE = "[SHINOBI TRACKER — kept by an extension from this chat]";
 
 const KIND: Record<LedgerRecord["kind"], string> = {
-  mission: "Quests and missions", undertaking: "Undertakings", operation: "Operations", bond: "Relationships", knowledge: "Knowledge", person: "People", contract: "Summoning contracts", bloodline: "Bloodline",
+  mission: "Quests and missions", undertaking: "Undertakings", operation: "Operations", bond: "Relationships", knowledge: "Knowledge", person: "People", contract: "Summoning contracts", bloodline: "Bloodline", bounty: "Bingo Book",
 };
 const MAX_RECORDS = 40;
 
@@ -66,6 +67,8 @@ export function renderTracker(v: TrackerView): string {
       ...bare.map((c) => `${c}: ${now(c)} (Task: what to do and why, in one or two plain sentences; Client: who asked; Where: destination and route; Due: Day N; Pay: amount; Squad: who goes)`),
       "Use only what the player's character has been told. Leave out any part that nobody has said yet, and give no sign of the mission's hidden facts.");
   }
+  const bounty = bountyNote(state);
+  if (bounty) out.push(bounty);
   if (h && state.headerTurn < state.turn) out.push("The last reply printed no header. Unless it was out of character, restore this one, updated:", h.raw);
   return out.join("\n");
 }

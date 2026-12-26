@@ -1,4 +1,5 @@
 import type { Atlas } from "./atlas";
+import type { BingoBook } from "./bingo";
 import type { CatalogEntry } from "./catalog";
 import type { Craft } from "./crafts";
 import type { TrackerView } from "./engine";
@@ -36,6 +37,8 @@ export type BackendToFrontend =
       atlas: Atlas;
       /** A page for everyone they have met or could have heard of. */
       book: Databook;
+      /** Who is wanted, as far as they could read it. */
+      bingo: BingoBook;
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];
       /** Designs saved for the character in `view`. */
       looks: Looks;

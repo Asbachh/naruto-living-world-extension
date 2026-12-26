@@ -19,7 +19,7 @@ import { arcName, behind, clockOf, worldOf, type Clock, type Known, type World }
  */
 
 /** Something that is true from an arc, or from a story event, on. */
-interface Part { from: number; dead: boolean; text: string }
+export interface Part { from: number; dead: boolean; text: string }
 type Level = "all" | "village" | "friends" | "secret";
 interface Skill extends Part { key: string; /** Spellings to look for as they stand, capitals and all. */ words: string[]; level: Level }
 export interface Entry { name: string; village: Village | null; clan: string; fame: Part[]; called: Part[]; r: Part[]; w: Part[]; t: Part[]; j: Skill[]; s: Part[]; p: string[] }
@@ -29,7 +29,7 @@ function partOf(text: string): Part {
   const [, from, dead, rest = ""] = /^(?:(\d{1,2}|\d{7})(?:\s+|$))?(†\s*)?(.*)$/s.exec(text.trim())!;
   return { from: from ? Number(from) : 1, dead: !!dead, text: rest };
 }
-const parts = (text = "") => text.split(";").map(partOf);
+export const parts = (text = "") => text.split(";").map(partOf);
 /** Other names the story uses. */
 const ALSO: Record<string, string[]> = {
   "Lightning Cutter": ["Lightning Blade", "Raikiri"], "Shadow Imitation Technique": ["Shadow Possession"], "Sand Binding Coffin": ["Sand Coffin"], "Sand Waterfall Funeral": ["Sand Burial"], "Sexy Technique": ["Sexy Jutsu"],
@@ -59,9 +59,9 @@ export const ENTRIES: Entry[] = PEOPLE_TEXT.trim().split(/^# /m).filter(Boolean)
     j: line("j") ? line("j").split(", ").map(skillOf) : [], p: line("p") ? line("p").split("|").map((x) => x.trim()) : [] };
 });
 
-const holds = (p: Part, c: Clock) => (c.arc === 0 ? false : p.from === ANY ? true : c.arc === WAR ? p.from === WAR : p.from === WAR ? false : p.from > 20 ? c.told(p.from) : c.arc >= p.from);
+export const holds = (p: Part, c: Clock) => (c.arc === 0 ? false : p.from === ANY ? true : c.arc === WAR ? p.from === WAR : p.from === WAR ? false : p.from > 20 ? c.told(p.from) : c.arc >= p.from);
 /** The latest part that holds. Being raised from the dead takes having died, so those parts wait for the first death. */
-function now(list: Part[], c: Clock, alive = false): Part | null {
+export function now(list: Part[], c: Clock, alive = false): Part | null {
   let out: Part | null = null, died = false;
   const first = list.find((p) => p.dead);
   for (const p of list) {
