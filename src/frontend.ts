@@ -4,6 +4,7 @@ import { STYLES } from "./frontend/styles";
 import { artOn, hasEyes, lookKey, sameAsBoth, setArt, setEye, setField } from "./frontend/lookform";
 import { addSeal, craftForm, craftKey, EXAMPLES, fitDraft, renderFit, setCraft, toggleNature } from "./frontend/maker";
 import { craftPowers, irisUnder } from "./frontend/powers";
+import { fillShelf, openShelf, receive, refuse } from "./frontend/shelf";
 import { tallOf } from "./frontend/sketch";
 import { openStudio } from "./frontend/studio";
 import { applyView, AT_HOME, clampView, freePictures, goBack, goTo, searchResults, viewOf, type MapInfo, type MapUi } from "./frontend/map";
@@ -288,8 +289,18 @@ export function setup(ctx: SpindleFrontendContext) {
     moveMap(0, 0, Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 400), { x: (e.clientX - box.left) / box.width - 0.5, y: (e.clientY - box.top) / box.height - 0.5 });
   };
 
+  /** Portraits arrive one by one; draw them together, and never over a half-filled form. */
+  let hanging: ReturnType<typeof setTimeout> | undefined;
+  let listed = false;
+  function hang(): void {
+    clearTimeout(hanging);
+    hanging = setTimeout(() => { if (!disposed && last && (!ui.editing || !shell.querySelector(".nlw-form"))) paint(); }, 60);
+  }
+  const onError = (e: Event) => { const path = (e.target as HTMLElement).dataset?.portrait; if (path && refuse(path)) hang(); };
+
   function request(): void {
     const next = ctx.getActiveChat().chatId;
+    if (!listed || next !== chatId) send({ type: "nlw:portraits" });
     if (next !== chatId) {
       chatId = next;
       last = null;
@@ -407,6 +418,8 @@ export function setup(ctx: SpindleFrontendContext) {
           matchClash();
           break;
         }
+        case "nlw:portraits": listed = true; if (fillShelf(msg.files)) hang(); break;
+        case "nlw:portrait": receive(msg.path, msg.data); hang(); break;
         case "nlw:notice": ui.notice = msg.message; if (!ui.editing) paint(); break;
         case "nlw:error": fail(msg.message); break;
       }
@@ -681,7 +694,8 @@ export function setup(ctx: SpindleFrontendContext) {
     ui.open[d.dataset.fold] = d.open;
     persist();
   };
-  shell.addEventListener("toggle", onFold, true); // toggle doesn't bubble
+  shell.addEventListener("toggle", onFold, true); // toggle and error don't bubble
+  shell.addEventListener("error", onError, true);
   shell.addEventListener("pointerdown", onMapDown);
   shell.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("pointermove", onMapMove);
@@ -690,6 +704,7 @@ export function setup(ctx: SpindleFrontendContext) {
   window.addEventListener("resize", onResize);
   document.addEventListener("visibilitychange", onSight);
 
+  openShelf({ url: ctx.assets && ((path) => ctx.assets!.url(path)), ask: (path) => send({ type: "nlw:portrait", path }) });
   paint();
   request();
 
@@ -698,9 +713,11 @@ export function setup(ctx: SpindleFrontendContext) {
     studio?.(false);
     clearTimeout(searchTimer);
     clearTimeout(asking);
+    clearTimeout(hanging);
     for (const off of offs) off();
     for (const [t, fn] of listeners) shell.removeEventListener(t, fn);
     shell.removeEventListener("toggle", onFold, true);
+    shell.removeEventListener("error", onError, true);
     shell.removeEventListener("pointerdown", onMapDown);
     shell.removeEventListener("wheel", onWheel);
     window.removeEventListener("pointermove", onMapMove);

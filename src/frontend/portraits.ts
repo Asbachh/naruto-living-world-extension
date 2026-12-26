@@ -1,6 +1,6 @@
 /**
  * Pictures of people, by "Full Name" or "Full Name (Part I)". Always empty here:
- * scripts/build.ts swaps this file out when it is given a folder of pictures,
- * which is only for a private copy (see "Your own portraits" in the README).
+ * pictures normally come from the portraits folder (see shelf.ts). scripts/build.ts can
+ * also build them in, by swapping this file out when it is given a folder of pictures.
  */
 export const PORTRAITS: Record<string, string> = {};

@@ -137,24 +137,28 @@ Tap a card to open that person's banner, and tap it again to close it. Each bond
 **Talk to** and **Find** write the line for you. The round seal shows the home village of people from the Characters book, as the world knows it: it never gives away a hidden identity or a spy.
 
 #### Your own portraits
-People appear as ninja in shadow, and named people with no known village as their initial, because this repository can't include pictures from the show. Tailed beasts show their own drawing. In a private copy, you can use your own:
+People appear as ninja in shadow, and named people with no known village as their initial, because this repository can't include pictures from the show. Tailed beasts show their own drawing. In a private copy, you can put your own in the `portraits` folder, and nothing has to be built:
 
 1. Clone this repository and push it to a new **private** one. (GitHub's Fork button can't make a private fork of a public repository.)
-2. Put the pictures in a folder, each named after the person: `Kakashi Hatake.png`. PNG, JPG, WebP and AVIF work.
+2. Put the pictures in its `portraits` folder, each named after the person: `Kakashi Hatake.png`. PNG, JPG, WebP and AVIF work, up to 12 MB each; about 300 × 460 pixels is plenty. On GitHub, open the folder and use **Add file**, **Upload files**.
 3. For people who grow up, add the age: `Naruto Uzumaki (Part I).png`, `Naruto Uzumaki (Shippuden).png`. The other ages are `(Young)`, for the past eras and Kakashi Gaiden, and `(Adult)`, for the epilogue. The picture changes when the header's arc does; if the right age is missing, the closest one is used, except in the past eras.
 4. For forms, add the form: `Sasuke Uchiha (Sharingan).png`, or with an age, `Naruto Uzumaki (Part I, Nine-Tails Cloak).png`. The picture shows only while someone is in that form, going by their line in the combat panel, brackets after their name in the Current Scene, or your own header.
    - **Eyes:** Sharingan, Mangekyō, Rinnegan, Byakugan, Susanoo.
    - **Tailed beasts:** Nine-Tails Cloak, Version 2, Chakra Mode, Tailed Beast Mode.
    - **Others:** Sage Mode, Six Paths, Cursed Seal, Cursed Seal Lv 2, Eight Gates (from the third gate), Hundred Seal (which also stays while the ledger's latest line about them mentions it).
    - Any other name works if the story uses the same words: `Chōji Akimichi (Butterfly Mode).png`.
-5. For background faces, make a folder called `Stand-ins` inside the first one. Name each picture with words that fit it and a number: `old man worker 12.png`, `woman ninja leaf 3.png`. People the story hasn't named, and new people the card doesn't know, get one that matches how they're described, and keep it. The banner says **Background face**, so you can tell it isn't a real portrait. If nothing fits, they stay in shadow.
+5. For background faces, make a folder called `Stand-ins` inside it. Name each picture with words that fit it and a number: `old man worker 12.png`, `woman ninja leaf 3.png`. People the story hasn't named, and new people the card doesn't know, get one that matches how they're described, and keep it. The banner says **Background face**, so you can tell it isn't a real portrait. If nothing fits, they stay in shadow.
    - **Who:** man, woman, boy, girl, person, old.
    - **Ninja:** ninja, anbu, samurai, hyuga, inuzuka, and the village: leaf, sand, mist, cloud, stone, sound, rain, grass, waterfall, hotwater, frost, star, valley, whirlpool, snow, pebble, moon, key, flower, craft, iron, allied.
    - **Work:** medic, doctor, monk, nun, noble, official, cook, miner, thug, worker, merchant, traveller.
 6. Any other folder inside works too, for example `More people` for minor characters. Those pictures are kept smaller, and only the full name finds them, so a new "Akari" in your story doesn't get Akari Tatsushiro's face.
-7. In the private copy, run `bun run portraits "path/to/the folder"`, then commit `dist/`. This needs Python with Pillow.
+7. In Lumiverse, install the extension from the private copy, or click **Update** if you already did. Do that again whenever you add pictures. **Settings** at the bottom of the **Saves** tab says how many it found.
 
-Your own character works too: name the picture after them. The command refuses to run in this public repository.
+Your own character works too: name the picture after them. To get a new version of the extension, pull this repository into your copy; the folder stays as it is.
+
+Lumiverse copies the folder in when it installs or updates the extension. If you delete or rename a picture, the old one may stay until you reinstall.
+
+You can also build the pictures into the window: `bun run portraits "path/to/a folder"`, then commit `dist/`. It needs Python with Pillow, makes the pictures smaller, and has to be done again after every update. If a picture is in both places, the one in the folder is used. Neither this command nor the build runs in this public repository while there are pictures in it.
 
 ### Summon pages
 Each contract on the ledger, or in a save's list, gets a page in **World**:

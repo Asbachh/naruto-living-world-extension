@@ -8,6 +8,7 @@ import { renderContracts } from "./summons";
 import { lookKey, type LookEdit } from "./lookform";
 import { craftKey, renderMade, type CraftEdit } from "./maker";
 import { renderPowers, renderTech } from "./powers";
+import { shelfNote } from "./shelf";
 import { renderGuide } from "./guide";
 import { btn, esc } from "./html";
 import type { Bearer } from "../shared/crafts";
@@ -419,7 +420,7 @@ function saveCard(s: SaveMeta, chatId: string, ui: Ui, newest: boolean): string 
 }
 
 function settings(s: Settings, ui: Ui): string {
-  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject)}${check(s, "autosave", "Save each new in-world day")}`;
+  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject)}${check(s, "autosave", "Save each new in-world day")}<p class="nlw-dim nlw-small nlw-hint" data-portraits>${esc(shelfNote())}</p>`;
 }
 
 function saves(msg: StateMsg, ui: Ui): string {

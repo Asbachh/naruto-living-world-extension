@@ -4,6 +4,7 @@ import { cleanCraft, craftLook, craftsOf, inPlay, renderOwn, type Craft, type St
 import { buildView, fold as foldChat, type FoldResult, type SourceMessage } from "./shared/engine";
 import { cleanLook, kindOf, looksOf, type StoredLook } from "./shared/looks";
 import { lastSave, parseHeader, parseLine } from "./shared/parse";
+import { isPicture, mimeOf, picturesIn } from "./shared/portraits";
 import { inject, renderTracker, stripHistory } from "./shared/prompt";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
@@ -30,6 +31,7 @@ const MAX_LOOKS_SIZE = 4_000_000;
 /** What the player made, by character like the designs. */
 const CRAFTS = "crafts.json";
 const MAX_CRAFTS = 60;
+const MAX_PORTRAIT = 12_000_000;
 
 /* ---------- storage ---------- */
 
@@ -211,6 +213,11 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
   switch (msg?.type) {
     case "nlw:get": return sendState(msg.chatId, msg.turn, userId);
     case "nlw:search": return reply({ type: "nlw:found", query: msg.query, results: search(String(msg.query)) }, userId);
+    case "nlw:portraits": return reply({ type: "nlw:portraits", files: await picturesIn((dir) => spindle.storage.list(dir)) }, userId);
+    case "nlw:portrait": {
+      const path = String(msg.path), bytes = isPicture(path) ? await spindle.storage.readBinary(path).catch(() => null) : null;
+      return reply({ type: "nlw:portrait", path, data: bytes?.length && bytes.length <= MAX_PORTRAIT ? `data:${mimeOf(path)};base64,${Buffer.from(bytes).toString("base64")}` : null }, userId);
+    }
     case "nlw:settings":
       await exclusive(userId, async () => write("settings.json", sanitize({ ...(await loadSettings(userId)), ...msg.patch }), userId));
       return msg.chatId ? sendState(msg.chatId, undefined, userId) : undefined;
