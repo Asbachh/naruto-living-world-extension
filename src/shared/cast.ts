@@ -29,7 +29,10 @@ const PEOPLE: Known[] = Object.entries(BOOK).flatMap(([v, list]) => list.split("
 }));
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[-\s](?:sensei|san|kun|chan|sama|senpai)\b/g, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
-const inBook = (name: string): Known | null => { const n = plain(name); return PEOPLE.find((p) => plain(p.name) === n) ?? PEOPLE.find((p) => plain(p.short) === n) ?? null; };
+/** By whole name, then by short name where nobody has it whole. */
+const LISTED = new Map<string, Known>();
+for (const of of ["name", "short"] as const) for (const p of PEOPLE) if (!LISTED.has(plain(p[of]))) LISTED.set(plain(p[of]), p);
+const inBook = (name: string): Known | null => LISTED.get(plain(name)) ?? null;
 /** What to call someone in a small space. "Hired swordsman", "Third Kazekage", "Killer B" and "Son Gokū" don't shorten to their first word. */
 export function shortName(name: string): string {
   const known = inBook(name);

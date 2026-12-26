@@ -162,6 +162,33 @@ export function worldOf(s: TrackerState): World {
   return { place, events, idle, due, dueArcs: whole, ahead, branches };
 }
 
+/* ---------- the databook's clock ---------- */
+
+/** How far the story is, for things that are only true from some point on. */
+export interface Clock {
+  /** 1 to 20. 6 is Kakashi's war, and 0 an age before anybody's databook. */
+  arc: number;
+  /** Whether word of an event has got to the character, and it went as the books have it. */
+  told: (code: number) => boolean;
+}
+const numberOf = (arc: string) => Number(/ARC-(\d+)/.exec(arc)?.[1] ?? /\d+/.exec(FILM_AFTER)![0]);
+export function clockOf(s: TrackerState, w: World = worldOf(s)): Clock {
+  const h = s.header;
+  if (!h || /NS-HIST/.test(h.token)) return { arc: 0, told: () => false };
+  const arc = w.place ? numberOf(w.place.arc) : /shipp[uū]+den|part (?:ii|two|2)\b/i.test(h.phase) ? 7 : 1;
+  const byCode = new Map(w.events.map((e) => [e.code, e])), home = villageIn(h.place.join(" ")), today = h.day;
+  return { arc, told: (code) => {
+    const e = byCode.get(String(code)), row = ROW.get(String(code));
+    if (!e) return !w.place && !!row && numberOf(row.arc) < arc;
+    return asWritten(e) && (e.withYou || e.before || today === null || e.day === null || today >= e.day + (row!.from === home ? HOME : ABROAD));
+  } };
+}
+/** Whether the story was already past an arc's start, or an event, when it stood at this header. */
+export function behind(from: number, token: string, chapter: string): boolean {
+  const place = placeOf(token, chapter), row = ROW.get(String(from));
+  return !!place && (row ? past(row, place) : place.arc !== "NS-ARC-06" && numberOf(place.arc) >= from);
+}
+
 /* ---------- what has reached the player's character ---------- */
 
 export type HeardKind =
@@ -276,7 +303,7 @@ export function knownOf(s: TrackerState, w: World = worldOf(s), spoilers = false
 /** The state without anything the character can't know. The page is built from this, so nothing hidden ever leaves the backend. */
 export function playerState(s: TrackerState): TrackerState {
   const log = s.log.map((l) => ({ ...l, text: splitLedger(l.text).filter((_, i) => l.seen[i] !== false).join(" · "), seen: [] })).filter((l) => l.text);
-  return { ...s, records: s.known, log, cardSave: null, branches: {}, marks: [] };
+  return { ...s, records: s.known, log, cardSave: null, branches: {}, marks: [], people: [] };
 }
 
 /* ---------- the narrator's note ---------- */

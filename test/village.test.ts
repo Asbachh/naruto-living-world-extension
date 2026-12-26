@@ -9,6 +9,7 @@ import { summonArt } from "../src/frontend/summonart";
 import { renderContracts } from "../src/frontend/summons";
 import { castOf, partyOf, presentIn, samePerson, shortName, toneOf } from "../src/shared/cast";
 import { buildView, fold } from "../src/shared/engine";
+import { databookOf } from "../src/shared/people";
 import { beastNamed } from "../src/shared/powers";
 import { parseHeader } from "../src/shared/parse";
 import { saveRecords } from "../src/shared/records";
@@ -24,7 +25,7 @@ const POST = "Konoha Genin, Team 7 reserve", ALLY = "Allegiance: Konohagakure";
 const who = (post: string, ally: string) => parseHeader(`${header().replace(POST, post).replace(ALLY, `Allegiance: ${ally}`)}\nGo.`)!;
 const band = (post: string, ally: string) => { const b = bandOf(who(post, ally)); return b && `${b.village}${b.struck ? " struck" : ""}`; };
 const view = (...t: string[]) => buildView(fold(msgs(START, ...t)).state);
-const msg = (v: ReturnType<typeof view>) => ({ view: v }) as any;
+const msg = (v: ReturnType<typeof view>) => ({ view: v, book: databookOf(v.state, { events: [] }) }) as any;
 
 describe("village headbands", () => {
   test("follows the allegiance the header prints", () => {
@@ -172,6 +173,7 @@ describe("squad and nearby", () => {
     const shown = (who?: string | null) => renderCast(msg(view(text)), who);
     expect(shown("Kakashi Hatake")).toContain("I turn to Kakashi Hatake.");
     expect(shown("Naruto Uzumaki")).toContain("I go looking for Naruto Uzumaki.");
+    expect(shown("Naruto Uzumaki")).toContain('data-act="page" data-name="Naruto Uzumaki"');
     expect(shown()).toContain("I turn to Sakura Haruno.");
     // Her bond points at you and yours points back.
     expect([...shown().matchAll(/aria-label="(\w+ to \w+)"/g)].map((m) => m[1])).toEqual(["Sakura to You", "You to Sakura"]);

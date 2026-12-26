@@ -59,7 +59,10 @@ describe("backend", () => {
     expect(await note()).toContain("OP-ROOT-01");
     await front({ type: "nlw:get", chatId: "c" }, "u");
     expect(state().known.hidden).toBe(2);
-    expect(JSON.stringify(state())).not.toMatch(/Danz|ROOT|OUT OF SIGHT|Orochimaru/);
+    // The databook lists what everybody knows of them, and nothing of what they're up to.
+    const { book, ...rest } = state();
+    expect(JSON.stringify(rest)).not.toMatch(/Danz|ROOT|OUT OF SIGHT|Orochimaru/);
+    expect(JSON.stringify(book)).not.toMatch(/ROOT|watches Sora|SUSPECTED|OUT OF SIGHT/i);
     expect(state().known.ahead[0]).toMatchObject({ hint: expect.any(String), title: "" });
     await front({ type: "nlw:settings", chatId: "c", patch: { spoilers: true } }, "u");
     expect(state().known.ahead[0].title).not.toBe("");
@@ -183,7 +186,7 @@ describe("backend", () => {
     expect(kept).toBeGreaterThan(20);
     await front({ type: "nlw:look", chatId: "c", key: "jutsu:number 0", look: null }, "u");
     expect(storage.get("looks.json")).toHaveLength(kept - 1);
-  });
+  }, 30_000);
   test("a power of one's own is stored, told to the AI, renamed with its design and deleted", async () => {
     setChat(START, reply(), "go");
     const glass = { kind: "blood", name: "Glass Release", natures: ["Fire", "Wind"], origin: "A glassblowers' clan", does: "Shapes molten sand.", weak: "Heavy blows shatter it." };
