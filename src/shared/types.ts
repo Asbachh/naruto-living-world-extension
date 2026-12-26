@@ -251,13 +251,15 @@ export interface Settings {
   injectDepth: number;
   /** With `inject`: also tell the model what is going on out of the player's sight. */
   world: boolean;
+  /** With `inject`: also tell the model how the player's powers look and what they made themselves. */
+  own: boolean;
   /** Put names to what is coming up. */
   spoilers: boolean;
   /** Save a checkpoint when a new in-world day starts. */
   autosave: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  inject: true, injectDepth: 1, world: true, spoilers: false, autosave: true,
+  inject: true, injectDepth: 1, world: true, own: true, spoilers: false, autosave: true,
 };
 
 export interface ManualEdit {

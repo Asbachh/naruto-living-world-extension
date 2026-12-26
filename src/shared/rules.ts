@@ -41,6 +41,9 @@ export interface Factor {
   x: number;
 }
 
+/** A bloodline of the player's own isn't on the list of natures, but the header prints it beside them. */
+const printed = (text: string, name: string) => ` ${text.toLowerCase().replace(/[^\p{L}]+/gu, " ")} `.includes(` ${name.toLowerCase()} `);
+
 /** Waste factors that stay on the standing cost. */
 export function standingFactors(j: Jutsu, h: Header | null): Factor[] {
   if (!h) return [];
@@ -52,7 +55,7 @@ export function standingFactors(j: Jutsu, h: Header | null): Factor[] {
   }
   if (j.stage === "Unstable") out.push({ label: "Unstable", x: 1.5 });
   const el = j.nature.replace(/\s*Release.*$/i, "").trim();
-  if (el && h.natures.length && !h.natures.some((n) => n.toLowerCase() === el.toLowerCase())) out.push({ label: `Off-nature (${el})`, x: 1.25 });
+  if (el && h.natures.length && !h.natures.some((n) => n.toLowerCase() === el.toLowerCase()) && !printed(h.chakraText, el)) out.push({ label: `Off-nature (${el})`, x: 1.25 });
   if (rankGap(j, h) >= 1) out.push({ label: "Above your style rank", x: 1.5 });
   return out;
 }
