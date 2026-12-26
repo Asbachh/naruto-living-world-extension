@@ -18,6 +18,12 @@ function jutsuLine(j: Jutsu): string {
 /** Lines that keep base costs and stored jutsu exact when this extension reads the save back. */
 export const stateLines = (s: TrackerState) => s.jutsu.map(jutsuLine);
 
+/** Story quests the character has been in, which a save has no other way to tell from the ones they only missed. */
+function seenLine(s: TrackerState): string[] {
+  const all = Object.entries(s.quests).map(([code, d]) => (d.first === null || d.last === null ? code : `${code} ${d.first}-${d.last}`));
+  return all.length ? [`SEEN ${all.join(", ")}`] : [];
+}
+
 /* ---------- the "Sheet beyond the header" line ---------- */
 
 /** The card's own number while it holds; its arithmetic once control, stage or style has moved it. */
@@ -134,5 +140,5 @@ export function buildSave(s: TrackerState): string | null {
   } else {
     middle = `OPERATIONAL STATE:\n- Sheet beyond the header: ${sheetText(s, [])}\n- Last moment: ${s.header.scene || "see Current Scene"}`;
   }
-  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${stateLines(s).join("\n")}\n</shinobi>\n===END_SAVE===`;
+  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s)].join("\n")}\n</shinobi>\n===END_SAVE===`;
 }

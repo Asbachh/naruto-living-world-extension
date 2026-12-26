@@ -5,6 +5,7 @@ import { diceCommand, diceListed, footerLines, forgeCards, forgeTerms, isNarutoT
 import { castOf, type Cast } from "./cast";
 import { parseCombat, parseRecord, saveRecords, splitLedger } from "./records";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
+import { plainSeen, sceneOf, witnessed, type Scene } from "./witness";
 import { contractsOf, knowsSummoning, type Contract } from "./summons";
 import { bandOf, type Band } from "./village";
 import { STATS, WOUND_TAGS, type CombatPanel, type Header, type Jutsu, type LedgerRecord, type ManualEdit, type Op, type Rank, type SignatureItem, type Stat, type TrackerState } from "./types";
@@ -23,18 +24,26 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], questTitles: {}, combat: null, journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, questTitles: {}, combat: null, journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
-function record(s: TrackerState, r: LedgerRecord, day: string): void {
-  const at = s.records.findIndex((x) => x.key === r.key);
-  // A ledger line says only what changed, so a contract keeps the members and debts its save listed.
-  const old = at >= 0 && r.kind === "contract" ? { met: s.records[at]!.met, owed: s.records[at]!.owed } : {};
+function put(s: TrackerState, list: LedgerRecord[], r: LedgerRecord, day: string): void {
+  const at = list.findIndex((x) => x.key === r.key);
+  // A ledger line says only what changed, so what a save listed stays: a contract's members and debts, and the fact behind a knowledge item.
+  const was = list[at], old = was && r.kind === "contract" ? { met: was.met, owed: was.owed } : was?.fact ? { fact: was.fact } : {};
   const next = { ...old, ...r, day, turn: s.turn };
-  if (at >= 0) s.records.splice(at, 1);
-  s.records.push(next);
+  if (at >= 0) list.splice(at, 1);
+  list.push(next);
 }
+/** Keep a change, and the player's own version of it if they could know. */
+function record(s: TrackerState, r: LedgerRecord, day: string, scene: Scene | null): boolean {
+  put(s, s.records, r, day);
+  const mine = scene ? witnessed(r, scene) : r;
+  if (mine) put(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
+  return !!mine;
+}
+const branch = (s: TrackerState, text: string, day: number | null) => { for (const [code] of text.matchAll(/#9\d{6}/g)) s.branches[code] ??= { day }; };
 
 export function findJutsu(s: TrackerState, name: string): Jutsu | undefined {
   const key = jutsuKey(name);
@@ -130,8 +139,12 @@ function takeHeader(s: TrackerState, h: Header, restored: boolean): void {
   if ((h.place.length || h.transit) && (last?.transit !== h.transit || last.path.join("→") !== h.place.join("→"))) {
     s.journey = [...s.journey, { path: h.place, transit: h.transit, day: h.day }].slice(-MAX_STOPS);
   }
+  const mark = s.marks.at(-1);
+  if (h.token && (mark?.token !== h.token || mark.chapter !== h.chapter)) s.marks.push({ token: h.token, chapter: h.chapter, day: h.day, turn: s.turn });
+  branch(s, `${h.phase} ${h.quests.join(" ")}`, h.day);
   for (const q of h.quests) {
     const code = q.match(/#[78]\d{6}/)?.[0];
+    if (code?.startsWith("#7")) s.quests[code] = { first: s.quests[code]?.first ?? h.day, last: h.day };
     const title = q.replace(/[|]?[ \t]*#[78]\d{6}.*$/, "").trim();
     if (code && title) s.questTitles[code] = title;
   }
@@ -194,23 +207,32 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
     s.combat = parseCombat(m.text);
     s.rolls = [...s.rolls, ...parseRolls(m.text).map((r) => ({ ...r, turn: s.turn }))].slice(-20);
   }
-  if (header) takeHeader(s, header, m.isUser && !!save);
+  const before = s.header, restored = m.isUser && !!save;
+  if (header) takeHeader(s, header, restored);
+  if (save) {
+    // This extension's own saves list the story quests the character has been in.
+    for (const l of footerLines(save)) if (/^SEEN\b/.test(l)) for (const [, code = "", first, last] of l.matchAll(/(#7\d{6})(?: (\d+)-(\d+))?/g)) {
+      s.quests[code] = { first: first ? Number(first) : null, last: s.quests[code]?.last ?? (last ? Number(last) : null) };
+    }
+  }
+  const scene = s.header && sceneOf(s.header, before, s.combat, m.text, new Set(Object.keys(s.quests)), restored);
   if (save) {
     for (const op of saveJutsuOps(save)) apply(s, op);
-    for (const r of saveRecords(save)) record(s, r, header?.day == null ? "" : `Day ${header.day}`);
+    for (const r of saveRecords(save)) record(s, r, header?.day == null ? "" : `Day ${header.day}`, scene);
+    branch(s, save, header?.day ?? null);
     for (const l of footerLines(save)) for (const op of parseLine(l) ?? []) apply(s, op);
     s.cardSave = { text: save, turn: s.turn };
   }
   for (const l of ledgerLines(m.text)) {
-    s.log.push({ ...l, turn: s.turn });
+    branch(s, l.text, s.header?.day ?? null);
     for (const op of ledgerOps(l.text)) {
       const design = op.op === "jutsu" && op.patch.from === "Forge" ? s.forged[jutsuKey(op.name)] : undefined;
       apply(s, design && op.op === "jutsu" ? { ...op, patch: { ...op.patch, ...forgeTerms(design) } } : op);
     }
-    for (const item of splitLedger(l.text)) {
+    s.log.push({ ...l, turn: s.turn, seen: splitLedger(l.text).map((item) => {
       const r = parseRecord(item);
-      if (r) record(s, r, l.day);
-    }
+      return r ? record(s, r, l.day, scene) : !scene || plainSeen(item, scene);
+    }) });
   }
 }
 

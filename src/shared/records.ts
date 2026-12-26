@@ -4,6 +4,8 @@ import type { Combatant, CombatPanel, LedgerRecord, RecordKind } from "./types";
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 const bare = (s: string) => clean(s.replace(/[[\]]/g, ""));
 const DONE = /^(CLOSED|COMPLETED|FAILED|ABANDONED|SUPERSEDED|INVALIDATED|resolved)\b/i;
+/** The stages the card gives a story quest. */
+const STAGE = /\b(dormant|eligible|open|advanced|active|closed|completed|failed|blocked|diverged|superseded|changed|prevented)\b/i;
 
 /** "old → new (cause)" → the new state and its cause. */
 function change(text: string): { state: string; cause: string } {
@@ -62,6 +64,12 @@ export function saveRecords(save: string): LedgerRecord[] {
   const out: LedgerRecord[] = [];
   const add = (r: LedgerRecord | null) => { if (r) out.push(r); };
   const field = (label: string) => (body.match(new RegExp(`^- ${label}:[ \\t]*([\\s\\S]*?)(?=\\r?\\n- [A-Z]|\\r?\\nLEDGER LINES|<shinobi>|===END_SAVE===)`, "mi"))?.[1] ?? "").split(/;|\r?\n|\][ \t]*\[/).map((x) => clean(x.replace(/^[\s\-•*[]+|(?<!\])\]+[ \t]*$/g, ""))).filter((x) => x && !/^none\.?$/i.test(x));
+  /** "#7103103: OPEN, Asuma is on his way" */
+  const quest = (x: string, otherwise: string, once = false) => {
+    const m = x.match(/(#7\d{6})[^:|]*[:|]?[ \t]*([^,|]*)[,|]?[ \t]*(.*)$/);
+    if (!m || (once && out.some((r) => r.id === m[1]))) return;
+    add({ ...make("mission", m[1]!, "", STAGE.test(m[2]!) ? m[2]!.match(STAGE)![1]!.toUpperCase() : otherwise)!, cause: clean(STAGE.test(m[2]!) ? m[3]! : [m[2], m[3]].filter(Boolean).join(", ")) });
+  };
   for (const x of field("Relationship overlay")) add(parseRecord(x));
   for (const x of field("Undertakings")) {
     const f = x.split("|").map(clean);
@@ -75,6 +83,15 @@ export function saveRecords(save: string): LedgerRecord[] {
     const f = x.split("|").map(clean);
     if (/^K-\d+$/i.test(f[0]!) && f[1]) add({ ...make("knowledge", f[0]!.toUpperCase(), "", f[1])!, cause: f[2] ?? "" });
   }
+  // Story quests the character isn't in, ones that can't happen any more, and ones already over.
+  for (const x of field("Background quests")) quest(x, "OPEN");
+  for (const x of field("Prevented / changed / blocked quests")) quest(x, "SUPERSEDED");
+  for (const x of field("Blocked chains")) {
+    const [cause = "", gone = ""] = x.split("→");
+    quest(cause, "SUPERSEDED", true);
+    for (const [code] of gone.matchAll(/#7\d{6}/g)) add({ ...make("mission", code, "", "BLOCKED")!, cause: clean(cause) });
+  }
+  for (const x of field("Processed IDs")) for (const [code] of x.matchAll(/#7\d{6}/g)) if (!out.some((r) => r.id === code)) add(make("mission", code, "", "CLOSED"));
   for (const r of contractEntries(sheetOf(body)?.entries ?? [])) add(r);
   for (const x of field("NPC state")) {
     const m = x.match(/^([^:|]+):[ \t]*(.+)$/);

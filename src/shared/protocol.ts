@@ -1,6 +1,7 @@
 import type { CatalogEntry } from "./catalog";
 import type { TrackerView } from "./engine";
 import type { Looks, PowerLook } from "./looks";
+import type { Known } from "./world";
 import type { ManualEdit, SaveMeta, Settings } from "./types";
 
 export type FrontendToBackend =
@@ -19,7 +20,10 @@ export type FrontendToBackend =
 
 export type BackendToFrontend =
   | {
-      type: "nlw:state"; chatId: string; turn: number; totalTurns: number; view: TrackerView;
+      type: "nlw:state"; chatId: string; turn: number; totalTurns: number;
+      /** Built from what the player's character knows. What it leaves out never reaches the window. */
+      view: TrackerView;
+      known: Known;
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];
       /** Designs saved for the character in `view`. */
       looks: Looks;

@@ -1,11 +1,11 @@
 {
-  "version": "0.21.1",
+  "version": "0.22.0",
   "name": "Naruto Living World",
   "identifier": "naruto_living_world",
   "author": "Asbachh",
   "github": "https://github.com/Asbachh/naruto-living-world-extension",
   "homepage": "https://github.com/Asbachh/naruto-living-world-extension",
-  "description": "Shinobi HUD for the Naruto RPG Living World card: vitals, stats, conditions, combat, learned and stored jutsu with efficiency costs, ledger records and World State saves.",
+  "description": "Shinobi HUD for the Naruto RPG Living World card: vitals, stats, conditions, combat, learned and stored jutsu with efficiency costs, ledger records, world events and World State saves.",
   "permissions": ["interceptor", "chats", "chat_mutation", "ui_panels"],
   "entry_backend": "dist/backend.js",
   "entry_frontend": "dist/frontend.js",
