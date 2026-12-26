@@ -16,7 +16,7 @@ export interface PlaceInfo {
 export const INFO: Record<string, PlaceInfo> = {
   /* ---------- the five great nations ---------- */
   "Fire Capital": { text: "The seat of the Fire Daimyō's court: a rich city around a lavish royal palace, known for its ceremony and prestige.", run: "The Fire Daimyō, guarded by the Twelve Guardian Shinobi." },
-  "Land of Fire": { text: "The wealthiest and most populous nation: old hardwood forest, green plains, clear rivers and rich farmland, with mild weather all year. Its central position makes it the hub of world trade.", danger: "Border patrols, and ambush spots under the dense canopy.", inside: ["Konohagakure", "Tanzaku Quarters", "Valley of the End", "Kisaragi Village"] },
+  "Land of Fire": { text: "The wealthiest and most populous nation: old hardwood forest, green plains, clear rivers and rich farmland, with mild weather all year. Its central position makes it the hub of world trade.", danger: "Border patrols, and ambush spots under the dense canopy.", inside: ["Konohagakure", "Tanzaku Quarters", "Valley of the End", "Kisaragi Village", "Fire Temple"] },
   "Land of Wind": { text: "A vast southwestern desert of shifting dunes and sandstone canyons. Days are lethally hot and nights freeze, so people live around underground oases and in fortified rock.", run: "The Wind Daimyō; defended by Sunagakure.", danger: "Blinding sandstorms, quicksand, scorpions and very little water.", inside: ["Sunagakure", "Ceramic Village", "Rōran"] },
   "Land of Earth": { text: "A rugged northwestern land of stone plateaus, granite canyons and dry, howling winds. Natural ramparts and guarded canyon passes make it very hard to invade.", danger: "Rockslides and ambushes in steep canyons.", inside: ["Iwagakure"] },
   "Land of Lightning": { text: "A mountainous northeastern peninsula whose peaks rise above the clouds and draw constant thunderstorms. Lower down are deep valleys, waterfalls and coastal hot springs.", run: "The Lightning Daimyō; defended by Kumogakure.", danger: "Cold at altitude, lightning strikes and aggressive mountain patrols.", inside: ["Kumogakure"] },
@@ -98,6 +98,8 @@ export const INFO: Record<string, PlaceInfo> = {
   "Jiro Island": { text: "One of the three islands around Hahajima, the main island of the Land of the Sea." },
   "Kisaragi Village": { text: "A village south of Konohagakure.", danger: "Bandits." },
 
+  "Fire Temple": { text: "A famous monastery in the forests of the Land of Fire, closed in by mountains on three sides. Only ninja monks live here, trainees and elders together.", run: "Its elder monks." },
+
   /* ---------- Konohagakure ---------- */
   "Hokage Tower": { text: "The round red seat of the village's government, at the foot of the Hokage Rock, looking straight down the North–South Avenue.", run: "The Hokage.", rules: "The Mission Desk on the ground floor hands out D, C and B-rank missions. The Hokage's office needs an appointment. The vault holds sealed scrolls." },
   "Konoha Ninja Academy": { text: "A large brick-and-timber school with tiered classrooms, dojos and target courtyards. A big tree with a rope swing stands in the front yard. It was founded by the Second Hokage." },
@@ -107,7 +109,12 @@ export const INFO: Record<string, PlaceInfo> = {
   "South Gate": { text: "The southern end of the North–South Avenue, which runs straight to the Hokage Tower. A security outpost stands just inside." },
   "West Gate": { text: "The western end of the East–West Avenue, with a security outpost just inside." },
   "Hyūga Compound": { text: "The largest clan compound in the village: a formal grid of estates and private courtyards, from the northern cliff down to the Inuzuka border.", run: "The Hyūga clan." },
-  "Uchiha Compound": { text: "A walled district on the far eastern edge, almost a village of its own, with tatami estates, weapon yards and family shops. The Naka Shrine is here.", run: "The Uchiha clan." },
+  "Uchiha Compound": { text: "A walled district on the far eastern edge, almost a village of its own, with tatami estates, weapon yards and family shops.", run: "The Uchiha clan.", inside: ["Naka Shrine"] },
+  "Naka Shrine": { text: "The Uchiha clan's ancestral shrine, among trees near the Naka River, and home to their guardian deity.", run: "The Uchiha clan." },
+  "Konoha Aviary": { text: "A round building in the top of a tall tree, up a spiral staircase. Hawks and other messenger birds come and go from here, and rest between flights.", run: "The Communications Team, who work closely with the code-breakers." },
+  "Konoha Orphanage": { text: "A home for children from many countries, on the edge of the village. In wartime its wardens also treat wounded shinobi. When they're old enough, the children may train as shinobi themselves." },
+  "Yakiniku Q": { text: "A large, popular restaurant where you grill your own meat over charcoal at the table. Its salted beef tongue with Welsh onion is a favourite." },
+  "Shushu-ya": { text: "A big Chinese-style pub with its own brand of sake. Food comes on one large plate, and the charcoal yakitori is very popular." },
   "Inuzuka Compound": { text: "The Inuzuka and their ninja dogs live where the river enters the village, with water and parkland on the doorstep.", run: "The Inuzuka clan." },
   "Akimichi Compound": { text: "The northernmost of the three Ino–Shika–Chō clans' quarters, just south of the East Gate avenue.", run: "The Akimichi clan." },
   "Nara Compound": { text: "Home of the clan known for its tacticians, its shadow techniques and the deer it raises for medicine.", run: "The Nara clan." },

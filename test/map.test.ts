@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import { applyView, clampView, goBack, goTo, renderMap, SHOWN, SIZE, viewOf, type MapInfo, type MapUi } from "../src/frontend/map";
+import { VIEW } from "../src/frontend/views";
 import { fold } from "../src/shared/engine";
 import { PLACES, VILLAGE, VILLAGES, type Layer } from "../src/shared/places";
 import { msgs, reply, START } from "./fixtures";
@@ -21,6 +22,7 @@ function draw(layer: Layer, path: string[], w?: number): SVGSVGElement {
   const ui: MapUi = { layer, view: null, pick: null };
   doc.body.innerHTML = renderMap(info, ui);
   const svg = doc.querySelector<SVGSVGElement>(".nlw-atlas__svg")!;
+  svg.querySelector(".detail")!.remove(); // the art has no part in where names go, and is slow to draw here
   if (w) return zoomTo(svg, layer, path.at(-1)!, w);
   applyView(svg, viewOf(info, ui), box);
   return svg;
@@ -45,14 +47,16 @@ const names = (svg: SVGSVGElement) => new Map([...svg.querySelectorAll<SVGGEleme
   const t = g.querySelector("text")!;
   return [g.dataset.place!, ["x", "y", "text-anchor"].map((k) => t.getAttribute(k) || "start").join(" ")];
 }));
-test("tapping any place opens its picture, and back returns to the same part of the map", () => {
+test("tapping any place opens its picture, or its rooms if it has none, and back returns to the same part of the map", () => {
   for (const layer of ["world", ...VILLAGES] as const) for (const p of PLACES[layer]) {
     if (goTo(layer, p.name).layer !== layer) continue; // a village with its own map
     const view = { x: 700, y: 600, w: 500 };
-    const ui: MapUi = { layer, view, pick: p.name };
+    const ui: MapUi = { ...goTo(layer, p.name), view };
     doc.body.innerHTML = renderMap({ header: { ...base.header!, place: [p.name], transit: "" }, journey: [] }, ui);
-    expect(doc.querySelector("img")?.getAttribute("alt")).toBe(`A view of ${p.name}`);
-    expect(doc.querySelector("svg")).toBeNull();
+    if (VIEW[p.name]) {
+      expect(doc.querySelector("img")?.getAttribute("alt")).toBe(`A view of ${p.name}`);
+      expect(doc.querySelector("svg")).toBeNull();
+    } else expect(doc.querySelectorAll(".l-plan .room").length).toBeGreaterThan(0);
     expect(goBack(ui)).toEqual({ ui: { layer, view, pick: null }, left: p.name });
   }
 });

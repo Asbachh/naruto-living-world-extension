@@ -12,6 +12,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
+from detail import Detail, outline, Pen
+
 WORK = Path(sys.argv[1])
 S = 3
 
@@ -39,8 +41,18 @@ class Town:
         self.data = json.loads((WORK / f"{name}.json").read_text())
         self.q = ImageDraw.Draw(self.open)
         self.top, self.shade = Image.new("RGBA", BIG, (0, 0, 0, 0)), Image.new("L", BIG, 0)
-        self.d, self.sd = ImageDraw.Draw(self.top), ImageDraw.Draw(self.shade)
+        self.keep = Detail(WORK, name)
+        mist = self.fog.load()
+        self.keep.fog = lambda x, y: mist[max(0, min(W - 1, int(x))), max(0, min(H - 1, int(y)))]
+        self.keep.edge = (W, H, 40, 48, .38, (24, 20, 20))
+        self.ways = []
+        self.d, self.sd = Pen(ImageDraw.Draw(self.top), S, self.keep), ImageDraw.Draw(self.shade)
         self.todo = []  # (south edge, how to draw it): the nearer building is drawn later
+
+    def know(self, *what, **more):
+        """This one is kept as numbers, so its lines needn't be."""
+        self.keep.put(*what, **more)
+        self.d.quiet = True
 
     # ---- room
     def free(self, x, y, r):
@@ -65,6 +77,7 @@ class Town:
             self.im.paste(edge, (0, 0), layer.filter(ImageFilter.GaussianBlur(2 * S)).point(lambda v: v * 5 // 10))
         self.im.paste(c, (0, 0), layer.filter(ImageFilter.GaussianBlur(.7 * S)).point(lambda v: v * 7 // 10))
         self.q.line(pts, fill=0, width=round(w + 2), joint="curve")
+        self.ways.append((pts, w))
 
     # ---- shapes; every one stands on (x, y) and rises h up the page
     def wall(self, x0, x1, base, top, ry, c):
@@ -102,6 +115,7 @@ class Town:
     def drum(self, x, y, r, h, c, roof, kind="flat", rows=1, order=None):
         """A round building: flat, domed, or with a cone roof."""
         def go():
+            self.know("drum", x, y, r, h, colours=[c, roof], small=[["flat", "dome", "cone"].index(kind), rows])
             ry = r * .78
             self.cast(x, y, r, h)
             self.wall(x - r, x + r, y, y - h, ry, c)
@@ -135,6 +149,7 @@ class Town:
         """Any outline, raised."""
         base = max(y for _, y in pts)
         def go():
+            self.know("block", h, *(v for p in pts for v in p), colours=[c, roof], small=[rows, rim], at=pts[0])
             lift = [(x, y - h) for x, y in pts]
             self.sd.polygon(up(pts), fill=150)
             for a, b in zip(pts, pts[1:] + pts[:1]):
@@ -168,6 +183,7 @@ class Town:
         base = [P(-w / 2, -l / 2), P(w / 2, -l / 2), P(w / 2, l / 2), P(-w / 2, l / 2)]
         self.block(base, h, c, roof, 1, False)
         def go():
+            self.know("gable", x, y, w, l, a % math.tau, h, colours=[roof])
             e = 1.12
             A, B, C, D = P(-w / 2 * e, -l / 2 * e, h), P(w / 2 * e, -l / 2 * e, h), P(w / 2 * e, l / 2 * e, h), P(-w / 2 * e, l / 2 * e, h)
             m1, m2 = P(-w / 2 * e, 0, h + l * .42), P(w / 2 * e, 0, h + l * .42)
@@ -178,6 +194,7 @@ class Town:
     def tree(self, x, y, s, c=(66, 100, 56)):
         def go():
             k = tint(c, R(.85, 1.15)); r = s / 2
+            self.know("tree", x, y - r * .6, s, colours=[k])
             self.sd.ellipse([(x - r * .4) * S, (y - r * .5) * S, (x + r * 1.7) * S, (y + r * 1.0) * S], fill=130)
             for g, (u, v, w) in ((.6, (0, 0, 1)), (.95, (-.1, -.14, .82)), (1.3, (-.26, -.34, .42))):
                 self.d.ellipse([(x + (u - w) * r) * S, (y - r * .6 + (v - w) * r) * S, (x + (u + w) * r) * S, (y - r * .6 + (v + w) * r) * S], fill=tint(k, g) + (255,))
@@ -189,6 +206,7 @@ class Town:
 
     def bridge(self, a, b, w=5, sag=9, c=(134, 92, 56), late=False):
         def go():
+            self.know("bridge", *a, *b, w, sag + 50, colours=[c])
             n = max(6, int(math.dist(a, b) / 3))
             L = math.dist(a, b) or 1
             nx, ny = -(b[1] - a[1]) / L * w / 2, (b[0] - a[0]) / L * w / 2
@@ -215,7 +233,7 @@ class Town:
     def sign(self, x, y, text, size, c=(160, 36, 24), ring=None):
         """A character painted on a wall."""
         def go():
-            for f in ("C:/Windows/Fonts/YuGothB.ttc", "C:/Windows/Fonts/msgothic.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"):
+            for f in ("C:/Windows/Fonts/YuGothB.ttc", "C:/Windows/Fonts/msgothic.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf", "/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"):
                 if Path(f).exists():
                     font = ImageFont.truetype(f, size * S)
                     break
@@ -227,8 +245,13 @@ class Town:
         self.todo.append((9000, go))
 
     def save(self):
+        wet = self.wet.load()
+        for pts, w in self.ways:
+            self.todo += self.keep.along(pts, w, lambda x, y: 0 <= x < W and 0 <= y < H and not wet[int(x), int(y)])
         for _, go in sorted(self.todo, key=lambda t: t[0]):
+            self.d.quiet = False
             go()
+        self.keep.save(lines={"bank": "".join("M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in run) for run in outline(self.wet, lambda x, y: self.keep.fog(x, y) < 110))})
         soft = self.shade.filter(ImageFilter.GaussianBlur(1.2 * S)).point(lambda v: v * 6 // 10)
         self.im.paste((26, 20, 26), (0, 0), soft)
         self.im.paste(self.top, (0, 0), self.top)

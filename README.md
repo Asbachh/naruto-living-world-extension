@@ -28,7 +28,12 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0
 <tr>
 <td width="33%" valign="top"><img src="docs/jutsu.webp" alt="Learned techniques as scrolls, each with its cost and the casts left"><br><b>Jutsu scrolls</b><br>What each technique costs you, how many casts you have left, its seals, and how far your training has come.</td>
 <td width="33%" valign="top"><img src="docs/summons.webp" alt="The toads' page: Gamabunta with his pipe, standing at Recognised, and the cost of each size"><br><b><a href="#summon-pages">Summon pages</a></b><br>Your standing with each clan, who will answer, and what each size costs.</td>
-<td width="33%" valign="top"><img src="docs/map.webp" alt="The route from Konohagakure to the Great Naruto Bridge"><br><b>Map</b><br>Your road across the world, maps of the five great villages, and a painted view of every place.</td>
+<td width="33%" valign="top"><img src="docs/map.webp" alt="The route from Konohagakure to the Great Naruto Bridge"><br><b>Map</b><br>Your road across the world, maps of the five great villages, and a painted view of the places on them.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/close.webp" alt="Konohagakure up close: tiled roofs, lanterns and people on the streets around Market Square II"><br><b><a href="#up-close-and-inside">Up close</a></b><br>Zoom in and the maps are drawn again, sharp, down to roof tiles, lanterns and people on the street.</td>
+<td width="33%" valign="top"><img src="docs/inside.webp" alt="The ground floor of the Hokage Tower from above, with a pin at the Mission Desk"><br><b><a href="#up-close-and-inside">Step inside</a></b><br>Floor plans of 40 buildings, with a pin in the room you're in.</td>
+<td width="33%" valign="top"></td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/squad.webp" alt="Cards for Kakashi, Sakura and Naruto. Sakura's banner is open, with coloured lines showing who feels what about whom"><br><b><a href="#squad-and-nearby">Squad and nearby</a></b><br>A card for everyone with you. Tap one to see who feels what about whom, what they know, and where they were last seen.</td>
@@ -77,7 +82,7 @@ To update, click **Update** in the extension's details and approve any new permi
 | Status | HP, chakra and extra pools, the current fight, your powers, wounds and conditions, what rest will recover, and who is with you. [More below](#status) |
 | Sheet | Style ranks and identity. In Dice Mode (Stat Block Mode), also the eight stats, each one's roll bonus and the latest d20 checks. The mode follows the player's command and stays on until dropped |
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
-| Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture. The button at the top goes back out. Each picture comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
+| Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture, its [rooms](#up-close-and-inside), or both. The button at the top goes back out. Each place comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
 | World | Place, scene, [what is coming up, world events and who leads the villages](#world-events), gear, arc, a [page for each summoning contract](#summon-pages), and the latest state of what your character knows from the card's ledger lines, which you can search |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings. Each save builds on the last one the card printed, so typing `SAVE` now and then makes them more complete |
 
@@ -98,6 +103,18 @@ To update, click **Update** in the extension's details and approve any new permi
 The seal at the top carries your village's mark in its nation's colours, and so does the plate on the body figure's forehead. It follows the header's allegiance and rank: a missing-nin's mark is scratched through, and Academy students and civilians wear no plate. Twenty-two marks are drawn, from Konohagakure to the Allied Shinobi Forces.
 
 Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar.
+
+### Up close and inside
+**Zoom in** on any of the six maps and it is drawn again as sharp shapes: roof tiles, windows, trees, bridges, mountains, and little towns at the marked places. Closer still, there are lanterns, people on the streets, boats and flowers. Streets and quarters the World book names show their names.
+
+**Step inside** opens a building's floor plan. There are 40 buildings: the five Kages' offices, the Academy, the hospital, Ichiraku, the arena, libraries, shops, clan houses, shrines and more, plus the usual sort of inn, flat and tavern.
+- When your ◆ line is inside one, the map has a button for its rooms, and a pin shows which one you're in.
+- Tap a room to read what it's for. **Go here** writes the move in your message box, if you could walk there now. It never sends it.
+- **Find a place** finds rooms too, such as `operating theatre`.
+- The World book describes about half of the 185 rooms. The others are drawn the way such places usually are and say so when you tap them. The book has no floor plans, so every layout is our own.
+- Hidden rooms are left out until the story has taken you there.
+
+While a scene is in one of these buildings, the AI gets the list of its rooms, so the story and the plan agree. If the story has already said something else, the story wins.
 
 ### World events
 <img src="docs/world.webp" width="480" alt="Three hints at what is coming up, and below them a timeline of what the character knows: something seen, a rumour, village talk and finished quests">
@@ -264,9 +281,10 @@ After changing the arc lorebooks: `bun run events "<path to 05_Arcs_Part1_V3.3.j
 The maps are painted by scripts (Bun and Python with Pillow):
 1. `python scripts/build-map.py "<map folder>"` rebuilds the outlines, only needed if the source maps change.
 2. `mkdir art`, then `bun run paint` paints the maps and views into `art/`. `villages.py` and `places.py` need a font with Japanese characters.
-3. Copy the `.webp` and `.avif` files from `art/` to `src/frontend/art/`, then build. `src/frontend/views.ts` says which picture belongs to which place.
+3. `python scripts/paint/detail.py art` gathers what the painters drew into `src/frontend/detail-data.ts`, which `src/frontend/detail.ts` draws again close up. Do this whenever a map is repainted, or the two won't line up.
+4. Copy the `.webp` and `.avif` files from `art/` to `src/frontend/art/`, then build. `src/frontend/views.ts` says which picture belongs to which place.
 
-Place names and positions are in `src/shared/places.ts`, and the descriptions in `src/shared/place-info.ts`. Where the source map and the card's World book disagree, the book wins; `test/engine.test.ts` lists its position statements.
+Place names and positions are in `src/shared/places.ts`, and the descriptions in `src/shared/place-info.ts`. The buildings are in `src/shared/interiors.ts`, one line a room: where it is, what it's for and its furniture, which `src/frontend/interior.ts` draws. `test/interiors.test.ts` finds rooms that overlap, furniture that doesn't fit and rooms with no way in. Where the source map and the card's World book disagree, the book wins; `test/engine.test.ts` lists its position statements.
 
 The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
 

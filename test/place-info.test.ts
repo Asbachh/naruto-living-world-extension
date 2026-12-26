@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { VIEW } from "../src/frontend/views";
+import { BUILDINGS } from "../src/shared/interiors";
 import { INFO } from "../src/shared/place-info";
 import { PLACES, searchPlaces, VILLAGE, within } from "../src/shared/places";
 
@@ -16,9 +17,10 @@ test("info gives away no story events", () => {
   expect(Object.entries(INFO).filter(([, i]) => spoiler.test(Object.values(i).join(" "))).map(([n]) => n)).toEqual([]);
 });
 
-test("every place has a picture or a map of its own, and no picture is used twice", () => {
+test("every place has a picture, a map or rooms of its own, and no picture is used twice", () => {
   const maps: string[] = Object.values(VILLAGE);
-  expect(all.filter((n) => !VIEW[n] && !maps.includes(n))).toEqual([]);
+  const rooms = BUILDINGS.filter((b) => !b.usual).map((b) => b.at);
+  expect(all.filter((n) => !VIEW[n] && !maps.includes(n) && !rooms.includes(n))).toEqual([]);
   expect(Object.keys(VIEW).filter((n) => !all.includes(n) || maps.includes(n))).toEqual([]);
   expect(new Set(Object.values(VIEW)).size).toBe(Object.keys(VIEW).length);
 });
