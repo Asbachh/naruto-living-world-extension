@@ -1,8 +1,45 @@
+// src/shared/features.ts
+var PARTS = {
+  people: { at: "People", name: "Databook", about: "Pages on everyone you've met or heard of." },
+  bingo: { at: "People", name: "Bingo Book", about: "Who is wanted, and for how much. If you're on the run, the AI is asked to keep your own price up to date." },
+  map: { at: "Map", name: "Map tab", about: "The world, the five great villages and where you've been." },
+  ages: { at: "Map", name: "Map that follows the story", about: "Places are built, renamed or destroyed when that happens in your story. Off, the map never changes.", needs: "map" },
+  rooms: { at: "Map", name: "Inside buildings", about: "Floor plans of buildings. The AI is told the rooms of the one you're in.", needs: "map" },
+  guide: { at: "Status", name: "Fight guide", about: "What to try in a fight, and what you know about your opponents." },
+  changes: { at: "Status", name: "This reply", about: "What the last reply changed." },
+  power: { at: "Status", name: "Power", about: "Pictures and rules for your eyes, tailed beast, gates and other forms." },
+  recovery: { at: "Status", name: "Recovery", about: "What rest, sleep and care would give back." },
+  cast: { at: "Status", name: "Squad and nearby", about: "Who is with you and how things stand between you." },
+  seals: { at: "Status", name: "Condition seals", about: "The small seals under your HP and chakra, on every tab." },
+  maker: { at: "Jutsu", name: "Your own powers", about: "Make your own jutsu and powers, and change how yours look. Off, the AI isn't told about them." },
+  road: { at: "World", name: "What you changed", about: "How your story has left the original, and what's on its way because of it. The AI is reminded when it's due." },
+  ahead: { at: "World", name: "Coming up", about: "Hints at what the original story has in store." },
+  news: { at: "World", name: "World events", about: "News that has reached you, and who leads the villages." },
+  missions: { at: "World", name: "Missions", about: "Your missions, with client, place, pay and due day. The AI is asked for any details that are missing." },
+  contracts: { at: "World", name: "Summoning contracts", about: "Who answers your call, and what it costs." }
+};
+var FEATURES = Object.entries(PARTS).map(([id, part]) => ({ id, ...part }));
+var ALL_ON = Object.fromEntries(FEATURES.map((f) => [f.id, true]));
+var isOn = (s, id) => {
+  const { needs } = PARTS[id];
+  return s[id] && (!needs || s[needs]);
+};
+
 // src/shared/types.ts
 var STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"];
 var RANKS = ["E", "D", "C", "B", "A", "S"];
 var STYLE_RANKS = ["Untrained", "Novice", "Adept", "Skilled", "Expert", "Master"];
 var STAGES = ["Stored", "Studying", "Unstable", "Usable", "Mastered"];
+var DEFAULT_SETTINGS = {
+  inject: true,
+  injectDepth: 1,
+  world: true,
+  own: true,
+  spoilers: false,
+  sheets: false,
+  autosave: true,
+  ...ALL_ON
+};
 
 // src/shared/clash.ts
 var WHEEL = ["Fire", "Wind", "Lightning", "Earth", "Water"];
@@ -540,7 +577,7 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nlw-fields label{display:grid;gap:2px;min-width:0;color:var(--ink-2);font-size:12px;font-weight:700}.nlw-fields .wide{grid-column:1/-1}
 .nlw input:not([type=checkbox]),.nlw select,.nlw textarea{width:100%;min-height:30px;padding:4px 8px;border:1px solid #8a6a34;border-radius:3px;background:#fffaf0;color:var(--ink);font:13px Georgia,serif}
 .nlw ::placeholder{color:#7a6240;opacity:1}
-.nlw-set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--rule)}.nlw .nlw-set select{width:auto}
+.nlw-set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--rule)}.nlw .nlw-set select{width:auto}.nlw-set small{display:block;color:var(--ink-2);font-size:12.5px}.nlw-set:has(input:disabled){opacity:.5}
 .nlw input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--red)}
 
 /* designs: drawing buttons, small signs to tap, the note */
@@ -3803,7 +3840,7 @@ var parts = ({ art: _, words: __, ...rest }) => rest;
 function card(cls, art, title, tag, body, own) {
   const editing = !!own && own.o.edit?.key === own.key, look = own ? lookFor(own.o, own.key) : {};
   const drawn = overlay(art, look.art, `nlw-o-${cls}`), words = own && !editing && Object.keys(look).length ? wordsFor(own.key, look) : "";
-  const foot = !own || editing ? "" : `${words ? `<p class="nlw-seen"><b>How it looks</b> ${esc(words)}</p>` : ""}<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
+  const foot = !own || editing || own.o.fixed ? "" : `${words ? `<p class="nlw-seen"><b>How it looks</b> ${esc(words)}</p>` : ""}<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
   return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}"${editing ? ` data-base="${(own.sheet.base ?? []).join(" ")}"${own.sheet.shades.lost ? " data-lost" : ""}` : ""}>${drawn}${title ? `<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>` : ""}${editing ? lookForm(own.o.edit, own.sheet) : body}${foot}</section>`;
 }
 var text = (...lines) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
@@ -4007,8 +4044,8 @@ function auraStyle(h, looks = {}) {
     return ` style="--own:#ffc62e"`;
   return b && (b.name || look.hide) ? ` style="--own:${glowOf(b.name, look)}"` : "";
 }
-function renderPowers(h, figure, looks = {}, edit = null, editedOnly = false, crafts = []) {
-  const p = powersOf(h), o = optsFor(h, looks, edit, crafts);
+function renderPowers(h, figure, looks = {}, edit = null, editedOnly = false, crafts = [], fixed = false) {
+  const p = powersOf(h), o = { ...optsFor(h, looks, edit, crafts), fixed };
   const worn = [...p.modes, ...crafts.filter((c) => c.kind === "mode" && inPlay(c, { ...h, chakraText: "", identity: "", styles: [] }) && !p.modes.some((m) => m.toLowerCase().includes(c.name.toLowerCase()))).map((c) => c.name)];
   const blood = crafts.filter((c) => c.kind === "blood" && inPlay(c, h));
   const cards = {
@@ -7996,10 +8033,11 @@ var nowOf = (i, name) => i?.atlas?.places[name] ?? {};
 var there = (i, name) => !nowOf(i, name).hidden;
 var called = (i, name) => nowOf(i, name).name ?? name;
 var down = (i, name) => /^(?:ruin|rebuilding)$/.test(nowOf(i, name).look ?? "");
+var mayEnter = (i) => i?.rooms !== false;
 function settle(i, ui) {
   if (i.atlas?.closed.includes(ui.layer))
     return { ...ui, ...AT_HOME, back: undefined, plan: null };
-  const lost = ui.pick && !there(i, ui.pick), shut = ui.plan && down(i, buildingNamed(ui.plan.name)?.at ?? "");
+  const lost = ui.pick && !there(i, ui.pick), shut = ui.plan && (!mayEnter(i) || down(i, buildingNamed(ui.plan.name)?.at ?? ""));
   return lost || shut ? { ...ui, pick: lost ? null : ui.pick, plan: null } : ui;
 }
 var here = (i, layer) => locate(layer, i.header.place);
@@ -8199,7 +8237,7 @@ function about(i, layer, name) {
   return `<div class="nlw-atlas__about" role="status"><b>${esc(called(i, name))}${tag ? ` <span class="nlw-atlas__tag now-${now.look}">${esc(tag)}${now.day == null ? "" : `, Day ${now.day}`}</span>` : ""}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
     ${now.now ? `<p>${esc(now.now)}</p>` : ""}<p${down(i, name) ? ` class="nlw-dim"` : ""}>${down(i, name) && now.text === undefined ? "How it was: " : ""}${esc(info.text ?? "The World book doesn't describe this place.")}</p>
     ${row("Run by", info.run)}${row("Prices", info.prices)}${row("Rules", info.rules)}${row("Dangers", info.danger)}
-    ${links("Part of", go(parent))}${links("Inside", go(info.inside ?? []))}${links("Nearby", go(near))}${down(i, name) ? "" : doors(layer, name)}</div>`;
+    ${links("Part of", go(parent))}${links("Inside", go(info.inside ?? []))}${links("Nearby", go(near))}${down(i, name) || !mayEnter(i) ? "" : doors(layer, name)}</div>`;
 }
 var inside = (b, label, cls = "") => btn("map.inside", label, { name: b.name }, cls);
 function doors(layer, name) {
@@ -8209,7 +8247,7 @@ function doors(layer, name) {
 var names3 = (b) => [b.name, ...b.also];
 function goInside(i, ui, name, room = null) {
   const b = buildingNamed(name);
-  if (!b || down(i, b.at) || !there(i, b.at))
+  if (!b || !mayEnter(i) || down(i, b.at) || !there(i, b.at))
     return ui;
   const me = insideOf(i.header.place);
   const floor = room ? openTo(b, pathsOf(i.header.place, i.journey)).findIndex((f) => f.rooms.some((r) => r.name === room)) : me?.building === b ? me.floor : 0;
@@ -8246,7 +8284,7 @@ function goTo(layer, name, from, i = null) {
   const village = opensOn(i, layer, name);
   if (village)
     return { layer: village, view: null, pick: null, back: from ?? view };
-  const plan = p && !viewNow(name, i?.atlas) && !down(i, name) ? buildingsAt(layer, name)[0] : undefined;
+  const plan = p && mayEnter(i) && !viewNow(name, i?.atlas) && !down(i, name) ? buildingsAt(layer, name)[0] : undefined;
   return { layer, view, pick: p ? name : null, ...plan ? { plan: { name: plan.name, floor: 0, room: null, view: null } } : {} };
 }
 function goBack(from) {
@@ -8263,7 +8301,7 @@ function goBack(from) {
 function searchResults(query, i = null) {
   if (!query.trim())
     return "";
-  const indoors = searchRooms(query, i ? pathsOf(i.header.place, i.journey) : []).filter(({ building: b }) => there(i, b.at) && !down(i, b.at) && !i?.atlas?.closed.includes(b.layer)).slice(0, 3);
+  const indoors = !mayEnter(i) ? [] : searchRooms(query, i ? pathsOf(i.header.place, i.journey) : []).filter(({ building: b }) => there(i, b.at) && !down(i, b.at) && !i?.atlas?.closed.includes(b.layer)).slice(0, 3);
   const found = searchPlaces(query, (n) => there(i, n) ? called(i, n) : null).filter((x) => !i?.atlas?.closed.includes(x.layer)).slice(0, 7 - indoors.length);
   return [
     ...found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(called(i, place.name))}</b><span>${layer === "world" ? "" : `in ${NAME[layer]}`}</span></button>`),
@@ -8290,7 +8328,7 @@ function renderMap(i, asked) {
   const up = plan ? pic ? ui.pick : NAME[layer] : scene ? NAME[layer] : NAME.world;
   const bar = plan || scene || layer !== "world" ? `<div class="nlw-atlas__crumb"><button type="button" class="nlw-btn" data-act="map.back">‹ ${esc(up)}</button><b>${esc(plan ? up === plan.building.name ? "Inside" : plan.building.name : scene ? called(i, ui.pick) : NAME[layer])}</b></div>` : "";
   const near = layer === "world" && !scene && !plan ? VILLAGES2.find((v) => here(i, v) && opensOn(i, "world", VILLAGE[v])) : undefined;
-  const inn = !scene && !plan ? insideOf(h.place) : null, me = inn && !down(i, inn.building.at) ? inn : null;
+  const inn = !scene && !plan && mayEnter(i) ? insideOf(h.place) : null, me = inn && !down(i, inn.building.at) ? inn : null;
   const finest = h.place.at(-1) ?? "";
   const note = h.transit ? layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "" : !found ? layer !== "world" ? here(i, "world")?.place.name === VILLAGE[layer] ? `${finest} isn't marked on this map.` : `You're not in ${VILLAGE[layer]}.` : finest ? `${finest} isn't marked on this map.` : "" : found.exact ? "" : `${finest} isn't marked, so the pin shows ${called(i, found.place.name)}.`;
   const stops = [...i.journey].reverse().slice(0, 30);
@@ -8408,7 +8446,7 @@ function details(w, msg) {
     w.claim ? btn("say", "Claim the bounty", { text: `I take ${w.name}'s body to a bounty office and ${w.price ? `ask for the ${w.price} ryō` : "ask what they pay for it"}.` }, "nlw-btn--main") : "",
     w.met && !w.here && w.shelf !== "off" && w.shelf !== "market" && !outlaw ? btn("say", "Report a sighting", { text: `I report where I last saw ${w.name}${w.met.place ? `: ${w.met.place}` : ""}${w.met.last === null ? "" : `, on Day ${w.met.last}`}.` }, "nlw-btn--main") : "",
     w.shelf === "off" ? "" : btn("say", "Ask around", { text: `I ask around about ${w.name}.` }),
-    w.page ? btn("page", `${known}'s page`, { name: w.name }) : ""
+    w.page && isOn(msg.settings, "people") ? btn("page", `${known}'s page`, { name: w.name }) : ""
   ].join("");
   return `<div class="nlw-bb__d"><dl>${row("Wanted by", w.by)}${row("Wanted for", w.shelf === "off" ? cap(w.crimes) : "")}${row("Class", w.rank ? `${w.rank}-rank` : w.shelf === "market" ? "" : "None given")}
     ${row("If you meet them", w.advice)}${row("Seen with", w.company)}${row("Known for", w.jutsu.join(", "))}${row("You met", w.here ? "Here, now" : w.met ? [w.met.last === null ? "" : `Day ${w.met.last}`, w.met.place].filter(Boolean).join(", ") || "Some time ago" : "")}${row("Source", w.note)}</dl>
@@ -8482,7 +8520,7 @@ function renderCast(msg, who) {
   const you = state.header.name || "you", phase = phaseOf(state.header);
   const s = { you, mine: msg.view.band, phase, fighting: !!state.combat, worn, people, stand: standIns(people) };
   const open = who === null ? undefined : people.find((p) => p.name === who) ?? people.find((p) => p.toYou);
-  const group = (list, cls = "") => `<ul class="nlw-cast ${cls}">${list.map((p) => card2(p, p === open, s) + (p === open ? banner(p, s, !p.unnamed && !!pageOf(msg, p.name)) : "")).join("")}</ul>`;
+  const group = (list, cls = "") => `<ul class="nlw-cast ${cls}">${list.map((p) => card2(p, p === open, s) + (p === open ? banner(p, s, isOn(msg.settings, "people") && !p.unnamed && !!pageOf(msg, p.name)) : "")).join("")}</ul>`;
   const squad = people.filter((p) => p.squad), rest = people.filter((p) => !p.squad);
   if (!squad.length || !rest.length)
     return group(people, people.length > 3 ? "four" : "");
@@ -8595,7 +8633,7 @@ function renderBook(msg, ui, checks) {
   if (open)
     return page(open, msg, ui, checks);
   const seg = (id, label) => `<button type="button" class="nlw-seg" data-act="book" data-book="${id}" aria-pressed="${ui.book === id}">${label}</button>`;
-  return `<div class="nlw-segs">${seg("people", "Databook")}${seg("wanted", "Bingo Book")}</div>${ui.book === "wanted" ? renderBingo(msg, ui, sceneFor(msg), checks) : shelf(msg, ui, checks)}`;
+  return `${isOn(msg.settings, "people") && isOn(msg.settings, "bingo") ? `<div class="nlw-segs">${seg("people", "Databook")}${seg("wanted", "Bingo Book")}</div>` : ""}${ui.book === "wanted" ? renderBingo(msg, ui, sceneFor(msg), checks) : shelf(msg, ui, checks)}`;
 }
 var pageOf = (msg, name) => msg.book.pages.find((p) => p.name === name) ?? msg.book.pages.find((p) => samePerson(p.name, name)) ?? null;
 
@@ -10713,8 +10751,15 @@ function renderContracts(msg) {
 
 // src/frontend/view.ts
 var TABS = ["status", "sheet", "jutsu", "people", "map", "world", "saves"];
+var tabsOn = (s) => TABS.filter((t) => t === "people" ? isOn(s, "people") || isOn(s, "bingo") : t !== "map" || isOn(s, "map"));
 var SIZES = ["small", "medium", "large"];
 var SORTS = ["Rank", "Name", "Cost", "Casts left"];
+var leaveOff = (ui, s) => ({
+  tab: tabsOn(s).includes(ui.tab) ? ui.tab : "status",
+  book: !isOn(s, "bingo") ? "people" : !isOn(s, "people") ? "wanted" : ui.book,
+  person: isOn(s, "people") ? ui.person : null,
+  shelf: ui.shelf === "made" && !isOn(s, "maker") ? "learned" : ui.shelf
+});
 var head2 = (title, action = "") => `<h3 class="nlw-h">${esc(title)}<span class="nlw-gap"></span>${action}</h3>`;
 var fold = (ui, id, title, inner, note = "", open = true) => inner && `<details class="nlw-fold" data-fold="${id}"${ui.open[id] ?? open ? " open" : ""}><summary class="nlw-h">${esc(title)}<span class="nlw-gap"></span><small>${esc(note)}</small></summary>${inner}</details>`;
 var row = (k, v) => v ? `<div class="nlw-row"><span class="nlw-k">${esc(k)}</span><span class="nlw-v">${esc(v)}</span></div>` : "";
@@ -10738,7 +10783,7 @@ function gauge(label, now, max, cls, was = null) {
     <span class="nlw-g__n"><b>${now}</b>/${max}</span><span class="nlw-g__d ${d > 0 ? "up" : "down"}"${d ? ` title="Changed in this reply"` : ""}>${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</span></div>`;
 }
 function moodles(msg) {
-  if (!msg?.view.state.header)
+  if (!msg?.view.state.header || !isOn(msg.settings, "seals"))
     return "";
   const raw = msg.view.state.header.wounds.filter((w) => w.tag === "Raw");
   const seals = [
@@ -10812,7 +10857,7 @@ function vitalsForm(h) {
   return form("vitals", "Edit HP and chakra", `${line("HP", n("hp", "HP", h.hp?.now), n("hpmax", "HP max", h.hp?.max))}${h.chakra ? line("Chakra", n("ck", "Chakra", h.chakra.now), n("ckmax", "Chakra max", h.chakra.max)) : ""}`);
 }
 var lookNow = (ui) => lookKey(ui.editing) ? ui.look : null;
-var powerCards = (msg, ui, editedOnly = false) => renderPowers(msg.view.state.header, FIGURE, msg.looks, lookNow(ui), editedOnly, msg.crafts);
+var powerCards = (msg, ui, editedOnly = false) => renderPowers(msg.view.state.header, FIGURE, msg.looks, lookNow(ui), editedOnly, msg.crafts, !isOn(msg.settings, "maker"));
 var bearerOf = (msg) => ({ header: msg.view.state.header, jutsu: msg.view.jutsu, records: msg.view.state.records, crafts: msg.crafts });
 var madeShelf = (msg, ui, crafts = msg.crafts) => renderMade({ crafts, bearer: bearerOf(msg), looks: msg.looks, look: lookNow(ui), open: ui.open }, craftKey(ui.editing) ? ui.craft : null);
 function editedCards(msg, ui) {
@@ -10821,22 +10866,22 @@ function editedCards(msg, ui) {
   return ui.shelf === "made" ? madeShelf(msg, ui) : msg.view.jutsu.filter((j) => ui.look?.key === `jutsu:${j.key}`).map((j) => jutsuPicture(j, msg, ui)).join("");
 }
 function status(msg, ui) {
-  const { state, conditions } = msg.view;
+  const { state, conditions } = msg.view, on = (f) => isOn(msg.settings, f);
   const fresh = state.headerTurn === state.turn;
   const since = (text) => {
     const s = state.since[text.toLowerCase()];
     return !s || s.day === null ? "" : fresh && s.turn === state.turn ? ` <span class="nlw-new">New</span>` : ` <span class="nlw-since">since Day ${s.day}</span>`;
   };
   const ailing = conditions.filter((c) => !WELL.test(c.name));
-  const changes = fresh ? state.changes : [];
+  const changes = fresh && on("changes") ? state.changes : [];
   const h = state.header;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
-  const powers = powerCards(msg, ui), people = renderCast(msg, ui.who);
-  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderGuide(msg.view, ui.clash, ui.open, check(msg.settings, "sheets", "Show everything about them (spoilers)"))) : ""}
+  const powers = on("power") && powerCards(msg, ui), people = on("cast") && renderCast(msg, ui.who);
+  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, on("guide") ? renderGuide(msg.view, ui.clash, ui.open, check(msg.settings, "sheets", "Show everything about them (spoilers)")) : "") : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
-    ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
+    ${powers ? fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`) : ""}
     ${head2("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
-    ${recovery(msg)}
+    ${on("recovery") ? recovery(msg) : ""}
     ${h.objective || h.party && !people ? head2("Right now") : ""}${row("Goal", h.objective)}${people ? fold(ui, "cast", "Squad and nearby", people, msg.view.cast.label) : row("With", h.party)}`;
 }
 var STAT_NAME = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Genjutsu", Int: "Intelligence", Str: "Strength", Spd: "Speed", Sta: "Stamina", Seals: "Hand seals" };
@@ -10925,7 +10970,7 @@ function jutsuCard(j, ui, msg) {
     <div class="nlw-scroll-j__paper"><div>${pictured ? jutsuPicture(j, msg, ui) : ""}${j.learned || j.base !== null ? cost : ""}${study}${state}
     ${j.learned && sealsMissing(j, h) ? `<div class="nlw-state nlw-warn">Hand Seal Mode is on, but no seals are recorded for this one. Add them with Edit, or "none" if it needs none.</div>` : ""}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
-    <div class="nlw-acts">${j.learned ? blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main") : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${pictured ? "" : btn("edit", "Picture", { target: `look:${id}` })}${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
+    <div class="nlw-acts">${j.learned ? blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main") : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${pictured || !isOn(msg.settings, "maker") ? "" : btn("edit", "Picture", { target: `look:${id}` })}${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
 }
 function jutsu(msg, ui) {
   const all = msg.view.jutsu;
@@ -10940,8 +10985,8 @@ function jutsu(msg, ui) {
   const list = mine.filter((j) => !many || !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[many ? ui.sort : "Rank"]);
   const tools = !many ? "" : `<div class="nlw-tools"><input type="search" data-filter aria-label="Find a jutsu" placeholder="Find a jutsu" value="${esc(ui.filter)}"></div>${ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : ""}`;
   const seg = (id, label) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${id === "made" ? msg.crafts.length : all.filter((j) => j.learned === (id === "learned")).length}</button>`;
-  const made = ui.shelf === "made", add = made ? "craft:new" : "jutsu:new";
-  const top = `<div class="nlw-tools"><div class="nlw-segs nlw-segs--3e">${seg("learned", "Learned")}${seg("stored", "Stored")}${seg("made", "Your own")}</div>${ui.editing === add ? "" : btn("edit", made ? "Make" : "Add", { target: add }, "nlw-btn--main")}</div>`;
+  const own = isOn(msg.settings, "maker"), made = own && ui.shelf === "made", add = made ? "craft:new" : "jutsu:new";
+  const top = `<div class="nlw-tools"><div class="nlw-segs${own ? " nlw-segs--3e" : ""}">${seg("learned", "Learned")}${seg("stored", "Stored")}${own ? seg("made", "Your own") : ""}</div>${ui.editing === add ? "" : btn("edit", made ? "Make" : "Add", { target: add }, "nlw-btn--main")}</div>`;
   if (made)
     return `${top}${madeShelf(msg, ui)}`;
   return `${top}
@@ -10974,7 +11019,7 @@ function mission(s, id, asked, r, status = "") {
     <div class="nlw-small nlw-dim">${esc([rank ? `${rank[1][0].toUpperCase()}-rank` : "", title === id ? "" : id, r?.day ?? ""].filter(Boolean).join(" · "))}</div></li>`;
 }
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["bounty", "Bingo Book"], ["operation", "Operations"]];
-var check = (s, k, label, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
+var check = (s, k, label, off = false, about = "") => `<label class="nlw-set"><span>${label}${about && `<small>${about}</small>`}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
 var wait = (n) => {
   const [k, unit] = n < 14 ? [n, "day"] : n < 60 ? [Math.round(n / 7), "week"] : n < 730 ? [Math.round(n / 30), "month"] : [Math.round(n / 365), "year"];
   return `In ${k} ${unit}${k === 1 ? "" : "s"}`;
@@ -11005,17 +11050,18 @@ function heard(msg, ui) {
   const first = events.slice(0, 8), more = events.slice(8);
   return fold(ui, "events", "World events", events.length ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}` : `<p class="nlw-empty">No news has reached ${esc(name)} yet.</p>`) + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row(x.village, x.who)).join("")}</div>`, "", false) : "");
 }
+var RECORD_PART = { mission: "missions", contract: "contracts", bounty: "bingo" };
 function records(msg, ui) {
-  const s = msg.view.state;
-  const story = new Set(msg.known.events.map((x) => x.code)), told = (r) => r.kind === "knowledge" && r.who === s.header.name;
+  const s = msg.view.state, news = isOn(msg.settings, "news"), shows = (kind) => !RECORD_PART[kind] || isOn(msg.settings, RECORD_PART[kind]);
+  const story = new Set(news ? msg.known.events.map((x) => x.code) : []), told = (r) => news && r.kind === "knowledge" && r.who === s.header.name;
   const line = (r) => {
     if (r.id.startsWith("#8"))
       return mission(s, r.id, msg.settings.inject, r);
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
     return `<li class="nlw-rec"><b>${esc(title)}</b>${r.day ? `<span class="nlw-dim">${esc(r.day)}</span>` : ""}<div>${esc(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc(r.cause)}</div>` : ""}</li>`;
   };
-  const newest = [...s.records].reverse().filter((r) => !story.has(r.id) && !told(r));
-  const groups = RECORD_HEAD.map(([kind, title]) => {
+  const newest = [...s.records].reverse().filter((r) => shows(r.kind) && !story.has(r.id) && !told(r));
+  const groups = RECORD_HEAD.filter(([kind]) => shows(kind)).map(([kind, title]) => {
     const open = newest.filter((r) => r.kind === kind && r.open);
     if (kind === "contract")
       return fold(ui, "rec:contract", title, renderContracts(msg), open.length ? String(open.length) : "");
@@ -11029,14 +11075,14 @@ function records(msg, ui) {
   return groups + (done.length ? `<details class="nlw-checks nlw-done"><summary>${done.length} closed</summary><ul>${done.map(line).join("")}</ul></details>` : "");
 }
 function world2(msg, ui) {
-  const s = msg.view.state;
+  const s = msg.view.state, on = (f) => isOn(msg.settings, f);
   const h = s.header;
   const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "", n = msg.known.hidden;
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
-    <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${whatChanged(msg, ui)}${comingUp(msg, ui)}${heard(msg, ui)}${records(msg, ui)}
+    <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here && on("map") ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;
@@ -11049,8 +11095,14 @@ function saveCard(s, chatId, ui, newest) {
     <div class="nlw-scroll-j__paper"><div><div>${esc([s.name, s.place].filter(Boolean).join(" · "))}</div>
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id })}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", sure ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></div></div></details></li>`;
 }
+function features(s, ui) {
+  const off = FEATURES.filter((f) => !s[f.id]).length, places = [...new Set(FEATURES.map((f) => f.at))];
+  return fold(ui, "features", "Features", `<p class="nlw-dim nlw-small nlw-hint">Turn off any part you don't want. Nothing is deleted, so it's all still there when you turn it on again.</p>
+    ${places.map((at) => `<h4 class="nlw-cast__h">${at}</h4>${FEATURES.filter((f) => f.at === at).map((f) => check(s, f.id, f.name, !!f.needs && !isOn(s, f.needs), f.about)).join("")}`).join("")}
+    ${off ? `<div class="nlw-acts">${btn("features.on", "Turn everything on")}</div>` : ""}`, off ? `${off} off` : "All on", false);
+}
 function settings(s, ui) {
-  return `${head2("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0].toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject)}${check(s, "autosave", "Save each new in-world day")}<p class="nlw-dim nlw-small nlw-hint" data-portraits>${esc(shelfNote())}</p>`;
+  return `${head2("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0].toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject || !isOn(s, "maker"))}${check(s, "autosave", "Save each new in-world day")}<p class="nlw-dim nlw-small nlw-hint" data-portraits>${esc(shelfNote())}</p>`;
 }
 function saves(msg, ui) {
   const edits = [...msg.edits].reverse().slice(0, 10);
@@ -11059,21 +11111,22 @@ function saves(msg, ui) {
     <p class="nlw-dim nlw-small nlw-hint">To continue from a save, open a new chat with the Naruto card, press Resume, then send the message.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
     ${edits.length ? head2("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
-    ${settings(msg.settings, ui)}`;
+    ${features(msg.settings, ui)}${settings(msg.settings, ui)}`;
 }
 function form(kind, title, inner, extra = "", data = {}) {
   return `<form class="nlw-form" data-form="${kind}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}><b>${esc(title)}</b>${inner}<p class="nlw-bad" role="alert" hidden></p>
     <div class="nlw-acts"><button type="submit" class="nlw-btn nlw-btn--main">Save</button>${btn("cancel", "Cancel")}<span class="nlw-gap"></span>${extra}</div></form>`;
 }
+var mapOf = (msg) => msg?.view.state.header ? { header: msg.view.state.header, journey: msg.view.state.journey, atlas: msg.atlas, rooms: isOn(msg.settings, "rooms") } : null;
 function render(msg, ui) {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
-  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet2(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}`}</div>`) : ui.tab === "map" ? renderMap({ header: msg.view.state.header, journey: msg.view.state.journey, atlas: msg.atlas }, ui.map) : world2(msg, ui);
+  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet2(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}`}</div>`) : ui.tab === "map" ? renderMap(mapOf(msg), ui.map) : world2(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 var TAB_MARK = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], people: ["人", "People"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
 var urgentCount = (msg) => msg.view.conditions.filter((c) => c.grave).length + Number(!!msg.view.state.header?.wounds.some((w) => w.tag === "Raw"));
-var renderTabs = (tab, urgent = 0) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
+var renderTabs = (tab, urgent = 0, tabs = TABS) => `<div class="nlw-tabs" role="tablist">${tabs.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
 function renderFoot(msg, checksOpen = false) {
   if (!msg?.totalTurns)
     return "";
@@ -11094,7 +11147,7 @@ var PILL = { width: 260, height: 42 };
 function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}");
-    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab) ? p.tab : "status", size: SIZES.find((s) => s === p.size) ?? "medium", sort: SORTS.find((s) => s === p.sort) ?? "Rank", open: p.open && typeof p.open === "object" ? p.open : {}, x: p.x, y: p.y };
+    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab) ? p.tab : "status", size: SIZES.find((s) => s === p.size) ?? "medium", sort: SORTS.find((s) => s === p.sort) ?? "Rank", open: p.open && typeof p.open === "object" ? p.open : {}, tabs: Array.isArray(p.tabs) && p.tabs.includes("saves") ? TABS.filter((t) => p.tabs.includes(t)) : undefined, x: p.x, y: p.y };
   } catch {
     return { collapsed: false, tab: "status", size: "medium", sort: "Rank", open: {} };
   }
@@ -11158,9 +11211,11 @@ function setup(ctx) {
       shell.innerHTML = renderPill(last);
       return;
     }
-    const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0;
-    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last, !!ui.open.checks)}`;
+    const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0, ticked = shell.querySelector("[data-setting]:focus")?.dataset.setting;
+    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0, prefs.tabs)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last, !!ui.open.checks)}`;
     shell.querySelector(".nlw-scroll").scrollTop = top;
+    if (ticked)
+      shell.querySelector(`[data-setting="${ticked}"]`)?.focus({ preventScroll: true });
     applyFilter();
     sizeMap();
   }
@@ -11292,7 +11347,7 @@ function setup(ctx) {
       redraw(false);
     });
   }
-  const mapInfo = () => last?.view.state.header ? { header: last.view.state.header, journey: last.view.state.journey, atlas: last.atlas } : null;
+  const mapInfo = () => mapOf(last);
   const mapSvg = () => shell.querySelector(".nlw-atlas__svg");
   function sizeMap() {
     const svg = mapSvg();
@@ -11499,6 +11554,15 @@ function setup(ctx) {
           last = msg;
           if (same)
             return;
+          Object.assign(ui, leaveOff(ui, msg.settings));
+          const tabs = tabsOn(msg.settings);
+          if (`${tabs}` !== `${prefs.tabs}`) {
+            prefs.tabs = tabs;
+            persist();
+          }
+          const place = mapInfo();
+          if (place)
+            ui.map = settle(place, ui.map);
           const was = pending ? ui.editing : null;
           if (pending) {
             pending = false;
@@ -11753,6 +11817,8 @@ function setup(ctx) {
       case "cancel":
         ui.editing = null;
         return paint();
+      case "features.on":
+        return send({ type: "nlw:settings", chatId, patch: ALL_ON });
       case "say":
         return void say(b.dataset.text);
       case "line":
@@ -11899,7 +11965,7 @@ function setup(ctx) {
       return pickPart(part.dataset.part);
     }
     if (e.target.matches("[role=tab]") && (key === "ArrowRight" || key === "ArrowLeft")) {
-      const to = TABS[(TABS.indexOf(ui.tab) + (key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      const tabs = prefs.tabs ?? TABS, to = tabs[(tabs.indexOf(ui.tab) + (key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
       return shell.querySelector(`[role=tab][data-tab="${to}"]`)?.click();
     }
     if (e.target.matches("[data-places]")) {

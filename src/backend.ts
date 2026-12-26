@@ -2,6 +2,7 @@ import type { ChatGetMessageDTO, SpindleAPI } from "lumiverse-spindle-types";
 import { search } from "./shared/catalog";
 import { cleanCraft, craftLook, craftsOf, inPlay, renderOwn, type Craft, type StoredCraft } from "./shared/crafts";
 import { buildView, fold as foldChat, type FoldResult, type SourceMessage } from "./shared/engine";
+import { FEATURES, isOn, type Switches } from "./shared/features";
 import { cleanLook, kindOf, looksOf, type StoredLook } from "./shared/looks";
 import { lastSave, parseHeader, parseLine } from "./shared/parse";
 import { isPicture, mimeOf, picturesIn } from "./shared/portraits";
@@ -10,7 +11,7 @@ import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
 import { bingoOf } from "./shared/bingo";
 import { databookOf } from "./shared/people";
-import { atlasOf } from "./shared/atlas";
+import { atlasOf, PLAIN } from "./shared/atlas";
 import { knownOf, playerState, renderWorld, worldOf } from "./shared/world";
 import { DEFAULT_SETTINGS, type Header, type ManualEdit, type SaveMeta, type Settings, type TrackerState } from "./shared/types";
 
@@ -44,6 +45,7 @@ function sanitize(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
   return {
     inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), world: !!s.world, own: !!s.own, spoilers: !!s.spoilers, sheets: !!s.sheets, autosave: !!s.autosave,
+    ...(Object.fromEntries(FEATURES.map(({ id }) => [id, !!s[id]])) as Switches),
   };
 }
 
@@ -125,8 +127,8 @@ spindle.registerInterceptor(
     if (!state.active) return messages;
     const stripped = stripHistory(messages);
     if (!settings.inject) return stripped;
-    const own = settings.own && state.header ? await ownNote(state, ctx.userId) : "";
-    const done = inject(stripped, [renderTracker(buildView(state)), own, settings.world ? renderWorld(state) : ""].filter(Boolean).join("\n\n"), settings.injectDepth);
+    const own = settings.own && isOn(settings, "maker") && state.header ? await ownNote(state, ctx.userId) : "";
+    const done = inject(stripped, [renderTracker(buildView(state), settings), own, settings.world ? renderWorld(state) : ""].filter(Boolean).join("\n\n"), settings.injectDepth);
     return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
   },
   { priority: 62 },
@@ -193,8 +195,8 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
-  const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world);
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: atlasOf(state, world, known.seats, settings.spoilers), book, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: looksOf(looks, who), crafts: craftsOf(crafts, who) }, userId);
+  const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker");
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {

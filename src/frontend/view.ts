@@ -13,8 +13,9 @@ import { shelfNote } from "./shelf";
 import { renderGuide } from "./guide";
 import { btn, esc } from "./html";
 import type { Bearer } from "../shared/crafts";
+import { FEATURES, isOn, type Feature } from "../shared/features";
 import { splitLedger } from "../shared/records";
-import { renderMap, type MapUi } from "./map";
+import { renderMap, type MapInfo, type MapUi } from "./map";
 import { castText, sealsMissing } from "../shared/clash";
 import type { JutsuView } from "../shared/engine";
 import type { CatalogEntry } from "../shared/catalog";
@@ -28,6 +29,8 @@ import { RANKS, STAGES, STATS, STYLE_RANKS, type Combatant, type CombatPanel, ty
 export type StateMsg = Extract<BackendToFrontend, { type: "nlw:state" }>;
 export const TABS = ["status", "sheet", "jutsu", "people", "map", "world", "saves"] as const;
 export type Tab = (typeof TABS)[number];
+/** The tabs with something on them, going by what the player has turned off. */
+export const tabsOn = (s: Settings): Tab[] => TABS.filter((t) => (t === "people" ? isOn(s, "people") || isOn(s, "bingo") : t !== "map" || isOn(s, "map")));
 
 export const SIZES = ["small", "medium", "large"] as const;
 export type Size = (typeof SIZES)[number];
@@ -68,6 +71,11 @@ export interface Ui {
   confirming: string | null;
   map: MapUi;
 }
+/** Leaves whatever the player has turned off. */
+export const leaveOff = (ui: Ui, s: Settings): Pick<Ui, "tab" | "book" | "person" | "shelf"> => ({
+  tab: tabsOn(s).includes(ui.tab) ? ui.tab : "status", book: !isOn(s, "bingo") ? "people" : !isOn(s, "people") ? "wanted" : ui.book,
+  person: isOn(s, "people") ? ui.person : null, shelf: ui.shelf === "made" && !isOn(s, "maker") ? "learned" : ui.shelf,
+});
 
 const head = (title: string, action = "") => `<h3 class="nlw-h">${esc(title)}<span class="nlw-gap"></span>${action}</h3>`;
 /** A section that folds; `ui.open` remembers it. */
@@ -98,7 +106,7 @@ function gauge(label: string, now: number, max: number, cls: string, was: number
 
 /** Every ailment as a small seal, in view on any tab. */
 function moodles(msg: StateMsg | null): string {
-  if (!msg?.view.state.header) return "";
+  if (!msg?.view.state.header || !isOn(msg.settings, "seals")) return "";
   const raw = msg.view.state.header.wounds.filter((w) => w.tag === "Raw");
   const seals = [
     ...(raw.length ? [`<i class="k-hp grave" title="${esc(`Raw wound: ${raw.map((w) => w.text).join("; ")}`)}">傷</i>`] : []),
@@ -174,7 +182,7 @@ function vitalsForm(h: Header): string {
 }
 
 const lookNow = (ui: Ui) => (lookKey(ui.editing) ? ui.look : null);
-export const powerCards = (msg: StateMsg, ui: Ui, editedOnly = false) => renderPowers(msg.view.state.header!, FIGURE, msg.looks, lookNow(ui), editedOnly, msg.crafts);
+export const powerCards = (msg: StateMsg, ui: Ui, editedOnly = false) => renderPowers(msg.view.state.header!, FIGURE, msg.looks, lookNow(ui), editedOnly, msg.crafts, !isOn(msg.settings, "maker"));
 /** What the checks on the player's own powers go by. */
 export const bearerOf = (msg: StateMsg): Bearer => ({ header: msg.view.state.header, jutsu: msg.view.jutsu, records: msg.view.state.records, crafts: msg.crafts });
 const madeShelf = (msg: StateMsg, ui: Ui, crafts = msg.crafts) => renderMade({ crafts, bearer: bearerOf(msg), looks: msg.looks, look: lookNow(ui), open: ui.open }, craftKey(ui.editing) ? ui.craft : null);
@@ -185,23 +193,23 @@ export function editedCards(msg: StateMsg, ui: Ui): string {
 }
 
 function status(msg: StateMsg, ui: Ui): string {
-  const { state, conditions } = msg.view;
+  const { state, conditions } = msg.view, on = (f: Feature) => isOn(msg.settings, f);
   const fresh = state.headerTurn === state.turn;
   const since = (text: string) => {
     const s = state.since[text.toLowerCase()];
     return !s || s.day === null ? "" : fresh && s.turn === state.turn ? ` <span class="nlw-new">New</span>` : ` <span class="nlw-since">since Day ${s.day}</span>`;
   };
   const ailing = conditions.filter((c) => !WELL.test(c.name));
-  const changes = fresh ? state.changes : [];
+  const changes = fresh && on("changes") ? state.changes : [];
   const h = state.header!;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
     : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
-  const powers = powerCards(msg, ui), people = renderCast(msg, ui.who);
-  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderGuide(msg.view, ui.clash, ui.open, check(msg.settings, "sheets", "Show everything about them (spoilers)"))) : ""}
+  const powers = on("power") && powerCards(msg, ui), people = on("cast") && renderCast(msg, ui.who);
+  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, on("guide") ? renderGuide(msg.view, ui.clash, ui.open, check(msg.settings, "sheets", "Show everything about them (spoilers)")) : "") : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
-    ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
+    ${powers ? fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`) : ""}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
-    ${recovery(msg)}
+    ${on("recovery") ? recovery(msg) : ""}
     ${h.objective || (h.party && !people) ? head("Right now") : ""}${row("Goal", h.objective)}${people ? fold(ui, "cast", "Squad and nearby", people, msg.view.cast.label) : row("With", h.party)}`;
 }
 
@@ -299,7 +307,7 @@ function jutsuCard(j: JutsuView, ui: Ui, msg: StateMsg): string {
     <div class="nlw-scroll-j__paper"><div>${pictured ? jutsuPicture(j, msg, ui) : ""}${j.learned || j.base !== null ? cost : ""}${study}${state}
     ${j.learned && sealsMissing(j, h) ? `<div class="nlw-state nlw-warn">Hand Seal Mode is on, but no seals are recorded for this one. Add them with Edit, or "none" if it needs none.</div>` : ""}
     ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
-    <div class="nlw-acts">${j.learned ? (blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main")) : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${pictured ? "" : btn("edit", "Picture", { target: `look:${id}` })}${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
+    <div class="nlw-acts">${j.learned ? (blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main")) : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${pictured || !isOn(msg.settings, "maker") ? "" : btn("edit", "Picture", { target: `look:${id}` })}${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
 }
 
 function jutsu(msg: StateMsg, ui: Ui): string {
@@ -316,8 +324,8 @@ function jutsu(msg: StateMsg, ui: Ui): string {
   const list = mine.filter((j) => !many || !ui.ready || ui.shelf === "stored" || !j.cost.blocks.length || ui.editing === `jutsu:${j.key}`).sort(by[many ? ui.sort : "Rank"]);
   const tools = !many ? "" : `<div class="nlw-tools"><input type="search" data-filter aria-label="Find a jutsu" placeholder="Find a jutsu" value="${esc(ui.filter)}"></div>${ui.shelf === "learned" ? `<div class="nlw-sort"><label>Sort by <select data-sort>${SORTS.map((s) => `<option${s === ui.sort ? " selected" : ""}>${s}</option>`).join("")}</select></label><label><input type="checkbox" data-ready${ui.ready ? " checked" : ""}> Castable now</label></div>` : ""}`;
   const seg = (id: Ui["shelf"], label: string) => `<button type="button" class="nlw-seg" data-act="shelf" data-shelf="${id}" aria-pressed="${ui.shelf === id}">${label} ${id === "made" ? msg.crafts.length : all.filter((j) => j.learned === (id === "learned")).length}</button>`;
-  const made = ui.shelf === "made", add = made ? "craft:new" : "jutsu:new";
-  const top = `<div class="nlw-tools"><div class="nlw-segs nlw-segs--3e">${seg("learned", "Learned")}${seg("stored", "Stored")}${seg("made", "Your own")}</div>${ui.editing === add ? "" : btn("edit", made ? "Make" : "Add", { target: add }, "nlw-btn--main")}</div>`;
+  const own = isOn(msg.settings, "maker"), made = own && ui.shelf === "made", add = made ? "craft:new" : "jutsu:new";
+  const top = `<div class="nlw-tools"><div class="nlw-segs${own ? " nlw-segs--3e" : ""}">${seg("learned", "Learned")}${seg("stored", "Stored")}${own ? seg("made", "Your own") : ""}</div>${ui.editing === add ? "" : btn("edit", made ? "Make" : "Add", { target: add }, "nlw-btn--main")}</div>`;
   if (made) return `${top}${madeShelf(msg, ui)}`;
   return `${top}
     ${ui.editing === "jutsu:new" ? jutsuForm(null, ui.shelf) : tools}<p class="nlw-empty" data-none hidden>No jutsu matches.</p>
@@ -358,8 +366,7 @@ export function mission(s: TrackerState, id: string, asked: boolean, r?: LedgerR
 
 const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["bounty", "Bingo Book"], ["operation", "Operations"]];
 
-/** Everything that has reached the character: quests they're in, what they learned and what people say. */
-const check = (s: Settings, k: keyof Settings, label: string, off = false) => `<label class="nlw-set"><span>${label}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
+const check = (s: Settings, k: keyof Settings, label: string, off = false, about = "") => `<label class="nlw-set"><span>${label}${about && `<small>${about}</small>`}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
 
 /** A rough wait, since the days are estimates. */
 const wait = (n: number) => { const [k, unit] = n < 14 ? [n, "day"] : n < 60 ? [Math.round(n / 7), "week"] : n < 730 ? [Math.round(n / 30), "month"] : [Math.round(n / 365), "year"]; return `In ${k} ${unit}${k === 1 ? "" : "s"}`; };
@@ -383,6 +390,7 @@ function whatChanged(msg: StateMsg, ui: Ui): string {
     ${unseen ? `<p class="nlw-dim nlw-small nlw-hint">${unseen === 1 ? "One more thing has" : `${unseen} more things have`} come of it where ${esc(name)} couldn't see.</p>` : ""}${coming.length || unseen ? check(msg.settings, "spoilers", "Show their names (spoilers)") : ""}`, coming.length ? `${coming.length} on the way` : "");
 }
 
+/** Everything that has reached the character: quests they're in, what they learned and what people say. */
 function heard(msg: StateMsg, ui: Ui): string {
   const { events, seats } = msg.known, name = shortName(msg.view.state.header!.name) || "your character";
   const when = (x: Heard) => (x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`);
@@ -394,17 +402,18 @@ function heard(msg: StateMsg, ui: Ui): string {
     + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row(x.village, x.who)).join("")}</div>`, "", false) : "");
 }
 
+const RECORD_PART: Partial<Record<RecordKind, Feature>> = { mission: "missions", contract: "contracts", bounty: "bingo" };
 function records(msg: StateMsg, ui: Ui): string {
-  const s = msg.view.state;
-  // Story quests and what the character has learned are under World events.
-  const story = new Set(msg.known.events.map((x) => x.code)), told = (r: LedgerRecord) => r.kind === "knowledge" && r.who === s.header!.name;
+  const s = msg.view.state, news = isOn(msg.settings, "news"), shows = (kind: RecordKind) => !RECORD_PART[kind] || isOn(msg.settings, RECORD_PART[kind]);
+  // Story quests and what the character has learned are under World events, while that is on.
+  const story = new Set(news ? msg.known.events.map((x) => x.code) : []), told = (r: LedgerRecord) => news && r.kind === "knowledge" && r.who === s.header!.name;
   const line = (r: LedgerRecord) => {
     if (r.id.startsWith("#8")) return mission(s, r.id, msg.settings.inject, r);
     const title = r.kind === "mission" ? s.questTitles[r.id] || r.id : r.kind === "bond" ? `${r.id} → ${r.who}` : [r.id, r.who].filter(Boolean).join(", ");
     return `<li class="nlw-rec"><b>${esc(title)}</b>${r.day ? `<span class="nlw-dim">${esc(r.day)}</span>` : ""}<div>${esc(r.state)}</div>${r.cause ? `<div class="nlw-small nlw-dim">${esc(r.cause)}</div>` : ""}</li>`;
   };
-  const newest = [...s.records].reverse().filter((r) => !story.has(r.id) && !told(r));
-  const groups = RECORD_HEAD.map(([kind, title]) => {
+  const newest = [...s.records].reverse().filter((r) => shows(r.kind) && !story.has(r.id) && !told(r));
+  const groups = RECORD_HEAD.filter(([kind]) => shows(kind)).map(([kind, title]) => {
     const open = newest.filter((r) => r.kind === kind && r.open);
     if (kind === "contract") return fold(ui, "rec:contract", title, renderContracts(msg), open.length ? String(open.length) : "");
     // Quests on the header that no ledger line has touched yet.
@@ -416,14 +425,14 @@ function records(msg: StateMsg, ui: Ui): string {
 }
 
 function world(msg: StateMsg, ui: Ui): string {
-  const s = msg.view.state;
+  const s = msg.view.state, on = (f: Feature) => isOn(msg.settings, f);
   const h = s.header!;
   const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "", n = msg.known.hidden;
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
-    <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${whatChanged(msg, ui)}${comingUp(msg, ui)}${heard(msg, ui)}${records(msg, ui)}
+    <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here && on("map") ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;
@@ -440,8 +449,16 @@ function saveCard(s: SaveMeta, chatId: string, ui: Ui, newest: boolean): string 
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id })}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", sure ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></div></div></details></li>`;
 }
 
+/** A switch for every part of the window. */
+function features(s: Settings, ui: Ui): string {
+  const off = FEATURES.filter((f) => !s[f.id]).length, places = [...new Set(FEATURES.map((f) => f.at))];
+  return fold(ui, "features", "Features", `<p class="nlw-dim nlw-small nlw-hint">Turn off any part you don't want. Nothing is deleted, so it's all still there when you turn it on again.</p>
+    ${places.map((at) => `<h4 class="nlw-cast__h">${at}</h4>${FEATURES.filter((f) => f.at === at).map((f) => check(s, f.id, f.name, !!f.needs && !isOn(s, f.needs), f.about)).join("")}`).join("")}
+    ${off ? `<div class="nlw-acts">${btn("features.on", "Turn everything on")}</div>` : ""}`, off ? `${off} off` : "All on", false);
+}
+
 function settings(s: Settings, ui: Ui): string {
-  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject)}${check(s, "autosave", "Save each new in-world day")}<p class="nlw-dim nlw-small nlw-hint" data-portraits>${esc(shelfNote())}</p>`;
+  return `${head("Settings")}<div class="nlw-set"><span>Window size</span><span class="nlw-segs nlw-segs--3">${SIZES.map((x) => `<button type="button" class="nlw-seg" data-act="size" data-size="${x}" aria-pressed="${ui.size === x}">${x[0]!.toUpperCase()}${x.slice(1)}</button>`).join("")}</span></div>${check(s, "inject", "Remind the AI of costs and open ledger state")}${check(s, "world", "Tell the AI what goes on out of sight", !s.inject)}${check(s, "own", "Tell the AI how your powers look and what you made", !s.inject || !isOn(s, "maker"))}${check(s, "autosave", "Save each new in-world day")}<p class="nlw-dim nlw-small nlw-hint" data-portraits>${esc(shelfNote())}</p>`;
 }
 
 function saves(msg: StateMsg, ui: Ui): string {
@@ -451,7 +468,7 @@ function saves(msg: StateMsg, ui: Ui): string {
     <p class="nlw-dim nlw-small nlw-hint">To continue from a save, open a new chat with the Naruto card, press Resume, then send the message.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
     ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
-    ${settings(msg.settings, ui)}`;
+    ${features(msg.settings, ui)}${settings(msg.settings, ui)}`;
 }
 
 /* ---------- frame ---------- */
@@ -461,6 +478,9 @@ function form(kind: string, title: string, inner: string, extra = "", data: Reco
     <div class="nlw-acts"><button type="submit" class="nlw-btn nlw-btn--main">Save</button>${btn("cancel", "Cancel")}<span class="nlw-gap"></span>${extra}</div></form>`;
 }
 
+/** What the map goes by. Null until there is a header. */
+export const mapOf = (msg: StateMsg | null): MapInfo | null => (msg?.view.state.header ? { header: msg.view.state.header, journey: msg.view.state.journey, atlas: msg.atlas, rooms: isOn(msg.settings, "rooms") } : null);
+
 export function render(msg: StateMsg, ui: Ui): string {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
@@ -468,14 +488,14 @@ export function render(msg: StateMsg, ui: Ui): string {
     : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.")
     : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui)
     : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}`}</div>`)
-    : ui.tab === "map" ? renderMap({ header: msg.view.state.header!, journey: msg.view.state.journey, atlas: msg.atlas }, ui.map) : world(msg, ui);
+    : ui.tab === "map" ? renderMap(mapOf(msg)!, ui.map) : world(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 
 const TAB_MARK: Record<Tab, [string, string]> = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], people: ["人", "People"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
 /** The filled seals: grave conditions, and one for Raw wounds. */
 export const urgentCount = (msg: StateMsg) => msg.view.conditions.filter((c) => c.grave).length + Number(!!msg.view.state.header?.wounds.some((w) => w.tag === "Raw"));
-export const renderTabs = (tab: Tab, urgent = 0) => `<div class="nlw-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
+export const renderTabs = (tab: Tab, urgent = 0, tabs: readonly Tab[] = TABS) => `<div class="nlw-tabs" role="tablist">${tabs.map((t) => `<button type="button" role="tab" data-act="tab" data-tab="${t}" aria-selected="${tab === t}" tabindex="${tab === t ? 0 : -1}"><span aria-hidden="true">${TAB_MARK[t][0]}</span>${TAB_MARK[t][1]}${t === "status" && urgent ? `<em title="${urgent} urgent">${urgent}</em>` : ""}</button>`).join("")}</div>`;
 
 export function renderFoot(msg: StateMsg | null, checksOpen = false): string {
   if (!msg?.totalTurns) return "";

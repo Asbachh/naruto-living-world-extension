@@ -1,5 +1,6 @@
 import type { StateMsg, Ui } from "./view";
 import { samePerson, shortName, toneOf } from "../shared/cast";
+import { isOn } from "../shared/features";
 import type { Page, PageJutsu } from "../shared/people";
 import type { LedgerRecord } from "../shared/types";
 import { villageName, type Band, type Village } from "../shared/village";
@@ -91,6 +92,6 @@ export function renderBook(msg: StateMsg, ui: Ui, checks: string): string {
   const open = ui.person ? pageOf(msg, ui.person) : null;
   if (open) return page(open, msg, ui, checks);
   const seg = (id: Ui["book"], label: string) => `<button type="button" class="nlw-seg" data-act="book" data-book="${id}" aria-pressed="${ui.book === id}">${label}</button>`;
-  return `<div class="nlw-segs">${seg("people", "Databook")}${seg("wanted", "Bingo Book")}</div>${ui.book === "wanted" ? renderBingo(msg, ui, sceneFor(msg), checks) : shelf(msg, ui, checks)}`;
+  return `${isOn(msg.settings, "people") && isOn(msg.settings, "bingo") ? `<div class="nlw-segs">${seg("people", "Databook")}${seg("wanted", "Bingo Book")}</div>` : ""}${ui.book === "wanted" ? renderBingo(msg, ui, sceneFor(msg), checks) : shelf(msg, ui, checks)}`;
 }
 export const pageOf = (msg: StateMsg, name: string): Page | null => msg.book.pages.find((p) => p.name === name) ?? msg.book.pages.find((p) => samePerson(p.name, name)) ?? null;

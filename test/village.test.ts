@@ -17,6 +17,7 @@ import { buildSave, RESUME } from "../src/shared/save";
 import { CLANS, clanIn, standingOf, type ClanKey } from "../src/shared/summons";
 import { formNamed, formsIn } from "../src/shared/forms";
 import { inText, isLabel, someone, standIn, villageOf } from "../src/shared/standins";
+import { DEFAULT_SETTINGS } from "../src/shared/types";
 import { bandOf, villageIn } from "../src/shared/village";
 import { COMBAT, header, msgs, reply, START } from "./fixtures";
 
@@ -25,7 +26,7 @@ const POST = "Konoha Genin, Team 7 reserve", ALLY = "Allegiance: Konohagakure";
 const who = (post: string, ally: string) => parseHeader(`${header().replace(POST, post).replace(ALLY, `Allegiance: ${ally}`)}\nGo.`)!;
 const band = (post: string, ally: string) => { const b = bandOf(who(post, ally)); return b && `${b.village}${b.struck ? " struck" : ""}`; };
 const view = (...t: string[]) => buildView(fold(msgs(START, ...t)).state);
-const msg = (v: ReturnType<typeof view>) => ({ view: v, book: databookOf(v.state, { events: [] }) }) as any;
+const msg = (v: ReturnType<typeof view>) => ({ view: v, book: databookOf(v.state, { events: [] }), settings: DEFAULT_SETTINGS }) as any;
 
 describe("village headbands", () => {
   test("follows the allegiance the header prints", () => {

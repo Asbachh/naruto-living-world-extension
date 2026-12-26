@@ -7,12 +7,13 @@ import { craftPowers, irisUnder } from "./frontend/powers";
 import { fillShelf, openShelf, receive, refuse } from "./frontend/shelf";
 import { tallOf } from "./frontend/sketch";
 import { openStudio } from "./frontend/studio";
-import { applyView, AT_HOME, clampView, frameOf, freePictures, goBack, goInside, goTo, searchResults, viewOf, withView, type MapInfo, type MapUi } from "./frontend/map";
-import { bearerOf, editedCards, foundOptions, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
+import { applyView, AT_HOME, clampView, frameOf, freePictures, goBack, goInside, goTo, searchResults, settle, viewOf, withView, type MapUi } from "./frontend/map";
+import { bearerOf, editedCards, foundOptions, leaveOff, mapOf, render, renderEmpty, renderFoot, renderHud, renderPill, renderTabs, urgentCount, SIZES, SORTS, TABS, tabsOn, type Size, type StateMsg, type Tab, type Ui } from "./frontend/view";
 import type { CatalogEntry } from "./shared/catalog";
 import { natureOf } from "./shared/clash";
 import { craftLook, craftSay, type CraftKind } from "./shared/crafts";
 import { autoWords } from "./shared/describe";
+import { ALL_ON } from "./shared/features";
 import { cleanLook, type Side } from "./shared/looks";
 import type { Layer } from "./shared/places";
 import { powersOf } from "./shared/powers";
@@ -23,12 +24,12 @@ const UI_KEY = "naruto_living_world.ui.v1";
 const OPEN: Record<Size, { width: number; height: number }> = { small: { width: 350, height: 520 }, medium: { width: 420, height: 660 }, large: { width: 540, height: 860 } };
 const PILL = { width: 260, height: 42 };
 
-interface Prefs { collapsed: boolean; tab: Tab; size: Size; sort: Ui["sort"]; open: Record<string, boolean>; x?: number; y?: number }
+interface Prefs { collapsed: boolean; tab: Tab; /** The tabs last shown, for the moment before the settings arrive. */ tabs?: Tab[]; size: Size; sort: Ui["sort"]; open: Record<string, boolean>; x?: number; y?: number }
 
 function loadPrefs(): Prefs {
   try {
     const p = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}") as Partial<Prefs>;
-    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab as Tab) ? (p.tab as Tab) : "status", size: SIZES.find((s) => s === p.size) ?? "medium", sort: SORTS.find((s) => s === p.sort) ?? "Rank", open: p.open && typeof p.open === "object" ? p.open : {}, x: p.x, y: p.y };
+    return { collapsed: !!p.collapsed, tab: TABS.includes(p.tab as Tab) ? (p.tab as Tab) : "status", size: SIZES.find((s) => s === p.size) ?? "medium", sort: SORTS.find((s) => s === p.sort) ?? "Rank", open: p.open && typeof p.open === "object" ? p.open : {}, tabs: Array.isArray(p.tabs) && p.tabs.includes("saves") ? TABS.filter((t) => p.tabs!.includes(t)) : undefined, x: p.x, y: p.y };
   } catch {
     return { collapsed: false, tab: "status", size: "medium", sort: "Rank", open: {} };
   }
@@ -95,9 +96,10 @@ export function setup(ctx: SpindleFrontendContext) {
       shell.innerHTML = renderPill(last);
       return;
     }
-    const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0;
-    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last, !!ui.open.checks)}`;
+    const top = shell.querySelector(".nlw-scroll")?.scrollTop ?? 0, ticked = shell.querySelector<HTMLElement>("[data-setting]:focus")?.dataset.setting;
+    shell.innerHTML = `${renderHud(last)}${renderTabs(ui.tab, last ? urgentCount(last) : 0, prefs.tabs)}<div class="nlw-scroll">${last ? render(last, ui) : renderEmpty(message)}</div>${renderFoot(last, !!ui.open.checks)}`;
     shell.querySelector(".nlw-scroll")!.scrollTop = top;
+    if (ticked) shell.querySelector<HTMLElement>(`[data-setting="${ticked}"]`)?.focus({ preventScroll: true });
     applyFilter();
     sizeMap();
   }
@@ -218,7 +220,7 @@ export function setup(ctx: SpindleFrontendContext) {
 
   /* ---------- map ---------- */
 
-  const mapInfo = (): MapInfo | null => (last?.view.state.header ? { header: last.view.state.header, journey: last.view.state.journey, atlas: last.atlas } : null);
+  const mapInfo = () => mapOf(last);
   const mapSvg = () => shell.querySelector<SVGSVGElement>(".nlw-atlas__svg");
   function sizeMap(): void {
     const svg = mapSvg();
@@ -408,6 +410,11 @@ export function setup(ctx: SpindleFrontendContext) {
           shown = text;
           last = msg;
           if (same) return; // nothing to redraw
+          Object.assign(ui, leaveOff(ui, msg.settings));
+          const tabs = tabsOn(msg.settings);
+          if (`${tabs}` !== `${prefs.tabs}`) { prefs.tabs = tabs; persist(); }
+          const place = mapInfo();
+          if (place) ui.map = settle(place, ui.map);
           const was = pending ? ui.editing : null;
           if (pending) {
             pending = false;
@@ -589,6 +596,7 @@ export function setup(ctx: SpindleFrontendContext) {
       case "map.floor": if (ui.map.plan) ui.map = { ...ui.map, plan: { ...ui.map.plan, floor: Number(b.dataset.n), room: null, view: null } }; paint(); return shell.querySelector<HTMLElement>(".nlw-floors [aria-pressed=true]")?.focus({ preventScroll: true });
       case "map.room": return pickRoom(b.dataset.name || null);
       case "cancel": ui.editing = null; return paint();
+      case "features.on": return send({ type: "nlw:settings", chatId, patch: ALL_ON });
       case "say": return void say(b.dataset.text!);
       case "line": return edit([b.dataset.line!]);
       case "prev": viewTurn = Math.max(1, (last?.turn ?? 1) - 1); return request();
@@ -713,7 +721,7 @@ export function setup(ctx: SpindleFrontendContext) {
       return pickPart(part.dataset.part as Region);
     }
     if ((e.target as Element).matches("[role=tab]") && (key === "ArrowRight" || key === "ArrowLeft")) {
-      const to = TABS[(TABS.indexOf(ui.tab) + (key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      const tabs = prefs.tabs ?? TABS, to = tabs[(tabs.indexOf(ui.tab) + (key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
       return shell.querySelector<HTMLElement>(`[role=tab][data-tab="${to}"]`)?.click();
     }
     if ((e.target as Element).matches("[data-places]")) {

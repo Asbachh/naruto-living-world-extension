@@ -4,6 +4,7 @@ import { buildView, fold } from "../src/shared/engine";
 import { databookOf, ENTRIES, entryOf, isDescribed, namedIn, TIES } from "../src/shared/people";
 import { buildSave, RESUME } from "../src/shared/save";
 import { knownOf, playerState, renderWorld, worldOf } from "../src/shared/world";
+import { DEFAULT_SETTINGS } from "../src/shared/types";
 import { msgs, reply, START, type H } from "./fixtures";
 
 interface W extends H { ch?: string; arc?: string; quests?: string; scene?: string; party?: string; home?: string }
@@ -141,7 +142,7 @@ describe("what the character has picked up", () => {
   test("every page can be drawn, and its links lead to pages", () => {
     const s = run(at({ party: "Kakashi Hatake", scene: "Kakashi Hatake, Rin Takahashi at the posts" }, ["R [Kakashi]→[Sora]: wary → trusts <them> (the bell test, Day 3)"]));
     for (const o of [{}, { sheets: true, spoilers: true }]) {
-      const b = book(s, o), names = new Set(b.pages.map((p) => p.name)), msg = { view: buildView(s), book: b } as never;
+      const b = book(s, o), names = new Set(b.pages.map((p) => p.name)), msg = { view: buildView(s), book: b, settings: DEFAULT_SETTINGS } as never;
       const draw = (person: string | null, village = "") => renderBook(msg, { person, village, filter: "" } as never, "");
       const links = (html: string) => [...html.matchAll(/data-act="page"[^>]*data-name="([^"]*)"/g)].map((m) => m[1]!);
       expect(links(draw(null)).sort()).toEqual([...names].sort());

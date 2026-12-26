@@ -58,6 +58,7 @@ Also in the window:
 - **Saves:** named saves and one autosave per in-world day, ready to resume in a new chat.
 - **[Buttons that write for you](#buttons-that-write-for-you):** they put a line in the message box and never send it.
 - **Conditions at a glance:** small seals under the HP bar on every tab.
+- **[Switches](#turn-parts-off):** turn off any part you don't want.
 
 Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. It's asked to add two things, both on a ledger line: a mission's description, and your price if you live outside a village. The looks and powers you make yourself are yours.
 
@@ -77,7 +78,7 @@ You need Lumiverse 0.6.0 or newer and the card.
 | Permission | Used to |
 |---|---|
 | `chats`, `chat_mutation` | Read the chat. Messages are never edited |
-| `interceptor` | Remind the AI of costs and open records, ask it for missing mission descriptions, and tell it how your powers look, what you made yourself and what goes on out of sight. Under **Saves** you can turn off all of it, or only the last parts |
+| `interceptor` | Remind the AI of costs and open records, ask it for missing mission descriptions, and tell it how your powers look, what you made yourself and what goes on out of sight. Under **Saves** you can turn off all of it, only the last parts, or [what a single feature asks for](#turn-parts-off) |
 | `ui_panels` | Show the window |
 
 To update, click **Update** in the extension's details and approve any new permissions.
@@ -91,7 +92,7 @@ To update, click **Update** in the extension's details and approve any new permi
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
 | Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture, its [rooms](#up-close-and-inside), or both. The button at the top goes back out. Each place comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
 | World | Place, scene, [what is coming up, world events and who leads the villages](#world-events), gear, arc, a [page for each summoning contract](#summon-pages), and the latest state of what your character knows from the card's ledger lines, which you can search |
-| Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings. Each save builds on the last one the card printed, so typing `SAVE` now and then makes them more complete |
+| Saves | Named saves, one autosave per in-world day (last five per chat), import, [a switch for each feature](#turn-parts-off), window size and settings. Each save builds on the last one the card printed, so typing `SAVE` now and then makes them more complete |
 
 ### Status
 
@@ -328,6 +329,22 @@ Anything goes that could exist in the Naruto world. A checklist under the form f
 ### Buttons that write for you
 **Treat**, **Do it**, **Use**, **Call**, **Talk to**, **Find** and the ones in the Bingo Book write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
 
+### Turn parts off
+Open **Features** near the bottom of the **Saves** tab. Everything is on until you turn it off, and your choices apply to all your chats.
+
+| Where | Switches |
+|---|---|
+| People | Databook, Bingo Book. With both off, the tab goes too |
+| Map | Map tab, Map that follows the story, Inside buildings. The last two need the first |
+| Status | Fight guide, This reply, Power, Recovery, Squad and nearby, Condition seals |
+| Jutsu | Your own powers: making your own, and **Change look** |
+| World | What you changed, Coming up, World events, Missions, Summoning contracts |
+
+- **Nothing is deleted.** Turn a part back on and what it kept is there again.
+- **The AI stops being asked too.** Five switches also take their lines out of the note to the AI: Bingo Book (your own price), Inside buildings (the rooms around you), Your own powers, What you changed (what is due because of it) and Missions (missing details). The card's own rules still apply, so changes you've made still count and your missions go on.
+- **The basics stay:** HP and chakra, the combat panel, wounds and conditions, stats and styles, your jutsu, the scene, gear, the ledger and saves.
+- With World events off, the story quests you're in move to Missions and what you've learned to **Who knows what**.
+
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
 - **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none and, if you're an outlaw, for your entry in the Bingo Book.
@@ -354,6 +371,8 @@ The maps are painted by scripts (Bun and Python with Pillow):
 Place names and positions are in `src/shared/places.ts`, and the descriptions in `src/shared/place-info.ts`. What a place looks like at each point of the story, and in each earlier age, is a list in `src/shared/atlas.ts`, one line a change; `src/frontend/changes.ts` draws it over the paintings. A new change needs the event it follows, and a line in `test/atlas.test.ts` that it stays away when that event does. The buildings are in `src/shared/interiors.ts`, one line a room: where it is, what it's for and its furniture, which `src/frontend/interior.ts` draws. `test/interiors.test.ts` finds rooms that overlap, furniture that doesn't fit and rooms with no way in. Where the source map and the card's World book disagree, the book wins; `test/engine.test.ts` lists its position statements.
 
 The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
+
+The switches are in `src/shared/features.ts`, one line each. Whatever draws a part, or adds its lines to the note, asks `isOn` first.
 
 The people are in `src/shared/people-info.ts`, one short block each; the comment at the top says what each line is. A part that starts with an arc's number or an event's code holds from there on. `test/people.test.ts` finds unknown techniques, names and events. The Bingo Book is `src/shared/bingo-info.ts`, written the same way, and `test/bingo.test.ts` checks its dates and that every price has a source.
 

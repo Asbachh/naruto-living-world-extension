@@ -1,6 +1,7 @@
 import type { StateMsg, Ui } from "./view";
 import type { Wanted } from "../shared/bingo";
 import { shortName } from "../shared/cast";
+import { isOn } from "../shared/features";
 import { villageName } from "../shared/village";
 import type { Scene } from "./cast";
 import { nationStyle, seal } from "./crest";
@@ -27,7 +28,7 @@ function details(w: Wanted, msg: StateMsg): string {
     w.claim ? btn("say", "Claim the bounty", { text: `I take ${w.name}'s body to a bounty office and ${w.price ? `ask for the ${w.price} ryō` : "ask what they pay for it"}.` }, "nlw-btn--main") : "",
     w.met && !w.here && w.shelf !== "off" && w.shelf !== "market" && !outlaw ? btn("say", "Report a sighting", { text: `I report where I last saw ${w.name}${w.met.place ? `: ${w.met.place}` : ""}${w.met.last === null ? "" : `, on Day ${w.met.last}`}.` }, "nlw-btn--main") : "",
     w.shelf === "off" ? "" : btn("say", "Ask around", { text: `I ask around about ${w.name}.` }),
-    w.page ? btn("page", `${known}'s page`, { name: w.name }) : "",
+    w.page && isOn(msg.settings, "people") ? btn("page", `${known}'s page`, { name: w.name }) : "",
   ].join("");
   return `<div class="nlw-bb__d"><dl>${row("Wanted by", w.by)}${row("Wanted for", w.shelf === "off" ? cap(w.crimes) : "")}${row("Class", w.rank ? `${w.rank}-rank` : w.shelf === "market" ? "" : "None given")}
     ${row("If you meet them", w.advice)}${row("Seen with", w.company)}${row("Known for", w.jutsu.join(", "))}${row("You met", w.here ? "Here, now" : w.met ? [w.met.last === null ? "" : `Day ${w.met.last}`, w.met.place].filter(Boolean).join(", ") || "Some time ago" : "")}${row("Source", w.note)}</dl>

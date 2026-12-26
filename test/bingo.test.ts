@@ -7,6 +7,7 @@ import { renderTracker } from "../src/shared/prompt";
 import { parseRecord } from "../src/shared/records";
 import { buildSave, RESUME } from "../src/shared/save";
 import { knownOf, worldOf } from "../src/shared/world";
+import { DEFAULT_SETTINGS } from "../src/shared/types";
 import { msgs, reply, START, type H } from "./fixtures";
 
 interface W extends H { ch?: string; arc?: string; quests?: string; scene?: string; home?: string; rank?: string; who?: string; place?: string }
@@ -185,7 +186,7 @@ describe("the page", () => {
   const ui = (o = {}) => ({ tab: "people", person: null, book: "wanted", poster: null, village: "", filter: "", open: {}, ...o }) as any;
   const html = (s: S, o = {}, sheets = false) => {
     const book = databookOf(s, knownOf(s), { sheets });
-    return renderBook({ view: buildView(s), known: knownOf(s), book, bingo: bingoOf(s, book, { sheets }), settings: { inject: true, sheets }, looks: {}, crafts: [] } as any, ui(o), "");
+    return renderBook({ view: buildView(s), known: knownOf(s), book, bingo: bingoOf(s, book, { sheets }), settings: { ...DEFAULT_SETTINGS, sheets }, looks: {}, crafts: [] } as any, ui(o), "");
   };
   test("switches between the two books", () => {
     const s = run(at());

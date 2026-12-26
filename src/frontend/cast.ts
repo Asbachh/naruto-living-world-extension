@@ -1,5 +1,6 @@
 import type { StateMsg } from "./view";
 import { homeOf, samePerson, shortName, toneOf, type Person } from "../shared/cast";
+import { isOn } from "../shared/features";
 import { inText } from "../shared/standins";
 import type { LedgerRecord } from "../shared/types";
 import { villageName, type Band } from "../shared/village";
@@ -54,7 +55,7 @@ export function renderCast(msg: StateMsg, who?: string | null): string {
   const you = state.header!.name || "you", phase = phaseOf(state.header!);
   const s: Scene = { you, mine: msg.view.band, phase, fighting: !!state.combat, worn, people, stand: standIns(people) };
   const open = who === null ? undefined : people.find((p) => p.name === who) ?? people.find((p) => p.toYou);
-  const group = (list: Person[], cls = "") => `<ul class="nlw-cast ${cls}">${list.map((p) => card(p, p === open, s) + (p === open ? banner(p, s, !p.unnamed && !!pageOf(msg, p.name)) : "")).join("")}</ul>`;
+  const group = (list: Person[], cls = "") => `<ul class="nlw-cast ${cls}">${list.map((p) => card(p, p === open, s) + (p === open ? banner(p, s, isOn(msg.settings, "people") && !p.unnamed && !!pageOf(msg, p.name)) : "")).join("")}</ul>`;
   const squad = people.filter((p) => p.squad), rest = people.filter((p) => !p.squad);
   if (!squad.length || !rest.length) return group(people, people.length > 3 ? "four" : "");
   return `${group(squad, squad.length > 3 ? "four" : "")}<h4 class="nlw-cast__h">Also here</h4>${group(rest, "four")}`;

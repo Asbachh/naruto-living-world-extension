@@ -5,6 +5,7 @@
  */
 
 import type { Nature } from "./clash";
+import { ALL_ON, type Switches } from "./features";
 
 export const STATS = ["Nin", "Tai", "Gen", "Int", "Str", "Spd", "Sta", "Seals"] as const;
 export type Stat = (typeof STATS)[number];
@@ -319,7 +320,8 @@ export type Op =
   | { op: "vital"; pool: "HP" | "Chakra"; now: number; max?: number }
   | { op: "stat"; stat: Stat; value: number };
 
-export interface Settings {
+/** Besides these, a switch for each part in features.ts. */
+export interface Settings extends Switches {
   /** Give the model the tracked state each reply. */
   inject: boolean;
   injectDepth: number;
@@ -335,7 +337,7 @@ export interface Settings {
   autosave: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  inject: true, injectDepth: 1, world: true, own: true, spoilers: false, sheets: false, autosave: true,
+  inject: true, injectDepth: 1, world: true, own: true, spoilers: false, sheets: false, autosave: true, ...ALL_ON,
 };
 
 export interface ManualEdit {

@@ -26,7 +26,7 @@ const TOMOE_RULE = ["", "Tracks fast movement.", "Reads hand seals, predicts the
 
 const pips = (now: number, max: number, label: string) => `<span class="nlw-pips" role="img" aria-label="${esc(`${label}: ${now} of ${max}`)}">${Array.from({ length: max }, (_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("")}</span>`;
 /** Saved designs, and the one being edited. */
-interface Opts { looks: Looks; edit: LookEdit | null; band: Band | null; crafts?: readonly Craft[] }
+interface Opts { looks: Looks; edit: LookEdit | null; band: Band | null; crafts?: readonly Craft[]; /** The player can't change how anything looks. */ fixed?: boolean }
 const lookFor = (o: Opts, key: string): PowerLook => (o.edit?.key === key ? o.edit.draft : o.looks[key]) ?? {};
 /** The picture parts of a design, for the pictures that are kept by what went into them. */
 const parts = ({ art: _, words: __, ...rest }: PowerLook): BeastLook => rest;
@@ -34,7 +34,7 @@ const parts = ({ art: _, words: __, ...rest }: PowerLook): BeastLook => rest;
 function card(cls: string, art: string, title: string, tag: string, body: string, own?: { o: Opts; key: string; sheet: Sheet }): string {
   const editing = !!own && own.o.edit?.key === own.key, look = own ? lookFor(own.o, own.key) : {};
   const drawn = overlay(art, look.art, `nlw-o-${cls}`), words = own && !editing && Object.keys(look).length ? wordsFor(own.key, look) : "";
-  const foot = !own || editing ? "" : `${words ? `<p class="nlw-seen"><b>How it looks</b> ${esc(words)}</p>` : ""}<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
+  const foot = !own || editing || own.o.fixed ? "" : `${words ? `<p class="nlw-seen"><b>How it looks</b> ${esc(words)}</p>` : ""}<div class="nlw-pow__f">${btn("edit", "Change look", { target: `look:${own.key}` })}</div>`;
   return `<section class="nlw-pow p-${cls}${editing ? " editing" : ""}"${editing ? ` data-base="${(own.sheet.base ?? []).join(" ")}"${own.sheet.shades.lost ? " data-lost" : ""}` : ""}>${drawn}${title ? `<div class="nlw-pow__t"><h4>${esc(title)}</h4>${tag ? `<span>${esc(tag)}</span>` : ""}</div>` : ""}${editing ? lookForm(own.o.edit!, own.sheet) : body}${foot}</section>`;
 }
 const text = (...lines: string[]) => lines.filter(Boolean).map((l) => `<p>${l}</p>`).join("");
@@ -252,8 +252,8 @@ export function auraStyle(h: Header, looks: Looks = {}): string {
 }
 
 /** Every eye, beast and form in the header, or only the one being edited. Empty for a shinobi who has none. */
-export function renderPowers(h: Header, figure: string, looks: Looks = {}, edit: LookEdit | null = null, editedOnly = false, crafts: readonly Craft[] = []): string {
-  const p = powersOf(h), o = optsFor(h, looks, edit, crafts);
+export function renderPowers(h: Header, figure: string, looks: Looks = {}, edit: LookEdit | null = null, editedOnly = false, crafts: readonly Craft[] = [], fixed = false): string {
+  const p = powersOf(h), o = { ...optsFor(h, looks, edit, crafts), fixed };
   // A mode the player made counts as soon as the header names it, whatever they called it.
   const worn = [...p.modes, ...crafts.filter((c) => c.kind === "mode" && inPlay(c, { ...h, chakraText: "", identity: "", styles: [] }) && !p.modes.some((m) => m.toLowerCase().includes(c.name.toLowerCase()))).map((c) => c.name)];
   const blood = crafts.filter((c) => c.kind === "blood" && inPlay(c, h));

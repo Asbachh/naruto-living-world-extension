@@ -65,7 +65,7 @@ export interface MapUi {
   query?: string;
 }
 
-export interface MapInfo { header: Header; journey: Stop[]; /** What stands where by now. */ atlas?: Atlas }
+export interface MapInfo { header: Header; journey: Stop[]; /** What stands where by now. */ atlas?: Atlas; /** False if the player wants no floor plans. */ rooms?: boolean }
 
 /* What the moment makes of a place. Pages and buttons go by the usual name; only what is written changes. */
 const nowOf = (i: MapInfo | null, name: string): PlaceNow => i?.atlas?.places[name] ?? {};
@@ -73,10 +73,12 @@ const there = (i: MapInfo | null, name: string) => !nowOf(i, name).hidden;
 const called = (i: MapInfo | null, name: string) => nowOf(i, name).name ?? name;
 /** Its rooms and its everyday picture are of something that isn't standing. */
 const down = (i: MapInfo | null, name: string) => /^(?:ruin|rebuilding)$/.test(nowOf(i, name).look ?? "");
+/** The way into buildings is open. */
+const mayEnter = (i: MapInfo | null) => i?.rooms !== false;
 /** A map or page of something that isn't there, or not yet, closes. */
 export function settle(i: MapInfo, ui: MapUi): MapUi {
   if (i.atlas?.closed.includes(ui.layer)) return { ...ui, ...AT_HOME, back: undefined, plan: null };
-  const lost = ui.pick && !there(i, ui.pick), shut = ui.plan && down(i, buildingNamed(ui.plan.name)?.at ?? "");
+  const lost = ui.pick && !there(i, ui.pick), shut = ui.plan && (!mayEnter(i) || down(i, buildingNamed(ui.plan.name)?.at ?? ""));
   return lost || shut ? { ...ui, pick: lost ? null : ui.pick, plan: null } : ui;
 }
 
@@ -288,7 +290,7 @@ function about(i: MapInfo, layer: Layer, name: string): string {
   return `<div class="nlw-atlas__about" role="status"><b>${esc(called(i, name))}${tag ? ` <span class="nlw-atlas__tag now-${now.look}">${esc(tag)}${now.day == null ? "" : `, Day ${now.day}`}</span>` : ""}</b><span class="nlw-dim">${esc(facts.filter(Boolean).join(" "))}</span>
     ${now.now ? `<p>${esc(now.now)}</p>` : ""}<p${down(i, name) ? ` class="nlw-dim"` : ""}>${down(i, name) && now.text === undefined ? "How it was: " : ""}${esc(info.text ?? "The World book doesn't describe this place.")}</p>
     ${row("Run by", info.run)}${row("Prices", info.prices)}${row("Rules", info.rules)}${row("Dangers", info.danger)}
-    ${links("Part of", go(parent))}${links("Inside", go(info.inside ?? []))}${links("Nearby", go(near))}${down(i, name) ? "" : doors(layer, name)}</div>`;
+    ${links("Part of", go(parent))}${links("Inside", go(info.inside ?? []))}${links("Nearby", go(near))}${down(i, name) || !mayEnter(i) ? "" : doors(layer, name)}</div>`;
 }
 
 const inside = (b: Building, label: string, cls = "") => btn("map.inside", label, { name: b.name }, cls);
@@ -302,7 +304,7 @@ const names = (b: Building) => [b.name, ...b.also];
 /** Opens a building on the floor you're on, or on the floor of the room asked for. */
 export function goInside(i: MapInfo, ui: MapUi, name: string, room: string | null = null): MapUi {
   const b = buildingNamed(name);
-  if (!b || down(i, b.at) || !there(i, b.at)) return ui;
+  if (!b || !mayEnter(i) || down(i, b.at) || !there(i, b.at)) return ui;
   const me = insideOf(i.header.place);
   const floor = room ? openTo(b, pathsOf(i.header.place, i.journey)).findIndex((f) => f.rooms.some((r) => r.name === room)) : me?.building === b ? me.floor : 0;
   const plan = { name, floor: Math.max(0, floor), room, view: null };
@@ -343,7 +345,7 @@ export function goTo(layer: Layer, name: string, from?: MapUi["view"], i: MapInf
   const village = opensOn(i, layer, name);
   if (village) return { layer: village, view: null, pick: null, back: from ?? view };
   // A place without a picture of its own opens on its plan.
-  const plan = p && !viewNow(name, i?.atlas) && !down(i, name) ? buildingsAt(layer, name)[0] : undefined;
+  const plan = p && mayEnter(i) && !viewNow(name, i?.atlas) && !down(i, name) ? buildingsAt(layer, name)[0] : undefined;
   return { layer, view, pick: p ? name : null, ...(plan ? { plan: { name: plan.name, floor: 0, room: null, view: null } } : {}) };
 }
 
@@ -359,7 +361,7 @@ export function goBack(from: MapUi): { ui: MapUi; left: string } {
 
 export function searchResults(query: string, i: MapInfo | null = null): string {
   if (!query.trim()) return "";
-  const indoors = searchRooms(query, i ? pathsOf(i.header.place, i.journey) : []).filter(({ building: b }) => there(i, b.at) && !down(i, b.at) && !i?.atlas?.closed.includes(b.layer)).slice(0, 3);
+  const indoors = !mayEnter(i) ? [] : searchRooms(query, i ? pathsOf(i.header.place, i.journey) : []).filter(({ building: b }) => there(i, b.at) && !down(i, b.at) && !i?.atlas?.closed.includes(b.layer)).slice(0, 3);
   const found = searchPlaces(query, (n) => (there(i, n) ? called(i, n) : null)).filter((x) => !i?.atlas?.closed.includes(x.layer)).slice(0, 7 - indoors.length);
   return [...found.map(({ layer, place }) => `<button type="button" data-act="map.go" data-layer="${layer}" data-name="${esc(place.name)}"><b>${esc(called(i, place.name))}</b><span>${layer === "world" ? "" : `in ${NAME[layer]}`}</span></button>`),
     ...indoors.map(({ building: b, room }) => `<button type="button" data-act="map.inside" data-name="${esc(b.name)}"${room ? ` data-room="${esc(room.name)}"` : ""}><b>${esc(room?.name ?? b.name)}</b><span>in ${esc(room ? b.name : b.at)}</span></button>`)].join("")
@@ -387,7 +389,7 @@ export function renderMap(i: MapInfo, asked: MapUi): string {
   const bar = plan || scene || layer !== "world" ? `<div class="nlw-atlas__crumb"><button type="button" class="nlw-btn" data-act="map.back">‹ ${esc(up)}</button><b>${esc(plan ? (up === plan.building.name ? "Inside" : plan.building.name) : scene ? called(i, ui.pick!) : NAME[layer])}</b></div>` : "";
   // The world map shows which village you're in; this opens it at your spot.
   const near = layer === "world" && !scene && !plan ? VILLAGES.find((v) => here(i, v) && opensOn(i, "world", VILLAGE[v])) : undefined;
-  const inn = !scene && !plan ? insideOf(h.place) : null, me = inn && !down(i, inn.building.at) ? inn : null;
+  const inn = !scene && !plan && mayEnter(i) ? insideOf(h.place) : null, me = inn && !down(i, inn.building.at) ? inn : null;
   const finest = h.place.at(-1) ?? "";
   const note = h.transit ? (layer === "world" && !road(i) ? `On the road: ${h.transit}. This route isn't on the map.` : "")
     : !found ? (layer !== "world" ? (here(i, "world")?.place.name === VILLAGE[layer] ? `${finest} isn't marked on this map.` : `You're not in ${VILLAGE[layer]}.`) : finest ? `${finest} isn't marked on this map.` : "")

@@ -1,6 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import type { LlmMessageDTO } from "lumiverse-spindle-types";
+import { leaveOff, render, renderHud, renderTabs, tabsOn, type StateMsg } from "../src/frontend/view";
+import { ALL_ON, FEATURES, isOn, type Feature } from "../src/shared/features";
+import { DEFAULT_SETTINGS } from "../src/shared/types";
 import { COMBAT, reply, START } from "./fixtures";
 
 type Handler = (payload: any, userId?: string) => any;
@@ -612,3 +615,140 @@ describe("window", () => {
     disk.clear();
   });
 });
+
+describe("feature switches", () => {
+  /** A missing-nin's day with something to show in every part of the window. */
+  const day = (day: number, hp: string, tags: string, ledger: string[]) => reply({ day, hp, sig: "Summoning (C · 17 · Usable) · Substitution (E · 4)", tags }, ledger)
+    .replace("Training Grounds → Training Ground 3", "Hokage Tower").replace("Konoha Genin, Team 7 reserve", "Missing-nin of Konohagakure").replace("Konoha orphan", "Nine-Tails jinchūriki")
+    .replace("Bond / Party: Team 7", "Bond / Party: Kakashi Hatake").replace("Branch: canon baseline", "Branch: Mist Renegades Spared / Defected #9101104 — active; divergent — Haku lives — Ripples: RP-03 wave, Mist hunters ask in Waves for a masked boy, Day 41")
+    .replace("LW_CURRENT", "Quests: Escort the Salt Merchant (C-rank mission) #8000004\nLW_CURRENT").replace("***\n", `***\n${COMBAT}\n`);
+  const GLASS = { kind: "blood", name: "Glass Release", natures: ["Fire", "Wind"], origin: "A glassblowers' clan", does: "Shapes molten sand.", weak: "Heavy blows shatter it." };
+  const open = async () => {
+    setChat(START, day(30, "90/100", "[fatigue]", ["Contract: Toads Unknown → Tolerated (signed the scroll in blood)"]), "go", day(31, "60/100", "[fatigue] · [injury: cut on left leg — Raw]", ["R Kakashi→Sora: wary → trusts them (the bell test, Day 3)"]), "go");
+    await front({ type: "nlw:craft", chatId: "c", craft: GLASS }, "u");
+    await front({ type: "nlw:look", chatId: "c", key: "beast:9", look: { words: "A fox of glass." } }, "u");
+  };
+  const set = async (patch: Partial<Record<string, unknown>>) => { await front({ type: "nlw:settings", chatId: "c", patch }, "u"); return state() as StateMsg; };
+  const note = async () => { const r = await interceptor(history(), ctx()); return r.messages[r.breakdown[0].messageIndex].content as string; };
+  const UI = { tab: "status", shelf: "learned", filter: "", sort: "Rank", ready: false, open: {}, size: "medium", part: null, person: null, book: "people", poster: null, village: "", undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { layer: "world", view: null, pick: null } } as any;
+  /** Every page a player could turn to. */
+  const all = (m: StateMsg) => [renderHud(m), renderTabs("status", 0, tabsOn(m.settings)), ...tabsOn(m.settings).flatMap((tab) => [{}, { shelf: "made" }, { book: "wanted" }, { person: "Kakashi Hatake" }, { map: { layer: "konoha", view: null, pick: "Hokage Tower" } }].map((x) => {
+    const ui = { ...UI, tab, ...x }; return render(m, { ...ui, ...leaveOff(ui, m.settings) });
+  }))].join("\n");
+  const SIGN: Record<Feature, string> = {
+    people: "has met or could have heard of", bingo: 'class="nlw-bb"', map: 'data-tab="map"', ages: "Unfinished bridge", rooms: 'data-act="map.inside"', guide: 'data-fold="clash"', changes: "nlw-changes", power: 'data-fold="power"', recovery: "nlw-rest", cast: 'data-fold="cast"',
+    seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"',
+  };
+  /** What each asks of the AI, or tells it. */
+  const ASKS: Partial<Record<Feature, string[]>> = { bingo: ["BINGO BOOK:"], rooms: ["ROOMS HERE"], map: ["ROOMS HERE"], maker: ["Glass Release", "A fox of glass."], road: ["RIPPLES (what play"], missions: ["MISSION DETAILS MISSING"] };
+  const seen = (html: string) => FEATURES.map((f) => f.id).filter((id) => html.includes(SIGN[id]));
+
+  test("everything is on until the player says otherwise, whatever an older version stored", async () => {
+    expect(Object.keys(DEFAULT_SETTINGS)).toHaveLength(7 + FEATURES.length); // no switch shares a name with another setting
+    await open();
+    storage.set("settings.json", { inject: true, world: false, junk: 1 });
+    expect((await set({})).settings).toEqual({ ...DEFAULT_SETTINGS, world: false });
+    expect(seen(all(state()))).toEqual(FEATURES.map((f) => f.id));
+    expect((await set({ bingo: 0, constructor: 1 })).settings).toEqual({ ...DEFAULT_SETTINGS, world: false, bingo: false });
+  });
+  test("each switch takes away its own part and nothing else, in the window and in the AI's note", async () => {
+    await open();
+    await set({});
+    const full = await note();
+    for (const words of Object.values(ASKS).flat()) expect(full).toContain(words);
+    for (const { id } of FEATURES) {
+      const m = await set({ ...ALL_ON, [id]: false }), html = all(m), left = FEATURES.map((f) => f.id).filter((x) => isOn(m.settings, x));
+      expect([id, seen(html)]).toEqual([id, left]);
+      expect(html).not.toMatch(/undefined|\bNaN\b|>false</);
+      const now = await note(), gone = ASKS[id] ?? [];
+      if (!gone.length) expect([id, now === full]).toEqual([id, true]);
+      for (const words of Object.values(ASKS).flat()) expect([id, words, now.includes(words)]).toEqual([id, words, !gone.includes(words)]);
+      // What is left was there before, word for word.
+      expect([id, now.split("\n").filter((l) => l && !full.includes(l))]).toEqual([id, []]);
+    }
+  });
+  test("nothing left on the page leads to a part that is off", async () => {
+    await open();
+    const m = await set({ ...ALL_ON, people: false, map: false, maker: false }), html = all(m);
+    expect(tabsOn(m.settings)).toEqual(["status", "sheet", "jutsu", "people", "world", "saves"]);
+    expect(html).not.toMatch(/data-act="page"|data-act="map|data-tab="map"|data-target="(?:look|craft):|data-book=/);
+    expect(html).toContain('class="nlw-bb"'); // the Bingo Book has the tab to itself
+    expect(tabsOn((await set({ bingo: false })).settings)).not.toContain("people");
+    expect(leaveOff({ ...UI, tab: "map", person: "Kakashi Hatake", shelf: "made" }, state().settings)).toEqual({ tab: "status", person: null, book: "people", shelf: "learned" });
+    // The map goes back to one that never changes, and pages of places have no doors.
+    const still = await set({ ...ALL_ON, ages: false, rooms: false });
+    expect(still.atlas.places).toEqual({});
+    expect(all(still)).toContain("A view of Hokage Tower");
+  });
+  test("with everything off the window still works, and nothing kept is lost", async () => {
+    await open();
+    const before = structuredClone([...storage].filter(([k]) => k !== "settings.json")), off = Object.fromEntries(FEATURES.map((f) => [f.id, false]));
+    const m = await set(off), html = all(m);
+    expect(seen(html)).toEqual([]);
+    for (const words of ["Conditions", "Combat", "Kakashi Hatake", "Learned", "Styles", "Ledger", "Gear", "17 off"]) expect(html).toContain(words);
+    expect([...storage].filter(([k]) => k !== "settings.json")).toEqual(before);
+    const back = await set(ALL_ON);
+    expect([back.crafts.length, seen(all(back)).length]).toEqual([1, FEATURES.length]);
+    expect(back.looks["beast:9"]).toEqual({ words: "A fox of glass." });
+  });
+  test("story quests and learned facts move to the ledger lists when World events is off", async () => {
+    setChat(START, reply({ day: 5 }, ["K-01 Sora: UNAWARE → TOLD (Iruka said who the masked boy is)"]).replace("LW_CURRENT", "Quests: Kakashi's Survival Bell Test #7101104 — active\nLW_CURRENT"), "go");
+    const world = (m: StateMsg) => render(m, { ...UI, tab: "world" }), kept = (m: StateMsg) => ["knowledge", "mission"].map((k) => world(m).includes(`data-fold="rec:${k}"`));
+    expect([kept(await set({})), kept(await set({ news: false }))]).toEqual([[false, false], [true, true]]);
+    expect(world(state())).toContain("Survival Bell Test");
+  });
+  test("the switches work in the window", async () => {
+    const win = new Window({ url: "http://localhost/", width: 1200, height: 900 });
+    Object.assign(globalThis, { window: win, document: win.document, localStorage: win.localStorage, FormData: win.FormData, requestAnimationFrame: (f: any) => setTimeout(f, 5) });
+    const { setup } = await import("../src/frontend");
+    await open();
+    const mount = () => {
+      const root = win.document.createElement("div") as any, off = () => () => {};
+      win.document.body.append(root);
+      let push: (m: unknown) => void = () => {}, sent: any[] = [];
+      const close = setup({
+        ui: { createFloatWidget: () => ({ root, setSize() {}, moveTo() {}, getPosition: () => ({ x: 20, y: 80 }), onDragEnd: off, destroy: () => root.remove() }) },
+        messages: { registerTagInterceptor: off }, getActiveChat: () => ({ chatId: "c" }), sendToBackend: (m: any) => sent.push(m), onBackendMessage: (h: any) => { push = h; return () => {}; }, events: { on: off },
+      } as any);
+      const pump = async () => { const q = sent; sent = []; for (const m of q) { out.length = 0; await front(m, "u"); for (const r of [...out]) push(r); } };
+      const tabs = () => [...root.querySelectorAll("[role=tab]")].map((x: any) => x.dataset.tab);
+      const click = async (sel: string) => { root.querySelector(sel).dispatchEvent(new win.Event("click", { bubbles: true })); await pump(); };
+      const flip = async (id: string) => { const box = root.querySelector(`[data-setting="${id}"]`); box.focus(); box.checked = !box.checked; box.dispatchEvent(new win.Event("change", { bubbles: true })); await pump(); };
+      return { root, pump, tabs, click, flip, close, push: (m: unknown) => push(m) };
+    };
+    const w = mount();
+    await w.pump();
+    await w.click('[data-tab="map"]');
+    await w.click('[data-tab="saves"]');
+    expect(w.root.querySelector('[data-fold="features"] summary').textContent).toBe("FeaturesAll on");
+    expect(w.root.querySelectorAll('[data-fold="features"] [data-setting]')).toHaveLength(FEATURES.length);
+    await w.flip("map");
+    expect(w.tabs()).toEqual(["status", "sheet", "jutsu", "people", "world", "saves"]);
+    expect(win.document.activeElement?.getAttribute("data-setting")).toBe("map"); // the keyboard stays where it was
+    expect(w.root.querySelector('[data-setting="rooms"]').disabled).toBe(true);
+    await w.flip("people");
+    await w.flip("bingo");
+    expect(w.root.querySelector('[data-fold="features"] summary').textContent).toBe("Features3 off");
+    // The arrow keys pass over what isn't there.
+    await w.click('[data-tab="jutsu"]');
+    w.root.querySelector('[data-tab="jutsu"]').dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(w.root.querySelector("[aria-selected=true]").dataset.tab).toBe("world");
+    w.close();
+    // The next window opens without them, before the settings have even arrived.
+    const next = mount();
+    expect(next.tabs()).toEqual(["status", "sheet", "jutsu", "world", "saves"]);
+    await next.pump();
+    await next.click('[data-tab="saves"]');
+    await next.click('[data-act="features.on"]');
+    expect(next.tabs()).toHaveLength(7);
+    expect(next.root.querySelector('[data-act="features.on"]')).toBeNull();
+    // A page that was open when its part went off isn't left hanging.
+    await next.click('[data-tab="map"]');
+    expect(next.root.querySelector(".nlw-atlas")).not.toBeNull();
+    next.push(await set({ map: false }));
+    expect(next.root.querySelector("[aria-selected=true]").dataset.tab).toBe("status");
+    expect(next.root.querySelector(".nlw-atlas")).toBeNull();
+    next.close();
+  }, 20_000);
+});
+
