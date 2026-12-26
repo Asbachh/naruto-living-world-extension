@@ -1,6 +1,6 @@
 import { capacityOf, type CondKind, type Condition } from "../shared/conditions";
 import { bodyPanel, FIGURE } from "./body";
-import { renderClash, type Clash } from "./clash";
+import type { Clash } from "./clash";
 import { renderCast } from "./cast";
 import { crest, nationStyle } from "./crest";
 import { bars } from "./fight";
@@ -8,6 +8,7 @@ import { renderContracts } from "./summons";
 import { lookKey, type LookEdit } from "./lookform";
 import { craftKey, renderMade, type CraftEdit } from "./maker";
 import { renderPowers, renderTech } from "./powers";
+import { renderGuide } from "./guide";
 import { btn, esc } from "./html";
 import type { Bearer } from "../shared/crafts";
 import { splitLedger } from "../shared/records";
@@ -51,7 +52,7 @@ export interface Ui {
   look: LookEdit | null;
   /** The power being made in an open "craft:" form. */
   craft: CraftEdit | null;
-  /** The enemy technique picked in the clash helper. Null follows the combat panel. */
+  /** The enemy technique picked under "Compare techniques". Null follows the combat panel. */
   clash: Clash | null;
   notice: string;
   /** Save waiting for a second click before it is deleted. */
@@ -187,7 +188,7 @@ function status(msg: StateMsg, ui: Ui): string {
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>`
     : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
   const powers = powerCards(msg, ui), people = renderCast(msg, ui.who);
-  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderClash(msg.view, ui.clash, ui.open.clash)) : ""}
+  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderGuide(msg.view, ui.clash, ui.open, check(msg.settings, "sheets", "Show everything about them (spoilers)"))) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
     ${head("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}

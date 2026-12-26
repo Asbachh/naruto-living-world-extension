@@ -360,16 +360,34 @@ describe("window", () => {
     setChat(START, reply(), "go", reply({ hp: "100/100", ck: "120/120 · Tailed Beast 90000/90000" }).replace("Konoha orphan", "Nine-Tails jinchūriki"));
     await flush({ type: "nlw:get", chatId: "c" });
     expect(root.querySelector(".nlw-rest") === null).toBe(true);
-    // The clash helper follows the combat panel until the player picks something else.
+    // The fight guide follows the combat panel; its comparison does too, until the player picks something else.
     const fight = (doing: string, o = {}) => reply(o).replace("***\n", `***\n${COMBAT.replace("raising the Executioner's Blade", doing)}\n`);
     const helper = () => root.querySelector(".nlw-cl").textContent;
     setChat(START, fight("raising the Executioner's Blade"));
     await flush({ type: "nlw:get", chatId: "c" });
-    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(false);
+    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(true);
+    expect(root.querySelector(".nlw-cl__m").hasAttribute("open")).toBe(false);
     expect(helper()).toContain("Pick the rank of the technique coming at you");
+    expect(helper()).toContain("Zabuza wants the bridge builder, not you");
+    await click('.nlw-tips [data-act="say"]');
+    expect(draft).not.toBe("");
+    draft = "";
+    // What the character hasn't worked out isn't in the window at all, unless the player asks for it.
+    const foe = () => root.querySelector(".nlw-foe").textContent;
+    expect(foe()).toContain("One more exchange and you'll know how they fight.");
+    expect(JSON.stringify(out.filter((m: any) => m.type === "nlw:state").at(-1))).not.toContain("Water Prison");
+    const all = root.querySelector('[data-setting="sheets"]');
+    all.checked = true;
+    all.dispatchEvent(new win.Event("change", { bubbles: true }));
+    await pump();
+    expect(foe()).toContain("Water Prison");
+    root.querySelector('[data-setting="sheets"]').checked = false;
+    root.querySelector('[data-setting="sheets"]').dispatchEvent(new win.Event("change", { bubbles: true }));
+    await pump();
+    expect(foe()).not.toContain("Water Prison");
     setChat(START, fight("raising the Executioner's Blade"), "go", fight("forming Water Release: Water Dragon Bullet"));
     await flush({ type: "nlw:get", chatId: "c" });
-    expect(root.querySelector(".nlw-cl").hasAttribute("open")).toBe(true);
+    expect(root.querySelector(".nlw-ans").textContent).toContain("Meet Water Dragon Bullet");
     expect(helper()).toContain("Theirs carries on as C-rank: 15–30 HP if it lands");
     expect(helper()).toContain("+30 chakra: holds it off");
     expect(helper()).toContain("Don't meet it head-on: Shadow Clone, Substitution");
@@ -379,8 +397,8 @@ describe("window", () => {
     await click('.nlw-cl [data-value="Lightning"]');
     expect(root.querySelector("[data-clash-name]").value).toBe("");
     await click('.nlw-cl [data-value="C"]');
-    expect(root.querySelector(".nlw-cl section h4").textContent).toStartWith("Wins");
-    await click('.nlw-cl section [data-act="say"]');
+    expect(root.querySelector(".nlw-cl__m section h4").textContent).toStartWith("Wins");
+    await click('.nlw-cl__m section [data-act="say"]');
     expect(draft).toBe("I use Wind Release: Gale Palm to meet Zabuza Momochi's technique.");
     draft = "";
     const rushed = root.querySelector('[data-clash="rushed"]');
@@ -397,7 +415,7 @@ describe("window", () => {
     setChat(START, fight("raising the Executioner's Blade"), "go", fight("forming Water Release: Water Dragon Bullet"), "go", fight("forming Chidori", { modes: "Hand Seal Mode" }));
     await flush({ type: "nlw:get", chatId: "c" });
     expect(root.querySelector("[data-clash-name]").value).toBe("Chidori");
-    await click('.nlw-cl section [data-act="say"]');
+    await click('.nlw-cl__m section [data-act="say"]');
     expect(draft).toBe("I form Snake → Ram → Boar → Horse → Bird → Clap Hands Together and use Wind Release: Gale Palm to meet Zabuza Momochi's Chidori.");
     draft = "";
     // The squad list and the summon pages write lines too, and a picked person stays open.

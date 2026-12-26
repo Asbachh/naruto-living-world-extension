@@ -91,14 +91,14 @@ function tries(view, c) {
   }).sort((a, b) => b.result - a.result || (b.poured ?? b.result) - (a.poured ?? a.result) || a.now - b.now);
 }
 var their = (c) => c.by ? `${c.by}'s ${c.name || "technique"}` : c.name || "their technique";
-function line(t, c, view) {
+function line(t, c, view, alone = false) {
   const { j } = t, h = view.state.header, tail = ` to meet ${their(c)}`;
   const edge = !t.mine || !c.nature ? "" : beats(t.mine) === c.nature ? `<i class="good">${t.mine} beats ${c.nature}</i>` : beats(c.nature) === t.mine ? `<i class="bad">${c.nature} beats ${t.mine}</i>` : "";
   const hit = t.result === 2 ? carries(j.rank).harm : "";
   const misfire = j.stage === "Unstable" && c.rushed && (sealsOf(j.seals)?.length ?? 0) >= 4 ? ["likely to misfire"] : [];
   const risks = [...new Set([...j.cost.risks, ...misfire])];
   const facts = [t.now ? `${t.now} chakra` : "", t.pace === null ? "" : `seals: ${PACE[t.pace]}`, hit && `hits for ${hit}`, t.mine === "Water" ? "×1.5 cost with no water near" : ""].filter(Boolean);
-  return `<li><span class="nlw-rank r-${j.rank}">${j.rank}</span><div><b>${esc(j.name)}</b><small>${esc(facts.join(" · "))}</small>${edge || risks.length ? `<small>${edge}${risks.length ? `<i class="bad">Risk: ${esc(risks.join("; "))}</i>` : ""}</small>` : ""}</div>
+  return `<li><span class="nlw-rank r-${j.rank}">${j.rank}</span><div><b>${esc(j.name)}</b>${alone ? `<em class="r${t.result}">${RESULT[t.result][0]}</em>` : ""}<small>${esc(facts.join(" · "))}</small>${edge || risks.length ? `<small>${edge}${risks.length ? `<i class="bad">Risk: ${esc(risks.join("; "))}</i>` : ""}</small>` : ""}</div>
     <div class="nlw-cl__acts">${btn("say", "Use", { text: castText(j, h, tail) })}${t.poured === null ? "" : btn("say", `+${t.now} chakra: ${RESULT[t.poured][0].toLowerCase()}`, { text: castText(j, h, `${tail}, pouring in ${t.now} extra chakra`) }, "nlw-btn--pour")}</div></li>`;
 }
 function results(view, c) {
@@ -123,19 +123,27 @@ function results(view, c) {
     ${aside.length ? `<p><b>Don't meet it head-on:</b> ${names(aside)}.</p>` : ""}
     <p>This is the likely result. The AI still checks both casts, and either side can dodge, guard or substitute if there's time.</p></div>`;
 }
-function renderClash(view, picked, open) {
+function renderAnswers(view) {
+  return view.incoming.slice(0, 2).map((x, i) => {
+    const c = clashFrom(view, i), what = esc(x.name.replace(/^\w+ Release: /, "").replace(/ Technique$/, ""));
+    if (!c.rank)
+      return `<section class="nlw-ans"><h4>Meet ${what}</h4><p class="nlw-cl__ask">The jutsu book has no rank for this one. Pick one under Compare techniques.</p></section>`;
+    const good = tries(view, { ...c, rank: c.rank }).filter((t) => !t.j.cost.risks.some((r) => /ranks above/.test(r)) && Math.max(t.result, t.poured ?? -2) >= -1).slice(0, 3);
+    return `<section class="nlw-ans"><h4>Meet ${what}<small>${c.rank}-rank${c.nature ? ` · ${c.nature}` : ""}</small></h4>${good.length ? `<ul>${good.map((t) => line(t, c, view, true)).join("")}</ul>` : `<p class="nlw-cl__ask">Nothing you have can stop it. Break the seals, dodge or substitute.</p>`}</section>`;
+  }).join("");
+}
+function renderMatch(view, picked) {
   const c = clashOf(view, picked);
   const check = (field, label) => `<label><input type="checkbox" data-clash="${field}"${c[field] ? " checked" : ""}> ${label}</label>`;
   const hint = c.nature ? `${beatenBy(c.nature)} beats it. It beats ${beats(c.nature)}.` : "Off the wheel, or not known.";
-  return `<details class="nlw-cl" data-fold="clash"${open ?? view.incoming.length > 0 ? " open" : ""}><summary><span aria-hidden="true">撃</span>Clash helper<small>Which jutsu beats theirs?</small></summary><div class="nlw-cl__in">
-    ${view.incoming.length > 1 ? `<div class="nlw-cl__who">${view.incoming.map((x, i) => `<button type="button" class="nlw-btn" data-act="clash.from" data-i="${i}" aria-pressed="${x.by === c.by && x.name === c.name}">${esc(x.by)}</button>`).join("")}</div>` : ""}
+  return `${view.incoming.length > 1 ? `<div class="nlw-cl__who">${view.incoming.map((x, i) => `<button type="button" class="nlw-btn" data-act="clash.from" data-i="${i}" aria-pressed="${x.by === c.by && x.name === c.name}">${esc(x.by)}</button>`).join("")}</div>` : ""}
     <div class="nlw-cl__pick">${wheel(c.nature)}<div>
       <label class="nlw-cl__name">Their technique<input data-search data-clash-name list="nlw-found" autocomplete="off" maxlength="100" placeholder="Search the jutsu book" value="${esc(c.name)}"></label><datalist id="nlw-found"></datalist>
       ${c.by ? `<small>Used by ${esc(c.by)}</small>` : ""}
       <div class="nlw-cl__ranks" role="group" aria-label="Rank of their technique">${RANKS.map((r) => `<button type="button" class="nlw-rank r-${r}" data-act="clash" data-field="rank" data-value="${r}" aria-pressed="${c.rank === r}" aria-label="${r}-rank">${r}</button>`).join("")}</div>
       <small>${hint}</small></div></div>
     <div class="nlw-cl__checks">${check("extra", "They pour in extra chakra")}${check("rushed", "You're rushed")}${check("rain", "It's raining")}</div>
-    ${results(view, c)}</div></details>`;
+    ${results(view, c)}`;
 }
 
 // src/frontend/styles.ts
@@ -260,6 +268,33 @@ var STYLES = `
 .nlw-cl li i{margin-right:8px;font-style:normal;font-weight:700}.nlw-cl li .good{color:var(--jade)}.nlw-cl li .bad{color:var(--red)}
 .nlw-cl__acts{flex:none;display:grid;gap:4px;justify-items:stretch}.nlw .nlw-btn--pour{border-style:dashed;border-color:#0f6a96;color:#0b5577}
 @container (max-width:420px){.nlw .nlw-cl li{flex-wrap:wrap}.nlw-cl li>div:nth-child(2){flex-basis:calc(100% - 40px)}.nlw-cl__acts{display:flex;margin-left:34px}}
+.nlw .nlw-cl__h{margin:0 0 6px;padding:0;border:0;color:var(--ink-2);font-size:13px;letter-spacing:.03em}.nlw .nlw-cl__h::before{content:none}
+.nlw-tips{display:grid;gap:6px;margin-bottom:12px!important}
+.nlw .nlw-cl .nlw-tips li{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:9px;padding:7px 9px 8px;border:1px solid var(--rule);border-left:4px solid var(--f);border-radius:4px;background:var(--paper)}
+.nlw .nlw-tips .k-danger{--f:#9e231c}.nlw .nlw-tips .k-chance{--f:#1f7361}.nlw .nlw-tips .k-care{--f:#b07a14}.nlw .nlw-tips .k-ground{--f:#1f6fae}
+.nlw-tips li>span{flex:none;display:grid;place-items:center;width:25px;height:25px;margin-top:1px;border-radius:4px;background:var(--f);color:#fff8e8;font-size:15px;font-weight:700;line-height:1}
+.nlw-tips li>div:nth-child(2){flex:1;min-width:0}.nlw .nlw-tips b{display:block;color:color-mix(in srgb,var(--f) 80%,#000);font-size:14px;line-height:1.3}.nlw .nlw-tips p{margin-top:1px;line-height:1.4}
+.nlw-tips .nlw-tips__do{flex:none;align-self:center;display:grid;gap:5px}
+.nlw .nlw-cl .nlw-ans p{padding:7px 10px}
+.nlw .nlw-cl .nlw-ans{--f:#8a3a1c}.nlw .nlw-cl li em{display:inline-block;margin-right:6px;color:var(--f);font-size:12.5px;font-style:normal;font-weight:700}
+.nlw-foe{margin-bottom:9px;border:1px solid #b9995a;border-radius:4px;background:var(--paper);overflow:hidden}
+.nlw-cl .nlw-foe h4{align-items:center;padding:6px 10px;background:linear-gradient(90deg,#3d1a10,#5a2415);color:#f7cf60;font-size:15px}.nlw-cl .nlw-foe h4 small{margin-left:auto;color:#eadfc0}
+.nlw .nlw-foe h5{margin:0 0 3px;color:var(--ink-2);font-size:12.5px;font-weight:700}
+.nlw-foe__t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;padding:9px 10px 5px!important}
+.nlw .nlw-cl .nlw-foe__t li{--f:#7a5a2a;display:grid;grid-template-columns:72px minmax(20px,1fr) 74px;gap:8px;align-items:center;padding:0;border:0;font-size:12.5px}
+.nlw .nlw-cl .nlw-foe__t.exact li{grid-template-columns:72px minmax(20px,1fr) 24px 42px}.nlw .nlw-cl .nlw-foe__t .bad{--f:#b3301f}.nlw .nlw-cl .nlw-foe__t .good{--f:#1f7361}
+.nlw-foe__bar{height:9px;padding:1px;border:1px solid #a58a55;border-radius:2px;background:repeating-linear-gradient(90deg,#e7dab6 0 calc(20% - 1px),#c9b482 calc(20% - 1px) 20%)}.nlw-cl .nlw-foe__bar i{display:block;height:100%;margin:0;border-radius:1px;background:var(--f)}
+.nlw .nlw-foe__t b{color:color-mix(in srgb,var(--f) 85%,#000);font-variant-numeric:lining-nums tabular-nums}.nlw .nlw-foe__t small{font-size:11.5px}
+.nlw .nlw-cl p.nlw-foe__sum{padding:0 10px 6px;color:var(--ink-2);font-size:12px}
+.nlw-foe__u{padding:5px 10px 6px;border-top:1px solid var(--rule)}.nlw-foe__u>div{display:flex;flex-wrap:wrap;gap:5px 12px}.nlw-foe__u span{display:inline-flex;align-items:center;gap:6px;font-size:13px}.nlw-foe__u .nlw-rank{width:19px;height:19px;font-size:11px;font-style:normal;line-height:19px}.nlw-foe__u em{color:var(--jade);font-size:12px;font-style:normal;font-weight:700}
+.nlw-foe__c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.nlw-foe__l{padding:6px 10px 7px;border-top:1px solid var(--rule)}.nlw-foe__l:only-child{grid-column:1/-1}.nlw-foe__l.w{background:color-mix(in srgb,var(--jade) 9%,var(--paper))}.nlw-foe__l.w h5{color:var(--jade)}
+.nlw .nlw-cl .nlw-foe__l li{display:block;position:relative;padding:1px 0 2px 12px;border:0;font-size:13px;line-height:1.38}.nlw-foe__l li::before{content:"";position:absolute;left:1px;top:9px;width:5px;height:5px;transform:rotate(45deg);background:#a5762c}.nlw-foe__l.w li::before{background:var(--jade)}
+.nlw .nlw-cl p.nlw-foe__n{padding:6px 10px 7px;border-top:1px dashed var(--rule);color:var(--ink-2);font-size:12.5px;font-style:italic}
+.nlw .nlw-cl__in>p.nlw-foe__n{margin-bottom:9px;padding:0 2px;border:0}
+.nlw-cl__m{border:1px solid var(--rule);border-radius:4px;background:rgba(251,244,223,.55)}.nlw-cl .nlw-cl__m summary{min-height:34px;color:var(--ink);font-size:13.5px}.nlw-cl .nlw-cl__m summary:hover{background:rgba(201,162,75,.2)}.nlw-cl .nlw-cl__m summary small{color:var(--ink-2)}.nlw-cl .nlw-cl__m>summary::after{content:"▸";color:var(--ink-2)}.nlw-cl .nlw-cl__m[open]>summary::after{content:"▾"}.nlw-cl__m>div{padding:9px;border-top:1px solid var(--rule)}
+.nlw-cl .nlw-set{margin-top:4px;border:0;font-size:12.5px}
+@container (max-width:400px){.nlw .nlw-cl .nlw-tips li{flex-wrap:wrap}.nlw-tips .nlw-tips__do{display:flex;flex-basis:100%;margin-left:34px}}
+@container (max-width:470px){.nlw-foe__t,.nlw-foe__c{grid-template-columns:minmax(0,1fr)}}
 .nlw-cl__notes{display:grid;gap:4px;color:var(--ink-2);font-size:12px;line-height:1.4}
 .nlw-lead{margin:0 0 6px}.nlw-hint{margin:12px 0 8px}
 .nlw-rest{width:100%;border-collapse:collapse;background:var(--paper)}.nlw-rest th,.nlw-rest td{padding:4px 10px;border:1px solid var(--rule);text-align:right;font-variant-numeric:lining-nums tabular-nums}
@@ -7645,6 +7680,12 @@ for (const e of byKey.values()) {
   if (short !== e.key)
     byShort.set(short, byShort.has(short) ? null : e);
 }
+var byWord = new Map;
+for (const [key, e] of [...byKey, ...byShort])
+  if (e && key.includes(" ")) {
+    const w = key.split(" ")[0];
+    byWord.set(w, [...byWord.get(w) ?? [], [key, e]]);
+  }
 
 // src/shared/summons.ts
 var STANDINGS = ["Unknown", "Tolerated", "Recognised", "Trusted", "Honoured"];
@@ -7893,6 +7934,35 @@ function renderContracts(msg) {
   return summons ? `<p class="nlw-empty">You know Summoning, but no clan's contract is on the ledger.</p>` : "";
 }
 
+// src/frontend/guide.ts
+var SIGN2 = { danger: "危", chance: "好", care: "心", ground: "地" };
+var LABEL = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Genjutsu", Int: "Wits", Str: "Strength", Spd: "Speed", Sta: "Stamina", Seals: "Hand seals" };
+var tip2 = (t) => `<li class="k-${t.kind}"><span aria-hidden="true">${SIGN2[t.kind]}</span><div><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>${t.say.length ? `<div class="nlw-tips__do">${t.say.map(([label, text]) => btn("say", label, { text })).join("")}</div>` : ""}</li>`;
+function trait(t, exact, mine) {
+  const lead = exact && mine !== undefined ? t.at - mine : 0;
+  return `<li class="${lead >= 1 ? "bad" : lead <= -1 ? "good" : ""}"><span>${LABEL[t.stat]}</span><span class="nlw-foe__bar"><i style="width:${t.at * 20}%"></i></span><b>${exact ? t.at : t.word}</b>${exact && mine !== undefined ? `<small>you ${mine}</small>` : ""}</li>`;
+}
+function foe(x, view) {
+  const total = x.exact && x.traits ? x.traits.reduce((n, t) => n + t.at, 0) : 0;
+  const used = x.used.map((u) => `<span>${u.rank ? `<i class="nlw-rank r-${u.rank}">${u.rank}</i>` : ""}${esc(u.name.replace(/^\w+ Release: /, "").replace(/ Technique$/, ""))}${u.beatenBy ? `<em>${u.beatenBy} beats it</em>` : ""}</span>`).join("");
+  const lines = (title, list, cls) => list.length ? `<div class="nlw-foe__l ${cls}"><h5>${title}</h5><ul>${list.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
+  return `<article class="nlw-foe"><h4>${esc(x.name)}<small>${x.again ? "You've fought before · " : ""}${x.seen === 1 ? "First exchange" : `${x.seen} exchanges watched`}</small></h4>
+    ${x.traits ? `<ul class="nlw-foe__t${x.exact ? " exact" : ""}">${x.traits.map((t) => trait(t, x.exact, view.state.dice ? view.effective[t.stat] : undefined)).join("")}</ul>${total ? `<p class="nlw-foe__sum">About ${total} of 40 in all</p>` : ""}` : x.rough ? `<p class="nlw-foe__sum">${esc(x.rough)} of 40 in all</p>` : ""}
+    ${used ? `<div class="nlw-foe__u"><h5>Seen using</h5><div>${used}</div></div>` : ""}
+    <div class="nlw-foe__c">${lines("Habits", x.habits, "h")}${lines("Weak spots", x.weak, "w")}</div>
+    ${x.next ? `<p class="nlw-foe__n">${x.next.wait === 1 ? "One more exchange" : `${x.next.wait} more exchanges`} and you'll know ${esc(x.next.what)}.</p>` : ""}</article>`;
+}
+var blank = (x) => !(x.traits || x.used.length || x.habits.length || x.weak.length || x.rough || x.next);
+function renderGuide(view, picked, open, sheets) {
+  const part = (title, inner) => inner ? `<h3 class="nlw-cl__h">${title}</h3>${inner}` : "";
+  const strangers = view.foes.filter(blank).map((x) => x.name);
+  return `<details class="nlw-cl" data-fold="clash"${open.clash ?? true ? " open" : ""}><summary><span aria-hidden="true">策</span>Fight guide<small>What to try, and what you know</small></summary><div class="nlw-cl__in">
+    ${part("Right now", view.tips.length ? `<ul class="nlw-tips">${view.tips.map(tip2).join("")}</ul>` : "")}${renderAnswers(view)}
+    ${part(view.foes.length > 1 ? "Your opponents" : "Your opponent", view.foes.filter((x) => !blank(x)).map((x) => foe(x, view)).join("") + (strangers.length ? `<p class="nlw-foe__n">${esc(strangers.join(", "))}: nothing to go on but what you see above.</p>` : ""))}
+    <details class="nlw-cl__m" data-fold="match"${open.match ?? !!picked ? " open" : ""}><summary>Compare techniques<small>Any jutsu against yours</small></summary><div>${renderMatch(view, picked)}</div></details>
+    ${view.foes.length ? sheets : ""}</div></details>`;
+}
+
 // src/frontend/view.ts
 var TABS = ["status", "sheet", "jutsu", "map", "world", "saves"];
 var SIZES = ["small", "medium", "large"];
@@ -8014,7 +8084,7 @@ function status(msg, ui) {
   const h = state.header;
   const list = ailing.length ? `<ul class="nlw-conds">${ailing.map((c) => condition(c, since(c.name))).join("")}</ul>` : `<p class="nlw-good">${conditions[0] ? esc(conditions[0].name) : "Nothing wrong"}</p>`;
   const powers = powerCards(msg, ui), people = renderCast(msg, ui.who);
-  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderClash(msg.view, ui.clash, ui.open.clash)) : ""}
+  return `${ui.editing === "vitals" ? vitalsForm(h) : ""}${state.combat ? combat(state.combat, renderGuide(msg.view, ui.clash, ui.open, check(msg.settings, "sheets", "Show everything about them (spoilers)"))) : ""}
     ${changes.length ? `<div class="nlw-changes" role="status"><b>This reply</b><ul>${changes.map((c) => `<li class="${c.good ? "good" : "bad"}">${esc(c.text)}</li>`).join("")}</ul></div>` : ""}
     ${powers && fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`)}
     ${head2("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}

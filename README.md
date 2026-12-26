@@ -19,7 +19,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/combat.webp" alt="The combat panel with three fighters, their body and chakra bars, and the stakes"><br><b>Combat panel</b><br>Everyone in the fight with their body, chakra and status, plus the field, exits and stakes.</td>
-<td width="33%" valign="top"><img src="docs/clash.webp" alt="An enemy's Lightning technique, the wheel of five natures, and which jutsu beat it"><br><b><a href="#clash-helper">Clash helper</a></b><br>Pick the technique coming at you and see which of your jutsu beat it, and what extra chakra would change.</td>
+<td width="33%" valign="top"><img src="docs/guide.webp" alt="Six tips for a fight with Zabuza, such as breaking a long set of hand seals, with buttons beside them"><br><b><a href="#fight-guide">Fight guide</a></b><br>What to try right now, which of your jutsu answer theirs, and what you've worked out about your opponent: stats, habits and weak spots.</td>
 <td width="33%" valign="top"><img src="docs/wounds.webp" alt="The body figure with three numbered wounds, each at a different stage of healing"><br><b>Body and wounds</b><br>Each wound numbered where it is, how far it has healed, and what every condition does to you.</td>
 </tr>
 <tr>
@@ -80,7 +80,7 @@ To update, click **Update** in the extension's details and approve any new permi
 
 ### Status
 
-- **Combat:** the card's combat panel, during a fight, with the [clash helper](#clash-helper) under it.
+- **Combat:** the card's combat panel, during a fight, with the [fight guide](#fight-guide) under it.
 - **This reply:** what the last reply changed.
 - **Power:** a picture of each power the header lists.
   - **Eyes:** Sharingan with its tomoe, Mangekyō with its Sight, Byakugan, Rinnegan, Rinne Sharingan, Tenseigan, Ketsuryūgan, and hybrids such as "Rinnegan + Sharingan".
@@ -164,11 +164,29 @@ Each contract on the ledger, or in a save's list, gets a page in **World**:
 
 **Call** writes the line once you've learned Summoning. There are pictures of toads, slugs, snakes, ninken, monkeys, salamanders, hawks, tortoises and ninja cats; any other clan gets the summoning seal.
 
-### Clash helper
+### Fight guide
+<img src="docs/foe.webp" width="480" alt="Zabuza's page after four exchanges: eight stats beside yours, the techniques seen, his habits and three weak spots">
 
-Pick the technique coming at you, and your jutsu are sorted by how they'd do against it: **Breaks through**, **Wins**, **Ties**, **Holds it off** or **Overwhelmed**. If the combat panel names the technique, it's filled in for you. Otherwise search the jutsu book, or tap a rank and a nature on the wheel.
+During a fight, the guide sits under the combat panel.
 
-It uses the card's own clash rule: rank, the nature wheel, extra chakra, unstable or hurried casts, and rain on Fire. A dashed button appears when pouring in extra chakra would change the result and you can afford it. Jutsu you can't cast, and ones that don't meet a technique head-on, are listed below. The enemy's own casting check stays hidden, so it shows the likely result.
+**Right now** gives up to six tips for this moment, the most urgent first: how to get out of a genjutsu, when seals can still be broken, who the enemy is really after, what the ground and weather change. They come from the combat panel, your header and the card's own rules. Many have a button that writes the line for you.
+
+**Meet …** appears when an enemy is forming a technique, with up to three of your jutsu that answer it.
+
+**Your opponent** fills in as you watch them fight. A rematch starts from what you already know.
+
+| Exchanges watched | You learn |
+|---|---|
+| 1 | The techniques they've shown, and what beats each |
+| 2 | How they fight, then one more habit each exchange |
+| 3 | A weak spot, then one more each exchange. One exchange sooner with a dōjutsu, or with Int 3.5 in Dice Mode |
+| 3, Dice Mode off | Where they're strong and weak, in words |
+| 2, Dice Mode with Int 3.5 | Their eight stats in numbers, beside yours |
+| 4, Dice Mode with less | Where they're strong and weak, in words |
+
+There are pages for 117 people and pairs from the story. 49 of them have stats, and those change with the time of the story. Anyone else shows only what the fight has shown you; nothing is made up. **Show everything about them** skips the wait.
+
+**Compare techniques** sorts all your jutsu against any technique: **Breaks through**, **Wins**, **Ties**, **Holds it off** or **Overwhelmed**. It uses the card's own clash rule: rank, the nature wheel, extra chakra, unstable or hurried casts, and rain on Fire. A dashed button appears when pouring in extra chakra would change the result and you can afford it. The enemy's own casting check stays hidden, so it shows the likely result.
 
 ### Change look
 **Change look** lets you design the picture of any power. It opens a form with a live picture:
@@ -208,9 +226,10 @@ Anything goes that could exist in the Naruto world. A checklist under the form f
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
 - **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none.
-- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events are sent only while you have spoilers on.
+- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events, and what you haven't worked out about an opponent, are sent only while you ask for them.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
+- **In Dice Mode the AI gets the same stats** for the people in a fight, so its checks agree with the guide. Stats your campaign has already given someone come first.
 
 ## Develop
 `bun install`, then `bun test`, `bun run typecheck` and `bun run build`. Commit `dist/`. Keep the version the same in `spindle.json` and `package.json`.
@@ -225,6 +244,11 @@ The maps are painted by scripts (Bun and Python with Pillow):
 3. Copy the `.webp` and `.avif` files from `art/` to `src/frontend/art/`, then build. `src/frontend/views.ts` says which picture belongs to which place.
 
 Place names and positions are in `src/shared/places.ts`, and the descriptions in `src/shared/place-info.ts`. Where the source map and the card's World book disagree, the book wins; `test/engine.test.ts` lists its position statements.
+
+The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
+
+## Sources
+The stats are the ones published in the first, second and third official databooks, as transcribed by the Naruto fan wikis (Narutopedia and Moegirlpedia). Where neither had a full row, that person has no stats here. The habits, weak spots and tips are our own words.
 
 ## Art credits
 The village marks and summons are our own drawings of designs from the show; no frame was copied.
