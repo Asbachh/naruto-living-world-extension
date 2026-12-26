@@ -1,5 +1,5 @@
 {
-  "version": "0.26.0",
+  "version": "0.27.0",
   "name": "Naruto Living World",
   "identifier": "naruto_living_world",
   "author": "Asbachh",
@@ -9,5 +9,7 @@
   "permissions": ["interceptor", "chats", "chat_mutation", "ui_panels"],
   "entry_backend": "dist/backend.js",
   "entry_frontend": "dist/frontend.js",
+  "frontend_assets_dir": ".",
+  "storage_seed_files": [{ "from": "portraits", "to": "portraits", "overwrite": true, "required": false }],
   "minimum_lumiverse_version": "0.6.0"
 }

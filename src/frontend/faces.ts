@@ -8,7 +8,7 @@ import { beastArt } from "./beasts";
 import { nationStyle, plateMark } from "./crest";
 import { path } from "./draw";
 import { esc } from "./html";
-import { PORTRAITS } from "./portraits";
+import { address, portraits } from "./shelf";
 
 /** How old people are in the story now. */
 export type Phase = "Young" | "Part I" | "Shippuden" | "Adult";
@@ -48,7 +48,7 @@ function picturesOf(name: string, from: Record<string, string>): Picture[] {
 }
 
 /** The form they're in comes before their age, but never a grown-up's form for a child. */
-export function picture(name: string, phase: Phase, worn: string[] = [], from: Record<string, string> = PORTRAITS): string | null {
+export function picture(name: string, phase: Phase, worn: string[] = [], from: Record<string, string> = portraits()): string | null {
   const theirs = picturesOf(name, from);
   if (!theirs.length) return null;
   const own = worn.length ? theirs.filter((k) => k.label && isIn(worn, k.label)).map((k) => k.form) : [];
@@ -60,7 +60,7 @@ export function picture(name: string, phase: Phase, worn: string[] = [], from: R
 }
 
 /** Background faces for the people in one scene who have no picture at any age. Nobody in the card's own book gets one, and no tailed beast: it would be the wrong face. */
-export function standIns(people: Array<{ name: string; about: string[]; unnamed: boolean }>, from: Record<string, string> = PORTRAITS): (name: string) => string | null {
+export function standIns(people: Array<{ name: string; about: string[]; unnamed: boolean }>, from: Record<string, string> = portraits()): (name: string) => string | null {
   const keys = Object.keys(from).filter((k) => k.startsWith(STANDINS)), taken = new Set<string>(), found = new Map<string, string | null>();
   const give = (name: string, about: string[] = [], unnamed = false) => {
     if (!found.has(name)) {
@@ -87,7 +87,7 @@ export interface Sitter { name: string; band: Band | null; worn: string[]; /** T
 const beastHead = (n: number) => beastArt(n, { now: 1, max: 1 }).replace(/viewBox="[^"]*"/, `viewBox="${n === 7 ? "80 18 180 160" : "95 36 150 150"}" preserveAspectRatio="xMidYMid slice"`);
 /** Someone's picture; else, for a tailed beast, its drawing; else a background face; else a ninja in shadow; else, for people with a name and no headband, their initial. */
 export function face({ name, band, worn, stand, unnamed }: Sitter, phase: Phase, cls = ""): string {
-  const own = picture(name, phase, worn), src = own ?? stand, tails = src ? 0 : beastNamed(name);
-  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false">` : tails ? beastHead(tails) : band?.village || unnamed ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
+  const own = picture(name, phase, worn), pick = own ?? stand, src = pick && address(pick), tails = src ? 0 : beastNamed(name);
+  const inside = src ? `<img src="${esc(src)}" alt="" draggable="false"${src === pick ? "" : ` data-portrait="${esc(pick!)}"`}>` : tails ? beastHead(tails) : band?.village || unnamed ? shadow(band) : `<i>${esc([...name][0] ?? "")}</i>`;
   return `<span class="nlw-face ${cls}${src && !own ? " stand" : ""}${band?.village ? "" : " plain"}"${nationStyle(band)} title="${esc([name, band?.village && villageName(band.village), src && !own && "background face"].filter(Boolean).join(", "))}">${inside}</span>`;
 }

@@ -19,7 +19,10 @@ export type FrontendToBackend =
   | { type: "nlw:save.import"; chatId: string; text: string }
   | { type: "nlw:save.open"; id: string; use: "resume" | "copy" }
   | { type: "nlw:save.delete"; chatId: string; id: string }
-  | { type: "nlw:search"; query: string };
+  | { type: "nlw:search"; query: string }
+  /** What is in the portraits folder, and one picture from it, for a Lumiverse that can't serve the file. */
+  | { type: "nlw:portraits" }
+  | { type: "nlw:portrait"; path: string };
 
 export type BackendToFrontend =
   | {
@@ -36,5 +39,7 @@ export type BackendToFrontend =
   | { type: "nlw:changed"; chatId: string }
   | { type: "nlw:save.text"; id: string; use: "resume" | "copy"; text: string }
   | { type: "nlw:found"; query: string; results: CatalogEntry[] }
+  | { type: "nlw:portraits"; files: string[] }
+  | { type: "nlw:portrait"; path: string; data: string | null }
   | { type: "nlw:notice"; message: string }
   | { type: "nlw:error"; message: string };
