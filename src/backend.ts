@@ -32,7 +32,7 @@ const clamp = (v: unknown, lo: number, hi: number, d: number) => (Number.isFinit
 function sanitize(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) };
   return {
-    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), world: !!s.world, autosave: !!s.autosave,
+    inject: !!s.inject, injectDepth: Math.trunc(clamp(s.injectDepth, 0, 50, 1)), world: !!s.world, spoilers: !!s.spoilers, autosave: !!s.autosave,
   };
 }
 
@@ -161,7 +161,7 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state;
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state)), known: knownOf(state), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state)), known: knownOf(state, undefined, settings.spoilers), settings, edits, unused: full.unused, saves, looks: looksOf(looks, state.header?.name ?? "") }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {

@@ -31,6 +31,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 and V0
 
 Also in the window:
 - **[World events](#world-events):** what has happened in the wider story, as far as your character knows. The AI gets the whole truth, and you don't see it.
+- **[Coming up](#world-events):** spoiler-free hints at the next few turns of the story, and roughly how far off they are.
 - **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
 - **Records:** the missions, promises, bonds, people and operations on the card's ledger that your character could know about, with search.
 - **Saves:** named saves and one autosave per in-world day, ready to resume in a new chat.
@@ -68,7 +69,7 @@ To update, click **Update** in the extension's details and approve any new permi
 | Sheet | Style ranks and identity. In Dice Mode (Stat Block Mode), also the eight stats, each one's roll bonus and the latest d20 checks. The mode follows the player's command and stays on until dropped |
 | Jutsu | **Learned**: cost, efficiency, casts left and why one can't be cast, with sorting and a **Castable now** filter. **Stored**: scrolls, techniques seen and techniques being studied |
 | Map | Where you are on the ◆ line, the road while travelling, places you've been and by which day. It opens on the world map; tap any place to see it up close. The five great villages, marked ›, have maps of their own, and every other place has a painted picture. The button at the top goes back out. Each picture comes with what the place is like, who runs it, prices, rules and dangers, or type in **Find a place** to jump to it. Story events are left out |
-| World | Place, scene, [world events and who leads the villages](#world-events), gear, arc, a [page for each summoning contract](#summon-pages), and the latest state of what your character knows from the card's ledger lines, which you can search |
+| World | Place, scene, [what is coming up, world events and who leads the villages](#world-events), gear, arc, a [page for each summoning contract](#summon-pages), and the latest state of what your character knows from the card's ledger lines, which you can search |
 | Saves | Named saves, one autosave per in-world day (last five per chat), import, window size and settings. Each save builds on the last one the card printed, so typing `SAVE` now and then makes them more complete |
 
 ### Status
@@ -90,7 +91,7 @@ The seal at the top carries your village's mark in its nation's colours, and so 
 Conditions also show as small seals under the HP bar on every tab. If something in the header doesn't add up, a note appears in the bottom bar.
 
 ### World events
-<img src="docs/world.webp" width="480" alt="A timeline of what the character knows: a quest under way, something seen, a rumour, village talk and a finished quest">
+<img src="docs/world.webp" width="480" alt="Three hints at what is coming up, and below them a timeline of what the character knows: something seen, a rumour, village talk and finished quests">
 
 The story goes on while you do something else. The extension keeps track of it in two versions.
 
@@ -101,6 +102,8 @@ The story goes on while you do something else. The extension keeps track of it i
 - **Who leads the villages**, as far as the world knows.
 
 Ledger entries your character couldn't know about are left out everywhere in the window: moves by Akatsuki or Root, other people's secrets, and people who moved while you weren't there. The **Ledger** section says how many are missing. The card still prints its ledger lines in the chat, folded up, so leave those closed if you don't want spoilers.
+
+**Coming up** gives a glimpse of the next three days on which something happens in the story, such as "In 2 days: Mist on a lake, and a very large sword." The hints name nobody and don't say how anything ends. Tick **Show their names (spoilers)** to see what the events are called. What waits for your own quest says **Next** and **Then** in place of a time. If your story has gone another way, it says that nobody can tell what comes next.
 
 **The AI gets everything,** in a note you don't see:
 - the arc's events that are over, under way and still to come, and what each comes to if nobody interferes
@@ -168,7 +171,7 @@ A design belongs to the character's name, so it stays when you resume a save in 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
 - **Nothing about you is invented.** Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels.
-- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it.
+- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events are sent only while you have spoilers on.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
 
@@ -177,7 +180,7 @@ A design belongs to the character's name, so it stays when you resume a save in 
 
 After changing the jutsu lorebook: `bun run catalog "<path to 04_Jutsu_V3.3.json>"`, then build.
 
-After changing the arc lorebooks: `bun run events "<path to 05_Arcs_Part1_V3.3.json>" "<path to 06_Arcs_Shippuden_V3.3.json>"`, then build. It takes codes, titles, chapters and what each event needs. What each event comes to, how people talk about it and how many days it takes are written by hand in `src/shared/world-info.ts`; a test names any event that has no line there.
+After changing the arc lorebooks: `bun run events "<path to 05_Arcs_Part1_V3.3.json>" "<path to 06_Arcs_Shippuden_V3.3.json>"`, then build. It takes codes, titles, chapters and what each event needs. What each event comes to, how people talk about it, the hint before it and how many days it takes are written by hand in `src/shared/world-info.ts`; a test names any event that has no line there.
 
 The maps are painted by scripts (Bun and Python with Pillow):
 1. `python scripts/build-map.py "<map folder>"` rebuilds the outlines, only needed if the source maps change.

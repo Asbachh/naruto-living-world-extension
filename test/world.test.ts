@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import data from "../src/data/events.json";
+import { CALLED } from "../src/shared/cast";
 import { buildView, fold } from "../src/shared/engine";
 import { buildSave, RESUME } from "../src/shared/save";
 import { DEFAULT_SETTINGS } from "../src/shared/types";
@@ -34,6 +35,14 @@ describe("event data", () => {
       expect(Number.isFinite(i.gap), code).toBe(true);
       expect(i.from, code).toMatch(/^(?:leaf|sand|mist|cloud|stone|rain|sound|iron)?$/);
       expect(!!i.news, code).toBe(!!i.from || i.wide);
+    }
+  });
+  test("a hint names nobody and stays short", () => {
+    const people = CALLED.filter((n) => n.length > 2);
+    for (const [code, { hint }] of INFO) {
+      expect(hint, code).toMatch(/^.{10,85}\.$/);
+      expect(people.filter((n) => new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u").test(hint)), code).toEqual([]);
+      expect(hint.replace("Forest of Death", ""), code).not.toMatch(/Akatsuki|Root\b|\b(?:dies?|death|killed|murder)\b/i);
     }
   });
   test("everything points at something that exists", () => {
@@ -135,6 +144,40 @@ describe("a story that went another way", () => {
       expect(talk(s)).not.toContain("Tsunade of the Sannin");
       expect(renderWorld(s)).toContain("Jiraiya Becomes Fifth Hokage #9104103");
     }
+  });
+});
+
+describe("coming up", () => {
+  const ahead = (s: ReturnType<typeof run>, names = false) => knownOf(s, undefined, names).ahead;
+  test("the next three days of the story, as hints", () => {
+    expect(ahead(run(at({ day: 4, ch: "9" })))).toEqual([
+      { days: 2, hint: "Mist on a lake, and a very large sword.", title: "" },
+      { days: 3, hint: "Quiet days among tall trees, and a stranger picking herbs.", title: "" },
+      { days: 10, hint: "Trouble comes to a house by the sea.", title: "" },
+    ]);
+  });
+  test("it counts down, and what is over by now drops off", () => {
+    const s = run(at({ day: 4, ch: "9" }), at({ day: 8, ch: "9" }));
+    expect(ahead(s).map((x) => x.days)).toEqual([0, 6, 34]);
+    expect(ahead(s)[0]!.hint).toStartWith("Quiet days");
+  });
+  test("it waits for the quest the character is in", () => {
+    expect(ahead(run(at({ day: 3, quests: BELL }), at({ day: 90, quests: BELL }))).map((x) => x.days)).toEqual([null, null, null]);
+  });
+  test("names are sent only when asked for", () => {
+    const s = run(at({ arc: "NS-ARC-15", ch: "505", day: 9 }));
+    expect(ahead(s).every((x) => x.title === "")).toBe(true);
+    for (const x of ahead(s)) expect(x.hint).not.toMatch(/\b7\d{6}\b/);
+    expect(ahead(s, true).filter((x) => x.title)).not.toHaveLength(0);
+    expect(DEFAULT_SETTINGS.spoilers).toBe(false);
+  });
+  test("it says so when nobody can tell what comes next", () => {
+    const bent = run(at({ arc: "NS-ARC-02", ch: "45", day: 50 }, ["#7102103: OPEN → DIVERGED (they never met)"]));
+    expect(ahead(bent, true).at(-1)).toEqual({ days: null, hint: "Your story has gone its own way, and nobody can say what comes of it.", title: "" });
+    // The next arc is on known ground again.
+    expect(ahead(run(at({ arc: "NS-ARC-03", ch: "137", day: 60 }, ["#7103107: OPEN → DIVERGED (the Third lives)"]), at({ arc: "NS-ARC-04", ch: "144", day: 70 })))[0]!.days).toBeGreaterThan(-1);
+    expect(ahead(run(at({ arc: "NS-ARC-20", ch: "710", day: 900 }))).map((x) => x.hint)).toEqual(["Nothing more is written. The rest is up to you."]);
+    expect(ahead(run(at({ arc: "NS-HIST-2", ch: "none" })))).toEqual([]);
   });
 });
 

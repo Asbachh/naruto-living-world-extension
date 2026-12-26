@@ -95,7 +95,7 @@ export function partyOf(text: string): { label: string; names: string[] } {
 }
 
 /** Every name in the book, whole and short. */
-const CALLED = PEOPLE.flatMap((p) => [p.name, shortName(p.name)]);
+export const CALLED = PEOPLE.flatMap((p) => [p.name, shortName(p.name)]);
 
 interface Seen { name: string; at: number; /** What the scene says they are: "an old ferryman". */ about: string[] }
 /** People the Current Scene puts here: its opening list, named or not, then anyone else it names whom the book or the ledger knows. */

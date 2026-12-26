@@ -54,7 +54,10 @@ describe("backend", () => {
     await front({ type: "nlw:get", chatId: "c" }, "u");
     expect(state().known.hidden).toBe(2);
     expect(JSON.stringify(state())).not.toMatch(/Danz|ROOT|OUT OF SIGHT|Orochimaru/);
-    await front({ type: "nlw:settings", chatId: "c", patch: { world: false } }, "u");
+    expect(state().known.ahead[0]).toMatchObject({ hint: expect.any(String), title: "" });
+    await front({ type: "nlw:settings", chatId: "c", patch: { spoilers: true } }, "u");
+    expect(state().known.ahead[0].title).not.toBe("");
+    await front({ type: "nlw:settings", chatId: "c", patch: { spoilers: false, world: false } }, "u");
     expect(await note()).not.toContain("THE WORLD OUT OF SIGHT");
     expect(await note()).toContain("OP-ROOT-01"); // the ledger reminder stays
   });
@@ -292,6 +295,8 @@ describe("window", () => {
     await flush({ type: "nlw:get", chatId: "c" });
     await click('[data-tab="world"]');
     expect(root.textContent).toContain("Training Ground 3");
+    expect(root.querySelector('[data-fold="ahead"]').textContent).toContain("Coming up");
+    expect(root.querySelector('[data-fold="ahead"] [data-setting="spoilers"]').checked).toBe(false);
     expect(root.querySelector('[data-fold="events"]').textContent).toContain("Mizuki is locked up");
     expect(root.querySelector('[data-fold="seats"]').textContent).toContain("Third Hokage, Hiruzen Sarutobi");
     await click('[data-tab="status"]');
