@@ -3,6 +3,7 @@ import { renderBook } from "./book";
 import { bodyPanel, FIGURE } from "./body";
 import type { Clash } from "./clash";
 import { renderCast } from "./cast";
+import { chapterPart } from "./chapter";
 import { crest, nationStyle } from "./crest";
 import { bars } from "./fight";
 import { renderContracts } from "./summons";
@@ -55,7 +56,7 @@ export interface Ui {
   /** Which of the two books is out, and whose entry in the Bingo Book is open. */
   book: "people" | "wanted";
   poster: string | null;
-  /** The seal just broken, until its slip has opened. */
+  /** The seal just broken, until its slip has opened. "chapter" and its number for the ways into a chapter. */
   seal?: { name: string; slip: number } | null;
   village: string;
   /** The edit just accepted, for the Undo on its notice. */
@@ -429,10 +430,11 @@ function world(msg: StateMsg, ui: Ui): string {
   const h = s.header!;
   const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "", n = msg.known.hidden;
+  const part = on("scenes") ? chapterPart(msg, ui) : null;
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here && on("map") ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
+    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${part ? fold(ui, "chapter", part.title, part.inner, part.note) : ""}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;

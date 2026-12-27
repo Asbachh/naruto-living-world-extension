@@ -55,6 +55,25 @@ describe("backend", () => {
     expect(r.messages[at].content).toContain("K-01 Sora: TOLD (Iruka)");
     expect(r.messages.filter((m: any) => m.__isChatHistory && m.content.includes("<shinobi>"))).toHaveLength(0);
   });
+  test("the chapter's page goes to the AI only if the bot didn't load it, and the window gets it sealed", async () => {
+    setChat(START, reply({}, ["#7101103: ADVANCED (The Eraser: it lands)"]), "go");
+    const note = async (more: LlmMessageDTO[] = []) => { const r = await interceptor([...more, ...history()], ctx()); return r.messages[r.breakdown[0].messageIndex].content as string; };
+    const book = (n: string): LlmMessageDTO => ({ role: "system", content: `# SCENE STAGING: CH. ${n} — HATAKE KAKASHI!\nHOW TO STAGE IT: ...` });
+    expect(await note()).toContain("# SCENE STAGING: CH. 4 — ");
+    expect(await note([book("44")])).toContain("# SCENE STAGING: CH. 4 — ");
+    expect(await note([book("4")])).not.toContain("# SCENE STAGING");
+    expect(await note([book("4")])).toContain("ON NOW, by the ledger: Rooftop Introductions");
+    await front({ type: "nlw:get", chatId: "c" }, "u");
+    expect(state().chapters.now.doors).toBeNull();
+    expect(JSON.stringify(state())).not.toMatch(/Two Bells|SCENE STAGING|waiting room/);
+    await front({ type: "nlw:doors", chatId: "c" }, "u");
+    expect(state().chapters.now.doors[0]).toBe("the fourth person in the waiting room");
+    await front({ type: "nlw:doors", chatId: "c" }, "u");
+    expect(storage.get("seals/c.json")).toEqual(["doors:4"]);
+    await front({ type: "nlw:settings", chatId: "c", patch: { scenes: false } }, "u");
+    expect(state().chapters).toBeNull();
+    expect(await note()).not.toMatch(/MANGA SCENES|SCENE STAGING/);
+  });
   test("the AI is told what goes on out of sight, and the window isn't", async () => {
     setChat(START, reply({ day: 5 }, ["OP-ROOT-01: PROPOSED → ACTIVE (Danzō watches Sora)", "K-01 [Danzō]: UNAWARE → SUSPECTED (Sora's seal)"]), "go");
     const note = async () => { const r = await interceptor(history(), ctx()); return r.messages[r.breakdown[0].messageIndex].content; };
@@ -640,10 +659,10 @@ describe("feature switches", () => {
   }))].join("\n");
   const SIGN: Record<Feature, string> = {
     people: "has met or could have heard of", fate: "nlw-fate", bingo: 'class="nlw-bb"', map: 'data-tab="map"', ages: "Unfinished bridge", rooms: 'data-act="map.inside"', guide: 'data-fold="clash"', changes: "nlw-changes", power: 'data-fold="power"', recovery: "nlw-rest", cast: 'data-fold="cast"',
-    seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"',
+    seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', scenes: 'data-fold="chapter"', ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"',
   };
   /** What each asks of the AI, or tells it. */
-  const ASKS: Partial<Record<Feature, string[]>> = { people: ["WHERE PEOPLE ARE HEADED"], fate: ["WHERE PEOPLE ARE HEADED"], bingo: ["BINGO BOOK:"], rooms: ["ROOMS HERE"], map: ["ROOMS HERE"], maker: ["Glass Release", "A fox of glass."], road: ["RIPPLES (what play"], missions: ["MISSION DETAILS MISSING"] };
+  const ASKS: Partial<Record<Feature, string[]>> = { people: ["WHERE PEOPLE ARE HEADED"], fate: ["WHERE PEOPLE ARE HEADED"], bingo: ["BINGO BOOK:"], rooms: ["ROOMS HERE"], map: ["ROOMS HERE"], maker: ["Glass Release", "A fox of glass."], road: ["RIPPLES (what play"], missions: ["MISSION DETAILS MISSING"], scenes: ["MANGA SCENES"] };
   const seen = (html: string) => FEATURES.map((f) => f.id).filter((id) => html.includes(SIGN[id]));
 
   test("everything is on until the player says otherwise, whatever an older version stored", async () => {

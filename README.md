@@ -1,6 +1,6 @@
 # Naruto Living World
 
-A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 to V0.5.5). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map, and keeps the wider story moving behind the scenes. It does nothing in chats that don't use the card.
+A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 to V0.5.6). It turns the card's `### WORLD STATE ###` header into a window for your health, wounds, powers, jutsu, summons, squad and map, and keeps the wider story moving behind the scenes. It does nothing in chats that don't use the card.
 
 **[Features](#features)** · **[Install](#install)** · **[In detail](#in-detail)** · **[How it works](#how-it-works)**
 
@@ -53,6 +53,7 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 to V0.
 
 Also in the window:
 - **[World events](#world-events):** what has happened in the wider story, as far as your character knows. The AI gets the whole truth, and you don't see it.
+- **[The chapter, scene by scene](#the-chapter-scene-by-scene):** all 710 chapters of the manga, scene by scene. The AI is told which scene is on, and you see the ones you've played.
 - **[Coming up](#world-events):** spoiler-free hints at the next few turns of the story, and roughly how far off they are.
 - **[What you changed](#what-you-changed):** how your story differs from the original, what is on its way because of it and what came of the rest.
 - **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
@@ -63,7 +64,7 @@ Also in the window:
 - **Conditions at a glance:** small seals under the HP bar on every tab.
 - **[Switches](#turn-parts-off):** turn off any part you don't want.
 
-Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. It's asked to add three things, all on a ledger line: a mission's description, your price if you live outside a village, and what somebody wants once the books have nothing left for them. The looks and powers you make yourself are yours.
+Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. It's asked to add four things, all on a ledger line: the name of a scene that has ended, a mission's description, your price if you live outside a village, and what somebody wants once the books have nothing left for them. The looks and powers you make yourself are yours.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -172,6 +173,21 @@ Ledger entries your character couldn't know about are left out everywhere in the
 It covers all 183 events in the two Arcs books, the *Road to Ninja* film and *Naruto Gaiden* included. The books give an order but no dates, so the days between events are estimates. The note tells the AI that they are, that what you've played always wins, and that your own quest waits for you. Historical campaigns, and sandboxes whose header names no chapter, get only the parts that come from the ledger.
 
 To read the note anyway, open the prompt breakdown of a reply in Lumiverse. To turn it off, use **Tell the AI what goes on out of sight** under **Saves**.
+
+### The chapter, scene by scene
+The extension holds a page for each of the manga's 700 chapters and the ten of *Naruto Gaiden*: every scene in order, with the place, who is there, what they do and what they mean to say. The header's `Source Window: Chapter N` says which page is open.
+
+**The AI gets,** in the note you don't see:
+- which scenes of the chapter are over, which one is on and which are still to come
+- the chapter's page itself, if the card's own book didn't load it. V0.5.6 of the card loads it, so there the note stays short. With an older card the page adds 800 to 1,800 tokens a reply, and 3,200 in Chapter 1
+- the next chapter's page as soon as the last scene is over, one reply before the card's book can load it
+- which of the chapter's quests your story has undone or bent. If none can happen any more, it is told to leave the scenes out and go on to the next chapter that still stands
+
+**How it keeps count:** when a scene ends, the AI writes its name on the ledger line, as in `#7101104: ADVANCED (The Eraser: it lands on his head)`. If it forgets for four replies, the note asks. A scene that was skipped is not gone back to.
+
+**You see** the chapter under **World**: each scene you've played, where it was and what came of it, and how many are left. Scenes that happen where your character isn't stay unnamed, on the ledger too. A chapter's title shows once it's over. **Where you could step in** is sealed, because it gives away some of what's coming; break the seal and each way in has a button that writes a line for you. Chapters you've been in stay in a list below.
+
+It works on the arcs of the books. Sandboxes, historical campaigns and arcs of your own have no pages. Saves made here keep every scene, and the card's own save keeps the current chapter's.
 
 ### What you changed
 Save someone the original story buried, and later events that needed their death can't happen as written. The extension works that out for every arc and tells the AI, so the story doesn't drift back.
@@ -342,7 +358,7 @@ Anything goes that could exist in the Naruto world. A checklist under the form f
 **Take it to the Forge** puts a jutsu in the message box as the card's own `FORGE` command, so it is researched like any other. **Bring it into the story** does the same for the rest, as a note out of character. The AI is told about everything that fits, what your character still lacks for it, and that it may do no more than you wrote.
 
 ### Buttons that write for you
-**Treat**, **Do it**, **Use**, **Call**, **Talk to**, **Find** and the ones in the Bingo Book write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
+**Treat**, **Do it**, **Use**, **Call**, **Talk to**, **Find**, **Try this** and the ones in the Bingo Book write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
 
 ### Turn parts off
 Open **Features** near the bottom of the **Saves** tab. Everything is on until you turn it off, and your choices apply to all your chats.
@@ -353,17 +369,17 @@ Open **Features** near the bottom of the **Saves** tab. Everything is on until y
 | Map | Map tab, Map that follows the story, Inside buildings. The last two need the first |
 | Status | Fight guide, This reply, Power, Recovery, Squad and nearby, Condition seals |
 | Jutsu | Your own powers: making your own, and **Change look** |
-| World | What you changed, Coming up, World events, Missions, Summoning contracts |
+| World | Manga scenes, What you changed, Coming up, World events, Missions, Summoning contracts |
 
 - **Nothing is deleted.** Turn a part back on and what it kept is there again.
-- **The AI stops being asked too.** Six switches also take their lines out of the note to the AI: What's in store (where the people around you are headed), Bingo Book (your own price), Inside buildings (the rooms around you), Your own powers, What you changed (what is due because of it) and Missions (missing details). The card's own rules still apply, so changes you've made still count and your missions go on.
+- **The AI stops being asked too.** Seven switches also take their lines out of the note to the AI: Manga scenes (which scene is on, and the page), What's in store (where the people around you are headed), Bingo Book (your own price), Inside buildings (the rooms around you), Your own powers, What you changed (what is due because of it) and Missions (missing details). The card's own rules still apply, so changes you've made still count and your missions go on.
 - **The basics stay:** HP and chakra, the combat panel, wounds and conditions, stats and styles, your jutsu, the scene, gear, the ledger and saves.
 - With World events off, the story quests you're in move to Missions and what you've learned to **Who knows what**.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
-- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none, a goal for people the books have nothing left for and, if you're an outlaw, your entry in the Bingo Book.
-- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events, what is in a sealed slip, and what you haven't worked out about an opponent, are sent only while you ask for them.
+- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for the name of a scene that has ended, a description of a mission that has none, a goal for people the books have nothing left for and, if you're an outlaw, your entry in the Bingo Book.
+- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events and scenes, what is in a sealed slip, and what you haven't worked out about an opponent, are sent only while you ask for them.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
 - **In Dice Mode the AI gets the same stats** for the people in a fight, so its checks agree with the guide. Stats your campaign has already given someone come first.
@@ -376,6 +392,8 @@ After changing the jutsu lorebook: `bun run catalog "<path to 04_Jutsu_V3.3.json
 After changing the arc lorebooks: `bun run events "<path to 05_Arcs_Part1_V3.3.json>" "<path to 06_Arcs_Shippuden_V3.3.json>"`, then build. It takes codes, titles, chapters and what each event needs. What each event comes to, how people talk about it, the hint before it and how many days it takes are written by hand in `src/shared/world-info.ts`; a test names any event that has no line there.
 
 After changing the arc books or the card's what-ifs, from V0.5.5 on: `bun run roads "<path to the card>" "<path to 05_Arcs_Part1_V3.4.json>" "<path to 06_Arcs_Shippuden_V3.4.json>"`, then build. It takes the facts each arc stands on and what each branch does to them, and stops if a name or code is unknown. Which event makes a fact true is written by hand in `src/shared/roads.ts`.
+
+After changing the manga scene book: `bun run scenes "<path to 07_Manga_Scenes_V2.2.json>"`, then build. The pages are stored as the book has them and read by `src/shared/scenes.ts`; `test/scenes.test.ts` plays every chapter from its first scene to its last.
 
 The maps are painted by scripts (Bun and Python with Pillow):
 1. `python scripts/build-map.py "<map folder>"` rebuilds the outlines, only needed if the source maps change.

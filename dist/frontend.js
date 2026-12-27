@@ -14,6 +14,7 @@ var PARTS = {
   seals: { at: "Status", name: "Condition seals", about: "The small seals under your HP and chakra, on every tab." },
   maker: { at: "Jutsu", name: "Your own powers", about: "Make your own jutsu and powers, and change how yours look. Off, the AI isn't told about them." },
   road: { at: "World", name: "What you changed", about: "How your story has left the original, and what's on its way because of it. The AI is reminded when it's due." },
+  scenes: { at: "World", name: "Manga scenes", about: "The scenes of the chapter you're in, listed as you play them. The AI is told which scene is on, and gets the chapter's page if the bot didn't load it." },
   ahead: { at: "World", name: "Coming up", about: "Hints at what the original story has in store." },
   news: { at: "World", name: "World events", about: "News that has reached you, and who leads the villages." },
   missions: { at: "World", name: "Missions", about: "Your missions, with client, place, pay and due day. The AI is asked for any details that are missing." },
@@ -581,6 +582,11 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-road{margin:10px 0 6px;font-weight:700}
 .nlw-ev.k-soon::after{border-style:dashed}.nlw-ev.k-soon p{margin:0}.nlw-ev.k-now::after{border-color:var(--red);background:var(--red);box-shadow:0 0 0 3px #9e231c33}.nlw-ev.k-lived::after{background:#8a6414}
 .nlw-ev__d{color:var(--red);font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:lining-nums}.nlw-ev b{margin-right:6px}.nlw-ev p{margin:2px 0 0}.nlw-ev.k-talk p{font-style:italic}
+
+/* the chapter's scenes */
+.nlw-doors{margin-bottom:10px;outline-offset:3px}.nlw .nlw-doors ul{margin:0;padding:0;list-style:none}.nlw .nlw-doors li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--rule)}.nlw .nlw-doors li:last-child{border-bottom:0}
+.nlw-album .gone b{text-decoration:line-through}.nlw .nlw-album{margin:4px 0 0;padding:0;list-style:none}.nlw .nlw-album>li{padding:6px 0;border-top:1px solid var(--rule)}.nlw .nlw-album ul{margin:2px 0 0;padding-left:14px}.nlw .nlw-album ul li{padding:1px 0;font-size:13px}
+@media (prefers-reduced-motion:no-preference){.nlw-doors.fresh{animation:nlw-unroll .55s ease-out}}
 
 /* forms */
 .nlw-form{display:grid;gap:9px;margin:2px 0 10px;padding:10px 12px;border:1.5px solid #9e7a38;border-radius:4px;background:var(--paper)}.nlw-form>b{color:var(--red);font-size:14.5px}
@@ -8750,6 +8756,45 @@ function bodyPanel(h, aside, picked, since, looks = {}) {
   return `<div class="nlw-body${h.wounds.length ? "" : " whole"}${aura ? ` ${aura}` : ""}"${auraStyle(h, looks)}>${figure2(h.wounds, picked, aura, bandOf(h))}<div>${aside}</div></div>${picked ? "" : wounds}`;
 }
 
+// src/frontend/chapter.ts
+var item = (cls, when, title, tag, small, text) => `<li class="nlw-ev k-${cls}"><span class="nlw-ev__d">${when}</span><div>${title ? `<b>${esc(title)}</b>` : ""}${tag ? `<span class="nlw-tag">${tag}</span>` : ""}${small ? `<p class="nlw-small nlw-dim">${esc(small)}</p>` : ""}${text ? `<p>${esc(text)}</p>` : ""}</div></li>`;
+function row(x, me, yours) {
+  const when = x.day === null ? "Over" : `Day ${x.day}`;
+  switch (x.kind) {
+    case "played":
+      return item("lived", when, x.name, "", x.place, x.note);
+    case "gone":
+      return item("lived", when, x.name || "A scene", "Never happened", x.place, x.note);
+    case "away":
+      return item("lived", when, x.name, "Elsewhere", x.place, x.note || `It's over, and ${me} wasn't there.`);
+    case "passed":
+      return item("lived", "Over", x.name, "", x.place, "Went by without a word about it.");
+    case "now":
+      return item("now", "Now", x.name, "", x.place, yours ? "This scene isn't over yet." : "This scene is going on.");
+    case "ahead":
+      return item("soon", "Later", x.name, "", x.place, "");
+  }
+}
+function list2(rows, me, yours) {
+  const blank = rows.filter((x) => x.kind === "ahead" && !x.name).length;
+  return `<ol class="nlw-evs">${rows.filter((x) => x.kind !== "ahead" || x.name).map((x) => row(x, me, yours)).join("")}${blank ? item("soon", "Later", "", "", "", `${blank} more ${blank === 1 ? "scene" : "scenes"} in this chapter.`) : ""}</ol>`;
+}
+var lived = (c) => `<li><b>Chapter ${esc(c.label)}: ${esc(c.title)}</b><ul>${c.rows.map((x) => `<li${x.kind === "gone" ? ` class="gone"` : ""}><b>${esc(x.name)}</b>${x.note ? ` ${esc(x.note)}` : ""}</li>`).join("")}</ul></li>`;
+function chapterPart(msg, ui) {
+  const now = msg.chapters?.now, before = msg.chapters?.before ?? [], me = shortName(msg.view.state.header.name) || "your character";
+  if (!now && !before.length)
+    return null;
+  const album = before.length ? `<details class="nlw-checks nlw-done"${ui.open.album ? " open" : ""} data-fold="album"><summary>${before.length} ${before.length === 1 ? "chapter" : "chapters"} before this</summary><ol class="nlw-album">${before.map(lived).join("")}</ol></details>` : "";
+  if (!now)
+    return { title: "Chapters you've been in", note: String(before.length), inner: album };
+  const done = now.rows.filter((x) => x.kind !== "now" && x.kind !== "ahead").length;
+  const hint = now.off ? "Your story has left the original here, so this chapter's scenes won't come." : now.over ? "That was the whole chapter. The next one begins as the story goes on." : now.yours ? "A scene is named once you've played it. What you do can change how it goes." : `${me} isn't part of this chapter so far. Its scenes happen without them.`;
+  const fresh = ui.seal?.name === "chapter" && ui.seal.slip === now.chapter && !!now.doors;
+  const ask = (door) => btn("say", "Try this", { text: `I look for a way in: ${door}.` });
+  const doors = now.over || now.off ? "" : now.doors === null ? `<ul class="nlw-slips"><li class="nlw-slip shut"><i aria-hidden="true">封</i><div><small>Where you could step in</small><p>Ways into this chapter's scenes. They give away some of what's coming.</p></div><button type="button" class="nlw-btn" data-act="doors" data-chapter="${now.chapter}" aria-label="Break the seal: where you could step in">Break the seal</button></li></ul>` : `<div class="nlw-doors${fresh ? " fresh" : ""}"${fresh ? ' tabindex="-1"' : ""}><h4 class="nlw-cast__h">Where you could step in</h4><ul>${now.doors.map((d) => `<li><span>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</span>${ask(d)}</li>`).join("")}</ul></div>`;
+  return { title: `Chapter ${now.label}${now.title ? `: ${now.title}` : ""}`, note: now.off ? "" : now.over ? "Over" : `${done} of ${now.rows.length}`, inner: `<p class="nlw-dim nlw-small nlw-hint">${esc(hint)}</p>${now.rows.length ? list2(now.rows, me, now.yours) : ""}${doors}${album}` };
+}
+
 // src/data/jutsu.json
 var jutsu_default = [
   ["Absorption Sphere", "", "", "Ninjutsu", ""],
@@ -10808,7 +10853,7 @@ var leaveOff = (ui, s) => ({
 });
 var head2 = (title, action = "") => `<h3 class="nlw-h">${esc(title)}<span class="nlw-gap"></span>${action}</h3>`;
 var fold = (ui, id, title, inner, note = "", open = true) => inner && `<details class="nlw-fold" data-fold="${id}"${ui.open[id] ?? open ? " open" : ""}><summary class="nlw-h">${esc(title)}<span class="nlw-gap"></span><small>${esc(note)}</small></summary>${inner}</details>`;
-var row = (k, v) => v ? `<div class="nlw-row"><span class="nlw-k">${esc(k)}</span><span class="nlw-v">${esc(v)}</span></div>` : "";
+var row2 = (k, v) => v ? `<div class="nlw-row"><span class="nlw-k">${esc(k)}</span><span class="nlw-v">${esc(v)}</span></div>` : "";
 var empty = (text) => `<p class="nlw-empty">${esc(text)}</p>`;
 var renderEmpty = empty;
 function spiral() {
@@ -10884,7 +10929,7 @@ function fighter(f) {
 }
 var combat = (c, helper) => `<section class="nlw-fight"><h3><span aria-hidden="true">戦</span>Combat${c.exchange ? `<em>Exchange ${c.exchange}</em>` : ""}</h3>
   <ul>${c.fighters.map(fighter).join("")}</ul>
-  ${row("Field", c.field)}${row("Exits", c.exits)}${row("Stakes", c.stakes)}${helper}</section>`;
+  ${row2("Field", c.field)}${row2("Exits", c.exits)}${row2("Stakes", c.stakes)}${helper}</section>`;
 var num2 = (n) => n < 1e4 ? String(n) : n.toLocaleString("en-US");
 var gain = (to, p) => to === null || !p ? "–" : `${num2(to)}${to > p.now ? ` <em>+${num2(to - p.now)}</em>` : ""}`;
 function recovery(msg) {
@@ -10928,7 +10973,7 @@ function status(msg, ui) {
     ${powers ? fold(ui, "power", "Power", `<div class="nlw-pows">${powers}</div>`) : ""}
     ${head2("Body")}${bodyPanel(h, `<h4 class="nlw-body__t">Conditions</h4>${list}`, ui.part, since, msg.looks)}
     ${on("recovery") ? recovery(msg) : ""}
-    ${h.objective || h.party && !people ? head2("Right now") : ""}${row("Goal", h.objective)}${people ? fold(ui, "cast", "Squad and nearby", people, msg.view.cast.label) : row("With", h.party)}`;
+    ${h.objective || h.party && !people ? head2("Right now") : ""}${row2("Goal", h.objective)}${people ? fold(ui, "cast", "Squad and nearby", people, msg.view.cast.label) : row2("With", h.party)}`;
 }
 var STAT_NAME = { Nin: "Ninjutsu", Tai: "Taijutsu", Gen: "Genjutsu", Int: "Intelligence", Str: "Strength", Spd: "Speed", Sta: "Stamina", Seals: "Hand seals" };
 function wheel2(h, effective) {
@@ -10976,7 +11021,7 @@ function sheet2(msg, ui) {
   return `${stats}
     ${state.dice ? dice2(msg) : ""}
     ${head2("Styles")}${styles || empty("No styles listed.")}
-    ${head2("Identity")}${row("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row("Natures", h.natures.join(", "))}${row("About", h.identity.split(/ — /)[0].split("|").slice(1).map((x) => x.trim()).join(", "))}${row("Loyal to", h.allegiance)}
+    ${head2("Identity")}${row2("Reserve", [h.tier, h.control && `${h.control} control`].filter(Boolean).join(", "))}${row2("Natures", h.natures.join(", "))}${row2("About", h.identity.split(/ — /)[0].split("|").slice(1).map((x) => x.trim()).join(", "))}${row2("Loyal to", h.allegiance)}
     ${state.dice ? "" : dice2(msg)}`;
 }
 function jutsuForm(j, shelf) {
@@ -11015,7 +11060,7 @@ function jutsuCard(j, ui, msg) {
     <summary class="nlw-scroll-j__top nlw-card__h"><span class="nlw-rank r-${j.rank ?? "x"}">${j.rank ?? "?"}</span><span class="nlw-card__t"><b>${esc(j.name)}</b><small>${esc([brief, j.nature.replace(/ Release$/, "")].filter(Boolean).join(" · "))}</small></span>${j.stage === "Usable" || j.stage === "Stored" ? "" : `<span class="nlw-tag nlw-tag--${j.stage.toLowerCase()}">${j.stage}</span>`}${verdict}</summary>
     <div class="nlw-scroll-j__paper"><div>${pictured ? jutsuPicture(j, msg, ui) : ""}${j.learned || j.base !== null ? cost : ""}${study}${state}
     ${j.learned && sealsMissing(j, h) ? `<div class="nlw-state nlw-warn">Hand Seal Mode is on, but no seals are recorded for this one. Add them with Edit, or "none" if it needs none.</div>` : ""}
-    ${row("Nature", j.nature)}${row("Seals", j.seals)}${row("From", j.from)}
+    ${row2("Nature", j.nature)}${row2("Seals", j.seals)}${row2("From", j.from)}
     <div class="nlw-acts">${j.learned ? blocked ? "" : btn("say", "Use", { text: castText(j, h) }, "nlw-btn--main") : `${btn("line", "Study +1", { line: `STUDY ${j.name} +1` })}${j.study && j.study.done >= j.study.need ? btn("line", "Test cast done", { line: `JUTSU ${j.name} | Unstable` }, "nlw-btn--main") : ""}`}<span class="nlw-gap"></span>${pictured || !isOn(msg.settings, "maker") ? "" : btn("edit", "Picture", { target: `look:${id}` })}${btn("edit", "Edit", { target: id })}</div></div></div></details></li>`;
 }
 function jutsu(msg, ui) {
@@ -11061,7 +11106,7 @@ function mission(s, id, asked, r, status = "") {
   const title = (rank ? named.replace(rank[0], "") : named).replace(/\s+/g, " ").trim() || id, state = r?.state ?? status;
   return `<li class="nlw-rec nlw-job"><b>${esc(title)}</b>${state ? `<span class="nlw-tag">${esc(sentence(state.toLowerCase()))}</span>` : ""}
     ${b?.task ? `<p>${esc(b.task)}</p>` : open ? `<p class="nlw-dim">No description yet.${asked ? " The AI is asked for one in its next reply." : ""}</p>` : ""}
-    ${b ? row("Client", b.client ?? "") + row("Where", b.place ?? "") + row("Due", open ? dueText(b.due ?? "", s.header?.day ?? null) : "") + row("Pay", b.pay ?? "") + row("Squad", b.squad ?? "") : ""}${row(open ? "Latest" : "Outcome", sentence(r?.cause ?? ""))}
+    ${b ? row2("Client", b.client ?? "") + row2("Where", b.place ?? "") + row2("Due", open ? dueText(b.due ?? "", s.header?.day ?? null) : "") + row2("Pay", b.pay ?? "") + row2("Squad", b.squad ?? "") : ""}${row2(open ? "Latest" : "Outcome", sentence(r?.cause ?? ""))}
     <div class="nlw-small nlw-dim">${esc([rank ? `${rank[1][0].toUpperCase()}-rank` : "", title === id ? "" : id, r?.day ?? ""].filter(Boolean).join(" · "))}</div></li>`;
 }
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["bounty", "Bingo Book"], ["operation", "Operations"]];
@@ -11090,7 +11135,7 @@ function heard(msg, ui) {
   const when = (x) => x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`;
   const item = (x) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}${x.latest ? `<p class="nlw-small">Latest: ${esc(x.latest)}</p>` : ""}</div></li>`;
   const first = events.slice(0, 8), more = events.slice(8);
-  return fold(ui, "events", "World events", events.length ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}` : `<p class="nlw-empty">No news has reached ${esc(name)} yet.</p>`) + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row(x.village, x.who)).join("")}</div>`, "", false) : "");
+  return fold(ui, "events", "World events", events.length ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}` : `<p class="nlw-empty">No news has reached ${esc(name)} yet.</p>`) + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row2(x.village, x.who)).join("")}</div>`, "", false) : "");
 }
 var RECORD_PART = { mission: "missions", contract: "contracts", bounty: "bingo" };
 function records(msg, ui) {
@@ -11121,12 +11166,13 @@ function world2(msg, ui) {
   const h = s.header;
   const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "", n = msg.known.hidden;
+  const part = on("scenes") ? chapterPart(msg, ui) : null;
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here && on("map") ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row("Goal", h.objective) + row("Now", h.scene) + row("Hooks", h.hooks))}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
-    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row("Kit", kit(h.gear)) + row("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
-    ${fold(ui, "campaign", "Campaign", row("Phase", h.phase) + row("Chapter", h.chapter) + row("Arc", h.token) + row("Modes", h.modes), "", false)}
+    ${fold(ui, "scene", "Scene", row2("Goal", h.objective) + row2("Now", h.scene) + row2("Hooks", h.hooks))}${part ? fold(ui, "chapter", part.title, part.inner, part.note) : ""}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
+    ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row2("Kit", kit(h.gear)) + row2("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
+    ${fold(ui, "campaign", "Campaign", row2("Phase", h.phase) + row2("Chapter", h.chapter) + row2("Arc", h.token) + row2("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;
 }
 function saveCard(s, chatId, ui, newest) {
@@ -11615,7 +11661,7 @@ function setup(ctx) {
           }
           if (!ui.editing || !shell.querySelector(".nlw-form"))
             paint();
-          const opened = shell.querySelector(".nlw-slip.fresh");
+          const opened = shell.querySelector(".nlw-slip.fresh, .nlw-doors.fresh");
           if (opened) {
             ui.seal = null;
             opened.focus({ preventScroll: true });
@@ -11747,6 +11793,9 @@ function setup(ctx) {
       case "seal":
         ui.seal = { name: b.dataset.name, slip: Number(b.dataset.slip) };
         return send({ type: "nlw:seal", chatId, ...ui.seal, turn: viewTurn });
+      case "doors":
+        ui.seal = { name: "chapter", slip: Number(b.dataset.chapter) };
+        return send({ type: "nlw:doors", chatId, turn: viewTurn });
       case "book":
         Object.assign(ui, { book: b.dataset.book, filter: "" });
         paint();

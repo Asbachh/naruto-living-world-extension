@@ -27,7 +27,7 @@ const FACTION = /^OP-(?:AKATSUKI|ROOT|ANBU|HOKAGE|ELDERS?|SOUND|SAND|CLOUD|STONE
 const MODE = /\b(FALSE BELIEF|UNAWARE|WITNESSED|TOLD|INFERRED|RUMOU?R|SUSPECTED)\b/i;
 
 export const isPlayer = (name: string, player: string) => samePerson(name, player) || /^(?:you|player|the player|\{\{user\}\})$/i.test(name.trim());
-const says = (text: string, name: string) => [name, shortName(name)].some((n) => n.length > 1 && new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u").test(text));
+export const says = (text: string, name: string) => [name, shortName(name)].some((n) => n.length > 1 && new RegExp(`(?<![\\p{L}-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u").test(text));
 
 /** Each header is read twice, for its own reply and for the next. */
 const companies = new WeakMap<Header, string[]>();

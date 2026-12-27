@@ -31,7 +31,7 @@ export const arcName = (token: string): string => ARCS.find((a) => a[0] === toke
 
 interface Place { arc: string; /** Chapters the header names. */ lo: number; hi: number }
 /** "Chapter 34", "Chapters 34–36", "Ch. 700+3". */
-function chaptersOf(text: string): [number, number] | null {
+export function chaptersOf(text: string): [number, number] | null {
   const found = [...text.replace(/\([^()]*\)/g, "").matchAll(/(\d{1,3})(?:\+(\d{1,2}))?/g)].slice(0, 2).map((m) => Number(m[1]) + Number(m[2] ?? 0));
   return found.length ? [Math.min(...found), Math.max(...found)] : null;
 }
@@ -367,7 +367,7 @@ export function knownOf(s: TrackerState, w: World = worldOf(s), spoilers = false
 export function playerState(s: TrackerState): TrackerState {
   const log = s.log.map((l) => ({ ...l, text: splitLedger(l.text).filter((_, i) => l.seen[i] !== false).join(" · "), seen: [] })).filter((l) => l.text);
   const header = s.header && { ...s.header, phase: quiet(s.header.phase), raw: s.header.raw.replace(/^[ \t]*Campaign Phase\b.*$/im, quiet) };
-  return { ...s, header, records: s.known, log, cardSave: null, branches: {}, ripples: [], ownArcs: [], marks: [], people: [] };
+  return { ...s, header, records: s.known, log, cardSave: null, branches: {}, ripples: [], ownArcs: [], beats: [], marks: [], people: [] };
 }
 
 /* ---------- the narrator's note ---------- */

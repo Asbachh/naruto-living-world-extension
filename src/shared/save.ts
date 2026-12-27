@@ -5,6 +5,7 @@ import { fieldKind, jutsuEntry, jutsuKey, parseHeader, pastHeader, sheetOf, STAG
 import { metLine } from "./people";
 import { briefText, contractEntries } from "./records";
 import { rippleLines } from "./ripples";
+import { beatLines } from "./scenes";
 import { costOf } from "./rules";
 
 export const RESUME = "Naruto_Start_Continuer\nResume";
@@ -157,5 +158,5 @@ export function buildSave(s: TrackerState): string | null {
   } else {
     middle = `OPERATIONAL STATE:\n- Sheet beyond the header: ${sheetText(s, [])}\n- Last moment: ${s.header.scene || "see Current Scene"}`;
   }
-  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s), ...bountyLines(s), ...roadLines(s), ...rippleLines(s, safe)].join("\n")}\n</shinobi>\n===END_SAVE===`;
+  return `===NARUTO_CAMPAIGN_SAVE===\n${s.header.raw}\n${middle}\n${ledger}<shinobi>\n${[...stateLines(s), ...seenLine(s), ...metLine(s), ...missionLines(s), ...bountyLines(s), ...roadLines(s), ...rippleLines(s, safe), ...beatLines(s, safe)].join("\n")}\n</shinobi>\n===END_SAVE===`;
 }

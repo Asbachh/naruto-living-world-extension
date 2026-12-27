@@ -256,6 +256,21 @@ export interface OwnArc {
   open: boolean;
 }
 
+/** A scene of a manga chapter that is over. */
+export interface PlayedBeat {
+  /** 701 to 710 are Naruto Gaiden's. */
+  chapter: number;
+  /** Its place in the chapter, from 0. */
+  beat: number;
+  /** What came of it. */
+  note: string;
+  day: number | null;
+  /** The reply that marked it last. */
+  turn: number;
+  /** The player's character was there, or could know of it. */
+  seen: boolean;
+}
+
 /** One place on the ◆ line, or a journey between two. */
 export interface Stop {
   path: string[];
@@ -292,6 +307,8 @@ export interface TrackerState {
   branches: Record<string, { day: number | null; token: string; chapter: string }>;
   ripples: Ripple[];
   ownArcs: OwnArc[];
+  /** Scenes of the manga's chapters the ledger has marked as over. The narrator's side. */
+  beats: PlayedBeat[];
   /** Titles seen on the Quests line, by code. */
   questTitles: Record<string, string>;
   /** Briefings of generated missions, by code. They outlast the ledger line that gave them. */

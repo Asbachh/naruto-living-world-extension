@@ -425,7 +425,7 @@ export function setup(ctx: SpindleFrontendContext) {
           }
           // Don't wipe a half-filled form; it repaints when the form closes.
           if (!ui.editing || !shell.querySelector(".nlw-form")) paint();
-          const opened = shell.querySelector<HTMLElement>(".nlw-slip.fresh");
+          const opened = shell.querySelector<HTMLElement>(".nlw-slip.fresh, .nlw-doors.fresh");
           if (opened) { ui.seal = null; opened.focus({ preventScroll: true }); }
           if (was) keepSight(was === "craft:new" ? `craft:${msg.crafts.find((c) => !had.has(c.id))?.id}` : was);
           break;
@@ -528,6 +528,9 @@ export function setup(ctx: SpindleFrontendContext) {
       case "seal":
         ui.seal = { name: b.dataset.name!, slip: Number(b.dataset.slip) };
         return send({ type: "nlw:seal", chatId: chatId!, ...ui.seal, turn: viewTurn });
+      case "doors":
+        ui.seal = { name: "chapter", slip: Number(b.dataset.chapter) };
+        return send({ type: "nlw:doors", chatId: chatId!, turn: viewTurn });
       case "book":
         Object.assign(ui, { book: b.dataset.book, filter: "" });
         paint();

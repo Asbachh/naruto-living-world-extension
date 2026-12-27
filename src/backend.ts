@@ -11,6 +11,7 @@ import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
 import { bingoOf } from "./shared/bingo";
 import { fatesOf, renderFates, sealAt } from "./shared/fates";
+import { doorSeal, pageNow, renderScenes, chapterView } from "./shared/scenes";
 import { databookOf } from "./shared/people";
 import { atlasOf, PLAIN } from "./shared/atlas";
 import { knownOf, playerState, renderWorld, worldOf } from "./shared/world";
@@ -25,7 +26,7 @@ const MAX_SAVE = 1_000_000;
 const AUTOSAVES_PER_CHAT = 5;
 const safeId = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, "_");
 const editsPath = (chatId: string) => `edits/${safeId(chatId)}.json`;
-/** Which seals the player has broken on people's pages. */
+/** Which seals the player has broken, on people's pages and on the chapter. */
 const sealsPath = (chatId: string) => `seals/${safeId(chatId)}.json`;
 const MAX_SEALS = 500;
 const savePath = (id: string) => `saves/${safeId(id)}.json`;
@@ -132,8 +133,9 @@ spindle.registerInterceptor(
     const stripped = stripHistory(messages);
     if (!settings.inject) return stripped;
     const own = settings.own && isOn(settings, "maker") && state.header ? await ownNote(state, ctx.userId) : "";
-    const world = settings.world ? worldOf(state) : null;
-    const done = inject(stripped, [renderTracker(buildView(state), settings), own, world && renderWorld(state, world), world && isOn(settings, "fate") && renderFates(state, world)].filter(Boolean).join("\n\n"), settings.injectDepth);
+    const world = worldOf(state), told = settings.world;
+    const held = JSON.stringify(stripped.map((m) => m.content)), scenes = isOn(settings, "scenes") && renderScenes(state, world, (p) => held.includes(`SCENE STAGING: CH. ${p.label} —`));
+    const done = inject(stripped, [renderTracker(buildView(state), settings), own, told && renderWorld(state, world), scenes, told && isOn(settings, "fate") && renderFates(state, world)].filter(Boolean).join("\n\n"), settings.injectDepth);
     return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
   },
   { priority: 62 },
@@ -201,7 +203,7 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
   const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker");
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, chapters: isOn(settings, "scenes") ? chapterView(state, world, { spoilers: settings.spoilers, opened: new Set(seals) }) : null, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {
@@ -281,6 +283,12 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
         const { source, edits } = await load(msg.chatId, userId), { state } = fold(source, edits, msg.turn), world = worldOf(state);
         const seal = sealAt(state, databookOf(state, knownOf(state, world), {}, world), String(msg.name), Number(msg.slip), world), path = sealsPath(msg.chatId), broken = await loadList<string>(path, userId);
         if (seal && !broken.includes(seal)) await write(path, [...broken, seal].slice(-MAX_SEALS), userId);
+      });
+      return sendState(msg.chatId, msg.turn, userId);
+    case "nlw:doors":
+      await exclusive(userId, async () => {
+        const { source, edits } = await load(msg.chatId, userId), page = pageNow(fold(source, edits, msg.turn).state), path = sealsPath(msg.chatId), broken = await loadList<string>(path, userId);
+        if (page && !broken.includes(doorSeal(page))) await write(path, [...broken, doorSeal(page)].slice(-MAX_SEALS), userId);
       });
       return sendState(msg.chatId, msg.turn, userId);
     case "nlw:save":

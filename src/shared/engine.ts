@@ -7,6 +7,7 @@ import { meet, readMet } from "./people";
 import { parseCombat, parseRecord, saveRecords, splitLedger, briefOf } from "./records";
 import { auTitle, headRipples, ledgerRipple, readRipple, rippleChange } from "./ripples";
 import { baseFromPrinted, baseGuess, chakraMax, costOf, hpMax, isLearned, standingFactors, type CostView } from "./rules";
+import { markBeats, readBeat, readSceneLine } from "./scenes";
 import { foesOf, moveOf, sidesOf, watch, type Foe } from "./foes";
 import { tipsOf, type Tip } from "./tips";
 import { plainSeen, sceneOf, witnessed, type Scene } from "./witness";
@@ -28,7 +29,7 @@ const MAX_STOPS = 200;
 export function emptyState(): TrackerState {
   return {
     turn: 0, active: false, header: null, headerTurn: 0, previous: null, since: {}, changes: [],
-    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, ripples: [], ownArcs: [], questTitles: {}, briefs: {}, combat: null, foes: [], people: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
+    jutsu: [], log: [], dice: false, rolls: [], records: [], known: [], marks: [], quests: {}, branches: {}, ripples: [], ownArcs: [], beats: [], questTitles: {}, briefs: {}, combat: null, foes: [], people: [], journey: [], forged: {}, cardSave: null, corrections: [], warnings: [],
   };
 }
 
@@ -54,10 +55,10 @@ function briefed(s: TrackerState, r: LedgerRecord): LedgerRecord {
   return { ...r, cause: "" };
 }
 /** Keep a change, and the player's own version of it if they could know. */
-function record(s: TrackerState, change: LedgerRecord, day: string, scene: Scene | null): boolean {
+function record(s: TrackerState, change: LedgerRecord, day: string, scene: Scene | null, hidden = false): boolean {
   const r = briefed(s, change);
   put(s, s.records, r, day);
-  const mine = scene ? witnessed(r, scene) : r;
+  const mine = hidden ? null : scene ? witnessed(r, scene) : r;
   if (mine) put(s, s.known, { ...mine, key: `${mine.kind}:${mine.id}:${mine.who}`.toLowerCase() }, day);
   return !!mine;
 }
@@ -258,9 +259,11 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
       const [arc = "", at = "", day = "", ...title] = l.match(/^OWNARC (.+)$/)?.[1]!.split("|").map((x) => x.trim()) ?? [], name = title.join(" ");
       if (name && !s.ownArcs.some((a) => a.token === arc && a.title === name)) s.ownArcs.unshift({ title: name, token: arc, chapter: at, day: /^\d+$/.test(day) ? Number(day) : null, open: false });
       if (/^RIPPLE /.test(l)) readRipple(s, l);
+      if (/^BEAT /.test(l)) readBeat(s, l);
       const [who = "", state = "", cause = "", since = ""] = l.match(/^BOUNTY (.+)$/)?.[1]!.split("|").map((x) => x.trim()) ?? [], bounty = who && state && parseRecord(`Bingo Book ${who}: ${state}`);
       if (bounty) record(s, { ...bounty, cause }, since, scene);
     }
+    readSceneLine(s, save);
     branch(s, save);
     for (const l of footerLines(save)) {
       const m = l.match(/^MISSION (#8\d{6}) (.+)$/), told = m && briefOf(m[2]!);
@@ -280,7 +283,7 @@ function takeMessage(s: TrackerState, m: SourceMessage): void {
       const moved = rippleChange(item);
       if (moved) return ledgerRipple(s, moved, scene);
       const r = parseRecord(item);
-      return r ? record(s, r, l.day, scene) : !scene || plainSeen(item, scene);
+      return r ? record(s, r, l.day, scene, markBeats(s, r, l.day, scene)) : !scene || plainSeen(item, scene);
     }) });
   }
 }
