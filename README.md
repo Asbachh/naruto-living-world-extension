@@ -155,7 +155,7 @@ While a scene is in one of these buildings, the AI gets the list of its rooms, s
 The story goes on while you do something else. The extension keeps track of it in two versions.
 
 **You see what your character knows,** newest first:
-- **Your own story quests**, under way and finished, and how they ended.
+- **Your own story quests**, under way and finished, how they ended, and the [scenes](#the-chapter-scene-by-scene) you've played in them.
 - **What you learned**, and how: you saw it, were told, worked it out or heard a rumour. A false belief just says **Believes**, so the page doesn't give it away.
 - **News and village talk.** News reaches you the next day in the village it's about and after about four days elsewhere. Village talk stays in its village. It's what ordinary people would say, without the secrets behind it.
 - **Who leads the villages**, as far as the world knows.
@@ -185,7 +185,9 @@ The extension holds a page for each of the manga's 700 chapters and the ten of *
 
 **How it keeps count:** when a scene ends, the AI writes its name on the ledger line, as in `#7101104: ADVANCED (The Eraser: it lands on his head)`. If it forgets for four replies, the note asks. A scene that was skipped is not gone back to.
 
-**You see** the chapter under **World**: each scene you've played, where it was and what came of it, and how many are left. Scenes that happen where your character isn't stay unnamed, on the ledger too. A chapter's title shows once it's over. **Where you could step in** is sealed, because it gives away some of what's coming; break the seal and each way in has a button that writes a line for you. Chapters you've been in stay in a list below.
+**You see** it in two places under **World**:
+- **World events:** each story quest lists the scenes you've played in it and what came of them. The chapter you're in is in sight, earlier ones are folded. Scenes your character couldn't know about are left out, on the ledger too.
+- **Coming up** starts with where the chapter stands, such as "Chapter 4, scene 3 of 4". **Ways to step in** stays closed until you ask, because it gives away some of what's coming; each one has a button that writes a line for you. **Show their names (spoilers)** names the scenes to come as well.
 
 It works on the arcs of the books. Sandboxes, historical campaigns and arcs of your own have no pages. Saves made here keep every scene, and the card's own save keeps the current chapter's.
 
@@ -374,6 +376,7 @@ Open **Features** near the bottom of the **Saves** tab. Everything is on until y
 - **Nothing is deleted.** Turn a part back on and what it kept is there again.
 - **The AI stops being asked too.** Seven switches also take their lines out of the note to the AI: Manga scenes (which scene is on, and the page), What's in store (where the people around you are headed), Bingo Book (your own price), Inside buildings (the rooms around you), Your own powers, What you changed (what is due because of it) and Missions (missing details). The card's own rules still apply, so changes you've made still count and your missions go on.
 - **The basics stay:** HP and chakra, the combat panel, wounds and conditions, stats and styles, your jutsu, the scene, gear, the ledger and saves.
+- Manga scenes show up inside World events and Coming up. With those two off, only the AI gets them.
 - With World events off, the story quests you're in move to Missions and what you've learned to **Who knows what**.
 
 ## How it works

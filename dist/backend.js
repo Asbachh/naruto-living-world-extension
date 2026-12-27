@@ -1793,7 +1793,7 @@ var PARTS = {
   seals: { at: "Status", name: "Condition seals", about: "The small seals under your HP and chakra, on every tab." },
   maker: { at: "Jutsu", name: "Your own powers", about: "Make your own jutsu and powers, and change how yours look. Off, the AI isn't told about them." },
   road: { at: "World", name: "What you changed", about: "How your story has left the original, and what's on its way because of it. The AI is reminded when it's due." },
-  scenes: { at: "World", name: "Manga scenes", about: "The scenes of the chapter you're in, listed as you play them. The AI is told which scene is on, and gets the chapter's page if the bot didn't load it." },
+  scenes: { at: "World", name: "Manga scenes", about: "The scenes you've played, under World events, and how far the chapter is, under Coming up. The AI is told which scene is on, and gets the chapter's page if the bot didn't load it." },
   ahead: { at: "World", name: "Coming up", about: "Hints at what the original story has in store." },
   news: { at: "World", name: "World events", about: "News that has reached you, and who leads the villages." },
   missions: { at: "World", name: "Missions", about: "Your missions, with client, place, pay and due day. The AI is asked for any details that are missing." },
@@ -30464,7 +30464,7 @@ function hitsIn(s, code, cause) {
 function mark(s, b) {
   const was = s.beats.find((x) => x.chapter === b.chapter && x.beat === b.beat);
   if (was)
-    Object.assign(was, { note: b.note || was.note, seen: was.seen || b.seen, turn: b.turn });
+    Object.assign(was, { code: b.code || was.code, note: b.note || was.note, seen: was.seen || b.seen, turn: b.turn });
   else
     s.beats.push(b);
 }
@@ -30477,24 +30477,23 @@ function markBeats(s, r, day, scene) {
     const seen = !scene || (page.beats[beat].away ? says(note, scene.name) : scene.quests.has(r.id));
     if (seen || !page.beats[beat].away)
       hidden = false;
-    mark(s, { chapter: page.chapter, beat, note, day: Number(day.match(/\d+/)?.[0] ?? NaN) || null, turn: s.turn, seen });
+    mark(s, { chapter: page.chapter, beat, code: r.id.slice(1), note, day: Number(day.match(/\d+/)?.[0] ?? NaN) || null, turn: s.turn, seen });
   }
   return hidden;
 }
-var beatLines = (s, safe) => s.beats.map((b) => `BEAT ${b.chapter}.${b.beat + 1} | ${b.day ?? "-"} | ${b.seen ? 1 : 0} | ${safe(b.note)}`);
+var beatLines = (s, safe) => s.beats.map((b) => `BEAT ${b.chapter}.${b.beat + 1}${b.code && ` #${b.code}`} | ${b.day ?? "-"} | ${b.seen ? 1 : 0} | ${safe(b.note)}`);
 function readBeat(s, line) {
-  const m = line.match(/^BEAT (\d+)\.(\d+) \| (\d+|-) \| ([01]) \| ?(.*)$/);
+  const m = line.match(/^BEAT (\d+)\.(\d+)(?: #(7\d{6}))? \| (\d+|-) \| ([01]) \| ?(.*)$/);
   if (m && pageOf(Number(m[1]))?.beats[Number(m[2]) - 1])
-    mark(s, { chapter: Number(m[1]), beat: Number(m[2]) - 1, note: m[5], day: m[3] === "-" ? null : Number(m[3]), turn: s.turn, seen: m[4] === "1" });
+    mark(s, { chapter: Number(m[1]), beat: Number(m[2]) - 1, code: m[3] ?? "", note: m[6], day: m[4] === "-" ? null : Number(m[4]), turn: s.turn, seen: m[5] === "1" });
 }
 function readSceneLine(s, save) {
   const m = save.match(/^- Manga scene:[ \t]*\[?(?:Chapter|Ch\.?)[ \t]*(\d+)(?:[ \t]*\+[ \t]*(\d+))?\b([^|\r\n]*)/im), page = m && pageOf(Number(m[1]) + Number(m[2] ?? 0)), over = flat(m?.[3] ?? "");
   page?.beats.forEach((b, beat) => {
     if (over.includes(flat(b.name)))
-      mark(s, { chapter: page.chapter, beat, note: "", day: null, turn: s.turn, seen: !b.away && page.codes.some((c) => s.quests[`#${c}`]) });
+      mark(s, { chapter: page.chapter, beat, code: "", note: "", day: null, turn: s.turn, seen: !b.away && page.codes.some((c) => s.quests[`#${c}`]) });
   });
 }
-var MAX_BEFORE = 40;
 var NEVER2 = /^(?:never (?:came|comes?|happen(?:s|ed)?)|did(?:n['\u2019]t| not) (?:come|happen)|can(?:['\u2019]t|not) (?:come|happen)|cancell?ed)\b[\s,:;.\u2013\u2014-]*/i;
 var cap2 = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 var gone = (e) => e.status === "changed" || e.status === "blocked" || e.status === "fallen";
@@ -30509,34 +30508,39 @@ var isClosed = (w, p) => {
 };
 var called = (s, text) => text.replaceAll("{{user}}", shortName(s.header?.name ?? "") || "the newcomer");
 var doorSeal = (p) => `doors:${p.chapter}`;
-function rowsOf(s, p, spoilers, running) {
-  const over = new Map(overIn(s, p).map((b) => [b.beat, b])), next = upNext(s, p);
-  return p.beats.map((b, i) => {
-    const was = over.get(i), kind = was ? NEVER2.test(was.note) ? "gone" : was.seen ? "played" : "away" : i < next || !running ? "passed" : i === next ? "now" : "ahead";
-    const open = !!was?.seen || spoilers;
-    return { kind, name: open ? b.name : "", place: open ? b.place : "", note: open && was ? cap2(was.note.replace(NEVER2, "")) : "", day: was?.day ?? null };
-  });
-}
-function chapterView(s, w, { spoilers = false, opened = new Set } = {}) {
-  const p = w.own ? null : pageNow(s), lived = [...new Set(s.beats.filter((b) => b.seen && b.chapter !== p?.chapter).map((b) => b.chapter))];
-  const last = (c) => Math.max(...s.beats.filter((b) => b.chapter === c).map((b) => b.turn));
-  const before = lived.sort((a, b) => last(b) - last(a) || b - a).slice(0, MAX_BEFORE).map((c) => {
-    const q = pageOf(c);
-    return { chapter: c, label: q.label, title: q.title, rows: rowsOf(s, q, spoilers, false).filter((x) => x.kind === "played" || x.kind === "gone" && x.name) };
-  });
-  if (!p)
-    return { now: null, before };
-  const off = isOff(w, p), over = isOver(s, p) || !off && isClosed(w, p);
-  return { before, now: {
+function chapterNow(s, w, { spoilers = false, opened = new Set } = {}) {
+  const p = w.own ? null : pageNow(s);
+  if (!p || isOff(w, p))
+    return null;
+  const at = upNext(s, p), over = isOver(s, p) || isClosed(w, p);
+  return {
     chapter: p.chapter,
     label: p.label,
-    title: spoilers || over && overIn(s, p).some((b) => b.seen) ? p.title : "",
+    scene: at + 1,
+    of: p.beats.length,
     over,
-    off,
     yours: p.codes.some((c) => s.quests[`#${c}`]),
-    rows: off && !spoilers ? rowsOf(s, p, false, false).filter((x) => x.kind === "played" || x.kind === "gone" && x.name) : rowsOf(s, p, spoilers, !over && !off),
-    doors: over || off ? [] : spoilers || opened.has(doorSeal(p)) ? p.doors.map((d) => called(s, d)) : null
-  } };
+    names: spoilers && !over ? p.beats.slice(at).map((b) => b.name) : [],
+    doors: over ? [] : spoilers || opened.has(doorSeal(p)) ? p.doors.map((d) => called(s, d)) : null
+  };
+}
+function withScenes(events, s) {
+  const out = events.map((x) => ({ ...x })), day = (x) => x.day ?? -1;
+  for (const b of s.beats.filter((x) => x.seen).sort((x, y) => x.chapter - y.chapter || x.beat - y.beat)) {
+    const p = pageOf(b.chapter), { name } = p.beats[b.beat], never = NEVER2.test(b.note), note = cap2(b.note.replace(NEVER2, ""));
+    const code = [b.code, ...p.codes].find((c) => s.quests[`#${c}`]), quest = code && out.find((x) => x.code === `#${code}`);
+    if (quest) {
+      (quest.scenes ??= []).push({ chapter: p.label, name, note, gone: never });
+      if (quest.latest && past2(quest.latest, name) !== null)
+        delete quest.latest;
+      if (quest.kind !== "now" && past2(quest.text, name) !== null)
+        quest.text = "";
+    } else if (!code) {
+      const own = { kind: "lived", day: b.day, title: name, text: note, tag: never ? "Never happened" : "" }, i = out.findIndex((x) => x.kind !== "now" && day(x) <= day(own));
+      out.splice(i < 0 ? out.length : i, 0, own);
+    }
+  }
+  return out;
 }
 var QUIET = 4;
 var short = (x, max = 110) => x.length > max ? `${x.slice(0, max - 1).trimEnd()}\u2026` : x;
@@ -33011,8 +33015,8 @@ async function sendState(chatId, wanted, userId) {
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold3(source, edits, turn).state, who = state.header?.name ?? "";
-  const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker");
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN2, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, chapters: isOn(settings, "scenes") ? chapterView(state, world, { spoilers: settings.spoilers, opened: new Set(seals) }) : null, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
+  const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker"), scenes = isOn(settings, "scenes");
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known: scenes ? { ...known, events: withScenes(known.events, state) } : known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN2, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, chapter: scenes ? chapterNow(state, world, { spoilers: settings.spoilers, opened: new Set(seals) }) : null, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
 }
 function cleanLines(lines) {
   const list = Array.isArray(lines) ? lines : [];

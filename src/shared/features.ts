@@ -16,7 +16,7 @@ const PARTS = {
   seals: { at: "Status", name: "Condition seals", about: "The small seals under your HP and chakra, on every tab." },
   maker: { at: "Jutsu", name: "Your own powers", about: "Make your own jutsu and powers, and change how yours look. Off, the AI isn't told about them." },
   road: { at: "World", name: "What you changed", about: "How your story has left the original, and what's on its way because of it. The AI is reminded when it's due." },
-  scenes: { at: "World", name: "Manga scenes", about: "The scenes of the chapter you're in, listed as you play them. The AI is told which scene is on, and gets the chapter's page if the bot didn't load it." },
+  scenes: { at: "World", name: "Manga scenes", about: "The scenes you've played, under World events, and how far the chapter is, under Coming up. The AI is told which scene is on, and gets the chapter's page if the bot didn't load it." },
   ahead: { at: "World", name: "Coming up", about: "Hints at what the original story has in store." },
   news: { at: "World", name: "World events", about: "News that has reached you, and who leads the villages." },
   missions: { at: "World", name: "Missions", about: "Your missions, with client, place, pay and due day. The AI is asked for any details that are missing." },

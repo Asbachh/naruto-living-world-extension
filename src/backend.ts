@@ -11,7 +11,7 @@ import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
 import { bingoOf } from "./shared/bingo";
 import { fatesOf, renderFates, sealAt } from "./shared/fates";
-import { doorSeal, pageNow, renderScenes, chapterView } from "./shared/scenes";
+import { chapterNow, doorSeal, pageNow, renderScenes, withScenes } from "./shared/scenes";
 import { databookOf } from "./shared/people";
 import { atlasOf, PLAIN } from "./shared/atlas";
 import { knownOf, playerState, renderWorld, worldOf } from "./shared/world";
@@ -202,8 +202,8 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
-  const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker");
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, chapters: isOn(settings, "scenes") ? chapterView(state, world, { spoilers: settings.spoilers, opened: new Set(seals) }) : null, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
+  const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker"), scenes = isOn(settings, "scenes");
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known: scenes ? { ...known, events: withScenes(known.events, state) } : known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, chapter: scenes ? chapterNow(state, world, { spoilers: settings.spoilers, opened: new Set(seals) }) : null, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {

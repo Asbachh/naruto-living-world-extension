@@ -14,7 +14,7 @@ var PARTS = {
   seals: { at: "Status", name: "Condition seals", about: "The small seals under your HP and chakra, on every tab." },
   maker: { at: "Jutsu", name: "Your own powers", about: "Make your own jutsu and powers, and change how yours look. Off, the AI isn't told about them." },
   road: { at: "World", name: "What you changed", about: "How your story has left the original, and what's on its way because of it. The AI is reminded when it's due." },
-  scenes: { at: "World", name: "Manga scenes", about: "The scenes of the chapter you're in, listed as you play them. The AI is told which scene is on, and gets the chapter's page if the bot didn't load it." },
+  scenes: { at: "World", name: "Manga scenes", about: "The scenes you've played, under World events, and how far the chapter is, under Coming up. The AI is told which scene is on, and gets the chapter's page if the bot didn't load it." },
   ahead: { at: "World", name: "Coming up", about: "Hints at what the original story has in store." },
   news: { at: "World", name: "World events", about: "News that has reached you, and who leads the villages." },
   missions: { at: "World", name: "Missions", about: "Your missions, with client, place, pay and due day. The AI is asked for any details that are missing." },
@@ -583,9 +583,9 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-ev.k-soon::after{border-style:dashed}.nlw-ev.k-soon p{margin:0}.nlw-ev.k-now::after{border-color:var(--red);background:var(--red);box-shadow:0 0 0 3px #9e231c33}.nlw-ev.k-lived::after{background:#8a6414}
 .nlw-ev__d{color:var(--red);font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:lining-nums}.nlw-ev b{margin-right:6px}.nlw-ev p{margin:2px 0 0}.nlw-ev.k-talk p{font-style:italic}
 
-/* the chapter's scenes */
-.nlw-doors{margin-bottom:10px;outline-offset:3px}.nlw .nlw-doors ul{margin:0;padding:0;list-style:none}.nlw .nlw-doors li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--rule)}.nlw .nlw-doors li:last-child{border-bottom:0}
-.nlw-album .gone b{text-decoration:line-through}.nlw .nlw-album{margin:4px 0 0;padding:0;list-style:none}.nlw .nlw-album>li{padding:6px 0;border-top:1px solid var(--rule)}.nlw .nlw-album ul{margin:2px 0 0;padding-left:14px}.nlw .nlw-album ul li{padding:1px 0;font-size:13px}
+/* the chapter's scenes, under their quest and under Coming up */
+.nlw .nlw-played{margin:3px 0 0;padding:0;list-style:none;font-size:13px}.nlw .nlw-played li{padding:1px 0}.nlw-played .ch{color:var(--ink-2);font-size:12px;font-weight:700}.nlw-played .gone b{text-decoration:line-through}.nlw-ev .nlw-btn{margin-top:5px}
+.nlw .nlw-doors ul{margin:0;padding:0;list-style:none}.nlw .nlw-doors li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--rule)}.nlw .nlw-doors li:last-child{border-bottom:0}
 @media (prefers-reduced-motion:no-preference){.nlw-doors.fresh{animation:nlw-unroll .55s ease-out}}
 
 /* forms */
@@ -8757,42 +8757,24 @@ function bodyPanel(h, aside, picked, since, looks = {}) {
 }
 
 // src/frontend/chapter.ts
-var item = (cls, when, title, tag, small, text) => `<li class="nlw-ev k-${cls}"><span class="nlw-ev__d">${when}</span><div>${title ? `<b>${esc(title)}</b>` : ""}${tag ? `<span class="nlw-tag">${tag}</span>` : ""}${small ? `<p class="nlw-small nlw-dim">${esc(small)}</p>` : ""}${text ? `<p>${esc(text)}</p>` : ""}</div></li>`;
-function row(x, me, yours) {
-  const when = x.day === null ? "Over" : `Day ${x.day}`;
-  switch (x.kind) {
-    case "played":
-      return item("lived", when, x.name, "", x.place, x.note);
-    case "gone":
-      return item("lived", when, x.name || "A scene", "Never happened", x.place, x.note);
-    case "away":
-      return item("lived", when, x.name, "Elsewhere", x.place, x.note || `It's over, and ${me} wasn't there.`);
-    case "passed":
-      return item("lived", "Over", x.name, "", x.place, "Went by without a word about it.");
-    case "now":
-      return item("now", "Now", x.name, "", x.place, yours ? "This scene isn't over yet." : "This scene is going on.");
-    case "ahead":
-      return item("soon", "Later", x.name, "", x.place, "");
-  }
+function list2(scenes) {
+  return `<ul class="nlw-played">${scenes.map((x, i) => `${x.chapter === scenes[i - 1]?.chapter ? "" : `<li class="ch">Chapter ${esc(x.chapter)}</li>`}<li${x.gone ? ` class="gone"` : ""}><b>${esc(x.name)}</b>${x.gone ? `<span class="nlw-tag">Never happened</span> ` : ""}${esc(x.note)}</li>`).join("")}</ul>`;
 }
-function list2(rows, me, yours) {
-  const blank = rows.filter((x) => x.kind === "ahead" && !x.name).length;
-  return `<ol class="nlw-evs">${rows.filter((x) => x.kind !== "ahead" || x.name).map((x) => row(x, me, yours)).join("")}${blank ? item("soon", "Later", "", "", "", `${blank} more ${blank === 1 ? "scene" : "scenes"} in this chapter.`) : ""}</ol>`;
+function playedScenes(x, ui) {
+  const all = x.scenes ?? [], id = `played:${x.code}`, fresh = x.kind === "now" ? all.filter((s) => s.chapter === all.at(-1).chapter) : x.text ? [] : all.slice(-1), rest = all.slice(0, all.length - fresh.length);
+  return (rest.length ? `<details class="nlw-checks nlw-done" data-fold="${esc(id)}"${ui.open[id] ? " open" : ""}><summary>${rest.length}${fresh.length ? " earlier" : ""} ${rest.length === 1 ? "scene" : "scenes"}</summary>${list2(rest)}</details>` : "") + (fresh.length ? list2(fresh) : "");
 }
-var lived = (c) => `<li><b>Chapter ${esc(c.label)}: ${esc(c.title)}</b><ul>${c.rows.map((x) => `<li${x.kind === "gone" ? ` class="gone"` : ""}><b>${esc(x.name)}</b>${x.note ? ` ${esc(x.note)}` : ""}</li>`).join("")}</ul></li>`;
-function chapterPart(msg, ui) {
-  const now = msg.chapters?.now, before = msg.chapters?.before ?? [], me = shortName(msg.view.state.header.name) || "your character";
-  if (!now && !before.length)
-    return null;
-  const album = before.length ? `<details class="nlw-checks nlw-done"${ui.open.album ? " open" : ""} data-fold="album"><summary>${before.length} ${before.length === 1 ? "chapter" : "chapters"} before this</summary><ol class="nlw-album">${before.map(lived).join("")}</ol></details>` : "";
-  if (!now)
-    return { title: "Chapters you've been in", note: String(before.length), inner: album };
-  const done = now.rows.filter((x) => x.kind !== "now" && x.kind !== "ahead").length;
-  const hint = now.off ? "Your story has left the original here, so this chapter's scenes won't come." : now.over ? "That was the whole chapter. The next one begins as the story goes on." : now.yours ? "A scene is named once you've played it. What you do can change how it goes." : `${me} isn't part of this chapter so far. Its scenes happen without them.`;
-  const fresh = ui.seal?.name === "chapter" && ui.seal.slip === now.chapter && !!now.doors;
-  const ask = (door) => btn("say", "Try this", { text: `I look for a way in: ${door}.` });
-  const doors = now.over || now.off ? "" : now.doors === null ? `<ul class="nlw-slips"><li class="nlw-slip shut"><i aria-hidden="true">封</i><div><small>Where you could step in</small><p>Ways into this chapter's scenes. They give away some of what's coming.</p></div><button type="button" class="nlw-btn" data-act="doors" data-chapter="${now.chapter}" aria-label="Break the seal: where you could step in">Break the seal</button></li></ul>` : `<div class="nlw-doors${fresh ? " fresh" : ""}"${fresh ? ' tabindex="-1"' : ""}><h4 class="nlw-cast__h">Where you could step in</h4><ul>${now.doors.map((d) => `<li><span>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</span>${ask(d)}</li>`).join("")}</ul></div>`;
-  return { title: `Chapter ${now.label}${now.title ? `: ${now.title}` : ""}`, note: now.off ? "" : now.over ? "Over" : `${done} of ${now.rows.length}`, inner: `<p class="nlw-dim nlw-small nlw-hint">${esc(hint)}</p>${now.rows.length ? list2(now.rows, me, now.yours) : ""}${doors}${album}` };
+var row = (cls, when, title, text, more = "") => `<li class="nlw-ev k-${cls}"><span class="nlw-ev__d">${when}</span><div>${title ? `<b>${esc(title)}</b>` : ""}${text ? `<p>${esc(text)}</p>` : ""}${more}</div></li>`;
+function chapterAhead(msg, ui) {
+  const c = msg.chapter, me = shortName(msg.view.state.header.name) || "Your character";
+  if (!c)
+    return { rows: "", doors: "" };
+  if (c.over)
+    return { rows: row("now", "Now", "", `Chapter ${c.label} is over. The next one begins as the story goes on.`), doors: "" };
+  const [on = "", ...later] = c.names, fresh = ui.seal?.name === "chapter" && ui.seal.slip === c.chapter && !!c.doors;
+  const now = row("now", "Now", on, `Chapter ${c.label}, scene ${c.scene} of ${c.of}.${c.yours ? "" : ` ${me} isn't part of it so far.`}`, c.doors ? "" : btn("doors", "Ways to step in (spoilers)", { chapter: String(c.chapter) }));
+  const ways = c.doors?.map((d) => `<li><span>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</span>${btn("say", "Try this", { text: `I look for a way in: ${d}.` })}</li>`).join("");
+  return { rows: now + later.map((x) => row("soon", "Later", x, "")).join(""), doors: ways ? `<details class="nlw-checks nlw-doors${fresh ? " fresh" : ""}"${fresh ? ' tabindex="-1"' : ""} data-fold="doors"${ui.open.doors ?? !msg.settings.spoilers ? " open" : ""}><summary>Ways to step in</summary><ul>${ways}</ul></details>` : "" };
 }
 
 // src/data/jutsu.json
@@ -11112,11 +11094,11 @@ function mission(s, id, asked, r, status = "") {
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["bounty", "Bingo Book"], ["operation", "Operations"]];
 var check = (s, k, label, off = false, about = "") => `<label class="nlw-set"><span>${label}${about && `<small>${about}</small>`}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
 function comingUp(msg, ui) {
-  const { ahead } = msg.known;
-  if (!ahead.length)
+  const { ahead } = msg.known, { rows, doors } = chapterAhead(msg, ui);
+  if (!ahead.length && !rows)
     return "";
   const item = (x, i) => `<li class="nlw-ev k-soon"><span class="nlw-ev__d">${x.days === null ? i ? "Then" : "Next" : x.days < 1 ? "Soon" : wait(x.days)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}<p>${esc(x.hint)}</p></div></li>`;
-  return fold(ui, "ahead", "Coming up", `<p class="nlw-dim nlw-small nlw-hint">Hints at the original story's pace. What you do can change it.</p><ol class="nlw-evs">${ahead.map(item).join("")}</ol>${check(msg.settings, "spoilers", "Show their names (spoilers)")}`);
+  return fold(ui, "ahead", "Coming up", `<p class="nlw-dim nlw-small nlw-hint">Hints at the original story's pace. What you do can change it.</p><ol class="nlw-evs">${rows}${ahead.map(item).join("")}</ol>${doors}${check(msg.settings, "spoilers", "Show their names (spoilers)")}`);
 }
 var WEIGHT = { stir: ["Small", "Something small"], wave: ["Large", "Something large"], flood: ["Huge", "Something huge"], "": ["", "Something"] };
 function whatChanged(msg, ui) {
@@ -11133,7 +11115,7 @@ function whatChanged(msg, ui) {
 function heard(msg, ui) {
   const { events, seats } = msg.known, name = shortName(msg.view.state.header.name) || "your character";
   const when = (x) => x.kind === "now" ? "Now" : x.day === null ? "Before" : `Day ${x.day}`;
-  const item = (x) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}${x.latest ? `<p class="nlw-small">Latest: ${esc(x.latest)}</p>` : ""}</div></li>`;
+  const item = (x) => `<li class="nlw-ev k-${x.kind}"><span class="nlw-ev__d">${when(x)}</span><div>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.tag ? `<span class="nlw-tag">${esc(x.tag)}</span>` : ""}${x.text ? `<p>${esc(x.text)}</p>` : ""}${x.latest ? `<p class="nlw-small">Latest: ${esc(x.latest)}</p>` : ""}${playedScenes(x, ui)}</div></li>`;
   const first = events.slice(0, 8), more = events.slice(8);
   return fold(ui, "events", "World events", events.length ? `<p class="nlw-dim nlw-small nlw-hint">Only what ${esc(name)} has lived through, learned or could have heard.</p><ol class="nlw-evs">${first.map(item).join("")}</ol>${more.length ? `<details class="nlw-checks nlw-done"><summary>${more.length} earlier</summary><ol class="nlw-evs">${more.map(item).join("")}</ol></details>` : ""}` : `<p class="nlw-empty">No news has reached ${esc(name)} yet.</p>`) + (seats.length ? fold(ui, "seats", "Who leads the villages", `<div class="nlw-seats">${seats.map((x) => row2(x.village, x.who)).join("")}</div>`, "", false) : "");
 }
@@ -11166,11 +11148,10 @@ function world2(msg, ui) {
   const h = s.header;
   const log = [...s.log].reverse().slice(0, 100);
   const here = h.transit ? "On the road" : h.place.at(-1) ?? "", n = msg.known.hidden;
-  const part = on("scenes") ? chapterPart(msg, ui) : null;
   const kept = n ? `<p class="nlw-dim nlw-small nlw-hint">${n === 1 ? "1 entry isn't" : `${n} entries aren't`} shown: ${esc(shortName(h.name) || "your character")} has no way of knowing ${n === 1 ? "it" : "them"} yet.</p>` : "";
   return `<div class="nlw-id"><b>${esc(h.dateText.split("|").map((x) => x.trim()).join(", "))}</b></div>
     <div class="nlw-map"><div><b>${esc(here)}</b><small>${esc(h.transit || h.place.slice(0, -1).join(" → "))}</small></div>${here && on("map") ? btn("tab", "Show on map", { tab: "map" }) : ""}</div>
-    ${fold(ui, "scene", "Scene", row2("Goal", h.objective) + row2("Now", h.scene) + row2("Hooks", h.hooks))}${part ? fold(ui, "chapter", part.title, part.inner, part.note) : ""}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
+    ${fold(ui, "scene", "Scene", row2("Goal", h.objective) + row2("Now", h.scene) + row2("Hooks", h.hooks))}${on("road") ? whatChanged(msg, ui) : ""}${on("ahead") ? comingUp(msg, ui) : ""}${on("news") ? heard(msg, ui) : ""}${records(msg, ui)}
     ${fold(ui, "gear", "Gear", (h.tools.length ? `<div class="nlw-chips">${h.tools.map((t) => `<span class="${t.count === 0 ? "out" : capacityOf(t.name) && t.count <= 2 ? "few" : ""}">${esc(t.name)} ×${t.count}${capacityOf(t.name) ? `<small>/${capacityOf(t.name)}</small>` : ""}</span>`).join("")}</div>` : "") + row2("Kit", kit(h.gear)) + row2("Party", h.party), h.ryo === null ? "" : `${h.ryo.toLocaleString("en-US")} ryo`)}
     ${fold(ui, "campaign", "Campaign", row2("Phase", h.phase) + row2("Chapter", h.chapter) + row2("Arc", h.token) + row2("Modes", h.modes), "", false)}
     ${fold(ui, "ledger", "Ledger", log.length ? `${log.length > 5 ? `<div class="nlw-tools"><input type="search" data-filter aria-label="Search the ledger" placeholder="Search the ledger" value="${esc(ui.filter)}"></div><p class="nlw-empty" data-none hidden>No entry matches.</p>` : ""}${log.map((l) => `<div class="nlw-row" data-search-text="${esc(`${l.day} ${l.text}`.toLowerCase())}"><span class="nlw-k">${esc(l.day)}</span><ul class="nlw-v nlw-log">${splitLedger(l.text).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}${kept}` : kept, String(log.length))}`;

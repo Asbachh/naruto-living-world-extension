@@ -6,7 +6,7 @@ import type { TrackerView } from "./engine";
 import type { Looks, PowerLook } from "./looks";
 import type { Fates } from "./fates";
 import type { Databook } from "./people";
-import type { ChapterView } from "./scenes";
+import type { ChapterNow } from "./scenes";
 import type { Known } from "./world";
 import type { ManualEdit, SaveMeta, Settings } from "./types";
 
@@ -45,8 +45,8 @@ export type BackendToFrontend =
       book: Databook;
       /** What the story has in store for each of them, sealed unless the player asked. */
       fates: Fates;
-      /** The manga chapter the story is in, as far as they have played it. Null if the player turned it off. */
-      chapters: ChapterView | null;
+      /** How far the story is in its manga chapter. Null off the books' road, or if the player turned it off. */
+      chapter: ChapterNow | null;
       /** Who is wanted, as far as they could read it. */
       bingo: BingoBook;
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];

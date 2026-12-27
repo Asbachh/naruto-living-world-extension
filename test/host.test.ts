@@ -64,14 +64,15 @@ describe("backend", () => {
     expect(await note([book("4")])).not.toContain("# SCENE STAGING");
     expect(await note([book("4")])).toContain("ON NOW, by the ledger: Rooftop Introductions");
     await front({ type: "nlw:get", chatId: "c" }, "u");
-    expect(state().chapters.now.doors).toBeNull();
+    expect(state().chapter.doors).toBeNull();
+    expect(state().known.events.find((x: any) => x.title === "The Eraser")).toBeUndefined();
     expect(JSON.stringify(state())).not.toMatch(/Two Bells|SCENE STAGING|waiting room/);
     await front({ type: "nlw:doors", chatId: "c" }, "u");
-    expect(state().chapters.now.doors[0]).toBe("the fourth person in the waiting room");
+    expect(state().chapter.doors[0]).toBe("the fourth person in the waiting room");
     await front({ type: "nlw:doors", chatId: "c" }, "u");
     expect(storage.get("seals/c.json")).toEqual(["doors:4"]);
     await front({ type: "nlw:settings", chatId: "c", patch: { scenes: false } }, "u");
-    expect(state().chapters).toBeNull();
+    expect(state().chapter).toBeNull();
     expect(await note()).not.toMatch(/MANGA SCENES|SCENE STAGING/);
   });
   test("the AI is told what goes on out of sight, and the window isn't", async () => {
@@ -643,10 +644,10 @@ describe("feature switches", () => {
   const day = (day: number, hp: string, tags: string, ledger: string[]) => reply({ day, hp, sig: "Summoning (C · 17 · Usable) · Substitution (E · 4)", tags }, ledger)
     .replace("Training Grounds → Training Ground 3", "Hokage Tower").replace("Konoha Genin, Team 7 reserve", "Missing-nin of Konohagakure").replace("Konoha orphan", "Nine-Tails jinchūriki")
     .replace("Bond / Party: Team 7", "Bond / Party: Kakashi Hatake").replace("Branch: canon baseline", "Branch: Mist Renegades Spared / Defected #9101104 — active; divergent — Haku lives — Ripples: RP-03 wave, Mist hunters ask in Waves for a masked boy, Day 41")
-    .replace("LW_CURRENT", "Quests: Escort the Salt Merchant (C-rank mission) #8000004\nLW_CURRENT").replace("***\n", `***\n${COMBAT}\n`);
+    .replace("LW_CURRENT", "Quests: Escort the Salt Merchant (C-rank mission) #8000004; The bell test | #7101104 (OPEN)\nLW_CURRENT").replace("***\n", `***\n${COMBAT}\n`);
   const GLASS = { kind: "blood", name: "Glass Release", natures: ["Fire", "Wind"], origin: "A glassblowers' clan", does: "Shapes molten sand.", weak: "Heavy blows shatter it." };
   const open = async () => {
-    setChat(START, day(30, "90/100", "[fatigue]", ["Contract: Toads Unknown → Tolerated (signed the scroll in blood)"]), "go", day(31, "60/100", "[fatigue] · [injury: cut on left leg — Raw]", ["R Kakashi→Sora: wary → trusts them (the bell test, Day 3)"]), "go");
+    setChat(START, day(30, "90/100", "[fatigue]", ["Contract: Toads Unknown → Tolerated (signed the scroll in blood)"]), "go", day(31, "60/100", "[fatigue] · [injury: cut on left leg — Raw]", ["R Kakashi→Sora: wary → trusts them (the bell test, Day 3)", "#7101104: ADVANCED (The Eraser: it lands)"]), "go");
     await front({ type: "nlw:craft", chatId: "c", craft: GLASS }, "u");
     await front({ type: "nlw:look", chatId: "c", key: "beast:9", look: { words: "A fox of glass." } }, "u");
   };
@@ -657,13 +658,13 @@ describe("feature switches", () => {
   const all = (m: StateMsg) => [renderHud(m), renderTabs("status", 0, tabsOn(m.settings)), ...tabsOn(m.settings).flatMap((tab) => [{}, { shelf: "made" }, { book: "wanted" }, { person: "Kakashi Hatake" }, { map: { layer: "konoha", view: null, pick: "Hokage Tower" } }].map((x) => {
     const ui = { ...UI, tab, ...x }; return render(m, { ...ui, ...leaveOff(ui, m.settings) });
   }))].join("\n");
-  const SIGN: Record<Feature, string> = {
+  const SIGN: Record<Feature, string | RegExp> = {
     people: "has met or could have heard of", fate: "nlw-fate", bingo: 'class="nlw-bb"', map: 'data-tab="map"', ages: "Unfinished bridge", rooms: 'data-act="map.inside"', guide: 'data-fold="clash"', changes: "nlw-changes", power: 'data-fold="power"', recovery: "nlw-rest", cast: 'data-fold="cast"',
-    seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', scenes: 'data-fold="chapter"', ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"',
+    seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', scenes: /nlw-played|data-act="doors"/, ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"',
   };
   /** What each asks of the AI, or tells it. */
   const ASKS: Partial<Record<Feature, string[]>> = { people: ["WHERE PEOPLE ARE HEADED"], fate: ["WHERE PEOPLE ARE HEADED"], bingo: ["BINGO BOOK:"], rooms: ["ROOMS HERE"], map: ["ROOMS HERE"], maker: ["Glass Release", "A fox of glass."], road: ["RIPPLES (what play"], missions: ["MISSION DETAILS MISSING"], scenes: ["MANGA SCENES"] };
-  const seen = (html: string) => FEATURES.map((f) => f.id).filter((id) => html.includes(SIGN[id]));
+  const seen = (html: string) => FEATURES.map((f) => f.id).filter((id) => html.search(SIGN[id]) >= 0);
 
   test("everything is on until the player says otherwise, whatever an older version stored", async () => {
     expect(Object.keys(DEFAULT_SETTINGS)).toHaveLength(7 + FEATURES.length); // no switch shares a name with another setting

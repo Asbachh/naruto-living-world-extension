@@ -262,6 +262,8 @@ export interface PlayedBeat {
   chapter: number;
   /** Its place in the chapter, from 0. */
   beat: number;
+  /** The story quest whose line marked it, without the #. Empty if a save didn't say. */
+  code: string;
   /** What came of it. */
   note: string;
   day: number | null;

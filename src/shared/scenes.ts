@@ -2,13 +2,14 @@ import data from "../data/scenes.json";
 import { shortName } from "./cast";
 import type { LedgerRecord, PlayedBeat, TrackerState } from "./types";
 import { says, type Scene } from "./witness";
-import { arcName, chaptersOf, type World, type WorldEvent } from "./world";
+import { arcName, chaptersOf, type Heard, type World, type WorldEvent } from "./world";
 
 /**
  * The manga, chapter by chapter and scene by scene. The ledger says which
  * scenes ("beats") of the header's chapter are over. `renderScenes` tells the
- * narrator which one is on, and `chapterView` shows the player the ones they were
- * there for.
+ * narrator which one is on. The player finds the ones they were there for under
+ * World events (`withScenes`), and how far the chapter is under Coming up
+ * (`chapterNow`).
  */
 
 interface Beat { name: string; place: string; /** Nothing of it happens where the player's character is. */ away: boolean }
@@ -96,7 +97,7 @@ function hitsIn(s: TrackerState, code: string, cause: string): Hit[] {
 }
 function mark(s: TrackerState, b: PlayedBeat): void {
   const was = s.beats.find((x) => x.chapter === b.chapter && x.beat === b.beat);
-  if (was) Object.assign(was, { note: b.note || was.note, seen: was.seen || b.seen, turn: b.turn });
+  if (was) Object.assign(was, { code: b.code || was.code, note: b.note || was.note, seen: was.seen || b.seen, turn: b.turn });
   else s.beats.push(b);
 }
 /** Keep the scenes a ledger entry marks. True if it tells only of scenes the player's character can't have seen. */
@@ -107,43 +108,25 @@ export function markBeats(s: TrackerState, r: LedgerRecord, day: string, scene: 
   for (const { page, beat, note } of hits) {
     const seen = !scene || (page.beats[beat]!.away ? says(note, scene.name) : scene.quests.has(r.id));
     if (seen || !page.beats[beat]!.away) hidden = false;
-    mark(s, { chapter: page.chapter, beat, note, day: Number(day.match(/\d+/)?.[0] ?? NaN) || null, turn: s.turn, seen });
+    mark(s, { chapter: page.chapter, beat, code: r.id.slice(1), note, day: Number(day.match(/\d+/)?.[0] ?? NaN) || null, turn: s.turn, seen });
   }
   return hidden;
 }
 
 /** For this extension's own saves. */
-export const beatLines = (s: TrackerState, safe: (x: string) => string): string[] => s.beats.map((b) => `BEAT ${b.chapter}.${b.beat + 1} | ${b.day ?? "-"} | ${b.seen ? 1 : 0} | ${safe(b.note)}`);
+export const beatLines = (s: TrackerState, safe: (x: string) => string): string[] => s.beats.map((b) => `BEAT ${b.chapter}.${b.beat + 1}${b.code && ` #${b.code}`} | ${b.day ?? "-"} | ${b.seen ? 1 : 0} | ${safe(b.note)}`);
 export function readBeat(s: TrackerState, line: string): void {
-  const m = line.match(/^BEAT (\d+)\.(\d+) \| (\d+|-) \| ([01]) \| ?(.*)$/);
-  if (m && pageOf(Number(m[1]))?.beats[Number(m[2]) - 1]) mark(s, { chapter: Number(m[1]), beat: Number(m[2]) - 1, note: m[5]!, day: m[3] === "-" ? null : Number(m[3]), turn: s.turn, seen: m[4] === "1" });
+  const m = line.match(/^BEAT (\d+)\.(\d+)(?: #(7\d{6}))? \| (\d+|-) \| ([01]) \| ?(.*)$/);
+  if (m && pageOf(Number(m[1]))?.beats[Number(m[2]) - 1]) mark(s, { chapter: Number(m[1]), beat: Number(m[2]) - 1, code: m[3] ?? "", note: m[6]!, day: m[4] === "-" ? null : Number(m[4]), turn: s.turn, seen: m[5] === "1" });
 }
 /** The card's own save: "- Manga scene: Chapter 5: Shadow in the Leaves, Eight Clones | One Thousand Years of Death". */
 export function readSceneLine(s: TrackerState, save: string): void {
   const m = save.match(/^- Manga scene:[ \t]*\[?(?:Chapter|Ch\.?)[ \t]*(\d+)(?:[ \t]*\+[ \t]*(\d+))?\b([^|\r\n]*)/im), page = m && pageOf(Number(m[1]) + Number(m[2] ?? 0)), over = flat(m?.[3] ?? "");
-  page?.beats.forEach((b, beat) => { if (over.includes(flat(b.name))) mark(s, { chapter: page.chapter, beat, note: "", day: null, turn: s.turn, seen: !b.away && page.codes.some((c) => s.quests[`#${c}`]) }); });
+  page?.beats.forEach((b, beat) => { if (over.includes(flat(b.name))) mark(s, { chapter: page.chapter, beat, code: "", note: "", day: null, turn: s.turn, seen: !b.away && page.codes.some((c) => s.quests[`#${c}`]) }); });
 }
 
 /* ---------- the player's side ---------- */
 
-export type RowKind =
-  | "played"
-  /** It can't happen in this story any more. */
-  | "gone"
-  /** Over, where the character couldn't see. */
-  | "away"
-  /** Over, and nobody wrote down how. */
-  | "passed"
-  | "now" | "ahead";
-/** One scene. It has a name only if the character was there, or the player asked for spoilers. */
-export interface Row { kind: RowKind; name: string; place: string; note: string; day: number | null }
-export interface Chapter { chapter: number; label: string; title: string; rows: Row[] }
-export interface ChapterView {
-  now: (Chapter & { /** Every scene is over. */ over: boolean; /** The story has left the books here. */ off: boolean; /** One of its quests is the character's. */ yours: boolean; /** Null while they are sealed. */ doors: string[] | null }) | null;
-  /** Chapters the character has been in, newest first. */
-  before: Chapter[];
-}
-const MAX_BEFORE = 40;
 const NEVER = /^(?:never (?:came|comes?|happen(?:s|ed)?)|did(?:n['’]t| not) (?:come|happen)|can(?:['’]t|not) (?:come|happen)|cancell?ed)\b[\s,:;.–—-]*/i;
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const gone = (e: WorldEvent) => e.status === "changed" || e.status === "blocked" || e.status === "fallen";
@@ -155,25 +138,48 @@ const isClosed = (w: World, p: Page) => { const all = eventsOf(w, p); return all
 const called = (s: TrackerState, text: string) => text.replaceAll("{{user}}", shortName(s.header?.name ?? "") || "the newcomer");
 export const doorSeal = (p: Page) => `doors:${p.chapter}`;
 
-function rowsOf(s: TrackerState, p: Page, spoilers: boolean, running: boolean): Row[] {
-  const over = new Map(overIn(s, p).map((b) => [b.beat, b])), next = upNext(s, p);
-  return p.beats.map((b, i) => {
-    const was = over.get(i), kind: RowKind = was ? (NEVER.test(was.note) ? "gone" : was.seen ? "played" : "away") : i < next || !running ? "passed" : i === next ? "now" : "ahead";
-    const open = !!was?.seen || spoilers;
-    return { kind, name: open ? b.name : "", place: open ? b.place : "", note: open && was ? cap(was.note.replace(NEVER, "")) : "", day: was?.day ?? null };
-  });
+/** How far the story is in its chapter. */
+export interface ChapterNow {
+  chapter: number; label: string;
+  /** The number of the scene that is on. */
+  scene: number; of: number;
+  /** Every scene is over. */
+  over: boolean;
+  /** One of its quests is the character's. */
+  yours: boolean;
+  /** The scene that is on and those after it. Only if the player asked for spoilers. */
+  names: string[];
+  /** Where the character could step in. Null while that is sealed. */
+  doors: string[] | null;
 }
-export function chapterView(s: TrackerState, w: World, { spoilers = false, opened = new Set<string>() as ReadonlySet<string> } = {}): ChapterView {
-  const p = w.own ? null : pageNow(s), lived = [...new Set(s.beats.filter((b) => b.seen && b.chapter !== p?.chapter).map((b) => b.chapter))];
-  const last = (c: number) => Math.max(...s.beats.filter((b) => b.chapter === c).map((b) => b.turn));
-  const before = lived.sort((a, b) => last(b) - last(a) || b - a).slice(0, MAX_BEFORE).map((c) => { const q = pageOf(c)!; return { chapter: c, label: q.label, title: q.title, rows: rowsOf(s, q, spoilers, false).filter((x) => x.kind === "played" || (x.kind === "gone" && x.name)) }; });
-  if (!p) return { now: null, before };
-  const off = isOff(w, p), over = isOver(s, p) || (!off && isClosed(w, p));
-  return { before, now: {
-    chapter: p.chapter, label: p.label, title: spoilers || (over && overIn(s, p).some((b) => b.seen)) ? p.title : "", over, off, yours: p.codes.some((c) => s.quests[`#${c}`]),
-    rows: off && !spoilers ? rowsOf(s, p, false, false).filter((x) => x.kind === "played" || (x.kind === "gone" && x.name)) : rowsOf(s, p, spoilers, !over && !off),
-    doors: over || off ? [] : spoilers || opened.has(doorSeal(p)) ? p.doors.map((d) => called(s, d)) : null,
-  } };
+/** Null off the books' road: there the chapter's scenes don't come. */
+export function chapterNow(s: TrackerState, w: World, { spoilers = false, opened = new Set<string>() as ReadonlySet<string> } = {}): ChapterNow | null {
+  const p = w.own ? null : pageNow(s);
+  if (!p || isOff(w, p)) return null;
+  const at = upNext(s, p), over = isOver(s, p) || isClosed(w, p);
+  return {
+    chapter: p.chapter, label: p.label, scene: at + 1, of: p.beats.length, over, yours: p.codes.some((c) => s.quests[`#${c}`]),
+    names: spoilers && !over ? p.beats.slice(at).map((b) => b.name) : [],
+    doors: over ? [] : spoilers || opened.has(doorSeal(p)) ? p.doors.map((d) => called(s, d)) : null,
+  };
+}
+/** What has reached the character, with the scenes they played under the story quest each belongs to. One that belongs to none of theirs has a line of its own. */
+export function withScenes(events: Heard[], s: TrackerState): Heard[] {
+  const out = events.map((x) => ({ ...x })), day = (x: Heard) => x.day ?? -1;
+  for (const b of s.beats.filter((x) => x.seen).sort((x, y) => x.chapter - y.chapter || x.beat - y.beat)) {
+    const p = pageOf(b.chapter)!, { name } = p.beats[b.beat]!, never = NEVER.test(b.note), note = cap(b.note.replace(NEVER, ""));
+    const code = [b.code, ...p.codes].find((c) => s.quests[`#${c}`]), quest = code && out.find((x) => x.code === `#${code}`);
+    if (quest) {
+      (quest.scenes ??= []).push({ chapter: p.label, name, note, gone: never });
+      // The latest on the quest, or how it ended, is that scene.
+      if (quest.latest && past(quest.latest, name) !== null) delete quest.latest;
+      if (quest.kind !== "now" && past(quest.text, name) !== null) quest.text = "";
+    } else if (!code) {
+      const own: Heard = { kind: "lived", day: b.day, title: name, text: note, tag: never ? "Never happened" : "" }, i = out.findIndex((x) => x.kind !== "now" && day(x) <= day(own));
+      out.splice(i < 0 ? out.length : i, 0, own);
+    }
+  }
+  return out;
 }
 
 /* ---------- the narrator's note ---------- */

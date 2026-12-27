@@ -247,7 +247,9 @@ export type HeardKind =
   | "word"
   /** Common talk. */
   | "talk";
-export interface Heard { kind: HeardKind; day: number | null; title: string; text: string; tag: string; /** Story quests only. */ code?: string; /** The latest on a quest under way. */ latest?: string }
+/** A scene of the manga the character was there for. */
+export interface PlayedScene { /** "12", or "700+3". */ chapter: string; name: string; /** What came of it. */ note: string; /** It never came. */ gone: boolean }
+export interface Heard { kind: HeardKind; day: number | null; title: string; text: string; tag: string; /** Story quests only. */ code?: string; /** The latest on a quest under way. */ latest?: string; /** Those played in a story quest, in order. */ scenes?: PlayedScene[] }
 /** A glimpse of what is to come. No days: it waits for what the character is in, or nobody can say. */
 export interface Glimpse { days: number | null; hint: string; /** Only if the player asked for spoilers. */ title: string }
 export interface Known {

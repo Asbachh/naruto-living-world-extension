@@ -395,9 +395,9 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-ev.k-soon::after{border-style:dashed}.nlw-ev.k-soon p{margin:0}.nlw-ev.k-now::after{border-color:var(--red);background:var(--red);box-shadow:0 0 0 3px #9e231c33}.nlw-ev.k-lived::after{background:#8a6414}
 .nlw-ev__d{color:var(--red);font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:lining-nums}.nlw-ev b{margin-right:6px}.nlw-ev p{margin:2px 0 0}.nlw-ev.k-talk p{font-style:italic}
 
-/* the chapter's scenes */
-.nlw-doors{margin-bottom:10px;outline-offset:3px}.nlw .nlw-doors ul{margin:0;padding:0;list-style:none}.nlw .nlw-doors li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--rule)}.nlw .nlw-doors li:last-child{border-bottom:0}
-.nlw-album .gone b{text-decoration:line-through}.nlw .nlw-album{margin:4px 0 0;padding:0;list-style:none}.nlw .nlw-album>li{padding:6px 0;border-top:1px solid var(--rule)}.nlw .nlw-album ul{margin:2px 0 0;padding-left:14px}.nlw .nlw-album ul li{padding:1px 0;font-size:13px}
+/* the chapter's scenes, under their quest and under Coming up */
+.nlw .nlw-played{margin:3px 0 0;padding:0;list-style:none;font-size:13px}.nlw .nlw-played li{padding:1px 0}.nlw-played .ch{color:var(--ink-2);font-size:12px;font-weight:700}.nlw-played .gone b{text-decoration:line-through}.nlw-ev .nlw-btn{margin-top:5px}
+.nlw .nlw-doors ul{margin:0;padding:0;list-style:none}.nlw .nlw-doors li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--rule)}.nlw .nlw-doors li:last-child{border-bottom:0}
 @media (prefers-reduced-motion:no-preference){.nlw-doors.fresh{animation:nlw-unroll .55s ease-out}}
 
 /* forms */
