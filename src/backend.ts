@@ -10,6 +10,7 @@ import { inject, renderTracker, stripHistory } from "./shared/prompt";
 import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
 import { buildSave, RESUME } from "./shared/save";
 import { bingoOf } from "./shared/bingo";
+import { fatesOf, renderFates, sealAt } from "./shared/fates";
 import { databookOf } from "./shared/people";
 import { atlasOf, PLAIN } from "./shared/atlas";
 import { knownOf, playerState, renderWorld, worldOf } from "./shared/world";
@@ -24,6 +25,9 @@ const MAX_SAVE = 1_000_000;
 const AUTOSAVES_PER_CHAT = 5;
 const safeId = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, "_");
 const editsPath = (chatId: string) => `edits/${safeId(chatId)}.json`;
+/** Which seals the player has broken on people's pages. */
+const sealsPath = (chatId: string) => `seals/${safeId(chatId)}.json`;
+const MAX_SEALS = 500;
 const savePath = (id: string) => `saves/${safeId(id)}.json`;
 const SAVE_INDEX = "saves/index.json";
 /** Designs go by character, not chat, so a save resumed in a new chat keeps them. */
@@ -128,7 +132,8 @@ spindle.registerInterceptor(
     const stripped = stripHistory(messages);
     if (!settings.inject) return stripped;
     const own = settings.own && isOn(settings, "maker") && state.header ? await ownNote(state, ctx.userId) : "";
-    const done = inject(stripped, [renderTracker(buildView(state), settings), own, settings.world ? renderWorld(state) : ""].filter(Boolean).join("\n\n"), settings.injectDepth);
+    const world = settings.world ? worldOf(state) : null;
+    const done = inject(stripped, [renderTracker(buildView(state), settings), own, world && renderWorld(state, world), world && isOn(settings, "fate") && renderFates(state, world)].filter(Boolean).join("\n\n"), settings.injectDepth);
     return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
   },
   { priority: 62 },
@@ -190,13 +195,13 @@ async function autosave(chatId: string, userId?: string): Promise<void> {
 const reply = (msg: BackendToFrontend, userId?: string) => spindle.sendToFrontend(msg, userId);
 
 async function sendState(chatId: string, wanted: number | undefined, userId?: string): Promise<void> {
-  const [{ settings, source, edits }, saves, looks, crafts] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId), loadList<StoredLook>(LOOKS, userId), loadList<StoredCraft>(CRAFTS, userId)]);
+  const [{ settings, source, edits }, saves, looks, crafts, seals] = await Promise.all([load(chatId, userId), loadList<SaveMeta>(SAVE_INDEX, userId), loadList<StoredLook>(LOOKS, userId), loadList<StoredCraft>(CRAFTS, userId), loadList<string>(sealsPath(chatId), userId)]);
   const full = fold(source, edits);
   const totalTurns = full.state.turn;
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
   const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker");
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {
@@ -271,6 +276,13 @@ async function handle(msg: FrontendToBackend, userId?: string): Promise<void> {
       });
       return sendState(msg.chatId, msg.turn, userId);
     }
+    case "nlw:seal":
+      await exclusive(userId, async () => {
+        const { source, edits } = await load(msg.chatId, userId), { state } = fold(source, edits, msg.turn), world = worldOf(state);
+        const seal = sealAt(state, databookOf(state, knownOf(state, world), {}, world), String(msg.name), Number(msg.slip), world), path = sealsPath(msg.chatId), broken = await loadList<string>(path, userId);
+        if (seal && !broken.includes(seal)) await write(path, [...broken, seal].slice(-MAX_SEALS), userId);
+      });
+      return sendState(msg.chatId, msg.turn, userId);
     case "nlw:save":
       await exclusive(userId, async () => {
         const { source, edits } = await load(msg.chatId, userId);

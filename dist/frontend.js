@@ -1,6 +1,7 @@
 // src/shared/features.ts
 var PARTS = {
   people: { at: "People", name: "Databook", about: "Pages on everyone you've met or heard of." },
+  fate: { at: "People", name: "What's in store", about: "On each person's page: what your story still has waiting for them, sealed until you want to know. The AI is told where the people around you are headed.", needs: "people" },
   bingo: { at: "People", name: "Bingo Book", about: "Who is wanted, and for how much. If you're on the run, the AI is asked to keep your own price up to date." },
   map: { at: "Map", name: "Map tab", about: "The world, the five great villages and where you've been." },
   ages: { at: "Map", name: "Map that follows the story", about: "Places are built, renamed or destroyed when that happens in your story. Off, the map never changes.", needs: "map" },
@@ -89,6 +90,10 @@ var isRaining = (field) => /\b(?:rain|raining|rainy|rainfall|rainstorm|downpour|
 
 // src/frontend/html.ts
 var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var wait = (n) => {
+  const [k, unit] = n < 14 ? [n, "day"] : n < 60 ? [Math.round(n / 7), "week"] : n < 730 ? [Math.round(n / 30), "month"] : [Math.round(n / 365), "year"];
+  return `In ${k} ${unit}${k === 1 ? "" : "s"}`;
+};
 var btn = (act, label, data = {}, cls = "") => `<button type="button" class="nlw-btn ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("")}>${esc(label)}</button>`;
 
 // src/frontend/clash.ts
@@ -545,9 +550,17 @@ summary.nlw-scroll-j__top{cursor:pointer}summary.nlw-scroll-j__top::-webkit-deta
 .nlw-bk__j b,.nlw-bk__j small{display:block;line-height:1.25}.nlw-bk__j b{font-size:13px}.nlw-bk__j small{color:var(--ink-2);font-size:11.5px}.nlw-bk__j em{color:var(--jade);font-style:normal;font-weight:700}.nlw-bk__j .nlw-rank{font-style:normal}.nlw-bk__j .saw .nlw-tag{border-color:#10463b;background:var(--jade);color:#fff6e8}.nlw-bk__j .hidden{background:color-mix(in srgb,var(--red) 7%,var(--paper))}.nlw-bk__j .hidden .nlw-tag{border-color:#5c100c;background:var(--red);color:#fff6e8}
 .nlw-bk__p{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 8px;padding:7px 10px!important}.nlw-bk__p button{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center;width:100%;padding:3px 5px 3px 3px;border:0;border-radius:20px 5px 5px 20px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.nlw-bk__p button:hover{background:#efdfb4}
 .nlw-bk__p .nlw-face{width:38px;height:38px;border:2px solid var(--gold);border-radius:50%}.nlw-bk__p .nlw-face i{font-size:18px}.nlw-bk__p b,.nlw-bk__p small{display:block;overflow:hidden;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}.nlw-bk__p small{color:var(--ink-2);font-size:11.5px}
-.nlw-bk__n li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 10px;border-bottom:1px solid var(--rule)}.nlw-bk__n li:last-child{border:0}.nlw-bk__n b{color:var(--red);font-size:12.5px}.nlw-bk__n.later li{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.nlw-bk__n li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 10px;border-bottom:1px solid var(--rule)}.nlw-bk__n li:last-child{border:0}.nlw-bk__n b{color:var(--red);font-size:12.5px}
+.nlw .nlw-slips{margin:0;padding:0;list-style:none}.nlw .nlw-slip{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:4px 11px;align-items:center;padding:9px 10px;border:0;border-bottom:1px solid var(--rule);outline-offset:-3px}.nlw .nlw-slip:last-child{border-bottom:0}.nlw-slip>div{grid-column:2/-1}.nlw-slip.shut>div{grid-column:2}
+.nlw-slip>i{align-self:start;display:grid;place-items:center;width:38px;height:38px;border:2px solid #5a2415;border-radius:50%;background:#7a5a2a;color:#fff6e8;font-size:19px;font-style:normal;font-weight:700;line-height:1}.nlw-slip.shut>i{border-style:double;border-width:4px;border-color:#f3c9a8;background:var(--red);font-size:16px}.nlw-slip.shut.torn>i{background:#8d7b62;clip-path:polygon(0 0,52% 0,43% 34%,58% 58%,47% 100%,0 100%,0 0,62% 0,100% 0,100% 100%,57% 100%,68% 58%,53% 34%,62% 0)}
+.nlw-slip:is(.aim,.stir,.bent)>i{background:var(--jade);border-color:#10463b}.nlw-slip.open>i{background:#6d6a78;border-color:#45434f}.nlw-slip.off>i{background:#8d7b62;border-color:#6a5b45}.nlw-slip.grave>i{background:#1d1512;border-color:#000}.nlw-slip.off.grave>i{background:var(--jade);border-color:#10463b}
+.nlw-slip small{display:block;color:var(--ink-2);font-size:11.5px;font-weight:700}.nlw .nlw-slip p{margin:2px 0 0;font-size:13.5px;line-height:1.4}.nlw-slip.shut p{font-style:italic}.nlw-slip b{margin-right:7px;font-size:14px}.nlw .nlw-slip .nlw-slip__b{color:var(--red);font-weight:700}
+.nlw-slip__w,.nlw-slip__y{margin-top:5px;padding-left:9px;border-left:3px solid var(--rule)}.nlw-slip__w:empty{display:none}.nlw .nlw-slip__w p{color:var(--ink-2)}.nlw .nlw-slip.off .nlw-slip__w p{text-decoration:line-through;text-decoration-thickness:1px}.nlw-slip__y{border-color:var(--jade)}.nlw .nlw-slip__y h5{color:var(--jade)}
+.nlw-fate .nlw-acts{padding:0 10px 9px}
 .nlw-bk dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding:8px 10px}.nlw-bk dt{color:var(--ink-2);font-weight:700}.nlw-bk dd{margin:0}.nlw-bk__c{margin-top:12px;border-top:1px solid var(--rule);font-size:12.5px}
-@container (max-width:470px){.nlw .nlw-cast.five{grid-template-columns:repeat(4,minmax(0,1fr))}.nlw-bk__j{grid-template-columns:minmax(0,1fr)}.nlw-bk__j li:nth-child(odd){border-right:0}.nlw-bk__p{grid-template-columns:repeat(2,minmax(0,1fr))}.nlw-bk__hero{grid-template-columns:150px minmax(0,1fr)}.nlw .nlw-bk__hero h3{font-size:20px}}
+@media (prefers-reduced-motion:no-preference){.nlw-slip.fresh>i{animation:nlw-crack .5s ease-out}.nlw-slip.fresh>div{animation:nlw-unroll .55s ease-out}}
+@keyframes nlw-crack{0%{background:var(--red);transform:scale(1.35) rotate(-14deg)}45%{background:var(--red);transform:scale(.8) rotate(8deg)}}@keyframes nlw-unroll{from{clip-path:inset(0 0 100% 0);opacity:.3}to{clip-path:inset(0)}}
+@container (max-width:470px){.nlw .nlw-slip.shut{grid-template-columns:38px minmax(0,1fr)}.nlw-slip.shut>.nlw-btn{grid-column:2;justify-self:start}.nlw .nlw-cast.five{grid-template-columns:repeat(4,minmax(0,1fr))}.nlw-bk__j{grid-template-columns:minmax(0,1fr)}.nlw-bk__j li:nth-child(odd){border-right:0}.nlw-bk__p{grid-template-columns:repeat(2,minmax(0,1fr))}.nlw-bk__hero{grid-template-columns:150px minmax(0,1fr)}.nlw .nlw-bk__hero h3{font-size:20px}}
 @container (max-width:370px){.nlw .nlw-cast.five{grid-template-columns:repeat(3,minmax(0,1fr))}.nlw-bk__hero{grid-template-columns:112px minmax(0,1fr)}}
 /* the Bingo Book */
 .nlw-bb{padding:13px 13px 4px;border:1px solid #000;border-radius:5px;background:linear-gradient(90deg,rgba(255,255,255,.07),transparent 9px),repeating-linear-gradient(115deg,#1b1817 0 3px,#171413 3px 6px);box-shadow:inset 0 0 0 4px #0d0b0a,inset 0 0 0 5px #6d5527}
@@ -8602,6 +8615,39 @@ function lastSeen(p) {
     return p.tier === "met" ? "" : "You haven't met";
   return `Last seen ${[p.met.last === null ? "" : `on Day ${p.met.last}`, p.met.place && `at ${p.met.place}`].filter(Boolean).join(", ") || "some time ago"}`;
 }
+var COURSE = { ahead: ["運", "Still to come"], bent: ["変", "Goes differently now"], open: ["霧", "Nobody can say"], off: ["断", "Won't happen"], news: ["報", "Word hasn't reached you"] };
+var dot2 = (s) => s && !/[.!?…]["”']?$/.test(s) ? `${s}.` : s;
+var whenText = (w) => w === "now" ? "Happening now" : w === null ? "When its time comes" : w < 1 ? "Any day now" : wait(w);
+function slip(x, n, name, fresh) {
+  const row = (cls, mark, inner, end = "") => `<li class="nlw-slip ${cls}"${fresh ? ' tabindex="-1"' : ""}><i aria-hidden="true">${mark}</i><div>${inner}</div>${end}</li>`;
+  if (x.shut) {
+    const when = x.course === "off" ? "Turned aside" : whenText(x.when);
+    return row(`shut${x.course === "off" ? " torn" : ""}`, "封", `<small>${when}</small><p>${esc(x.hint || "You don't know them well enough to guess.")}</p>`, `<button type="button" class="nlw-btn" data-act="seal" data-name="${esc(name)}" data-slip="${n}" aria-label="Break the seal: ${when}">Break the seal</button>`);
+  }
+  const [mark, tag] = COURSE[x.course], split = !!x.yours || x.course === "off";
+  const learns = x.learns.length ? `Learns ${x.learns.join(", ").replace(/, ([^,]*)$/, " and $1")}` : "", title = x.title || x.becomes;
+  const books = [x.books && `<p>${esc(x.books)}</p>`, x.title && x.becomes && `<p class="nlw-slip__b">${esc(dot2(x.becomes))}</p>`, title && learns && `<p>${esc(learns)}.</p>`].filter(Boolean).join("");
+  return row(`${x.course}${x.grave ? " grave" : ""}${fresh ? " fresh" : ""}`, x.grave ? x.course === "off" ? "生" : "死" : mark, `<small>${esc([x.arc, x.when === null ? "" : whenText(x.when).toLowerCase()].filter(Boolean).join(" · "))}</small><b>${esc(title || learns)}</b><span class="nlw-tag">${tag}</span>${split ? `<div class="nlw-slip__w">${books && `<h5>In the books</h5>${books}`}</div><div class="nlw-slip__y"><h5>In your story</h5><p>${esc(dot2(x.yours) || "It won't come now.")}</p></div>` : books}`);
+}
+function store(p, f, ui, ask) {
+  if (!f)
+    return "";
+  const who = esc(shortName(p.name)), fresh = (n) => ui.seal?.name === p.name && ui.seal.slip === n;
+  const own = (cls, mark, head, text, note = "") => `<li class="nlw-slip ${cls}"><i aria-hidden="true">${mark}</i><div><small>${head}</small><p>${text}</p>${note ? `<p class="nlw-small">${note}</p>` : ""}</div></li>`;
+  const rows = [
+    ...f.aims.map((a) => own("aim", "志", "What they want", esc(dot2(a.text)), esc(dot2(a.note)))),
+    ...f.stirs.map((r) => own("stir", "波", r.days === null ? "Some day" : whenText(r.days), r.text ? esc(dot2(r.text)) : "Something you set moving is on its way to them.")),
+    ...f.slips.map((x, n) => slip(x, n, p.name, fresh(n) && !x.shut))
+  ];
+  const notes = [
+    f.cut ? `The books had more in store for ${who}. Not any more.` : f.blank && !f.aims.length ? `Nobody has written what comes for ${who}. That's up to the two of you.` : "",
+    f.more ? "There's more after that." : "",
+    f.slips.some((x) => x.shut) ? "Each seal hides one turn. Break it only if you want to know." : ""
+  ].filter(Boolean).join(" ");
+  if (!rows.length && !notes)
+    return "";
+  return section("What's in store", `${rows.length ? `<ol class="nlw-slips">${rows.join("")}</ol>` : ""}${notes ? `<p class="nlw-foe__n">${notes}</p>` : ""}${ask && f.blank && !f.aims.length ? `<div class="nlw-acts">${btn("say", `Ask what ${shortName(p.name)} wants`, { text: `I ask ${p.name} what they want to do with their life.` })}</div>` : ""}`, "nlw-fate");
+}
 function page(p, msg, ui, checks) {
   const s = sceneFor(msg), known = shortName(p.name), dice = msg.view.state.dice;
   const chip = (text, mark = "") => text ? `<span>${mark}${esc(text)}</span>` : "";
@@ -8621,12 +8667,12 @@ function page(p, msg, ui, checks) {
       <p class="nlw-bk__seen${tone === "plain" ? "" : ` ${tone}`}">${esc([lastSeen(p), p.toYou ? cap3(p.toYou.state) : ""].filter(Boolean).join(" · "))}</p>${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></div>
       ${p.say ? `<p class="nlw-bk__say">${esc(p.say)}.</p>` : ""}${p.secret ? `<p class="nlw-bk__say secret"><b>What hardly anyone knows</b>${esc(p.secret)}.</p>` : ""}
       ${section("Between you", bonds.length ? `<div class="nlw-ban"><ul class="nlw-ties">${bonds.map((r) => drawTie(r, s)).join("")}</ul></div>` : "", "bare")}
+      ${store(p, msg.fates[p.name], ui, p.tier === "here" && !s.fighting)}
       ${section("Jutsu", p.jutsu.length || p.more ? `${p.jutsu.length ? `<ul class="nlw-bk__j">${p.jutsu.map(art).join("")}</ul>` : ""}${p.more ? `<p class="nlw-foe__n">${p.jutsu.length ? "There's more you haven't seen yet." : "You haven't seen what they can do yet."}</p>` : ""}` : "")}
       ${section("Strengths", strong)}${p.habits.length || p.weak.length ? `<section class="nlw-bk__s nlw-foe__c">${lines("How they fight", p.habits, "h")}${lines("Weak spots", p.weak, "w")}</section>` : ""}
       ${section("People", ties ? `<ul class="nlw-bk__p">${ties}</ul>` : "")}
       ${section("What you've heard", news.length ? `<ul class="nlw-bk__n">${news.map((n) => `<li><b>${n.day === null ? "Before" : `Day ${n.day}`}</b><span>${esc(n.text)}</span></li>`).join("")}</ul>` : "")}
-      ${section("Small things", p.small.length || p.shy ? `${p.small.length ? `<dl>${p.small.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}${p.shy ? `<p class="nlw-foe__n">${p.small.length ? "Spend more time together to learn the rest." : "Spend time together and you'll learn what they like."}</p>` : ""}` : "")}
-      ${section("Still to come in the books", p.later.length ? `<ul class="nlw-bk__n later">${p.later.map((n) => `<li><b>${esc(n.arc)}</b><span>${esc(n.text)}</span></li>`).join("")}</ul>` : "", "spoil")}</article>${checks}`;
+      ${section("Small things", p.small.length || p.shy ? `${p.small.length ? `<dl>${p.small.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}${p.shy ? `<p class="nlw-foe__n">${p.small.length ? "Spend more time together to learn the rest." : "Spend time together and you'll learn what they like."}</p>` : ""}` : "")}</article>${checks}`;
 }
 function renderBook(msg, ui, checks) {
   const open = ui.person ? pageOf(msg, ui.person) : null;
@@ -11020,10 +11066,6 @@ function mission(s, id, asked, r, status = "") {
 }
 var RECORD_HEAD = [["mission", "Missions"], ["undertaking", "Goals and promises"], ["bond", "Bonds"], ["knowledge", "Who knows what"], ["person", "People"], ["contract", "Summoning contracts"], ["bloodline", "Bloodline"], ["bounty", "Bingo Book"], ["operation", "Operations"]];
 var check = (s, k, label, off = false, about = "") => `<label class="nlw-set"><span>${label}${about && `<small>${about}</small>`}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
-var wait = (n) => {
-  const [k, unit] = n < 14 ? [n, "day"] : n < 60 ? [Math.round(n / 7), "week"] : n < 730 ? [Math.round(n / 30), "month"] : [Math.round(n / 365), "year"];
-  return `In ${k} ${unit}${k === 1 ? "" : "s"}`;
-};
 function comingUp(msg, ui) {
   const { ahead } = msg.known;
   if (!ahead.length)
@@ -11121,7 +11163,7 @@ var mapOf = (msg) => msg?.view.state.header ? { header: msg.view.state.header, j
 function render(msg, ui) {
   const past = msg.turn < msg.totalTurns;
   const has = !!msg.view.state.header;
-  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet2(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}`}</div>`) : ui.tab === "map" ? renderMap(mapOf(msg), ui.map) : world2(msg, ui);
+  const inner = ui.tab === "saves" ? saves(msg, ui) : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.") : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet2(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui) : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${isOn(msg.settings, "fate") ? check(msg.settings, "spoilers", "Break every seal on what's in store for them (spoilers)") : ""}`}</div>`) : ui.tab === "map" ? renderMap(mapOf(msg), ui.map) : world2(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }
 var TAB_MARK = { status: ["体", "Status"], sheet: ["忍", "Sheet"], jutsu: ["術", "Jutsu"], people: ["人", "People"], map: ["地", "Map"], world: ["界", "World"], saves: ["録", "Saves"] };
@@ -11573,6 +11615,11 @@ function setup(ctx) {
           }
           if (!ui.editing || !shell.querySelector(".nlw-form"))
             paint();
+          const opened = shell.querySelector(".nlw-slip.fresh");
+          if (opened) {
+            ui.seal = null;
+            opened.focus({ preventScroll: true });
+          }
           if (was)
             keepSight(was === "craft:new" ? `craft:${msg.crafts.find((c) => !had.has(c.id))?.id}` : was);
           break;
@@ -11697,6 +11744,9 @@ function setup(ctx) {
         shell.querySelector(".nlw-scroll").scrollTop = 0;
         return shell.querySelector('[data-act="page.back"]')?.focus({ preventScroll: true });
       }
+      case "seal":
+        ui.seal = { name: b.dataset.name, slip: Number(b.dataset.slip) };
+        return send({ type: "nlw:seal", chatId, ...ui.seal, turn: viewTurn });
       case "book":
         Object.assign(ui, { book: b.dataset.book, filter: "" });
         paint();

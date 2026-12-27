@@ -26,7 +26,7 @@ const POST = "Konoha Genin, Team 7 reserve", ALLY = "Allegiance: Konohagakure";
 const who = (post: string, ally: string) => parseHeader(`${header().replace(POST, post).replace(ALLY, `Allegiance: ${ally}`)}\nGo.`)!;
 const band = (post: string, ally: string) => { const b = bandOf(who(post, ally)); return b && `${b.village}${b.struck ? " struck" : ""}`; };
 const view = (...t: string[]) => buildView(fold(msgs(START, ...t)).state);
-const msg = (v: ReturnType<typeof view>) => ({ view: v, book: databookOf(v.state, { events: [] }), settings: DEFAULT_SETTINGS }) as any;
+const msg = (v: ReturnType<typeof view>) => ({ view: v, book: databookOf(v.state, { events: [] }), fates: {}, settings: DEFAULT_SETTINGS }) as any;
 
 describe("village headbands", () => {
   test("follows the allegiance the header prints", () => {

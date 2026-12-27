@@ -1,8 +1,9 @@
 /** The parts a player can turn off. Whatever is off also stops asking anything of the AI; nothing it kept is deleted. */
-export interface Part { /** Where in the window it is. */ at: string; name: string; about: string; /** A part it can't do without. */ needs?: "map" }
+export interface Part { /** Where in the window it is. */ at: string; name: string; about: string; /** A part it can't do without. */ needs?: "map" | "people" }
 
 const PARTS = {
   people: { at: "People", name: "Databook", about: "Pages on everyone you've met or heard of." },
+  fate: { at: "People", name: "What's in store", about: "On each person's page: what your story still has waiting for them, sealed until you want to know. The AI is told where the people around you are headed.", needs: "people" },
   bingo: { at: "People", name: "Bingo Book", about: "Who is wanted, and for how much. If you're on the run, the AI is asked to keep your own price up to date." },
   map: { at: "Map", name: "Map tab", about: "The world, the five great villages and where you've been." },
   ages: { at: "Map", name: "Map that follows the story", about: "Places are built, renamed or destroyed when that happens in your story. Off, the map never changes.", needs: "map" },

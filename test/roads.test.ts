@@ -7,6 +7,7 @@ import { rippleChange, ripplesOn } from "../src/shared/ripples";
 import { buildSave, RESUME } from "../src/shared/save";
 import { DEFAULT_SETTINGS } from "../src/shared/types";
 import { knownOf, playerState, renderWorld, worldOf } from "../src/shared/world";
+import { fatesOf } from "../src/shared/fates";
 import { databookOf } from "../src/shared/people";
 import { msgs, reply, START, type H } from "./fixtures";
 
@@ -18,7 +19,7 @@ const run = (...t: string[]) => fold(msgs(START, ...t.flatMap((x, i) => (i ? ["g
 type S = ReturnType<typeof run>;
 const event = (s: S, code: string) => worldOf(s).events.find((e) => e.code === code)!;
 const note = (s: S) => renderTracker(buildView(s));
-const page = (s: S, spoilers = false) => { const k = knownOf(s, undefined, spoilers); return JSON.stringify([buildView(playerState(s)), k, databookOf(s, k, { ...DEFAULT_SETTINGS, spoilers }, worldOf(s))]); };
+const page = (s: S, spoilers = false) => { const k = knownOf(s, undefined, spoilers), w = worldOf(s), b = databookOf(s, k, DEFAULT_SETTINGS, w); return JSON.stringify([buildView(playerState(s)), k, b, fatesOf(s, b, { spoilers }, w)]); };
 const SPARED = "Mist Renegades Spared / Defected #9101104 — active; divergent — Haku lives", JIRAIYA = "Jiraiya Becomes Fifth Hokage #9104103 — active; divergent — he takes the hat";
 const HUNTERS = "RP-03 wave, Mist hunters ask in Waves for a masked boy, Day 41";
 

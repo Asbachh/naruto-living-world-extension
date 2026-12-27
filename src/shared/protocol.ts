@@ -4,6 +4,7 @@ import type { CatalogEntry } from "./catalog";
 import type { Craft } from "./crafts";
 import type { TrackerView } from "./engine";
 import type { Looks, PowerLook } from "./looks";
+import type { Fates } from "./fates";
 import type { Databook } from "./people";
 import type { Known } from "./world";
 import type { ManualEdit, SaveMeta, Settings } from "./types";
@@ -18,6 +19,8 @@ export type FrontendToBackend =
   | { type: "nlw:look"; chatId: string; key: string; look: PowerLook | null; turn?: number }
   /** A power the player made. Without an id it is new; null deletes it. */
   | { type: "nlw:craft"; chatId: string; id?: string; craft: Omit<Craft, "id"> | null; turn?: number }
+  /** Break the nth seal on somebody's page. */
+  | { type: "nlw:seal"; chatId: string; name: string; slip: number; turn?: number }
   | { type: "nlw:save"; chatId: string; label: string; turn?: number }
   | { type: "nlw:save.import"; chatId: string; text: string }
   | { type: "nlw:save.open"; id: string; use: "resume" | "copy" }
@@ -37,6 +40,8 @@ export type BackendToFrontend =
       atlas: Atlas;
       /** A page for everyone they have met or could have heard of. */
       book: Databook;
+      /** What the story has in store for each of them, sealed unless the player asked. */
+      fates: Fates;
       /** Who is wanted, as far as they could read it. */
       bingo: BingoBook;
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];

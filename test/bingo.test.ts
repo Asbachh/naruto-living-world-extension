@@ -186,7 +186,7 @@ describe("the page", () => {
   const ui = (o = {}) => ({ tab: "people", person: null, book: "wanted", poster: null, village: "", filter: "", open: {}, ...o }) as any;
   const html = (s: S, o = {}, sheets = false) => {
     const book = databookOf(s, knownOf(s), { sheets });
-    return renderBook({ view: buildView(s), known: knownOf(s), book, bingo: bingoOf(s, book, { sheets }), settings: { ...DEFAULT_SETTINGS, sheets }, looks: {}, crafts: [] } as any, ui(o), "");
+    return renderBook({ view: buildView(s), known: knownOf(s), book, fates: {}, bingo: bingoOf(s, book, { sheets }), settings: { ...DEFAULT_SETTINGS, sheets }, looks: {}, crafts: [] } as any, ui(o), "");
   };
   test("switches between the two books", () => {
     const s = run(at());

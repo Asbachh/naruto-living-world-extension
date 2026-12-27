@@ -1,6 +1,7 @@
 import type { StateMsg, Ui } from "./view";
 import { samePerson, shortName, toneOf } from "../shared/cast";
 import { isOn } from "../shared/features";
+import type { Course, Fate, Slip } from "../shared/fates";
 import type { Page, PageJutsu } from "../shared/people";
 import type { LedgerRecord } from "../shared/types";
 import { villageName, type Band, type Village } from "../shared/village";
@@ -9,7 +10,7 @@ import { drawTie, type Scene } from "./cast";
 import { nationStyle, seal } from "./crest";
 import { face, phaseOf, standIns } from "./faces";
 import { traitBar } from "./guide";
-import { btn, esc } from "./html";
+import { btn, esc, wait } from "./html";
 
 /** The People tab: everybody the character knows or has heard of, and a page for each. */
 
@@ -63,6 +64,41 @@ function lastSeen(p: Page): string {
   return `Last seen ${[p.met.last === null ? "" : `on Day ${p.met.last}`, p.met.place && `at ${p.met.place}`].filter(Boolean).join(", ") || "some time ago"}`;
 }
 
+const COURSE: Record<Course, [string, string]> = { ahead: ["運", "Still to come"], bent: ["変", "Goes differently now"], open: ["霧", "Nobody can say"], off: ["断", "Won't happen"], news: ["報", "Word hasn't reached you"] };
+const dot = (s: string) => (s && !/[.!?…]["”']?$/.test(s) ? `${s}.` : s);
+const whenText = (w: Slip["when"]) => (w === "now" ? "Happening now" : w === null ? "When its time comes" : w < 1 ? "Any day now" : wait(w));
+
+/** One slip. A sealed one has nothing on it but a hint. */
+function slip(x: Slip, n: number, name: string, fresh: boolean): string {
+  const row = (cls: string, mark: string, inner: string, end = "") => `<li class="nlw-slip ${cls}"${fresh ? ' tabindex="-1"' : ""}><i aria-hidden="true">${mark}</i><div>${inner}</div>${end}</li>`;
+  if (x.shut) {
+    const when = x.course === "off" ? "Turned aside" : whenText(x.when);
+    return row(`shut${x.course === "off" ? " torn" : ""}`, "封", `<small>${when}</small><p>${esc(x.hint || "You don't know them well enough to guess.")}</p>`, `<button type="button" class="nlw-btn" data-act="seal" data-name="${esc(name)}" data-slip="${n}" aria-label="Break the seal: ${when}">Break the seal</button>`);
+  }
+  const [mark, tag] = COURSE[x.course!], split = !!x.yours || x.course === "off";
+  const learns = x.learns.length ? `Learns ${x.learns.join(", ").replace(/, ([^,]*)$/, " and $1")}` : "", title = x.title || x.becomes;
+  const books = [x.books && `<p>${esc(x.books)}</p>`, x.title && x.becomes && `<p class="nlw-slip__b">${esc(dot(x.becomes))}</p>`, title && learns && `<p>${esc(learns)}.</p>`].filter(Boolean).join("");
+  return row(`${x.course}${x.grave ? " grave" : ""}${fresh ? " fresh" : ""}`, x.grave ? (x.course === "off" ? "生" : "死") : mark,
+    `<small>${esc([x.arc, x.when === null ? "" : whenText(x.when).toLowerCase()].filter(Boolean).join(" · "))}</small><b>${esc(title || learns)}</b><span class="nlw-tag">${tag}</span>${split ? `<div class="nlw-slip__w">${books && `<h5>In the books</h5>${books}`}</div><div class="nlw-slip__y"><h5>In your story</h5><p>${esc(dot(x.yours) || "It won't come now.")}</p></div>` : books}`);
+}
+/** What the story still has waiting for them, and what they want for themselves. */
+function store(p: Page, f: Fate | undefined, ui: Ui, ask: boolean): string {
+  if (!f) return "";
+  const who = esc(shortName(p.name)), fresh = (n: number) => ui.seal?.name === p.name && ui.seal.slip === n;
+  const own = (cls: string, mark: string, head: string, text: string, note = "") => `<li class="nlw-slip ${cls}"><i aria-hidden="true">${mark}</i><div><small>${head}</small><p>${text}</p>${note ? `<p class="nlw-small">${note}</p>` : ""}</div></li>`;
+  const rows = [
+    ...f.aims.map((a) => own("aim", "志", "What they want", esc(dot(a.text)), esc(dot(a.note)))),
+    ...f.stirs.map((r) => own("stir", "波", r.days === null ? "Some day" : whenText(r.days), r.text ? esc(dot(r.text)) : "Something you set moving is on its way to them.")),
+    ...f.slips.map((x, n) => slip(x, n, p.name, fresh(n) && !x.shut)),
+  ];
+  const notes = [
+    f.cut ? `The books had more in store for ${who}. Not any more.` : f.blank && !f.aims.length ? `Nobody has written what comes for ${who}. That's up to the two of you.` : "",
+    f.more ? "There's more after that." : "", f.slips.some((x) => x.shut) ? "Each seal hides one turn. Break it only if you want to know." : "",
+  ].filter(Boolean).join(" ");
+  if (!rows.length && !notes) return "";
+  return section("What's in store", `${rows.length ? `<ol class="nlw-slips">${rows.join("")}</ol>` : ""}${notes ? `<p class="nlw-foe__n">${notes}</p>` : ""}${ask && f.blank && !f.aims.length ? `<div class="nlw-acts">${btn("say", `Ask what ${shortName(p.name)} wants`, { text: `I ask ${p.name} what they want to do with their life.` })}</div>` : ""}`, "nlw-fate");
+}
+
 function page(p: Page, msg: StateMsg, ui: Ui, checks: string): string {
   const s = sceneFor(msg), known = shortName(p.name), dice = msg.view.state.dice;
   const chip = (text: string, mark = "") => (text ? `<span>${mark}${esc(text)}</span>` : "");
@@ -79,12 +115,12 @@ function page(p: Page, msg: StateMsg, ui: Ui, checks: string): string {
       <p class="nlw-bk__seen${tone === "plain" ? "" : ` ${tone}`}">${esc([lastSeen(p), p.toYou ? cap(p.toYou.state) : ""].filter(Boolean).join(" · "))}</p>${act ? `<div class="nlw-acts">${act}</div>` : ""}</div></div>
       ${p.say ? `<p class="nlw-bk__say">${esc(p.say)}.</p>` : ""}${p.secret ? `<p class="nlw-bk__say secret"><b>What hardly anyone knows</b>${esc(p.secret)}.</p>` : ""}
       ${section("Between you", bonds.length ? `<div class="nlw-ban"><ul class="nlw-ties">${bonds.map((r) => drawTie(r, s)).join("")}</ul></div>` : "", "bare")}
+      ${store(p, msg.fates[p.name], ui, p.tier === "here" && !s.fighting)}
       ${section("Jutsu", p.jutsu.length || p.more ? `${p.jutsu.length ? `<ul class="nlw-bk__j">${p.jutsu.map(art).join("")}</ul>` : ""}${p.more ? `<p class="nlw-foe__n">${p.jutsu.length ? "There's more you haven't seen yet." : "You haven't seen what they can do yet."}</p>` : ""}` : "")}
       ${section("Strengths", strong)}${p.habits.length || p.weak.length ? `<section class="nlw-bk__s nlw-foe__c">${lines("How they fight", p.habits, "h")}${lines("Weak spots", p.weak, "w")}</section>` : ""}
       ${section("People", ties ? `<ul class="nlw-bk__p">${ties}</ul>` : "")}
       ${section("What you've heard", news.length ? `<ul class="nlw-bk__n">${news.map((n) => `<li><b>${n.day === null ? "Before" : `Day ${n.day}`}</b><span>${esc(n.text)}</span></li>`).join("")}</ul>` : "")}
-      ${section("Small things", p.small.length || p.shy ? `${p.small.length ? `<dl>${p.small.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}${p.shy ? `<p class="nlw-foe__n">${p.small.length ? "Spend more time together to learn the rest." : "Spend time together and you'll learn what they like."}</p>` : ""}` : "")}
-      ${section("Still to come in the books", p.later.length ? `<ul class="nlw-bk__n later">${p.later.map((n) => `<li><b>${esc(n.arc)}</b><span>${esc(n.text)}</span></li>`).join("")}</ul>` : "", "spoil")}</article>${checks}`;
+      ${section("Small things", p.small.length || p.shy ? `${p.small.length ? `<dl>${p.small.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}${p.shy ? `<p class="nlw-foe__n">${p.small.length ? "Spend more time together to learn the rest." : "Spend time together and you'll learn what they like."}</p>` : ""}` : "")}</article>${checks}`;
 }
 
 /** `checks` are the boxes that show more than the character knows. */

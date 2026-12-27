@@ -9,7 +9,7 @@ import { isLabel, someone, villageOf } from "./standins";
 import type { Acquaintance, Header, LedgerRecord, Rank, TrackerState } from "./types";
 import { bandOf, villageIn, type Village } from "./village";
 import { isPlayer } from "./witness";
-import { arcName, behind, clockOf, worldOf, type Clock, type Known, type World } from "./world";
+import { behind, clockOf, worldOf, type Clock, type Known, type World } from "./world";
 
 /**
  * The databook: a page for everybody the character has met or could have heard
@@ -122,13 +122,13 @@ export function namedIn(text: string, arc: number): Entry[] {
 }
 
 const MAX_PEOPLE = 200;
-/** Remember who was in a reply, who else it names, and what it says they can do. */
 /** Who is in the scene. The squad is only taken to be there when the scene names nobody. */
-function around(h: Header, party: string[], fighters: string[]): string[] {
+export function around(h: Header, party: string[], fighters: string[]): string[] {
   const named = presentIn(h.scene, party).filter((n) => !isPlayer(n, h.name));
   return [...(named.length ? named : party), ...fighters];
 }
 
+/** Remember who was in a reply, who else it names, and what it says they can do. */
 export function meet(s: TrackerState, h: Header, prose: string): void {
   const me = (n: string) => isPlayer(n, h.name), arc = Number(/ARC-(\d+)/.exec(h.token)?.[1] ?? 0), party = partyOf(h.party).names;
   const fighters = (s.combat?.fighters ?? []).map((f) => f.name).filter((n) => !theirs(n)), foes = s.combat ? sidesOf(s.combat, h).foes.map((f) => f.name) : [];
@@ -236,8 +236,6 @@ export interface Page {
   small: Array<[string, string]>;
   /** There's more of `small` to learn by spending time with them. */
   shy: boolean;
-  /** What the books have in store for them. Only for players who asked for spoilers. */
-  later: Array<{ arc: string; text: string }>;
 }
 export interface Databook { pages: Page[]; village: Village | null }
 
@@ -275,13 +273,15 @@ export const TIES: Tie[] = [];
 }
 
 const GONE = /\b(?:dead|died|killed|slain|deceased|executed)\b/i, NOT_GONE = /\b(?:not|never|nearly|almost|believed|presumed|thought|left for)\s+(?:be\s+)?(?:dead|died|killed|slain|deceased|executed)\b/i;
+/** Whether the ledger's line on somebody says they are dead. */
+export const isGone = (state: string) => GONE.test(state) && !NOT_GONE.test(state);
 /** Replies spent side by side before each of these comes up. A warm bond halves it. */
 const SMALL: Array<[number, number, string]> = [[2, 4, "Likes"], [4, 8, "Pastime"], [0, 12, "Birthday"], [3, 16, "Dislikes"], [1, 24, "Blood type"]];
 /** Beside someone this long, people know what each other can do. */
 const COMRADES = 6;
 const NOBODY: Entry = { name: "", village: null, clan: "", fame: [], called: [], r: [], w: [], t: [], j: [], s: [], p: [] };
 
-export function databookOf(s: TrackerState, known: Pick<Known, "events">, { sheets = false, spoilers = false }: { sheets?: boolean; spoilers?: boolean } = {}, w: World = worldOf(s)): Databook {
+export function databookOf(s: TrackerState, known: Pick<Known, "events">, { sheets = false }: { sheets?: boolean } = {}, w: World = worldOf(s)): Databook {
   const h = s.header;
   if (!h) return { pages: [], village: null };
   const clock = clockOf(s, w), home = bandOf(h)?.village ?? villageIn(h.identity), me = (n: string) => isPlayer(n, h.name), senses = sensesOf(s, effectiveStats(h).Int);
@@ -317,7 +317,7 @@ export function databookOf(s: TrackerState, known: Pick<Known, "events">, { shee
     const alive = !!then && !risen.some((p) => holds(p, clock)) && grave.from !== 1;
     const rank = now(row.r, clock, alive), say = now(row.w, clock)?.text ?? "";
     if (tier === "name" && !rank?.text && !say) return [];
-    const lost = !!last && GONE.test(last.state) && !NOT_GONE.test(last.state), squad = party.some(is), warm = /^(?:warm|love)$/.test(toneOf(toYou?.state ?? ""));
+    const lost = !!last && isGone(last.state), squad = party.some(is), warm = /^(?:warm|love)$/.test(toneOf(toYou?.state ?? ""));
     const comrade = squad || (a?.squad ?? 0) >= COMRADES || (warm && (a?.calm ?? 0) >= COMRADES), arts = a?.arts ?? {};
 
     const jutsu: PageJutsu[] = [];
@@ -352,21 +352,7 @@ export function databookOf(s: TrackerState, known: Pick<Known, "events">, { shee
       ties: [...new Set(ties.map((t) => t.name))].map((n) => ({ name: n, what: [...new Set(ties.filter((t) => t.name === n).map((t) => t.what))].join(", ") })),
       heard: talk.filter(({ x, who }) => (e ? who.includes(e) : `${x.title} ${x.text}`.includes(name))).slice(0, 6).map(({ x }) => ({ day: x.day, text: x.text || x.title })),
       small: bits.filter(([, n]) => sheets || calm >= n).map(([i, , label]) => [label, row.p[i]!]), shy: tier !== "name" && !sheets && bits.some(([, n]) => calm < n),
-      later: spoilers && e && clock.arc && clock.arc !== WAR ? laterOf(row, clock) : [],
     }];
   });
   return { pages, village: home };
-}
-
-/** Ranks and techniques still to come, by arc. */
-function laterOf(e: Entry, c: Clock): Page["later"] {
-  const ahead = (p: Part) => p.from !== ANY && p.from !== WAR && !holds(p, c) && p.text;
-  const arc = (from: number) => arcName(`NS-ARC-${String(from > 20 ? Math.floor(from / 1000) % 100 : from).padStart(2, "0")}`), num = (from: number) => (from > 20 ? Math.floor(from / 1000) % 100 : from);
-  const all = [...e.r.filter(ahead).map((p) => ({ at: num(p.from), from: p.from, text: p.text, learns: false })), ...e.j.filter(ahead).map((p) => ({ at: num(p.from), from: p.from, text: p.text, learns: true }))];
-  const rows: Array<{ arc: string; text: string; learns: string[] }> = [];
-  for (const x of all.filter((x) => x.at >= c.arc).sort((a, b) => a.at - b.at)) {
-    const at = arc(x.from), row = rows.find((r) => r.arc === at) ?? rows[rows.push({ arc: at, text: "", learns: [] }) - 1]!;
-    if (x.learns) row.learns.push(x.text); else row.text += `${row.text && ". "}${x.text}`;
-  }
-  return rows.map((r) => ({ arc: r.arc, text: [r.text, r.learns.length ? `Learns ${r.learns.join(", ").replace(/, ([^,]*)$/, " and $1")}` : ""].filter(Boolean).join(". ") }));
 }

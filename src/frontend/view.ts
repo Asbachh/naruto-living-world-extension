@@ -11,7 +11,7 @@ import { craftKey, renderMade, type CraftEdit } from "./maker";
 import { renderPowers, renderTech } from "./powers";
 import { shelfNote } from "./shelf";
 import { renderGuide } from "./guide";
-import { btn, esc } from "./html";
+import { btn, esc, wait } from "./html";
 import type { Bearer } from "../shared/crafts";
 import { FEATURES, isOn, type Feature } from "../shared/features";
 import { splitLedger } from "../shared/records";
@@ -55,6 +55,8 @@ export interface Ui {
   /** Which of the two books is out, and whose entry in the Bingo Book is open. */
   book: "people" | "wanted";
   poster: string | null;
+  /** The seal just broken, until its slip has opened. */
+  seal?: { name: string; slip: number } | null;
   village: string;
   /** The edit just accepted, for the Undo on its notice. */
   undo: string | null;
@@ -368,8 +370,6 @@ const RECORD_HEAD: Array<[RecordKind, string]> = [["mission", "Missions"], ["und
 
 const check = (s: Settings, k: keyof Settings, label: string, off = false, about = "") => `<label class="nlw-set"><span>${label}${about && `<small>${about}</small>`}</span><input type="checkbox" data-setting="${k}"${s[k] && !off ? " checked" : ""}${off ? " disabled" : ""}></label>`;
 
-/** A rough wait, since the days are estimates. */
-const wait = (n: number) => { const [k, unit] = n < 14 ? [n, "day"] : n < 60 ? [Math.round(n / 7), "week"] : n < 730 ? [Math.round(n / 30), "month"] : [Math.round(n / 365), "year"]; return `In ${k} ${unit}${k === 1 ? "" : "s"}`; };
 function comingUp(msg: StateMsg, ui: Ui): string {
   const { ahead } = msg.known;
   if (!ahead.length) return "";
@@ -487,7 +487,7 @@ export function render(msg: StateMsg, ui: Ui): string {
   const inner = ui.tab === "saves" ? saves(msg, ui)
     : !has ? empty("No World State in this chat yet. It appears after the Naruto card's first gameplay reply.")
     : ui.tab === "status" ? status(msg, ui) : ui.tab === "sheet" ? sheet(msg, ui) : ui.tab === "jutsu" ? jutsu(msg, ui)
-    : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${check(msg.settings, "spoilers", "Show what the books have in store for them (spoilers)")}`}</div>`)
+    : ui.tab === "people" ? renderBook(msg, ui, `<div class="nlw-bk__c">${ui.book === "wanted" && !ui.person ? check(msg.settings, "sheets", "Show the whole book and its secrets (spoilers)") : `${check(msg.settings, "sheets", "Show what they keep to themselves (spoilers)")}${isOn(msg.settings, "fate") ? check(msg.settings, "spoilers", "Break every seal on what's in store for them (spoilers)") : ""}`}</div>`)
     : ui.tab === "map" ? renderMap(mapOf(msg)!, ui.map) : world(msg, ui);
   return `${ui.notice ? `<p class="nlw-note nlw-note--now" role="status">${esc(ui.notice)}${ui.undo ? ` ${btn("undo", "Undo", { id: ui.undo })}` : ""}</p>` : ""}${past ? `<p class="nlw-note">You're looking at an earlier reply. Edits apply to the latest one.</p>` : ""}<div role="tabpanel">${inner}</div>`;
 }

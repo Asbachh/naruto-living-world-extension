@@ -11,6 +11,9 @@ A Lumiverse extension for the *Naruto RPG: The Living World* card (V0.5.2 to V0.
 <td colspan="3" valign="top"><img src="docs/people.webp" alt="Two views of the People tab: everyone Sora knows of as portrait cards, and Kakashi's page with standing, team, bond and jutsu"><br><b><a href="#people">People: your own databook</a></b><br>A page for everyone your character has met or heard of: standing, village, clan, team, jutsu, strengths, family and what passed between you. It follows the story, and fills in as your character learns.</td>
 </tr>
 <tr>
+<td colspan="3" valign="top"><img src="docs/store.webp" alt="Haku's page twice: first with a torn seal and a whole one, each with a hint, then with both opened to show what happens in the books and what happens in this story instead. Below, the page of Sasuke, who died early"><br><b><a href="#whats-in-store">What's in store</a></b><br>What your story still has waiting for each person, sealed. Break a seal to read one turn, and see which ones you've already changed. The AI is told too, so people act like they're headed somewhere.</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><img src="docs/power.webp" alt="The Nine-Tails with how much of its chakra is left"><br><b>Powers, painted</b><br>Every power in your header has a picture: all ten tailed beasts, each jinchūriki stage, the Eight Gates, Sage Mode and cursed seals.</td>
 <td width="33%" valign="top"><img src="docs/eyes.webp" alt="A Mangekyō Sharingan with seven of ten Sight left"><br><b>Dōjutsu</b><br>From Sharingan to Rinnegan, Byakugan and Tenseigan, hybrids too, with the Sight you have left.</td>
 <td width="33%" valign="top"><img src="docs/look.webp" alt="The design form: 14 eyes, pupils and colours under a live picture"><br><b><a href="#change-look">Change look</a></b><br>Design your eyes, beasts, modes, gates, seals and jutsu with a live picture.</td>
@@ -60,7 +63,7 @@ Also in the window:
 - **Conditions at a glance:** small seals under the HP bar on every tab.
 - **[Switches](#turn-parts-off):** turn off any part you don't want.
 
-Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. It's asked to add two things, both on a ledger line: a mission's description, and your price if you live outside a village. The looks and powers you make yourself are yours.
+Your own state comes from what the card already prints, and the AI is asked for no extra blocks or panels. It's asked to add three things, all on a ledger line: a mission's description, your price if you live outside a village, and what somebody wants once the books have nothing left for them. The looks and powers you make yourself are yours.
 
 ## Install
 You need Lumiverse 0.6.0 or newer and the card.
@@ -234,6 +237,7 @@ The **People** tab is a databook your character writes as they go. The list has 
 - **Standing, village, clan and team,** as they are at this point of the story. Gaara is a genin in the Chūnin Exams and the Fifth Kazekage later on, and someone who dies is marked once the news has reached you.
 - **What people say about them.** Fame matters: the whole world knows the Sannin, but the Hidden Leaf's own jōnin are only known in the Leaf.
 - **Between you:** how you feel about each other, from the card's ledger, and when and where you last met.
+- **[What's in store](#whats-in-store):** what the story still has waiting for them.
 - **Jutsu:** what they're known for, with rank, nature and what beats it. **Seen** means they used it in front of you and **Heard of** means someone told you. Comrades know more of each other's techniques, and a closely kept one appears only after you've seen it.
 - **Strengths, habits and weak spots,** worked out by fighting them, as in the [Fight guide](#fight-guide), or by time spent on the same team.
 - **People:** family, teammates, teachers and rivals. Tap one to turn to their page.
@@ -242,7 +246,18 @@ The **People** tab is a databook your character writes as they go. The list has 
 
 The book holds 153 people. Anyone your own story made up gets a page too, with only what the story has shown. If your story goes another way, the page follows it: someone you kept alive isn't called dead because the books say so, and your ledger always comes first.
 
-Two boxes at the bottom show more than your character knows, and both start unticked. One shows what people keep to themselves, such as hidden techniques, secrets and full stats. The other shows what the books have in store for them. Until you tick them, none of it is sent to the window. They are the same boxes as in the Fight guide and under Coming up, so ticking one there ticks it here. The AI gets nothing extra from this tab.
+Two boxes at the bottom show more than your character knows, and both start unticked. One shows what people keep to themselves, such as hidden techniques, secrets and full stats. The other breaks every seal under What's in store. Until you tick them, none of it is sent to the window. They are the same boxes as in the Fight guide and under Coming up, so ticking one there ticks it here.
+
+### What's in store
+Part of everyone's page in the **People** tab: the next turns the story holds for them, each on a sealed slip.
+
+- **A sealed slip** says roughly when it comes and gives a hint that names nobody. For someone you haven't met there is one slip and no hint. Nothing is shown for the dead.
+- **Break the seal** and that one slip opens: what happens, their part in it, and any rank, technique or death it brings. It stays open in that chat, and the others stay shut. What is in a sealed slip isn't sent to the window.
+- **What you change shows.** A torn seal is something that won't happen now. Opened, slips you've changed show both roads, **In the books** and **In your story**. If someone dies early, their page says that the books had more in store for them.
+- **What they want** comes from the card's ledger (`Q-HAKU-01: ACTIVE (find a village that will take them both)`), once your character could know it. If something you set moving is on its way to them, that's here too.
+- **People your story made up,** and everyone in the older eras, have no road in the books. If they're with you, a button asks them what they want.
+
+The AI gets a short note about the people in the scene: what comes next for them, where the books end them, and which of that no longer holds here. It's told to let this show in how they act, never to announce it, and not to bring anything forward. Someone you've spent three replies or more with, and for whom the books have nothing left, is given a goal of their own on the ledger. If someone died whom the books still need, the AI is told which events that leaves a hole in. All of this follows the **Tell the AI what goes on out of sight** setting as well as its own switch.
 
 ### Bingo Book
 The second book in the **People** tab lists the wanted. Each page has a portrait, class, price, who wants them and what for. Tap it for what the book advises, who they've been seen with, what they're known for and when you last met.
@@ -334,21 +349,21 @@ Open **Features** near the bottom of the **Saves** tab. Everything is on until y
 
 | Where | Switches |
 |---|---|
-| People | Databook, Bingo Book. With both off, the tab goes too |
+| People | Databook, What's in store, Bingo Book. What's in store needs the Databook. With all of them off, the tab goes too |
 | Map | Map tab, Map that follows the story, Inside buildings. The last two need the first |
 | Status | Fight guide, This reply, Power, Recovery, Squad and nearby, Condition seals |
 | Jutsu | Your own powers: making your own, and **Change look** |
 | World | What you changed, Coming up, World events, Missions, Summoning contracts |
 
 - **Nothing is deleted.** Turn a part back on and what it kept is there again.
-- **The AI stops being asked too.** Five switches also take their lines out of the note to the AI: Bingo Book (your own price), Inside buildings (the rooms around you), Your own powers, What you changed (what is due because of it) and Missions (missing details). The card's own rules still apply, so changes you've made still count and your missions go on.
+- **The AI stops being asked too.** Six switches also take their lines out of the note to the AI: What's in store (where the people around you are headed), Bingo Book (your own price), Inside buildings (the rooms around you), Your own powers, What you changed (what is due because of it) and Missions (missing details). The card's own rules still apply, so changes you've made still count and your missions go on.
 - **The basics stay:** HP and chakra, the combat panel, wounds and conditions, stats and styles, your jutsu, the scene, gear, the ledger and saves.
 - With World events off, the story quests you're in move to Missions and what you've learned to **Who knows what**.
 
 ## How it works
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
-- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none and, if you're an outlaw, for your entry in the Bingo Book.
-- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events, and what you haven't worked out about an opponent, are sent only while you ask for them.
+- **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for a description of a mission that has none, a goal for people the books have nothing left for and, if you're an outlaw, your entry in the Bingo Book.
+- **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events, what is in a sealed slip, and what you haven't worked out about an opponent, are sent only while you ask for them.
 - **Records come from the card's `[LEDGER Day N]` lines.** Open ones are repeated to the AI, so they survive after the reply that set them leaves the context.
 - **Cost = base × control × stage × fit, capped at ×3**, from the card's chakra arithmetic. Efficiency is the base divided by that cost. The base is worked back from the first cost the header prints; edit it on the jutsu if that is wrong.
 - **In Dice Mode the AI gets the same stats** for the people in a fight, so its checks agree with the guide. Stats your campaign has already given someone come first.
@@ -374,7 +389,7 @@ The opponents are in `src/data/foes.json`: names, stats for each databook double
 
 The switches are in `src/shared/features.ts`, one line each. Whatever draws a part, or adds its lines to the note, asks `isOn` first.
 
-The people are in `src/shared/people-info.ts`, one short block each; the comment at the top says what each line is. A part that starts with an arc's number or an event's code holds from there on. `test/people.test.ts` finds unknown techniques, names and events. The Bingo Book is `src/shared/bingo-info.ts`, written the same way, and `test/bingo.test.ts` checks its dates and that every price has a source.
+The people are in `src/shared/people-info.ts`, one short block each; the comment at the top says what each line is. A part that starts with an arc's number or an event's code holds from there on. `test/people.test.ts` finds unknown techniques, names and events. What's in store has no text of its own: `src/shared/fates.ts` puts it together from those dates, the events that name somebody in `src/shared/world-info.ts` and what play has changed. The Bingo Book is `src/shared/bingo-info.ts`, written the same way, and `test/bingo.test.ts` checks its dates and that every price has a source.
 
 ## Sources
 The stats are the ones published in the first, second and third official databooks, as transcribed by the Naruto fan wikis (Narutopedia and Moegirlpedia). Where neither had a full row, that person has no stats here. The habits, weak spots, tips and everything people say in the databook are our own words.

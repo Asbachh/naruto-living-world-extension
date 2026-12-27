@@ -63,8 +63,11 @@ describe("backend", () => {
     await front({ type: "nlw:get", chatId: "c" }, "u");
     expect(state().known.hidden).toBe(2);
     // The two books list what everybody knows of them, and nothing of what they're up to.
-    const { book, bingo, ...rest } = state();
+    const { book, bingo, fates, ...rest } = state();
     expect(JSON.stringify(rest)).not.toMatch(/Danz|ROOT|OUT OF SIGHT|Orochimaru/);
+    // What is in store for them is sealed, and goes by the names in the book.
+    expect(Object.keys(fates)).toEqual(book.pages.map((p: { name: string }) => p.name));
+    expect(JSON.stringify(Object.values(fates))).not.toMatch(/Danz|ROOT|watches Sora|SUSPECTED|Orochimaru/i);
     expect(JSON.stringify(book)).not.toMatch(/ROOT|watches Sora|SUSPECTED|OUT OF SIGHT/i);
     expect(JSON.stringify(bingo)).not.toMatch(/Danz|ROOT|SUSPECTED|OUT OF SIGHT/i);
     expect(state().known.ahead[0]).toMatchObject({ hint: expect.any(String), title: "" });
@@ -636,11 +639,11 @@ describe("feature switches", () => {
     const ui = { ...UI, tab, ...x }; return render(m, { ...ui, ...leaveOff(ui, m.settings) });
   }))].join("\n");
   const SIGN: Record<Feature, string> = {
-    people: "has met or could have heard of", bingo: 'class="nlw-bb"', map: 'data-tab="map"', ages: "Unfinished bridge", rooms: 'data-act="map.inside"', guide: 'data-fold="clash"', changes: "nlw-changes", power: 'data-fold="power"', recovery: "nlw-rest", cast: 'data-fold="cast"',
+    people: "has met or could have heard of", fate: "nlw-fate", bingo: 'class="nlw-bb"', map: 'data-tab="map"', ages: "Unfinished bridge", rooms: 'data-act="map.inside"', guide: 'data-fold="clash"', changes: "nlw-changes", power: 'data-fold="power"', recovery: "nlw-rest", cast: 'data-fold="cast"',
     seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"',
   };
   /** What each asks of the AI, or tells it. */
-  const ASKS: Partial<Record<Feature, string[]>> = { bingo: ["BINGO BOOK:"], rooms: ["ROOMS HERE"], map: ["ROOMS HERE"], maker: ["Glass Release", "A fox of glass."], road: ["RIPPLES (what play"], missions: ["MISSION DETAILS MISSING"] };
+  const ASKS: Partial<Record<Feature, string[]>> = { people: ["WHERE PEOPLE ARE HEADED"], fate: ["WHERE PEOPLE ARE HEADED"], bingo: ["BINGO BOOK:"], rooms: ["ROOMS HERE"], map: ["ROOMS HERE"], maker: ["Glass Release", "A fox of glass."], road: ["RIPPLES (what play"], missions: ["MISSION DETAILS MISSING"] };
   const seen = (html: string) => FEATURES.map((f) => f.id).filter((id) => html.includes(SIGN[id]));
 
   test("everything is on until the player says otherwise, whatever an older version stored", async () => {
@@ -685,11 +688,31 @@ describe("feature switches", () => {
     const before = structuredClone([...storage].filter(([k]) => k !== "settings.json")), off = Object.fromEntries(FEATURES.map((f) => [f.id, false]));
     const m = await set(off), html = all(m);
     expect(seen(html)).toEqual([]);
-    for (const words of ["Conditions", "Combat", "Kakashi Hatake", "Learned", "Styles", "Ledger", "Gear", "17 off"]) expect(html).toContain(words);
+    for (const words of ["Conditions", "Combat", "Kakashi Hatake", "Learned", "Styles", "Ledger", "Gear", `${FEATURES.length} off`]) expect(html).toContain(words);
     expect([...storage].filter(([k]) => k !== "settings.json")).toEqual(before);
     const back = await set(ALL_ON);
     expect([back.crafts.length, seen(all(back)).length]).toEqual([1, FEATURES.length]);
     expect(back.looks["beast:9"]).toEqual({ words: "A fox of glass." });
+  });
+  test("a seal is broken for good, and one at a time", async () => {
+    await open();
+    const m = await set({}), name = "Kakashi Hatake", mine = (x: StateMsg) => x.fates[name]!.slips.map((s) => s.shut);
+    expect(mine(m).length).toBeGreaterThan(1);
+    expect(mine(m)).not.toContain(false);
+    const n = m.fates[name]!.slips.findIndex((x) => x.course !== "off");
+    await front({ type: "nlw:seal", chatId: "c", name, slip: n }, "u");
+    const want = mine(m).map((_, i) => i !== n);
+    expect(mine(state())).toEqual(want);
+    expect(state().fates[name].slips[n]).toMatchObject({ shut: false, title: expect.any(String) });
+    // It stays open whatever else happens, and a wrong number opens nothing.
+    for (const slip of [n, 99, -1, "x", null]) await front({ type: "nlw:seal", chatId: "c", name, slip }, "u");
+    expect(storage.get("seals/c.json")).toHaveLength(1);
+    expect(mine(await set({ sheets: true }))).toEqual(want);
+    expect(mine(await set({ spoilers: true }))).not.toContain(true);
+    expect(mine(await set({ spoilers: false, sheets: false }))).toEqual(want);
+    expect((await set({ fate: false })).fates).toEqual({});
+    await set({ fate: true });
+    storage.delete("seals/c.json");
   });
   test("story quests and learned facts move to the ledger lists when World events is off", async () => {
     setChat(START, reply({ day: 5 }, ["K-01 Sora: UNAWARE → TOLD (Iruka said who the masked boy is)"]).replace("LW_CURRENT", "Quests: Kakashi's Survival Bell Test #7101104 — active\nLW_CURRENT"), "go");
@@ -718,6 +741,13 @@ describe("feature switches", () => {
     };
     const w = mount();
     await w.pump();
+    // Breaking a seal opens that slip and puts the keyboard on it.
+    await w.click('[data-tab="people"]');
+    await w.click('[data-act="page"][data-name="Kakashi Hatake"]');
+    const seals = () => w.root.querySelectorAll('[data-act="seal"]').length, before = seals();
+    await w.click(".nlw-slip.shut:not(.torn) [data-act=seal]");
+    expect([seals(), win.document.activeElement?.classList.contains("fresh")]).toEqual([before - 1, true]);
+    await w.click('[data-act="page.back"]');
     await w.click('[data-tab="map"]');
     await w.click('[data-tab="saves"]');
     expect(w.root.querySelector('[data-fold="features"] summary').textContent).toBe("FeaturesAll on");

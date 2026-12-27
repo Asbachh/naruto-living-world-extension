@@ -226,6 +226,13 @@ export function clockOf(s: TrackerState, w: World = worldOf(s)): Clock {
     return asWritten(e) && (e.withYou || e.before || today === null || e.day === null || today >= e.day + (row!.from === home ? HOME : ABROAD));
   } };
 }
+/** Where an event ("7101110") or the start of an arc ("7") comes in the order of things. */
+export const orderOf = (from: string): number => ORDER.get(from) ?? rank(tokenOf(Number(from))) * 1000 - 1;
+export const tokenOf = (arc: number): string => `NS-ARC-${String(arc).padStart(2, "0")}`;
+/** What the player is told of an event before it happens. */
+export const hintOf = (code: string): string => ROW.get(code)?.hint ?? "";
+/** The branch that leaves the books at an event, by name. */
+export const branchAt = (w: World, code: string): string => w.branches.find((b) => BRANCHES.get(b.code)?.hits.includes(code))?.name ?? "";
 /** Whether the story was already past an arc's start, or an event, when it stood at this header. */
 export function behind(from: number, token: string, chapter: string): boolean {
   const place = placeOf(token, chapter), row = ROW.get(String(from));
@@ -369,7 +376,7 @@ const MAX_LIST = 6;
 /** A bent event carries its bend with it, or its summary would pull the story back to the books. */
 const tell = (e: WorldEvent) => `#${e.code} ${e.title}${e.gist ? `: ${e.gist}` : ""}${e.bend ? ` BUT IN THIS STORY: ${e.bend}` : ""}`;
 const names = (list: WorldEvent[]) => list.map((e) => `#${e.code} ${e.title}`).join("; ");
-const days = (n: number) => (n === 1 ? "1 day" : n >= 60 ? `${n >= 730 ? `${Math.round(n / 365)} years` : `${Math.round(n / 30)} months`}` : `${n} days`);
+export const days = (n: number) => (n === 1 ? "1 day" : n >= 60 ? `${n >= 730 ? `${Math.round(n / 365)} years` : `${Math.round(n / 30)} months`}` : `${n} days`);
 
 /** What play has done to the facts under this arc, and under the next one once that is close. */
 function renderFacts(s: TrackerState, w: World): string[] {

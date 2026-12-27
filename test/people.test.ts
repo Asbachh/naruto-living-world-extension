@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderBook } from "../src/frontend/book";
 import { buildView, fold } from "../src/shared/engine";
+import { fatesOf } from "../src/shared/fates";
 import { databookOf, ENTRIES, entryOf, isDescribed, namedIn, TIES } from "../src/shared/people";
 import { buildSave, RESUME } from "../src/shared/save";
 import { knownOf, playerState, renderWorld, worldOf } from "../src/shared/world";
@@ -16,8 +17,8 @@ const at = (o: W = {}, ledger: string[] = [], prose?: string) => {
 };
 const run = (...t: string[]) => fold(msgs(START, ...t.flatMap((x, i) => (i ? ["go", x] : [x])))).state;
 type S = ReturnType<typeof run>;
-const book = (s: S, o: { sheets?: boolean; spoilers?: boolean } = {}) => databookOf(s, knownOf(s), o);
-const page = (s: S, name: string, o: { sheets?: boolean; spoilers?: boolean } = {}) => book(s, o).pages.find((p) => p.name === name);
+const book = (s: S, o: { sheets?: boolean } = {}) => databookOf(s, knownOf(s), o);
+const page = (s: S, name: string, o: { sheets?: boolean } = {}) => book(s, o).pages.find((p) => p.name === name);
 const arts = (s: S, name: string, o = {}) => Object.fromEntries((page(s, name, o)?.jutsu ?? []).map((j) => [j.name, j.how]));
 
 describe("the people in the book", () => {
@@ -77,16 +78,12 @@ describe("what a page says, and when", () => {
     expect(page(sand, "Hiruzen Sarutobi")).toBeDefined();
     expect(page(leaf, "Shukaku")).toBeUndefined();
   });
-  test("secrets, hidden techniques and what comes later take asking", () => {
+  test("secrets and hidden techniques take asking", () => {
     const s = run(at()), plain = JSON.stringify(book(s));
     expect(plain).not.toMatch(/Nine-Tails is sealed|Tsukuyomi|on Konoha's orders|One-Tail/);
-    expect(book(s).pages.every((p) => !p.secret && !p.later.length && p.jutsu.every((j) => j.how !== "hidden"))).toBe(true);
+    expect(book(s).pages.every((p) => !p.secret && p.jutsu.every((j) => j.how !== "hidden"))).toBe(true);
     expect(page(s, "Naruto Uzumaki", { sheets: true })!.secret).toMatch(/Nine-Tails/);
     expect(arts(s, "Itachi Uchiha", { sheets: true })).toMatchObject({ Tsukuyomi: "hidden" });
-    expect(page(s, "Itachi Uchiha", { sheets: true })!.later).toEqual([]);
-    const later = page(s, "Itachi Uchiha", { spoilers: true })!.later;
-    expect(later.some((l) => /Killed by Sasuke\. Learns Amaterasu and Susanoo/.test(l.text))).toBe(true);
-    expect(new Set(later.map((l) => l.arc)).size).toBe(later.length);
   });
   test("other eras get only the people met there", () => {
     const s = run(at({ arc: "NS-HIST", ch: "none", scene: "Hashirama Senju by the river" }));
@@ -141,8 +138,8 @@ describe("what the character has picked up", () => {
   });
   test("every page can be drawn, and its links lead to pages", () => {
     const s = run(at({ party: "Kakashi Hatake", scene: "Kakashi Hatake, Rin Takahashi at the posts" }, ["R [Kakashi]→[Sora]: wary → trusts <them> (the bell test, Day 3)"]));
-    for (const o of [{}, { sheets: true, spoilers: true }]) {
-      const b = book(s, o), names = new Set(b.pages.map((p) => p.name)), msg = { view: buildView(s), book: b, settings: DEFAULT_SETTINGS } as never;
+    for (const o of [{}, { sheets: true, spoilers: true }] as Array<{ sheets?: boolean; spoilers?: boolean }>) {
+      const b = book(s, o), names = new Set(b.pages.map((p) => p.name)), msg = { view: buildView(s), book: b, fates: fatesOf(s, b, o), settings: DEFAULT_SETTINGS } as never;
       const draw = (person: string | null, village = "") => renderBook(msg, { person, village, filter: "" } as never, "");
       const links = (html: string) => [...html.matchAll(/data-act="page"[^>]*data-name="([^"]*)"/g)].map((m) => m[1]!);
       expect(links(draw(null)).sort()).toEqual([...names].sort());
