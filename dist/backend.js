@@ -32244,6 +32244,7 @@ function wakes(e, texts) {
   }
 }
 var TOKEN = /\bNS-(?:ARC-(?:0[1-9]|1\d|20)|SANDBOX|HIST-[1-3]|FILM-RTN)\b/;
+var READS = /LW_CURRENT[ \t]*:[ \t*_`]*NS-(?:ARC-(?:0[1-9]|1\d|20)|SANDBOX|HIST-[1-3]|FILM-RTN)\b/i;
 function meant(token, chapter, older) {
   const own = token.match(TOKEN)?.[0];
   if (own)
@@ -32258,7 +32259,7 @@ function meant(token, chapter, older) {
     return "NS-SANDBOX";
   if (/FILM/i.test(token))
     return "NS-FILM-RTN";
-  const chapterOnly = placeOf("NS-SANDBOX", chapter)?.arc ?? "", was = older.match(TOKEN)?.[0] ?? "";
+  const at = chaptersOf(chapter), war = !!at && at[0] >= 239 && at[1] <= 244, chapterOnly = war ? "NS-ARC-06" : placeOf("NS-SANDBOX", chapter)?.arc ?? "", was = older.match(TOKEN)?.[0] ?? "";
   return was && (!chapterOnly || !/^NS-ARC/.test(was) || placeOf(was, chapter)?.lo === placeOf("NS-SANDBOX", chapter)?.lo) ? was : chapterOnly || was;
 }
 var OOC = /^\s*[[(]?\s*OOC\b/i;
@@ -32274,8 +32275,15 @@ function headed(messages) {
   for (let i = at - 1;i >= 0 && !older; i--)
     if (!messages[i].is_user)
       older = parseHeader(messages[i].content)?.token.match(TOKEN)?.[0] ?? "";
-  const token = meant(head.token, head.chapter, older);
-  return { at, head, token, broken: !!token && !TOKEN.test(head.token) };
+  const token = meant(head.token || (head.raw.match(/LW_CURRENT[^\w\r\n]*(.*)$/m)?.[1] ?? ""), head.chapter, older);
+  return { at, head, token, broken: !!token && !READS.test(head.raw) };
+}
+function mend(text, raw, token) {
+  const body = raw.slice(raw.indexOf(`
+`) + 1, raw.lastIndexOf(`
+`)), at = text.lastIndexOf(body), line = `LW_CURRENT: ${token}`, old = /^[ \t*_`]*LW_CURRENT.*$/m;
+  return `${text.slice(0, at)}${old.test(body) ? body.replace(old, line) : `${body}
+${line}`}${text.slice(at + body.length)}`;
 }
 function tokenToFix(messages) {
   const last = headed(messages);
@@ -32287,11 +32295,9 @@ function choosePages(entries, messages, depth = null) {
     return null;
   const { at, head, token, broken } = last, out = { disabled: [], forced: [], mutated: [], spared: 0 };
   const texts = messages.map((m) => unhidden(m.content)), newest = messages.at(-1);
-  const now = texts.slice(at), silent = messages.slice(at + 1).some((m) => !m.is_user) && !(newest.is_user && OOC.test(newest.content));
-  const whole = /^LW_CURRENT/m.test(head.raw) ? head.raw.replace(/^(LW_CURRENT[ \t]*:?).*$/m, `LW_CURRENT: ${token}`) : head.raw.replace(/\n\*\*\*$/, `
-LW_CURRENT: ${token}
-***`);
-  const restored = token && (broken || silent) ? [unhidden(whole), newest.is_user ? texts.at(-1) : ""] : null;
+  const fixed = broken ? texts.map((t, i) => i === at ? unhidden(mend(tidy(messages[i].content), head.raw, token)) : t) : texts;
+  const now = fixed.slice(at), silent = messages.slice(at + 1).some((m) => !m.is_user) && !(newest.is_user && OOC.test(newest.content));
+  const restored = token && (broken || silent) ? [unhidden(broken ? mend(head.raw, head.raw, token) : head.raw), newest.is_user ? texts.at(-1) : ""] : null;
   const arc = Number(placeOf(token, head.chapter)?.arc.match(/NS-ARC-(\d\d)/)?.[1] ?? 0);
   const spoken = arc ? [head.raw, ...messages.slice(-6).map((m) => pastHeader(m.content))].join(`
 `) : "";
@@ -32300,13 +32306,14 @@ LW_CURRENT: ${token}
   for (const e of entries) {
     if (e.disabled || e.constant)
       continue;
-    const person = PERSON2.test(e.comment), deep = e.scan_depth ?? depth, loads = wakes(e, deep === null ? texts : deep > 0 ? texts.slice(-deep) : []);
-    if (person && loads && !wakes(e, now)) {
+    const person = PERSON2.test(e.comment), deep = e.scan_depth ?? depth, seen = (all) => wakes(e, deep === null ? all : deep > 0 ? all.slice(-deep) : []);
+    const loads = seen(texts), should = broken ? seen(fixed) : loads;
+    if (loads && (!should || person && !wakes(e, now))) {
       out.disabled.push(e.id);
       out.spared += e.content.length;
       continue;
     }
-    const back = !loads && !!restored && !e.delay_until_recursion && !(e.use_probability && e.probability < 100) && !e.cooldown && wakes(e, person ? now : restored);
+    const back = !loads && !!restored && !e.delay_until_recursion && !(e.use_probability && e.probability < 100) && !e.cooldown && (person ? wakes(e, now) : should || wakes(e, restored));
     if (back)
       out.forced.push(e.id);
     if (person && arc && (loads || back) && LIFE.test(e.comment))

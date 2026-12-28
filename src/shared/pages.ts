@@ -1,5 +1,5 @@
-import { pastHeader, parseHeader } from "./parse";
-import { arcOfChapter, placeOf } from "./world";
+import { pastHeader, parseHeader, tidy } from "./parse";
+import { arcOfChapter, chaptersOf, placeOf } from "./world";
 
 /**
  * Which of the card's pages the AI gets for one reply, and how much of each.
@@ -177,6 +177,8 @@ export function wakes(e: Entry, texts: string[]): boolean {
 /* ---------- a header that broke ---------- */
 
 const TOKEN = /\bNS-(?:ARC-(?:0[1-9]|1\d|20)|SANDBOX|HIST-[1-3]|FILM-RTN)\b/;
+/** How the card's own trigger words read it: right after the label and a colon. */
+const READS = /LW_CURRENT[ \t]*:[ \t*_`]*NS-(?:ARC-(?:0[1-9]|1\d|20)|SANDBOX|HIST-[1-3]|FILM-RTN)\b/i;
 /** The token a header meant: its own if it can be read, or else what its chapter or an older header says. */
 export function meant(token: string, chapter: string, older: string): string {
   const own = token.match(TOKEN)?.[0];
@@ -187,7 +189,8 @@ export function meant(token: string, chapter: string, older: string): string {
   if (era) return `NS-HIST-${era}`;
   if (/SANDBOX/i.test(token)) return "NS-SANDBOX";
   if (/FILM/i.test(token)) return "NS-FILM-RTN";
-  const chapterOnly = placeOf("NS-SANDBOX", chapter)?.arc ?? "", was = older.match(TOKEN)?.[0] ?? "";
+  // The main road goes past Kakashi's war, so its chapters belong to nothing else.
+  const at = chaptersOf(chapter), war = !!at && at[0] >= 239 && at[1] <= 244, chapterOnly = war ? "NS-ARC-06" : placeOf("NS-SANDBOX", chapter)?.arc ?? "", was = older.match(TOKEN)?.[0] ?? "";
   // An older header knows more than a chapter does, for the two that both arcs of a border share and for a campaign off the main road.
   return was && (!chapterOnly || !/^NS-ARC/.test(was) || placeOf(was, chapter)?.lo === placeOf("NS-SANDBOX", chapter)?.lo) ? was : chapterOnly || was;
 }
@@ -204,8 +207,13 @@ function headed(messages: readonly Said[]) {
   if (!head) return null;
   let older = "";
   for (let i = at - 1; i >= 0 && !older; i--) if (!messages[i]!.is_user) older = parseHeader(messages[i]!.content)?.token.match(TOKEN)?.[0] ?? "";
-  const token = meant(head.token, head.chapter, older);
-  return { at, head, token, broken: !!token && !TOKEN.test(head.token) };
+  const token = meant(head.token || (head.raw.match(/LW_CURRENT[^\w\r\n]*(.*)$/m)?.[1] ?? ""), head.chapter, older);
+  return { at, head, token, broken: !!token && !READS.test(head.raw) };
+}
+/** A text with this header in it, as if its token had been written right. */
+function mend(text: string, raw: string, token: string): string {
+  const body = raw.slice(raw.indexOf("\n") + 1, raw.lastIndexOf("\n")), at = text.lastIndexOf(body), line = `LW_CURRENT: ${token}`, old = /^[ \t*_`]*LW_CURRENT.*$/m;
+  return `${text.slice(0, at)}${old.test(body) ? body.replace(old, line) : `${body}\n${line}`}${text.slice(at + body.length)}`;
 }
 /** What the last header's LW_CURRENT should have said. Empty when it was fine. */
 export function tokenToFix(messages: readonly Said[]): string {
@@ -219,19 +227,21 @@ export function choosePages(entries: readonly Entry[], messages: readonly Said[]
   if (!last) return null;
   const { at, head, token, broken } = last, out: Choice = { disabled: [], forced: [], mutated: [], spared: 0 };
   const texts = messages.map((m) => unhidden(m.content)), newest = messages.at(-1)!;
+  // What the host would have found, had the last header's token been right.
+  const fixed = broken ? texts.map((t, i) => (i === at ? unhidden(mend(tidy(messages[i]!.content), head.raw, token)) : t)) : texts;
   // Everything since the last header: if a reply had none, whoever was there before it still is.
-  const now = texts.slice(at), silent = messages.slice(at + 1).some((m) => !m.is_user) && !(newest.is_user && OOC.test(newest.content));
-  const whole = /^LW_CURRENT/m.test(head.raw) ? head.raw.replace(/^(LW_CURRENT[ \t]*:?).*$/m, `LW_CURRENT: ${token}`) : head.raw.replace(/\n\*\*\*$/, `\nLW_CURRENT: ${token}\n***`);
-  const restored = token && (broken || silent) ? [unhidden(whole), newest.is_user ? texts.at(-1)! : ""] : null;
+  const now = fixed.slice(at), silent = messages.slice(at + 1).some((m) => !m.is_user) && !(newest.is_user && OOC.test(newest.content));
+  const restored = token && (broken || silent) ? [unhidden(broken ? mend(head.raw, head.raw, token) : head.raw), newest.is_user ? texts.at(-1)! : ""] : null;
   const arc = Number(placeOf(token, head.chapter)?.arc.match(/NS-ARC-(\d\d)/)?.[1] ?? 0);
   const spoken = arc ? [head.raw, ...messages.slice(-6).map((m) => pastHeader(m.content))].join("\n") : "";
   const whose = (e: Entry) => e.comment.replace(/^\[[^\]]*\][ \t]*/, "").split(" — ")[0]!.trim();
   const people: Entry[] = [];
   for (const e of entries) {
     if (e.disabled || e.constant) continue;
-    const person = PERSON.test(e.comment), deep = e.scan_depth ?? depth, loads = wakes(e, deep === null ? texts : deep > 0 ? texts.slice(-deep) : []);
-    if (person && loads && !wakes(e, now)) { out.disabled.push(e.id); out.spared += e.content.length; continue; }
-    const back = !loads && !!restored && !e.delay_until_recursion && !(e.use_probability && e.probability < 100) && !e.cooldown && wakes(e, person ? now : restored);
+    const person = PERSON.test(e.comment), deep = e.scan_depth ?? depth, seen = (all: string[]) => wakes(e, deep === null ? all : deep > 0 ? all.slice(-deep) : []);
+    const loads = seen(texts), should = broken ? seen(fixed) : loads;
+    if (loads && (!should || (person && !wakes(e, now)))) { out.disabled.push(e.id); out.spared += e.content.length; continue; }
+    const back = !loads && !!restored && !e.delay_until_recursion && !(e.use_probability && e.probability < 100) && !e.cooldown && (person ? wakes(e, now) : should || wakes(e, restored));
     if (back) out.forced.push(e.id);
     if (person && arc && (loads || back) && LIFE.test(e.comment)) people.push(e);
   }

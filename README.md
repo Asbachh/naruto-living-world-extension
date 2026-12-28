@@ -369,7 +369,7 @@ The card picks its lore by trigger words in the last few messages. Just before e
 
 - **Only up to now.** In people's pages, the parts dated to a later arc are left out, along with great powers they don't have yet. What somebody doesn't know stays in, because it keeps the AI from telling them. A power your story has already reached stays in too.
 - **Only who is there.** When somebody leaves the scene, their pages go with them, instead of coming along for another reply. Name them and they're back.
-- **Broken headers.** If a reply has no header, or its `LW_CURRENT` line can't be read, the next one would miss the arc's page, and often the scene's. They're found from the last good header instead, and the AI is told how to write the line.
+- **Broken headers.** If a reply has no header, or its `LW_CURRENT` line can't be read, the next one would miss the arc's page, often the scene's, and people could turn up as they are years later. Smart pages works out which arc it is, so the same pages load as after a good header, and the AI is told how to write the line.
 
 | Measured with the V0.5.6 card, lore only | Before | After |
 |---|---|---|

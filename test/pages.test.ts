@@ -99,6 +99,15 @@ const NARUTO = entry("[DOSSIER S] Naruto Uzumaki", "Naruto", { content: DOSSIER 
 const TAZUNA = entry("[DOSSIER A] Tazuna", "Tazuna"), ARC = entry("[ARC 1] Land of Waves", "LW_CURRENT[^\\n]*NS-ARC-01\\b", { scan_depth: 2 }), PLACE = entry("[LOCATION T2] Waves", "Training Ground"), RULES = entry("[CONTROLLER] Rules", "x", { constant: true });
 const BOOK = [NARUTO, NPOW, TAZUNA, ARC, PLACE, RULES];
 const ids = (...e: Entry[]) => e.map((x) => x.id);
+/** Somebody with a set of pages for Part I and one for the rest, the way the card keys them. */
+const token = (arc: string) => `^(?:(?!LW_CURRENT[ \\t]*:[ \\t*_\`]*NS-)[\\s\\S])*LW_CURRENT[ \\t]*:[ \\t*_\`]*NS-ARC-${arc}\\b`, EARLY = token("0[1-5]");
+const two = (comment: string, key: string) => [entry(`${comment} — Part I`, key, { selective: true, keysecondary: [EARLY], scan_depth: 3 }), entry(comment, key, { selective: true, selective_logic: 1, keysecondary: [EARLY], scan_depth: 3 })];
+const SETS = [...two("[DOSSIER S] Naruto Uzumaki", "Naruto"), ...two("[TEAM] Cell Nine", "Cell Nine"), ...["01", "02", "07"].map((a) => entry(`[ARC EVOLUTION] Naruto Uzumaki — NS-ARC-${a}`, "Naruto", { selective: true, keysecondary: [token(a)], scan_depth: 3 })), ...["01", "02", "07"].map((a) => entry(`[ARC ${a}]`, token(a), { scan_depth: 2 }))];
+/** What the AI ends up with. */
+const sent = (book: Entry[], said: Said[]) => {
+  const c = choosePages(book, said), texts = said.map((m) => m.content);
+  return book.filter((e) => (c?.forced.includes(e.id) || wakes(e, texts.slice(-e.scan_depth!))) && !c?.disabled.includes(e.id)).map((e) => e.comment);
+};
 
 describe("the choice", () => {
   test("nothing to do in chats without the card, and none when every page is fine", () => {
@@ -136,6 +145,30 @@ describe("the choice", () => {
     }
     expect(tokenToFix(talk(START, scene("Tazuna"), "go"))).toBe("");
   });
+  test("after a broken token people have the same pages as after a good one", () => {
+    const at = (line: string, chapter = "60", then: string[] = ["go"]) => sent(SETS, talk("hello", scene("Naruto Uzumaki").replace("LW_CURRENT: NS-ARC-01", line).replace("Chapter 4", `Chapter ${chapter}`).replace("Rain.", "Cell Nine waits."), ...then));
+    const exams = ["[DOSSIER S] Naruto Uzumaki — Part I", "[TEAM] Cell Nine — Part I", "[ARC EVOLUTION] Naruto Uzumaki — NS-ARC-02", "[ARC 02]"], rescue = ["[DOSSIER S] Naruto Uzumaki", "[TEAM] Cell Nine", "[ARC EVOLUTION] Naruto Uzumaki — NS-ARC-07", "[ARC 07]"];
+    expect([at("LW_CURRENT: NS-ARC-02"), at("LW_CURRENT: NS-ARC-07", "246")]).toEqual([exams, rescue]);
+    for (const bad of ["LW_CURRENT: ARC 2", "LW_CURRENT: NS-ARC-2", "LW_CURRENT: [NS-ARC-02]", "LW_CURRENT — NS-ARC-02", "LW_CURRENT: Chūnin Exams", "**LW_CURRENT:** ARC 2", "**LW_CURRENT:** NS-ARC-02", ""]) expect([bad, at(bad)]).toEqual([bad, exams]);
+    for (const bad of ["LW_CURRENT: ARC 7", "LW_CURRENT: Kazekage Rescue", ""]) expect([bad, at(bad, "246")]).toEqual([bad, rescue]);
+    // However the reply is spaced, and whatever stands before the header.
+    const odd = `Some   words first.\n\n${scene("Naruto Uzumaki", "ARC 2").replace("Chapter 4", "Chapter 60").replace("Rain.", "Cell Nine   waits.")}`;
+    expect([odd, odd.replaceAll("\n", "\r\n")].map((r) => sent(SETS, talk("hello", r, "go")))).toEqual([exams, exams]);
+    // And when the next reply has no header at all. The team isn't named again, so it stays home.
+    expect(at("LW_CURRENT: ARC 2", "60", ["go", "Rain.", "and?"])).toEqual(at("LW_CURRENT: NS-ARC-02", "60", ["go", "Rain.", "and?"]));
+  });
+  test("a broken token only stands for its own reply", () => {
+    const bad = (who: string) => scene(who, "ARC 1");
+    // The new arc's first header is the broken one: the old arc's pages go.
+    expect(sent(SETS, talk("hello", scene("Naruto Uzumaki", "NS-ARC-02"), "go", scene("Naruto Uzumaki", "ARC 7").replace("Chapter 4", "Chapter 246"), "go"))).toEqual(["[DOSSIER S] Naruto Uzumaki", "[ARC EVOLUTION] Naruto Uzumaki — NS-ARC-07", "[ARC 07]"]);
+    // Two in a row, and somebody who left in between.
+    expect(sent(SETS, talk("hello", bad("Naruto Uzumaki"), "go", bad("Naruto Uzumaki"), "go"))).toEqual(["[DOSSIER S] Naruto Uzumaki — Part I", "[ARC EVOLUTION] Naruto Uzumaki — NS-ARC-01", "[ARC 01]"]);
+    expect(sent(SETS, talk("hello", bad("Naruto Uzumaki"), "go", bad("Tazuna"), "go"))).toEqual(["[ARC 01]"]);
+  });
+  test("the AI is told whenever the card couldn't read the line", () => {
+    const line = (l: string) => tokenToFix(talk("hello", scene("Tazuna").replace("LW_CURRENT: NS-ARC-01", l), "go"));
+    expect(["LW_CURRENT: [NS-ARC-01]", "LW_CURRENT — NS-ARC-01", "LW_CURRENT: NS-ARC-01", "LW_CURRENT: `NS-ARC-01`", "**LW_CURRENT:** NS-ARC-01"].map(line)).toEqual(["NS-ARC-01", "NS-ARC-01", "", "", ""]);
+  });
   test("a reply without a header keeps the last one's pages, however long it goes on", () => {
     const said = [START, scene("Naruto Uzumaki"), "go", "Rain."];
     expect(choosePages(BOOK, talk(...said, "and?"))!.forced).toEqual(ids(ARC));
@@ -171,6 +204,9 @@ describe("the choice", () => {
     expect(meant("", "Chapter 320", "")).toBe("NS-ARC-09");
     expect(meant("", "Chapter 320", "NS-SANDBOX")).toBe("NS-SANDBOX"); // a campaign off the road stays off it
     expect(meant("", "", "NS-ARC-05")).toBe("NS-ARC-05");
+    // Kakashi Gaiden stands between Parts I and II, beside the main road.
+    expect(["238", "239", "Chapters 240–242", "244", "245"].map((c) => meant("", c, "NS-ARC-05"))).toEqual(["NS-ARC-05", "NS-ARC-06", "NS-ARC-06", "NS-ARC-06", "NS-ARC-07"]);
+    expect([meant("", "Chapter 240", ""), meant("", "Chapter 240", "NS-ARC-06"), meant("", "Chapter 240", "NS-SANDBOX"), meant("", "Chapter 700+1", "")]).toEqual(["NS-ARC-06", "NS-ARC-06", "NS-SANDBOX", "NS-ARC-20"]);
     expect(meant("", "", "")).toBe("");
   });
 });
