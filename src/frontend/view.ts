@@ -450,12 +450,21 @@ function saveCard(s: SaveMeta, chatId: string, ui: Ui, newest: boolean): string 
     <div class="nlw-acts">${btn("save.resume", "Resume", { id: s.id })}${btn("save.copy", "Copy", { id: s.id })}<span class="nlw-gap"></span>${btn("save.delete", sure ? "Delete for good?" : "Delete", { id: s.id }, "nlw-btn--bad")}</div></div></div></details></li>`;
 }
 
+/** How Smart pages is doing. Empty when it's off, and until it has done something. */
+function pagesNote(p: StateMsg["pages"]): string {
+  if (!p) return "";
+  const { ready, last } = p, tokens = last ? Math.round(last.spared / 400) * 100 : 0;
+  const text = ready === "update" ? "Not working yet: it needs a newer Lumiverse." : ready === "permission" ? "Not working yet: it needs the generation permission. In Lumiverse, open this extension's details under Extensions and allow it there."
+    : !last ? "Ready. It starts with the next reply." : last.back || tokens ? `Last reply: ${[tokens && `about ${tokens.toLocaleString("en-US")} tokens left out`, last.back && `${last.back} page${last.back === 1 ? "" : "s"} brought back after a broken header`].filter(Boolean).join(", ")}.` : "Last reply: every page was needed as it is.";
+  return `<p class="nlw-small nlw-hint${ready === "yes" ? " nlw-dim" : ""}" data-pages>${text}</p>`;
+}
+
 /** A switch for every part of the window. */
-function features(s: Settings, ui: Ui): string {
+function features(s: Settings, ui: Ui, pages: StateMsg["pages"]): string {
   const off = FEATURES.filter((f) => !s[f.id]).length, places = [...new Set(FEATURES.map((f) => f.at))];
   return fold(ui, "features", "Features", `<p class="nlw-dim nlw-small nlw-hint">Turn off any part you don't want. Nothing is deleted, so it's all still there when you turn it on again.</p>
-    ${places.map((at) => `<h4 class="nlw-cast__h">${at}</h4>${FEATURES.filter((f) => f.at === at).map((f) => check(s, f.id, f.name, !!f.needs && !isOn(s, f.needs), f.about)).join("")}`).join("")}
-    ${off ? `<div class="nlw-acts">${btn("features.on", "Turn everything on")}</div>` : ""}`, off ? `${off} off` : "All on", false);
+    ${places.map((at) => `<h4 class="nlw-cast__h">${at}</h4>${FEATURES.filter((f) => f.at === at).map((f) => check(s, f.id, f.name, !!f.needs && !isOn(s, f.needs), f.about)).join("")}`).join("")}${pagesNote(pages)}
+    ${off ? `<div class="nlw-acts">${btn("features.on", "Turn everything on")}</div>` : ""}`, [off && `${off} off`, pages && pages.ready !== "yes" && "1 not working"].filter(Boolean).join(" · ") || "All on", false);
 }
 
 function settings(s: Settings, ui: Ui): string {
@@ -469,7 +478,7 @@ function saves(msg: StateMsg, ui: Ui): string {
     <p class="nlw-dim nlw-small nlw-hint">To continue from a save, open a new chat with the Naruto card, press Resume, then send the message.</p>
     ${ui.editing === "import" ? form("import", "Import a save", `<textarea name="text" rows="5" aria-label="Save text" placeholder="===NARUTO_CAMPAIGN_SAVE==="></textarea>`) : btn("edit", "Import a save", { target: "import" })}
     ${edits.length ? head("Your edits") + edits.map((e) => `<div class="nlw-row nlw-row--act"><span class="nlw-v">${esc(e.lines.join("; "))}${msg.unused.includes(e.id) ? `<div class="nlw-small nlw-dim">Not in use: made on another version of the reply</div>` : ""}</span>${btn("undo", "Undo", { id: e.id })}</div>`).join("") : ""}
-    ${features(msg.settings, ui)}${settings(msg.settings, ui)}`;
+    ${features(msg.settings, ui, msg.pages)}${settings(msg.settings, ui)}`;
 }
 
 /* ---------- frame ---------- */

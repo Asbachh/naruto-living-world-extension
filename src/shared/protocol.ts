@@ -10,6 +10,9 @@ import type { ChapterNow } from "./scenes";
 import type { Known } from "./world";
 import type { ManualEdit, SaveMeta, Settings } from "./types";
 
+/** Whether Smart pages can work here, and what it did for the last prompt. */
+export interface PagesNote { ready: "yes" | "permission" | "update"; last: { /** Characters left out. */ spared: number; /** Pages a broken header had lost. */ back: number } | null }
+
 export type FrontendToBackend =
   | { type: "nlw:get"; chatId: string; turn?: number }
   | { type: "nlw:settings"; chatId: string | null; patch: Partial<Settings> }
@@ -49,6 +52,8 @@ export type BackendToFrontend =
       chapter: ChapterNow | null;
       /** Who is wanted, as far as they could read it. */
       bingo: BingoBook;
+      /** Null if the player turned it off. */
+      pages: PagesNote | null;
       settings: Settings; edits: ManualEdit[]; unused: string[]; saves: SaveMeta[];
       /** Designs saved for the character in `view`. */
       looks: Looks;

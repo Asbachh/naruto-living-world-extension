@@ -15,12 +15,18 @@ const events = new Map<string, Handler>();
 const out: any[] = [];
 let interceptor: (m: LlmMessageDTO[], ctx: any) => Promise<any>;
 let front: Handler;
+/** The hook on the lorebook. Like the real host, this one hands nothing over without the permission. */
+let lore: ((ctx: any) => Promise<any>) | null = null;
+const granted = new Set(["interceptor", "generation", "chats", "chat_mutation", "ui_panels"]);
+let changed: Handler;
 let n = 0;
 
 (globalThis as any).spindle = {
   host: { capabilities: { "uuid-v1": 1 } },
   uuid: { v7: async () => `id-${++n}` },
   registerInterceptor: (h: any) => (interceptor = h),
+  registerWorldInfoInterceptor: (h: any) => { if (granted.has("generation")) lore = h; },
+  permissions: { has: (p: string) => granted.has(p), onChanged: (h: Handler) => (changed = h) },
   onFrontendMessage: (h: Handler) => (front = h),
   storage: {
     list: async (dir: string) => [...disk.keys()].filter((p) => p.startsWith(`${dir}/`)),
@@ -639,6 +645,72 @@ describe("window", () => {
   });
 });
 
+describe("smart pages", () => {
+  const page = (id: string, comment: string, key: string, content = comment, o = {}) => ({ id, comment, content, key: [key], keysecondary: [], disabled: false, constant: false, selective: false, selective_logic: 2, use_regex: true, case_sensitive: false, use_probability: false, probability: 100, cooldown: 0, delay_until_recursion: false, scan_depth: 4, ...o });
+  const KAKASHI = "- **Part I:** Leads Team 7.\n- **Fourth Shinobi World War:** Leads the Third Division.";
+  const entries = [page("k", "[DOSSIER S] Kakashi Hatake", "Kakashi Hatake", `## Arc Evolution\n${KAKASHI}`), page("z", "[DOSSIER A] Zabuza Momochi", "Zabuza"), page("a", "[ARC 1] Land of Waves", "LW_CURRENT[^\\n]*NS-ARC-01\\b", "the arc", { scan_depth: 2 })];
+  const ask = (x = {}) => lore!({ chatId: "c", userId: "u", entries, messages: chat.map((m) => ({ content: m.content, is_user: m.is_user })), activationSettings: { globalScanDepth: 12 }, ...x });
+  const pages = async () => { await front({ type: "nlw:get", chatId: "c" }, "u"); return state().pages; };
+  const panel = () => { const html = render(state(), { tab: "saves", shelf: "learned", filter: "", sort: "Rank", ready: false, open: {}, size: "medium", part: null, person: null, book: "people", poster: null, village: "", undo: null, editing: null, look: null, craft: null, clash: null, notice: "", confirming: null, map: { layer: "world", view: null, pick: null } } as any); return html.match(/<p[^>]*data-pages>([^<]*)/)?.[1]; };
+  const note = async () => { const r = await interceptor(history(), ctx()); return r.messages[r.breakdown[0].messageIndex].content as string; };
+
+  test("hands the host the choice, and tells the window how much it saved", async () => {
+    setChat("hello", reply().replace("Kakashi Hatake, Sakura", "Zabuza Momochi, Sakura"), "go", reply(), "ok");
+    expect(await pages()).toEqual({ ready: "yes", last: null });
+    expect(panel()).toBe("Ready. It starts with the next reply.");
+    const r = await ask();
+    expect(r).toEqual({ disabled: ["z"], forced: [], mutated: [{ id: "k", content: expect.stringContaining("Leads Team 7.") }] });
+    expect(r.mutated[0].content).not.toContain("Third Division");
+    const spared = (await pages()).last.spared;
+    expect(spared).toBeGreaterThan(0);
+    // Somebody else looking the pages up isn't a reply.
+    setChat("hello", reply(), "go");
+    await ask({ purpose: "query" });
+    expect((await pages()).last.spared).toBe(spared);
+    expect(JSON.stringify(state().pages)).not.toMatch(/Zabuza|Third Division/);
+  });
+  test("a broken header: the arc's page is back, and the AI hears the right token", async () => {
+    setChat("hello", reply().replace("NS-ARC-01", "NS-ARC-1"), "go");
+    expect((await ask()).forced).toEqual(["a"]);
+    expect(await pages()).toMatchObject({ last: { back: 1 } });
+    expect(panel()).toContain("1 page brought back after a broken header");
+    expect(await note()).toContain("print exactly: LW_CURRENT: NS-ARC-01");
+    setChat("hello", reply(), "go");
+    expect(await note()).not.toContain("print exactly");
+  });
+  test("off, it leaves the lorebook and the note alone", async () => {
+    setChat("hello", reply().replace("NS-ARC-01", "NS-ARC-1"), "go");
+    await front({ type: "nlw:settings", chatId: "c", patch: { pages: false } }, "u");
+    expect(await ask()).toBeUndefined();
+    expect(await note()).not.toContain("print exactly");
+    expect([state().pages, panel()]).toEqual([null, undefined]);
+  });
+  test("other chats keep their lore, and pages that need no change are left to the host", async () => {
+    setChat("hi", "Kakashi Hatake waves.", "hello");
+    expect(await ask()).toBeUndefined();
+  });
+  test("without the permission the window says so, and granting it is enough", async () => {
+    setChat("hello", reply(), "go");
+    const old = lore;
+    lore = null;
+    granted.delete("generation");
+    changed({ permission: "generation", granted: false });
+    expect([(await pages()).ready, lore]).toEqual(["permission", null]);
+    expect(panel()).toContain("needs the generation permission");
+    expect(render(state(), { tab: "saves", open: {}, map: {}, size: "medium" } as any)).toContain("1 not working");
+    granted.add("generation");
+    changed({ permission: "generation", granted: true });
+    expect([(await pages()).ready, typeof lore]).toEqual(["yes", "function"]);
+    expect(old).not.toBeNull();
+    // An older Lumiverse has no such hook.
+    const { registerWorldInfoInterceptor } = (globalThis as any).spindle;
+    delete (globalThis as any).spindle.registerWorldInfoInterceptor;
+    expect((await pages()).ready).toBe("update");
+    expect(panel()).toContain("needs a newer Lumiverse");
+    (globalThis as any).spindle.registerWorldInfoInterceptor = registerWorldInfoInterceptor;
+  });
+});
+
 describe("feature switches", () => {
   /** A missing-nin's day with something to show in every part of the window. */
   const day = (day: number, hp: string, tags: string, ledger: string[]) => reply({ day, hp, sig: "Summoning (C · 17 · Usable) · Substitution (E · 4)", tags }, ledger)
@@ -660,7 +732,7 @@ describe("feature switches", () => {
   }))].join("\n");
   const SIGN: Record<Feature, string | RegExp> = {
     people: "has met or could have heard of", fate: "nlw-fate", bingo: 'class="nlw-bb"', map: 'data-tab="map"', ages: "Unfinished bridge", rooms: 'data-act="map.inside"', guide: 'data-fold="clash"', changes: "nlw-changes", power: 'data-fold="power"', recovery: "nlw-rest", cast: 'data-fold="cast"',
-    seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', scenes: /nlw-played|data-act="doors"/, ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"',
+    seals: "nlw-moods", maker: 'data-shelf="made"', road: 'data-fold="road"', scenes: /nlw-played|data-act="doors"/, ahead: 'data-fold="ahead"', news: 'data-fold="events"', missions: 'data-fold="rec:mission"', contracts: 'data-fold="rec:contract"', pages: "data-pages",
   };
   /** What each asks of the AI, or tells it. */
   const ASKS: Partial<Record<Feature, string[]>> = { people: ["WHERE PEOPLE ARE HEADED"], fate: ["WHERE PEOPLE ARE HEADED"], bingo: ["BINGO BOOK:"], rooms: ["ROOMS HERE"], map: ["ROOMS HERE"], maker: ["Glass Release", "A fox of glass."], road: ["RIPPLES (what play"], missions: ["MISSION DETAILS MISSING"], scenes: ["MANGA SCENES"] };

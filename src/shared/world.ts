@@ -26,6 +26,8 @@ const MAIN = ARCS.map((a) => a[0]).filter((t) => !ASIDE.includes(t));
 const FILM_AFTER = "NS-ARC-14";
 export const isStoryQuest = (code: string): boolean => ROW.has(code.replace("#", ""));
 export const arcName = (token: string): string => ARCS.find((a) => a[0] === token)?.[1] ?? "";
+/** The number of the arc a chapter belongs to; the ten of Naruto Gaiden count on from 700. Null past the end. */
+export const arcOfChapter = (chapter: number): number | null => Number(ARCS.filter((a) => MAIN.includes(a[0]) && a[2] <= chapter).at(-1)?.[0].slice(-2) ?? NaN) || null;
 
 /* ---------- where the story is ---------- */
 

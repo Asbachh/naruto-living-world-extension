@@ -21,6 +21,7 @@ const PARTS = {
   news: { at: "World", name: "World events", about: "News that has reached you, and who leads the villages." },
   missions: { at: "World", name: "Missions", about: "Your missions, with client, place, pay and due day. The AI is asked for any details that are missing." },
   contracts: { at: "World", name: "Summoning contracts", about: "Who answers your call, and what it costs." },
+  pages: { at: "The AI's lore", name: "Smart pages", about: "People's pages stop at the arc you're in, those of people who have left aren't sent, and a broken header no longer costs the AI its story pages. Saves tokens, and later arcs don't leak in." },
 } satisfies Record<string, Part>;
 
 export type Feature = keyof typeof PARTS;

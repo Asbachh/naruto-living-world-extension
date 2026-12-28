@@ -56,6 +56,7 @@ Also in the window:
 - **[The chapter, scene by scene](#the-chapter-scene-by-scene):** all 710 chapters of the manga, scene by scene. The AI is told which scene is on, and you see the ones you've played.
 - **[Coming up](#world-events):** spoiler-free hints at the next few turns of the story, and roughly how far off they are.
 - **[What you changed](#what-you-changed):** how your story differs from the original, what is on its way because of it and what came of the rest.
+- **[Smart pages](#smart-pages):** the AI gets the pages of the people who are there, up to the arc you're in. Fewer tokens, and fewer slips about what comes later.
 - **Recovery:** what a night's sleep, a day's rest or a day in hospital gives back.
 - **[Missions](#missions):** what each one is about, who asked, where, by when and for how much, and how it is going.
 - **Records:** the promises, bonds, people and operations on the card's ledger that your character could know about, with search.
@@ -83,6 +84,7 @@ You need Lumiverse 0.6.0 or newer and the card.
 |---|---|
 | `chats`, `chat_mutation` | Read the chat. Messages are never edited |
 | `interceptor` | Remind the AI of costs and open records, ask it for missing mission descriptions, and tell it how your powers look, what you made yourself and what goes on out of sight. Under **Saves** you can turn off all of it, only the last parts, or [what a single feature asks for](#turn-parts-off) |
+| `generation` | Choose which of the card's pages the AI gets for a reply, for [Smart pages](#smart-pages). Without it, that part does nothing and the rest works as before. The extension never starts a reply or calls a model |
 | `ui_panels` | Show the window |
 
 To update, click **Update** in the extension's details and approve any new permissions.
@@ -362,6 +364,25 @@ Anything goes that could exist in the Naruto world. A checklist under the form f
 ### Buttons that write for you
 **Treat**, **Do it**, **Use**, **Call**, **Talk to**, **Find**, **Try this** and the ones in the Bingo Book write a line in the message box for you to change or send. They never send it themselves. In Hand Seal Mode, **Use** and **Call** write the hand seals too.
 
+### Smart pages
+The card picks its lore by trigger words in the last few messages. Just before each reply, Smart pages goes over that choice:
+
+- **Only up to now.** In people's pages, the parts dated to a later arc are left out, along with great powers they don't have yet. What somebody doesn't know stays in, because it keeps the AI from telling them. A power your story has already reached stays in too.
+- **Only who is there.** When somebody leaves the scene, their pages go with them, instead of coming along for another reply. Name them and they're back.
+- **Broken headers.** If a reply has no header, or its `LW_CURRENT` line can't be read, the next one would miss the arc's page, and often the scene's. They're found from the last good header instead, and the AI is told how to write the line.
+
+| Measured with the V0.5.6 card, lore only | Before | After |
+|---|---|---|
+| Naruto, Sasuke and Kakashi, chapter 18 | 39,200 tokens | 34,400 |
+| Five people, chapter 320 | 51,500 | 46,500 |
+| Six people in the war, chapter 540 | 52,200 | 51,700 |
+| The reply after Team 7 has left | 41,600 | 19,800 |
+| Alone, nobody else there | 18,200 | 18,200 |
+
+A token is counted as four characters. The later you are in the story, the less there is to leave out. After a broken header the number goes up, since lost pages come back.
+
+It needs the `generation` permission. **Features**, near the bottom of the **Saves** tab, says whether it works and what it did for the last reply. Your lorebook is never changed. In the earlier ages, and in a sandbox without a chapter, there is no arc to stop at, so people's pages stay whole.
+
 ### Turn parts off
 Open **Features** near the bottom of the **Saves** tab. Everything is on until you turn it off, and your choices apply to all your chats.
 
@@ -372,6 +393,7 @@ Open **Features** near the bottom of the **Saves** tab. Everything is on until y
 | Status | Fight guide, This reply, Power, Recovery, Squad and nearby, Condition seals |
 | Jutsu | Your own powers: making your own, and **Change look** |
 | World | Manga scenes, What you changed, Coming up, World events, Missions, Summoning contracts |
+| The AI's lore | [Smart pages](#smart-pages). Off, the AI gets the card's pages exactly as its trigger words pick them |
 
 - **Nothing is deleted.** Turn a part back on and what it kept is there again.
 - **The AI stops being asked too.** Seven switches also take their lines out of the note to the AI: Manga scenes (which scene is on, and the page), What's in store (where the people around you are headed), Bingo Book (your own price), Inside buildings (the rooms around you), Your own powers, What you changed (what is due because of it) and Missions (missing details). The card's own rules still apply, so changes you've made still count and your missions go on.
@@ -380,6 +402,7 @@ Open **Features** near the bottom of the **Saves** tab. Everything is on until y
 - With World events off, the story quests you're in move to Missions and what you've learned to **Who knows what**.
 
 ## How it works
+- **The lorebook is only read.** Smart pages changes what goes into one reply and saves nothing. If anything goes wrong there, Lumiverse sends the pages as usual.
 - **The header is the authority** for HP, chakra, stats, wounds and Signature. State is rebuilt from the chat each time, so swipes, edits and deletes undo themselves.
 - **Nothing about you is invented**, except by you. Conditions, penalties, recovery and pouch limits are the card's own rules. The AI is asked for no extra blocks or panels, only for the name of a scene that has ended, a description of a mission that has none, a goal for people the books have nothing left for and, if you're an outlaw, your entry in the Bingo Book.
 - **The window never gets the secrets.** What your character couldn't know is taken out before anything is sent to it. The names of coming events and scenes, what is in a sealed slip, and what you haven't worked out about an opponent, are sent only while you ask for them.
@@ -409,6 +432,8 @@ Place names and positions are in `src/shared/places.ts`, and the descriptions in
 The opponents are in `src/data/foes.json`: names, stats for each databook doubled to whole numbers, habits and weak spots. A line that starts with `1:`, `2:` or `3:` shows only in that databook's part of the story.
 
 The switches are in `src/shared/features.ts`, one line each. Whatever draws a part, or adds its lines to the note, asks `isOn` first.
+
+Smart pages is `src/shared/pages.ts`. It reads the dates in the card's own labels, such as **Part I** or **Mid Shippūden (Pain's Assault)**; a label it can't date is left in. After changing the card's people, hold the rules against every page: set `NARUTO_CARD` to the path of the card and run `bun test test/pages.test.ts`.
 
 The people are in `src/shared/people-info.ts`, one short block each; the comment at the top says what each line is. A part that starts with an arc's number or an event's code holds from there on. `test/people.test.ts` finds unknown techniques, names and events. What's in store has no text of its own: `src/shared/fates.ts` puts it together from those dates, the events that name somebody in `src/shared/world-info.ts` and what play has changed. The Bingo Book is `src/shared/bingo-info.ts`, written the same way, and `test/bingo.test.ts` checks its dates and that every price has a source.
 

@@ -7,7 +7,8 @@ import { cleanLook, kindOf, looksOf, type StoredLook } from "./shared/looks";
 import { lastSave, parseHeader, parseLine } from "./shared/parse";
 import { isPicture, mimeOf, picturesIn } from "./shared/portraits";
 import { inject, renderTracker, stripHistory } from "./shared/prompt";
-import type { BackendToFrontend, FrontendToBackend } from "./shared/protocol";
+import type { BackendToFrontend, FrontendToBackend, PagesNote } from "./shared/protocol";
+import { choosePages, tokenToFix } from "./shared/pages";
 import { buildSave, RESUME } from "./shared/save";
 import { bingoOf } from "./shared/bingo";
 import { fatesOf, renderFates, sealAt } from "./shared/fates";
@@ -135,11 +136,38 @@ spindle.registerInterceptor(
     const own = settings.own && isOn(settings, "maker") && state.header ? await ownNote(state, ctx.userId) : "";
     const world = worldOf(state), told = settings.world;
     const held = JSON.stringify(stripped.map((m) => m.content)), scenes = isOn(settings, "scenes") && renderScenes(state, world, (p) => held.includes(`SCENE STAGING: CH. ${p.label} —`));
-    const done = inject(stripped, [renderTracker(buildView(state), settings), own, told && renderWorld(state, world), scenes, told && isOn(settings, "fate") && renderFates(state, world)].filter(Boolean).join("\n\n"), settings.injectDepth);
+    const done = inject(stripped, [renderTracker(buildView(state), settings, isOn(settings, "pages") ? tokenToFix(source.map((m) => ({ content: m.text, is_user: m.isUser }))) : ""), own, told && renderWorld(state, world), scenes, told && isOn(settings, "fate") && renderFates(state, world)].filter(Boolean).join("\n\n"), settings.injectDepth);
     return { messages: done.messages, breakdown: [{ messageIndex: done.index, name: "Naruto Living World · Tracker" }] };
   },
   { priority: 62 },
 );
+
+/* ---------- smart pages ---------- */
+
+const LORE = "generation";
+const MAX_NOTES = 50;
+/** What Smart pages did for each chat's last prompt. For the window only, so losing it costs nothing. */
+const lore = new Map<string, NonNullable<PagesNote["last"]>>();
+const loreKey = (chatId: string, userId?: string) => `${userId ?? ""}|${chatId}`;
+/** An older Lumiverse has no way to do this, and it does nothing until the permission is given. */
+const loreReady = (): PagesNote["ready"] => (typeof spindle.registerWorldInfoInterceptor !== "function" ? "update" : spindle.permissions?.has(LORE) ? "yes" : "permission");
+
+function watchLore(): void {
+  if (loreReady() !== "yes") return;
+  spindle.registerWorldInfoInterceptor(async (ctx) => {
+    if (!isOn(await loadSettings(ctx.userId), "pages")) return;
+    const c = choosePages(ctx.entries, ctx.messages, ctx.activationSettings?.globalScanDepth ?? null);
+    if (ctx.purpose !== "query") {
+      const key = loreKey(ctx.chatId, ctx.userId);
+      lore.delete(key);
+      lore.set(key, { spared: c?.spared ?? 0, back: c?.forced.length ?? 0 });
+      if (lore.size > MAX_NOTES) lore.delete(lore.keys().next().value!);
+    }
+    return c ? { disabled: c.disabled, forced: c.forced, mutated: c.mutated } : undefined;
+  });
+}
+watchLore();
+spindle.permissions?.onChanged(({ permission, granted }) => { if (permission === LORE && granted) watchLore(); });
 
 /** How the player's powers look, and those they made. */
 async function ownNote(state: TrackerState, userId?: string): Promise<string> {
@@ -203,7 +231,7 @@ async function sendState(chatId: string, wanted: number | undefined, userId?: st
   const turn = wanted === undefined || wanted >= totalTurns ? totalTurns : Math.max(1, wanted);
   const state = turn === totalTurns ? full.state : fold(source, edits, turn).state, who = state.header?.name ?? "";
   const world = worldOf(state), known = knownOf(state, world, settings.spoilers), book = databookOf(state, known, settings, world), mine = isOn(settings, "maker"), scenes = isOn(settings, "scenes");
-  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known: scenes ? { ...known, events: withScenes(known.events, state) } : known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, chapter: scenes ? chapterNow(state, world, { spoilers: settings.spoilers, opened: new Set(seals) }) : null, bingo: bingoOf(state, book, settings, world), settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
+  reply({ type: "nlw:state", chatId, turn, totalTurns, view: buildView(playerState(state), settings.sheets), known: scenes ? { ...known, events: withScenes(known.events, state) } : known, atlas: isOn(settings, "ages") ? atlasOf(state, world, known.seats, settings.spoilers) : PLAIN, book, fates: isOn(settings, "fate") ? fatesOf(state, book, { spoilers: settings.spoilers, opened: new Set(seals), road: isOn(settings, "road") }, world) : {}, chapter: scenes ? chapterNow(state, world, { spoilers: settings.spoilers, opened: new Set(seals) }) : null, bingo: bingoOf(state, book, settings, world), pages: isOn(settings, "pages") ? { ready: loreReady(), last: lore.get(loreKey(chatId, userId)) ?? null } : null, settings, edits, unused: full.unused, saves, looks: mine ? looksOf(looks, who) : {}, crafts: mine ? craftsOf(crafts, who) : [] }, userId);
 }
 
 function cleanLines(lines: unknown): string[] {
